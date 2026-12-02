@@ -1,0 +1,199 @@
+{
+  "kit": {
+    "theme": "violet",
+    "accent": "FFFF6EC7"
+  },
+  "pages": [
+    {
+      "name": "MAIN",
+      "controls": [
+        {
+          "param": "Morph",
+          "widget": "knob"
+        },
+        {
+          "param": "Spread",
+          "widget": "knob"
+        },
+        {
+          "param": "Tentacles",
+          "widget": "knob"
+        },
+        {
+          "param": "Mix",
+          "widget": "fader"
+        },
+        {
+          "param": "Routing",
+          "widget": "switch"
+        },
+        {
+          "param": "Stereo",
+          "widget": "switch"
+        },
+        {
+          "param": "Vintage",
+          "widget": "knob"
+        },
+        "empty",
+        {
+          "param": "Speed",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Width",
+          "widget": "knob"
+        },
+        {
+          "param": "Duck",
+          "widget": "knob"
+        },
+        "empty",
+        {
+          "param": "Intensity",
+          "widget": "knob"
+        },
+        {
+          "param": "Cross FB",
+          "widget": "knob"
+        },
+        {
+          "param": "Tilt",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Output",
+          "widget": "fader"
+        }
+      ]
+    },
+    {
+      "name": "SLOTS",
+      "controls": [
+        {
+          "param": "Engine A",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync A",
+          "widget": "switch"
+        },
+        {
+          "param": "Engine B",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync B",
+          "widget": "switch"
+        },
+        {
+          "param": "Mode A",
+          "widget": "knob"
+        },
+        {
+          "param": "Rate A",
+          "widget": "knob",
+          "visibleWhen": {
+            "param": "Sync A",
+            "choice": "Off"
+          }
+        },
+        {
+          "param": "Mode B",
+          "widget": "knob"
+        },
+        {
+          "param": "Rate B",
+          "widget": "knob",
+          "visibleWhen": {
+            "param": "Sync B",
+            "choice": "Off"
+          }
+        },
+        {
+          "param": "Tone A",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Div A",
+          "widget": "knob",
+          "overlay": "menu",
+          "visibleWhen": {
+            "param": "Sync A",
+            "choice": "On"
+          }
+        },
+        {
+          "param": "Tone B",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Div B",
+          "widget": "knob",
+          "overlay": "menu",
+          "visibleWhen": {
+            "param": "Sync B",
+            "choice": "On"
+          }
+        },
+        {
+          "param": "Feedback A",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Depth A",
+          "widget": "knob"
+        },
+        {
+          "param": "Feedback B",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Depth B",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "PULSE",
+      "controls": [
+        {
+          "param": "Pulse",
+          "widget": "knob"
+        },
+        {
+          "param": "Follow",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Pulse Shape",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Follow Tgt",
+          "widget": "switch"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Pulse Div",
+          "widget": "knob",
+          "overlay": "menu"
+        }
+      ]
+    }
+  ],
+  "qlinkGroups": "columns"
+}

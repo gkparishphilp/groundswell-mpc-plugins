@@ -91,6 +91,15 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   glide; light chorus, ping-pong delay and reverb. 16 voices. Custom panel from the user's cuttlefish
   art. 1.1 added 25 programs (41: leads, pads, keys, basses, textures). Still to come: drawn or user
   tables, per-oscillator unison.
+- **Jellyfish**: the all-in-one modulation box. Two slots, each any of twelve engines built
+  properly (chorus 1-3 voices, four-button dimension, string-machine ensemble, jet, through-zero and
+  barber-pole flangers, 4/6/8/12-stage and barber-pole phasers, vibrato, tremolo, auto-pan and a
+  Hilbert frequency shifter with feedback spirals), in series or parallel, with an equal-power Morph
+  from A to B on a Q-Link. Rates free or synced; global Speed and Intensity. Stereo: Spread, a Sides
+  mode that keeps the centre dry, Haas Width, cross-feedback. Twists: Tentacles (each voice drifts
+  on its own), Pulse (tempo-locked depth shapes and step patterns), Follow, Vintage, Duck. Rotary
+  left to Whirlpool. 14 programs; custom panel from the user's jellyfish art; MPC Sample
+  Knob FX mapping.
 
 ## Mixing and character effects
 
