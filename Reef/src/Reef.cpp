@@ -184,6 +184,24 @@ struct Slot
     // half a millisecond, and the difference between a legato line retriggering
     // and not. Ported from grovr's macro wrapper, which learned it the hard way.
     bool  retrigLow = false;
+    // ...and the OTHER half of that rule, which R4 found missing. Taking the
+    // trigger low is not enough: Plaits only sees it if the voice RENDERS a
+    // chunk while it is low, and `idle()` skips a released voice the instant
+    // the gate and the level are gone. So a held note's release zeroed the
+    // trigger, the voice was skipped from that block onwards, and Plaits' own
+    // view of the trigger stayed HIGH for ever -- no falling edge, so the next
+    // note-on raised a trigger the engine already believed was high, and every
+    // trigger-driven engine was silent from the second note on. Measured: 8 of
+    // 24 engines, with Hold on, which is the default.
+    //
+    // `lowPending` means "the trigger was taken down without being rendered
+    // down", and the ONLY thing that reads it is noteOn, which then goes the
+    // retrigLow way round rather than trusting the level. One mechanism, not
+    // two: keeping the voice alive for one chunk instead would work equally
+    // well and the two together made each other untestable -- every mutation
+    // of either limb survived, because the other limb covered it.
+    // See DESIGN-mpc-reef.md, R4.
+    bool  lowPending = false;
     uint32_t age = 0;        // voice stealing: lowest age is oldest
 
     // Per-voice modulators. The two retriggering LFO modes need one LFO per
@@ -243,6 +261,18 @@ struct Slot
 
     void silence()
     {
+        // one chunk of silence is owed to Plaits if the trigger was up, or a
+        // panic leaves the engine believing the gate never fell -- which made
+        // CC 123 followed by a note just as silent as the release path did.
+        //
+        // ⚠️ IT ACCUMULATES, it does not assign. A plain `= mods.trigger > 0`
+        // CLEARED a debt the release had already recorded, so "held note,
+        // note-off, then panic, then play" was silent while "held note, then
+        // panic, then play" was fine. Found in the browser after the headless
+        // panic test passed, because that test panicked mid-note and this is
+        // the path a sequencer actually takes: the step ends, and only then
+        // does the transport stop.
+        lowPending = lowPending || mods.trigger > 0.0f;
         mods.trigger = 0.0f;
         mods.level = 0.0f;
         gateFrames = 0;
@@ -763,7 +793,15 @@ private:
         s->mods.level_patched = hold;
         s->mods.level = level;
 
-        if (s->mods.trigger > 0.0f) { s->mods.trigger = 0.0f; s->retrigLow = true; }
+        // High, or low but not yet rendered low: either way Plaits has not seen
+        // a falling edge, so take the long way round -- one chunk at zero, then
+        // up. `lowPending` is cleared because retrigLow now owns the low chunk.
+        if (s->mods.trigger > 0.0f || s->lowPending)
+        {
+            s->mods.trigger = 0.0f;
+            s->retrigLow = true;
+            s->lowPending = false;
+        }
         else s->mods.trigger = 1.0f;
 
         s->gateFrames = gateFor(hold, decay, sampleRate_);
@@ -786,6 +824,7 @@ private:
             {
                 s.mods.level = 0.0f;
                 s.mods.trigger = 0.0f;   // the six-op key gate goes down with it
+                s.lowPending = true;     // ...and Plaits has to RENDER it low
                 s.gateFrames = 0;
             }
         }
@@ -833,24 +872,128 @@ private:
 // ---------------------------------------------------------------------------
 // Programs
 // ---------------------------------------------------------------------------
-// Ported from grovr's FACTORY_MACRO, which carries a finding worth keeping:
-// the six-operator banks (2, 3, 4) are full of dead spots. Its first "FM
-// Bells" sat on one and measured -108 dB, and the setting that seemed to work
-// read -41 dB in one sweep and -108 dB in the next at identical knob
-// positions. A factory program that is sometimes silent is worse than none, so
-// the two-operator engine (10) stands in: -29 dB, and it rings every time.
-// That is a fact about Plaits, so it is still true of Reef.
+// DEFAULTS FIRST, THEN NAMED OVERRIDES -- Cuttlefish's pattern (Programs.h),
+// adopted here in R4 because the first version of this function was eight bare
+// vectors of eleven floats and both of its problems were silent.
+//
+//   1. A SHORT VECTOR DOES NOT MEAN "DEFAULTS FOR THE REST". `setProgram`
+//      walks `k < numParams() && k < plainValues.size()`, so eleven values
+//      left R3b's twenty-four modulation parameters AT WHATEVER THE HOST HAD.
+//      In a real host that is the bug: dial an LFO onto Pitch, load "Bass
+//      Drum", and the drum warbles. grovr never saw it, because
+//      `mpcPickProgram` applies the program to a FRESH oracle and reads every
+//      saved parameter back -- so there the unlisted ones were defaults and
+//      the sound was complete by accident of the client.
+//   2. ELEVEN POSITIONAL FLOATS ARE UNREADABLE and the only thing mapping them
+//      to parameters was a comment line nothing checked. Named overrides
+//      cannot drift out of alignment.
+//
+// A full-length vector also means a program is a COMPLETE sound: loading one
+// is "here is the whole instrument", not "here are some of the knobs".
+//
+// The list is a superset of grovr's FACTORY_MACRO (v5y_patches.js), which §8
+// plans to delete -- so everything that only existed there is here, including
+// the two patches that MOVED. A deletion that quietly dropped Wind and Talking
+// would be a deletion with a cost nobody wrote down.
+//
+// Two measured findings carried across, both of them about Plaits rather than
+// about this plugin:
+//
+//   - The six-operator banks (engines 2, 3, 4) are full of dead spots. The
+//     first "FM Bells" sat on one and measured -108 dB, and the setting that
+//     seemed to work read -41 dB in one sweep and -108 dB in the next at
+//     identical knob positions. A factory program that is sometimes silent is
+//     worse than none, so the two-operator engine (10) stands in: -29 dB, and
+//     it rings every time.
+//   - "Plucked String"'s obvious corner (harmonics 45, timbre 55) is both 6 dB
+//     quieter and the least repeatable setting the string model has -- -48,
+//     -53, -46 dB across three identical runs. Harmonics 30 / timbre 70 reads
+//     -41 twice. ⚠️ R1's port of this program used the corner the grovr
+//     comment exists to warn against, which is how a measured finding gets
+//     thrown away: by being written down somewhere the port did not read.
 void Reef::addPrograms()
 {
-    //          name              level engine harm timbre morph decay colour voices glide pan hold
-    addProgram("Swarm Pad",       { -3, 16, 40, 55, 60, 80, 20, 6,   0, 0, 1 });
-    addProgram("FM Bells",        { -3, 10, 60, 35, 60, 75, 20, 6,   0, 0, 0 });
-    addProgram("Chord Organ",     { -3, 14, 50, 45, 50, 60, 20, 1,   0, 0, 1 });
-    addProgram("Folded Growl",    { -3,  9, 75, 60, 40, 30, 20, 1,  40, 0, 1 });
-    addProgram("Virtual Analog",  { -3,  8, 50, 50, 50, 50, 20, 6,   0, 0, 1 });
-    addProgram("Plucked String",  { -3, 19, 45, 55, 50, 35, 20, 6,   0, 0, 0 });
-    addProgram("Modal Bell",      { -3, 20, 55, 50, 45, 40, 20, 4,   0, 0, 0 });
-    addProgram("Bass Drum",       { -3, 21, 50, 40, 50, 25, 20, 1,   0, 0, 0 });
+    // ⚠️ `voices` IS OVERRIDDEN ONLY WHERE THE PATCH IS MONOPHONIC BY DESIGN
+    // -- Chord Organ makes the chord itself, Wind is a bed, a glide needs
+    // there to be one voice to glide. R1's vectors set 6 on every poly patch,
+    // which is a program quietly lowering the polyphony for no reason it
+    // states: the default IS the ceiling, deliberately (see `voices` above),
+    // because an idle slot is a `continue` and all eight arenas exist anyway.
+    // Plain values: dB, percent, milliseconds, Hz, or a choice's index.
+    auto program = [this](const char* name, std::initializer_list<std::pair<int, float>> o)
+    {
+        std::vector<float> v((size_t)numParams());
+        for (int i = 0; i < numParams(); ++i) v[(size_t)i] = param(i).def;
+        for (const auto& x : o) v[(size_t)x.first] = x.second;
+        addProgram(name, std::move(v));
+    };
+
+    // The classic saw/square through Plaits' own filter: the starting point,
+    // and first so that "the default program" and "a sensible sound" agree.
+    program("Virtual Analog", {{kEngine, 8}, {kDecay, 50}});
+
+    // Eight detuned saws, slow and wide. The LFO is the point of the patch --
+    // grovr's Swarm Pad carried `lfo -> timbre` at 25% and R1's port dropped
+    // it, because the plugin had no matrix to put it in until R3b.
+    // The mod envelope also earns its keep here rather than on a drum: Hold is
+    // on, so Plaits' LPG follows the sustained level and its own decay shape is
+    // bypassed -- which is exactly the case §4's answer 3 kept Level as a
+    // destination for. Env -> Level is additive (`lvl += v * 0.4`), so this is
+    // a swell on top of a note that is already sounding, never a fade from
+    // silence.
+    program("Swarm Pad", {{kEngine, 16}, {kHarmonics, 40}, {kTimbre, 55}, {kMorph, 60},
+        {kDecay, 80},
+        {kL1Shape, 0}, {kL1Rate, 0.3f}, {kL1Mode, kLfoFree},
+        {kSrc1, kSrcLfo1}, {kDst1, kDstTimbre}, {kAmt1, 25},
+        {kMAttack, 900}, {kMSustain, 100},
+        {kSrc2, kSrcEnv}, {kDst2, kDstLevel}, {kAmt2, 40}});
+
+    // Two-operator FM -- struck, metallic, rings on. Hold off, so the note
+    // closes on its own gate and the ring is Decay's.
+    program("FM Bells", {{kEngine, 10}, {kHarmonics, 60}, {kTimbre, 35}, {kMorph, 60},
+        {kDecay, 75}, {kHold, 0}});
+
+    // Whole chords from one note, so one internal voice is the right number.
+    program("Chord Organ", {{kEngine, 14}, {kHarmonics, 50}, {kTimbre, 45}, {kMorph, 50},
+        {kDecay, 60}, {kVoices, 1}});
+
+    // West-coast wavefolder; HARMONICS is the drive.
+    program("Folded Growl", {{kEngine, 9}, {kHarmonics, 75}, {kTimbre, 60}, {kMorph, 40},
+        {kDecay, 30}, {kVoices, 1}, {kGlide, 40}});
+
+    // Inharmonic string, struck and ringing. See the measurement above for why
+    // these two knobs are where they are and not where they look like they
+    // should be.
+    program("Plucked String", {{kEngine, 19}, {kHarmonics, 30}, {kTimbre, 70}, {kMorph, 50},
+        {kDecay, 60}, {kHold, 0}});
+
+    // Vowels -- move MORPH while it plays.
+    program("Talking", {{kEngine, 15}, {kHarmonics, 50}, {kTimbre, 60}, {kMorph, 45},
+        {kDecay, 40}, {kVoices, 1}});
+
+    // Filtered noise: a bed, not a note. grovr's Wind drifted TIMBRE with its
+    // own "drift" shape, which this LFO has not got -- the nearest honest
+    // translation is a slow S&H, so the gusts step rather than glide. Not
+    // parity, and saying so beats a comment claiming it.
+    program("Wind", {{kEngine, 17}, {kHarmonics, 30}, {kTimbre, 70}, {kMorph, 50},
+        {kDecay, 85}, {kVoices, 1},
+        {kL1Shape, 4}, {kL1Rate, 0.5f}, {kL1Mode, kLfoFree},
+        {kSrc1, kSrcLfo1}, {kDst1, kDstTimbre}, {kAmt1, 40}});
+
+    // Scanning waves, with a glide -- which is why it is one voice. Glide
+    // between two notes needs there to be one voice to glide.
+    program("Wavetable Lead", {{kEngine, 13}, {kHarmonics, 55}, {kTimbre, 50}, {kMorph, 65},
+        {kDecay, 35}, {kVoices, 1}, {kGlide, 200}});
+
+    // Physical modelling, struck: Reef's own, not a grovr port.
+    program("Modal Bell", {{kEngine, 20}, {kHarmonics, 55}, {kTimbre, 50}, {kMorph, 45},
+        {kDecay, 40}, {kHold, 0}});
+
+    // Plaits' own drum, left alone. Hold off, so the body is the engine's and
+    // the gate is Decay's -- a mod envelope on top would be a second
+    // amplitude law over a sound that already has one.
+    program("Bass Drum", {{kEngine, 21}, {kHarmonics, 50}, {kTimbre, 40}, {kMorph, 50},
+        {kDecay, 25}, {kVoices, 1}, {kHold, 0}});
 }
 
 }  // namespace reef
