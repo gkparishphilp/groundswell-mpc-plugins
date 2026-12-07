@@ -31,6 +31,8 @@
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
+#include "dsp/lfo.h"
+#include "dsp/adsr.h"
 
 // ⚠️ TEST is Plaits'/stmlib's portability switch and must be defined in EVERY
 // TU that sees stmlib — it picks portable Sqrt/Clip16 over Cortex-M assembly,
@@ -101,8 +103,51 @@ static const size_t kArenaBytes = 32768;
 
 enum ParamIndex {
     kLevel = 0, kEngine, kHarmonics, kTimbre, kMorph, kDecay,
-    kColour, kVoices, kGlide, kPan, kHold, kNumParams
+    kColour, kVoices, kGlide, kPan, kHold,
+    // ---- R3b: modulation. APPENDED, and that is not a style choice ------
+    // A parameter's index is its identity: it is what a saved patch, a
+    // program and grovr's own sparse `mpc` map all store. Inserting one in the
+    // middle would silently redefine every sound anybody has saved.
+    kL1Shape, kL1Rate, kL1Div, kL1Mode,
+    kL2Shape, kL2Rate, kL2Div, kL2Mode,
+    kMAttack, kMDecay, kMSustain, kMRelease,
+    kSrc1, kDst1, kAmt1,
+    kSrc2, kDst2, kAmt2,
+    kSrc3, kDst3, kAmt3,
+    kSrc4, kDst4, kAmt4,
+    kNumParams
 };
+static const int kModSlots = 4;
+static const int kSlotStride = kSrc2 - kSrc1;   // src, dst, amt
+
+// The matrix's sources. `Off` is index 0 so an unused slot says so, and so
+// that EVERY ONE OF THESE PARAMETERS IS INERT AT ITS DEFAULT -- a patch saved
+// before R3b has no value for any of them, takes the defaults, and must sound
+// exactly as it did. That is the whole reason the defaults are not Cuttlefish's
+// (which ships slot 1 as LFO1 -> Pitch at 15%).
+enum ModSource {
+    kSrcOff = 0, kSrcLfo1, kSrcLfo2, kSrcEnv, kSrcVel, kSrcKey, kSrcRandom,
+    kSrcWheel, kSrcAfter, kNumSources
+};
+// Destinations are this plugin's own parameters, which is exactly why there is
+// no shared mod matrix in the framework to adopt (DESIGN-mpc-reef.md, R3).
+// `delay` and `verb` from grovr's JS matrix are deliberately absent: they are
+// mixer sends outside the plugin, and the mixer is grovr's.
+enum ModDest {
+    kDstOff = 0, kDstHarm, kDstTimbre, kDstMorph, kDstPitch, kDstLevel,
+    kDstEngine, kDstDecay, kDstColour, kDstPan, kNumDests
+};
+// Free: one shared LFO, absolute time. Retrig: one per voice, from the note.
+// Sync: shared, locked to the song position. Sync Rtg: per voice, at the
+// division. Cuttlefish's four, verbatim rather than a fifth idea -- and the two
+// synced ones only mean anything because R3a made the song clock reach here.
+enum LfoMode { kLfoFree = 0, kLfoRetrig, kLfoSync, kLfoSyncRetrig };
+
+// Beats per cycle for the sync divisions, slowest first so the knob reads
+// left-to-right as "longer".
+static const float kDivBeats[] = { 16.0f, 8.0f, 4.0f, 3.0f, 2.0f, 1.5f, 1.0f,
+                                   0.75f, 0.5f, 0.375f, 0.25f, 0.125f };
+static const int kNumDivs = (int)(sizeof(kDivBeats) / sizeof(kDivBeats[0]));
 
 // Plaits is a 47872.34 Hz design — the Eurorack module's real frame clock, and
 // a deliberate choice of Gillet's (dsp.h: "only 4.6 cts of error, but we
@@ -141,6 +186,29 @@ struct Slot
     bool  retrigLow = false;
     uint32_t age = 0;        // voice stealing: lowest age is oldest
 
+    // Per-voice modulators. The two retriggering LFO modes need one LFO per
+    // voice or every voice shares a phase, which is the thing "Retrig" exists
+    // to avoid. The shared modes read the plugin's own pair instead, so these
+    // sit idle rather than being wrong.
+    //
+    // `rnd` is drawn ONCE PER NOTE, which is what makes Random a per-note
+    // source and not noise: grovr's JS drew it in macroMsg for the same reason.
+    // Per-cycle randomness is an LFO shape (S&H), where it has a clock.
+    mpc::dsp::LFO lfo[2];
+    mpc::dsp::ADSR env;
+    float rnd = 0.0f;
+    float vel = 0.0f;        // the note's own velocity, held for the source
+    // ⚠️ THE ENGINE IS LATCHED, NOT MODULATED (see "Engine as a destination"
+    // in the design doc). `engOff` is how many engines this note's modulation
+    // moved it, decided on the note's FIRST chunk and then held: Plaits does
+    // not reset the LPG or filter state when `patch.engine` changes, so a
+    // modulator that keeps rewriting it jumps timbre repeatedly mid-note. One
+    // note, one instrument -- which is also what grovr's JS did
+    // (v3w_macro.js:141 freezes the offset into `_offs` at note time and never
+    // re-reads the LFO), so a patch that moved here still behaves.
+    float engOff = 0.0f;
+    bool  engLatch = false;  // set by noteOn, consumed by the first chunk
+
     void init()
     {
         stmlib::BufferAllocator allocator(arena, sizeof(arena));
@@ -159,6 +227,12 @@ struct Slot
         // special case: with a patched trigger it reports already_enveloped,
         // the LPG is bypassed, and the field that case reuses becomes its only
         // envelope.
+        rnd = 0.0f;
+        vel = 0.0f;
+        engOff = 0.0f;
+        engLatch = false;
+        env.reset();
+        for (int i = 0; i < 2; ++i) lfo[i].reset();
         mods.trigger_patched = true;
         mods.frequency_patched = false;
         mods.timbre_patched = false;
@@ -175,6 +249,7 @@ struct Slot
         retrigLow = false;
         note = -1;
         held = false;
+        env.reset();     // a panic leaves no contour mid-flight either
     }
 
     // Nothing held, nothing counting down, no level and no gate: the LPG has
@@ -236,6 +311,59 @@ public:
         // pluck — there is no one right answer across 24 engines.
         addParam(boolParam  ("hold",   "Hold", true));
 
+        // ---- R3b: modulation -------------------------------------------
+        // Rate is in Hz and used by the free modes; Div is the sync division
+        // and used by the synced ones. Two parameters rather than one knob
+        // reinterpreted, so switching mode cannot change the speed by accident
+        // -- and so a patch can hold a sensible value for both.
+        const std::vector<std::string> shapes = mpc::dsp::LFO::shapeNames();
+        const std::vector<std::string> divs = {
+            "4 bars", "2 bars", "1 bar", "1/2.", "1/2", "1/4.",
+            "1/4", "1/8.", "1/8", "1/16.", "1/16", "1/32" };
+        const std::vector<std::string> modes = { "Free", "Retrig", "Sync", "Sync Rtg" };
+        const std::vector<std::string> srcs = {
+            "Off", "LFO 1", "LFO 2", "Env", "Velocity", "Key", "Random",
+            "Mod Wheel", "Aftertouch" };
+        const std::vector<std::string> dests = {
+            "Off", "Harmonics", "Timbre", "Morph", "Pitch", "Level",
+            "Engine", "Decay", "LPG Colour", "Pan" };
+
+        addParam(choiceParam("l1shape", "LFO1 Shape", shapes, 0));
+        addParam(logParam   ("l1rate",  "LFO1 Rate", 0.02f, 30.0f, 2.0f, "Hz", 2));
+        addParam(choiceParam("l1div",   "LFO1 Div", divs, 6));      // 1/4
+        addParam(choiceParam("l1mode",  "LFO1 Mode", modes, kLfoFree));
+        addParam(choiceParam("l2shape", "LFO2 Shape", shapes, 1));
+        addParam(logParam   ("l2rate",  "LFO2 Rate", 0.02f, 30.0f, 0.3f, "Hz", 2));
+        addParam(choiceParam("l2div",   "LFO2 Div", divs, 2));      // 1 bar
+        addParam(choiceParam("l2mode",  "LFO2 Mode", modes, kLfoFree));
+
+        // The MOD envelope, which is not the amplitude envelope: Plaits' own
+        // low-pass gate shapes level from DECAY, and this is a separate
+        // contour for the matrix to route. It CAN reach Level, and that is a
+        // deliberate choice rather than an oversight -- excluding one
+        // destination from one source is a rule nobody can see, and a mod
+        // envelope into Level is how a plucked engine gets a swell.
+        addParam(logParam   ("mattack",  "M Attack", 1.0f, 10000.0f, 5.0f, "", 0));
+        addParam(logParam   ("mdecay",   "M Decay", 1.0f, 10000.0f, 300.0f, "", 0));
+        addParam(floatParam ("msustain", "M Sustain", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(logParam   ("mrelease", "M Release", 1.0f, 10000.0f, 200.0f, "", 0));
+
+        // Four slots, and EVERY ONE INERT BY DEFAULT (Src = Off, Amt = 0).
+        // Reef has shipped without modulation, so a patch from before this
+        // has to sound identical -- an absent parameter takes its default.
+        static const char* const ids[kModSlots][3] = {
+            {"src1", "dst1", "amt1"}, {"src2", "dst2", "amt2"},
+            {"src3", "dst3", "amt3"}, {"src4", "dst4", "amt4"} };
+        static const char* const names[kModSlots][3] = {
+            {"Src 1", "Dst 1", "Amt 1"}, {"Src 2", "Dst 2", "Amt 2"},
+            {"Src 3", "Dst 3", "Amt 3"}, {"Src 4", "Dst 4", "Amt 4"} };
+        for (int i = 0; i < kModSlots; ++i)
+        {
+            addParam(choiceParam(ids[i][0], names[i][0], srcs, kSrcOff));
+            addParam(choiceParam(ids[i][1], names[i][1], dests, kDstOff));
+            addParam(floatParam (ids[i][2], names[i][2], -100.0f, 100.0f, 0.0f, "%", 0));
+        }
+
         addPrograms();
     }
 
@@ -246,6 +374,22 @@ public:
         noteOffset_ = rateCompensation(sampleRate_);
         for (int i = 0; i < kMaxVoices; ++i) slots_[i].init();
         clock_ = 0;
+        wheel_ = 0.0f;
+        after_ = 0.0f;
+        // ⚠️ THE MODULATORS' SAMPLE RATE IS THE CHUNK RATE, not the audio rate.
+        // Plaits renders in 24-frame chunks (kChunk) and modulation is applied
+        // once per chunk, so `process()` on an LFO or envelope is called once
+        // per chunk too. Told the audio rate they would run 24x too slow -- an
+        // LFO set to 1 Hz would take 24 seconds. Told the chunk rate, every
+        // Hz and millisecond on the panel means what it says. 2 kHz of control
+        // resolution at 48 kHz, which is far more than modulation needs.
+        const double ctrl = (double)sampleRate_ / (double)kChunk;
+        for (int i = 0; i < 2; ++i) shared_[i].setSampleRate(ctrl);
+        for (int v = 0; v < kMaxVoices; ++v)
+        {
+            slots_[v].env.setSampleRate(ctrl);
+            for (int i = 0; i < 2; ++i) slots_[v].lfo[i].setSampleRate(ctrl);
+        }
     }
 
     void reset() override
@@ -279,6 +423,96 @@ public:
         float* outL = ctx.outputs[0];
         float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : ctx.outputs[0];
 
+        // ---- R3b: the matrix, read once per block ----------------------
+        // Four slots of (source, destination, amount). Reading them here
+        // rather than per chunk keeps the voice loop to arithmetic, and a
+        // knob move lands on the next block either way.
+        int   mSrc[kModSlots], mDst[kModSlots];
+        float mAmt[kModSlots];
+        bool  anyMod = false;
+        for (int i = 0; i < kModSlots; ++i)
+        {
+            mSrc[i] = std::min(std::max(getInt(kSrc1 + i * kSlotStride), 0), kNumSources - 1);
+            mDst[i] = std::min(std::max(getInt(kDst1 + i * kSlotStride), 0), kNumDests - 1);
+            mAmt[i] = get(kAmt1 + i * kSlotStride) * 0.01f;
+            if (mSrc[i] != kSrcOff && mDst[i] != kDstOff && mAmt[i] != 0.0f) anyMod = true;
+        }
+
+        // The two LFOs, however they are clocked. A mode is "shared" or
+        // "per voice"; the rate comes from Hz or from a division.
+        const int lMode[2] = { std::min(std::max(getInt(kL1Mode), 0), 3),
+                               std::min(std::max(getInt(kL2Mode), 0), 3) };
+        const bool lSynced[2] = { lMode[0] == kLfoSync || lMode[0] == kLfoSyncRetrig,
+                                  lMode[1] == kLfoSync || lMode[1] == kLfoSyncRetrig };
+        const bool lPerVoice[2] = { lMode[0] == kLfoRetrig || lMode[0] == kLfoSyncRetrig,
+                                    lMode[1] == kLfoRetrig || lMode[1] == kLfoSyncRetrig };
+        const int lShape[2] = { getInt(kL1Shape), getInt(kL2Shape) };
+        const float lHz[2] = { get(kL1Rate), get(kL2Rate) };
+        const float lBeats[2] = {
+            kDivBeats[std::min(std::max(getInt(kL1Div), 0), kNumDivs - 1)],
+            kDivBeats[std::min(std::max(getInt(kL2Div), 0), kNumDivs - 1)] };
+        const double bpm = ctx.transport.valid && ctx.transport.tempoValid
+                         && ctx.transport.bpm > 1.0 ? ctx.transport.bpm : 120.0;
+        const bool locked = ctx.transport.valid && ctx.transport.playing && ctx.transport.ppqValid;
+
+        auto setupLfo = [&](mpc::dsp::LFO& l, int i) {
+            l.setShape(lShape[i]);
+            if (lSynced[i]) l.setTempoSync(bpm, lBeats[i]);
+            else            l.setFrequency(lHz[i]);
+        };
+        // ⚠️ BOTH SETS. The per-voice LFOs are separate objects, so an LFO
+        // configured only here runs at the class's own default shape and
+        // frequency for every voice -- which is how `Retrig` and `Sync Rtg`
+        // first shipped: four knobs with no effect in two of the four modes,
+        // no crash, no warning, and a mutation test that could not see the
+        // difference because there was none to see.
+        for (int v = 0; v < nv; ++v)
+            for (int i = 0; i < 2; ++i)
+                if (lPerVoice[i]) setupLfo(slots_[v].lfo[i], i);
+        for (int i = 0; i < 2; ++i)
+        {
+            setupLfo(shared_[i], i);
+            // ⚠️ ONLY the shared synced mode re-locks to the song. `Sync Rtg`
+            // is synced in RATE and started by its note, so dragging its phase
+            // back to the song position every block is exactly what the
+            // retrigger was asked not to do.
+            if (lSynced[i] && lMode[i] == kLfoSync && locked)
+                shared_[i].syncToPpq(ctx.transport.ppqPos);
+        }
+        // The mod envelope's four times, in ms, pushed to EVERY slot's
+        // envelope each block -- a per-voice envelope means nv places to set,
+        // and a slot that is idle now will be sounding by the time anyone
+        // notices it was missed. Computing these and forgetting the loop is
+        // how the four parameters shipped inert the first time: nothing
+        // crashes, the envelope just runs at the ADSR's own defaults for ever,
+        // and the only symptom is four knobs that do nothing.
+        const float mA = get(kMAttack), mD = get(kMDecay);
+        const float mS = get(kMSustain) * 0.01f, mR = get(kMRelease);
+        for (int v = 0; v < nv; ++v) slots_[v].env.set(mA, mD, mS, mR);
+
+        // Scales: WHAT 100% MEANS for each destination, and these are grovr's
+        // JS numbers rather than new ones (v3w_macro.js's macroMsg), so a
+        // patch that moved from a macro track to a Reef track feels the same.
+        // Decay, Colour and Pan are new -- they had no JS equivalent because
+        // the matrix was outside the plugin and could not reach them.
+        auto applyDest = [](int dst, float v, float& harm, float& timbre, float& morph,
+                            float& pitch, float& lvl, float& eng, float& dec,
+                            float& col, float& pan) {
+            switch (dst)
+            {
+                case kDstHarm:   harm   += v * 0.5f;  break;
+                case kDstTimbre: timbre += v * 0.5f;  break;
+                case kDstMorph:  morph  += v * 0.5f;  break;
+                case kDstPitch:  pitch  += v * 12.0f; break;   // semitones
+                case kDstLevel:  lvl    += v * 0.4f;  break;
+                case kDstEngine: eng    += v * 12.0f; break;   // engines
+                case kDstDecay:  dec    += v * 0.5f;  break;
+                case kDstColour: col    += v * 0.5f;  break;
+                case kDstPan:    pan    += v;         break;
+                default: break;
+            }
+        };
+
         int frame = 0;
         int ev = 0;
         while (frame < ctx.numFrames)
@@ -289,7 +523,14 @@ public:
                 handleMidi(ctx.midi[ev++], hold, decay);
 
             const int n = std::min(kChunk, ctx.numFrames - frame);
-            std::memset(mix_, 0, sizeof(float) * (size_t)n);
+            std::memset(mixL_, 0, sizeof(float) * (size_t)n);
+            std::memset(mixR_, 0, sizeof(float) * (size_t)n);
+
+            // ONCE PER CHUNK, before any voice reads them -- not once per
+            // voice, or the shared LFOs would run at eight times the rate on
+            // an eight-voice chord and "shared" would mean nothing.
+            float sharedVal[2] = { 0.0f, 0.0f };
+            for (int i = 0; i < 2; ++i) sharedVal[i] = shared_[i].process();
 
             for (int v = 0; v < nv; ++v)
             {
@@ -299,13 +540,64 @@ public:
                 s.curNote = glide > 0.0f ? s.baseNote + (s.curNote - s.baseNote) * glide
                                          : s.baseNote;
 
-                s.patch.note = s.curNote + noteOffset_;
-                s.patch.engine = engine;
-                s.patch.harmonics = harm;
-                s.patch.timbre = timbre;
-                s.patch.morph = morph;
-                s.patch.decay = decay;
-                s.patch.lpg_colour = colour;
+                // ---- R3b: this voice's modulation ------------------
+                // Start from the knobs; every slot adds to a local copy, so
+                // the parameters themselves are never written. The panel keeps
+                // showing what was set, which is the only way a knob and a
+                // modulated value can coexist.
+                float vHarm = harm, vTimbre = timbre, vMorph = morph;
+                float vPitch = 0.0f, vLevel = 1.0f, vDecay = decay;
+                float vColour = colour, vPan = 0.0f;
+                // a DELTA in engines, not an engine: it is latched below, so
+                // it must be separable from the knob's own value
+                float vEngine = 0.0f;
+
+                // Per-voice modulators advance for a SOUNDING voice only --
+                // the `idle()` continue above means an idle voice's envelope
+                // does not creep forward while silent.
+                const float envVal = s.env.process();
+                float voiceLfo[2];
+                for (int i = 0; i < 2; ++i)
+                    voiceLfo[i] = lPerVoice[i] ? s.lfo[i].process() : sharedVal[i];
+
+                if (anyMod)
+                {
+                    for (int m = 0; m < kModSlots; ++m)
+                    {
+                        if (mSrc[m] == kSrcOff || mDst[m] == kDstOff || mAmt[m] == 0.0f) continue;
+                        float sv = 0.0f;
+                        switch (mSrc[m])
+                        {
+                            case kSrcLfo1:   sv = voiceLfo[0]; break;
+                            case kSrcLfo2:   sv = voiceLfo[1]; break;
+                            case kSrcEnv:    sv = envVal; break;
+                            case kSrcVel:    sv = s.vel; break;
+                            // the same law grovr's JS used, so middle C is
+                            // neutral and two octaves is full scale
+                            case kSrcKey:    sv = ((float)s.note - 60.0f) / 24.0f; break;
+                            case kSrcRandom: sv = s.rnd; break;
+                            case kSrcWheel:  sv = wheel_; break;
+                            case kSrcAfter:  sv = after_; break;
+                            default: break;
+                        }
+                        applyDest(mDst[m], mAmt[m] * sv, vHarm, vTimbre, vMorph,
+                                  vPitch, vLevel, vEngine, vDecay, vColour, vPan);
+                    }
+                }
+
+                // One note, one engine. The first chunk of a note decides;
+                // every later chunk reuses it, so an LFO on Engine gives a
+                // different instrument per NOTE rather than a stutter.
+                if (s.engLatch) { s.engOff = vEngine; s.engLatch = false; }
+                const int vEng = std::min(std::max(
+                    (int)std::lround((float)engine + s.engOff), 0), kNumEngines - 1);
+                s.patch.note = s.curNote + noteOffset_ + vPitch;
+                s.patch.engine = vEng;
+                s.patch.harmonics = clamp01(vHarm);
+                s.patch.timbre = clamp01(vTimbre);
+                s.patch.morph = clamp01(vMorph);
+                s.patch.decay = clamp01(vDecay);
+                s.patch.lpg_colour = clamp01(vColour);
                 // ⚠️ CHIPTUNE. Plaits takes that engine's envelope SHAPE from
                 // timbre_modulation_amount, but only when the trigger is
                 // patched and TIMBRE is not (voice.cc:182, which also zeroes
@@ -318,22 +610,46 @@ public:
                 // inverts. Zero on every other engine, where the field means
                 // what it normally means.
                 s.patch.timbre_modulation_amount =
-                    engine == kChiptuneEngine ? 1.0f - decay * 0.9f : 0.0f;
+                    vEng == kChiptuneEngine ? 1.0f - clamp01(vDecay) * 0.9f : 0.0f;
                 s.patch.frequency_modulation_amount = 0.0f;
                 s.patch.morph_modulation_amount = 0.0f;
 
                 s.voice.Render(s.patch, s.mods, frames_, (size_t)n);
+                // Level and Pan are PER VOICE now, so a key-tracked pan or an
+                // envelope into level means what it says on a chord. The
+                // block's own pan law still applies after this, as the
+                // instrument's position; this is the offset from it.
+                const float vg = vLevel < 0.0f ? 0.0f : (vLevel > 2.0f ? 2.0f : vLevel);
+                // ⚠️ CENTRE IS EXACTLY 1.0, BY BRANCH AND NOT BY ARITHMETIC. The
+                // tidy version of this had no special case -- equal-power at
+                // vPan 0 is 0.707 each and x1.414 is unity -- but cos(pi/4) *
+                // 1.41421356f is 0.99999994, not 1. Measured against the
+                // pre-R3b build that moved every sample of every engine by up
+                // to 2.4e-7 (about -132 dB): inaudible, and still a change to
+                // the output of every patch that exists, for a feature none of
+                // them use. The branch is also the common case, so it is
+                // cheaper as well as honest.
+                float vl = 1.0f, vr = 1.0f;
+                if (vPan != 0.0f)
+                {
+                    const float vp = vPan < -1.0f ? -1.0f : (vPan > 1.0f ? 1.0f : vPan);
+                    vl = std::cos((vp + 1.0f) * 0.25f * 3.14159265f) * 1.41421356f;
+                    vr = std::sin((vp + 1.0f) * 0.25f * 3.14159265f) * 1.41421356f;
+                }
                 for (int i = 0; i < n; ++i)
-                    mix_[i] += (float)frames_[i].out * (1.0f / 32768.0f);
+                {
+                    const float x = (float)frames_[i].out * (1.0f / 32768.0f) * vg;
+                    mixL_[i] += x * vl;
+                    mixR_[i] += x * vr;
+                }
 
                 advanceGate(s, n);
             }
 
             for (int i = 0; i < n; ++i)
             {
-                const float x = mix_[i] * gain;
-                outL[frame + i] = x * panL;
-                outR[frame + i] = x * panR;
+                outL[frame + i] = mixL_[i] * gain * panL;
+                outR[frame + i] = mixR_[i] * gain * panR;
             }
             frame += n;
         }
@@ -365,6 +681,7 @@ private:
     }
 
     float pct(int i) const { return get(i) * 0.01f; }
+    static float clamp01(float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); }
 
     // The gate is HELD, not pulsed. One family of engines reads TRIGGER_HIGH —
     // the six-op FM banks (2, 3, 4), where it is the DX7 key gate — and those
@@ -389,6 +706,9 @@ private:
 
         if (status == 0x90 && d2 > 0) noteOn(d1, d2 / 127.0f, hold, decay);
         else if (status == 0x80 || (status == 0x90 && d2 == 0)) noteOff(d1);
+        else if (status == 0xB0 && d1 == 1) wheel_ = d2 / 127.0f;
+        else if (status == 0xD0) after_ = d1 / 127.0f;   // channel pressure: ONE data byte
+        else if (status == 0xA0) after_ = d2 / 127.0f;   // poly pressure, taken channel-wide
         else if (status == 0xB0 && (d1 == 120 || d1 == 123)) reset();
     }
 
@@ -417,6 +737,27 @@ private:
         s->note = note;
         s->held = true;
         s->age = ++clock_;
+        s->vel = level;
+        // ONE DRAW PER NOTE. Random is a per-note source, not noise -- the
+        // same rule grovr's JS followed, and the reason S&H lives on the LFO
+        // where it has a clock. A cheap LCG rather than rand(): process() must
+        // not be the only thing on the audio thread that is allowed to
+        // allocate or lock, and note handling runs on that thread too.
+        rndState_ = rndState_ * 1664525u + 1013904223u;
+        s->rnd = (float)((rndState_ >> 8) & 0xFFFFu) / 32767.5f - 1.0f;
+        // the mod envelope starts with the note; a retrigger keeps its level,
+        // which is what ADSR::noteOn() does and what stops a click
+        s->env.noteOn();
+        s->engLatch = true;              // this note picks its engine once
+        // ⚠️ ONLY the retriggering modes restart. A `Free` or `Sync` LFO is
+        // shared and absolute, so a note must not touch it -- that is the
+        // difference between a tremolo running under a phrase and one that
+        // stutters on every key.
+        for (int i = 0; i < 2; ++i)
+        {
+            const int m = getInt(i == 0 ? kL1Mode : kL2Mode);
+            if (m == kLfoRetrig || m == kLfoSyncRetrig) s->lfo[i].reset();
+        }
         s->baseNote = (float)note;
         if (!wasSounding) s->curNote = (float)note;
         s->mods.level_patched = hold;
@@ -436,6 +777,9 @@ private:
             if (s.note != note) continue;
             s.note = -1;
             s.held = false;
+            // the mod envelope releases with the key whatever the gate does --
+            // it is a contour for the matrix, not the thing that ends the note
+            s.env.noteOff();
             // A pluck is already counting itself down on DECAY and must not be
             // cut short by the key coming up; only a held note closes here.
             if (s.gateFrames < 0)
@@ -465,10 +809,25 @@ private:
 
     Slot slots_[kMaxVoices];
     plaits::Voice::Frame frames_[kChunk];
-    float mix_[kChunk];
+    // STEREO, since R3b: Pan is a modulation destination, so two voices in
+    // one chunk can sit in different places. A voice at centre lands equally
+    // in both and the instrument's own pan law still applies after, so this is
+    // identical to the old mono path whenever nothing modulates Pan.
+    float mixL_[kChunk];
+    float mixR_[kChunk];
     float noteOffset_ = 0.0f;
     float sampleRate_ = 48000.0f;
     uint32_t clock_ = 0;
+    uint32_t rndState_ = 0x9E3779B9u;   // the per-note Random source
+
+    // The shared half of the LFO modes. One pair for the whole instance, so
+    // `Free` and `Sync` mean "every voice on the same wave" -- which is what
+    // makes a tremolo a tremolo rather than eight of them.
+    mpc::dsp::LFO shared_[2];
+    // Live controllers. Channel-wide, like the MIDI they come from, so they
+    // are not per-voice however poly the instrument is.
+    float wheel_ = 0.0f;
+    float after_ = 0.0f;
 };
 
 // ---------------------------------------------------------------------------
