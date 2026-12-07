@@ -22,6 +22,40 @@
         { "param": "Hold", "widget": "switch" },
         "empty"
       ]
+    },
+    {
+      "name": "MOTION",
+      "controls": [
+        { "param": "M Attack", "widget": "fader" },
+        { "param": "M Decay", "widget": "fader" },
+        { "param": "M Sustain", "widget": "fader" },
+        { "param": "M Release", "widget": "fader" },
+        { "param": "LFO1 Rate", "widget": "knob" },
+        { "param": "LFO1 Div", "widget": "slider", "overlay": "menu" },
+        { "param": "LFO1 Shape", "widget": "slider", "overlay": "menu" },
+        { "param": "LFO1 Mode", "widget": "switch" },
+        { "param": "LFO2 Rate", "widget": "knob" },
+        { "param": "LFO2 Div", "widget": "slider", "overlay": "menu" },
+        { "param": "LFO2 Shape", "widget": "slider", "overlay": "menu" },
+        { "param": "LFO2 Mode", "widget": "switch" }
+      ]
+    },
+    {
+      "name": "MOD",
+      "controls": [
+        { "param": "Src 1", "widget": "slider", "overlay": "menu" },
+        { "param": "Src 2", "widget": "slider", "overlay": "menu" },
+        { "param": "Src 3", "widget": "slider", "overlay": "menu" },
+        { "param": "Src 4", "widget": "slider", "overlay": "menu" },
+        { "param": "Dst 1", "widget": "slider", "overlay": "menu" },
+        { "param": "Dst 2", "widget": "slider", "overlay": "menu" },
+        { "param": "Dst 3", "widget": "slider", "overlay": "menu" },
+        { "param": "Dst 4", "widget": "slider", "overlay": "menu" },
+        { "param": "Amt 1", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Amt 2", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Amt 3", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Amt 4", "widget": "knob", "polarity": "bipolar" }
+      ]
     }
   ],
   "style": {
