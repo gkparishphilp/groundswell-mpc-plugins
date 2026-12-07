@@ -1,0 +1,46 @@
+{
+  "name": "Reef",
+  "shortName": "Reef",
+  "manufacturer": "Groundswell",
+  "version": "1.0.0",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "GmZD",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/reef-arm32.so",
+  "file64": "VST/reef-arm64.so",
+  "description": "A 24-engine macro oscillator: virtual analog, phase distortion, six-operator FM, wave terrain, string machine, chiptune, wavefolder, granular, additive, wavetable, chords, speech, swarm, noise, particle, plucked string, modal resonator and three drum engines, with up to eight voices, glide and a low-pass gate. DSP by Emilie Gillet (Plaits), MIT licensed.",
+  "author": "Groundswell",
+  "url": "https://github.com/gkparishphilp/groundswell-mpc-plugins/tree/main/Reef",
+  "license": "MIT",
+  "knobs": [
+    {
+      "parameter": 2,
+      "label": "Harmonics"
+    },
+    {
+      "parameter": 3,
+      "label": "Timbre"
+    },
+    {
+      "parameter": 4,
+      "label": "Morph"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 5,
+      "label": "Decay"
+    },
+    {
+      "parameter": 6,
+      "label": "Colour"
+    },
+    {
+      "parameter": 8,
+      "label": "Glide"
+    }
+  ]
+}

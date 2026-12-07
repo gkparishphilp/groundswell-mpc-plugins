@@ -1,0 +1,33 @@
+{
+  "kit": "cyan",
+  "pages": [
+    {
+      "name": "MAIN",
+      "controls": [
+        { "param": "Engine", "widget": "switch" },
+        { "param": "Level", "widget": "fader" },
+        { "param": "Harmonics", "widget": "knob" },
+        { "param": "Timbre", "widget": "knob" },
+        { "param": "Morph", "widget": "knob" },
+        { "param": "Decay", "widget": "knob" },
+        { "param": "LPG Colour", "widget": "knob" },
+        { "param": "Pan", "widget": "knob", "polarity": "bipolar" }
+      ]
+    },
+    {
+      "name": "VOICE",
+      "controls": [
+        { "param": "Voices", "widget": "slider" },
+        { "param": "Glide", "widget": "knob" },
+        { "param": "Hold", "widget": "switch" },
+        "empty"
+      ]
+    }
+  ],
+  "style": {
+    "background": "ff10181c",
+    "accent": "ff35c9c0",
+    "text": "ffffffff",
+    "muted": "ff6a7a7c"
+  }
+}
