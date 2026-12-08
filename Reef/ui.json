@@ -1,5 +1,6 @@
 {
   "kit": "cyan",
+  "qlinkGroups": "rows",
   "pages": [
     {
       "name": "MAIN",

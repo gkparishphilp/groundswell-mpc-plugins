@@ -291,7 +291,7 @@ def page(name, left, right, row, headings):
         for s, ctl in enumerate(cells):
             if ctl is None:
                 continue
-            ctl = dict(ctl, rect=cell_rect(bank, s))
+            ctl = dict(ctl, rect=cell_rect(bank, s), bank=b, slot=s)
             controls.append(ctl)
             qlinks[13 + b - 4 * s] = ctl["param"]            # column b+1, top (13) to bottom (1)
     shown = [bool(c) and any(x is not None for x in c) for c in (left, right, row)]
@@ -455,12 +455,86 @@ def check_params():
         p = params[idx]
         if p.get("kind") not in ("int", "choice") or (p.get("kind") == "choice" and len(p.get("choices", [])) != n):
             errors.append("parameter %d (%s) should be an integer for its %d detents" % (idx, NAMES[idx], n))
+    # ⚠️ AND THAT EVERY PARAMETER IS ON A PAGE, EXACTLY ONCE. The table above checks
+    # that the skin's NAMES agree with the plugin; this checks that PAGES agrees with NAMES,
+    # which is the half a rendered picture cannot answer -- a dropped control leaves a gap
+    # that reads as a deliberately empty cell, and a duplicated one looks entirely normal on
+    # both pages. Ported from Manta's generator (DESIGN-mpc-skins.md, S6).
+    placed = {}
+    for pg in PAGES:
+        for c in pg["controls"]:
+            placed[c["param"]] = placed.get(c["param"], 0) + 1
+    for i, n in enumerate(NAMES):
+        if placed.get(i, 0) != 1:
+            errors.append("%r (parameter %d) is on %d cells, not 1" % (n, i, placed.get(i, 0)))
     if errors:
         sys.exit("make_skin.py: parameter table out of date:\n  " + "\n  ".join(errors))
 
 
+def check_ui_json():
+    """⚠️ THE TWO CONSUMERS MUST AGREE, and this is where they are made to.
+
+    `ui.json` feeds the MPC's GENERIC panel (and grovr's, through `tools/mpc/ui_data.h`)
+    and this script feeds the SKIN. Both are written from the layout in grovr's
+    DESIGN-mpc-skins.md S5, and the only moment they are guaranteed to agree is the
+    sitting they are written in -- that document's oldest warning is Undertow's two files
+    drifting years apart with nobody noticing until a panel was wrong. Ported from Manta
+    (S6), which is where this check was first written.
+
+    ⚠️ REEF GROUPS BY ROWS, NOT COLUMNS, and that is the whole reason this is not a
+    copy of Manta's. `ui.json`'s `qlinkGroups` says whether a Q-Link group of four is a
+    column of the 4x4 grid (controls n, n+4, n+8, n+12) or a row (four consecutive). It
+    DEFAULTS TO COLUMNS, and Reef's pages are laid out as rows of four -- ENGINE across
+    the top, GATE under it, VOICE & OUT under that -- each of which is one of this skin's
+    banks. Porting the check is what found that: Reef shipped without the key, so the MPC
+    was being told to draw its focus rectangle round a column of Engine / Decay / Voices,
+    three controls from three different sections."""
+    path = os.path.join(PROJECT, "ui.json")
+    if not os.path.exists(path):
+        print("note: ui.json not found; the generic panel was not cross-checked")
+        return
+    with open(path, encoding="utf-8") as f:
+        ui = json.load(f)
+    errors = []
+    if ui.get("qlinkGroups") != "rows":
+        errors.append("ui.json groups Q-Links by %r; this layout is rows of four"
+                      % ui.get("qlinkGroups", "columns (the default, unstated)"))
+    ours, theirs = [p["name"] for p in PAGES], [p["name"] for p in ui["pages"]]
+    if ours != theirs:
+        errors.append("pages differ: skin %s, ui.json %s" % (ours, theirs))
+    else:
+        for pg, up in zip(PAGES, ui["pages"]):
+            cells = up["controls"]
+            bi = set()
+            for c in cells:
+                if not isinstance(c, str) and c.get("polarity") == "bipolar":
+                    bi.add(P[c["param"]])
+            for b in range(3):
+                mine = [None] * 4
+                for c in pg["controls"]:
+                    if c["bank"] == b:
+                        mine[c["slot"]] = NAMES[c["param"]]
+                yours = [None if isinstance(c, str) else c["param"]
+                         for c in cells[4 * b:4 * b + 4]]
+                while len(yours) < 4:
+                    yours.append(None)
+                if mine != yours:
+                    errors.append("%s bank %d (%s): skin %s, ui.json %s"
+                                  % (pg["name"], b + 1, pg["headings"][b], mine, yours))
+            for c in pg["controls"]:
+                want, got = c["param"] in BIPOLAR, c["param"] in bi
+                if want != got:
+                    errors.append("%s: %r is signed in %s and not in %s"
+                                  % (pg["name"], NAMES[c["param"]],
+                                     "the skin" if want else "ui.json",
+                                     "ui.json" if want else "the skin"))
+    if errors:
+        sys.exit("make_skin.py: the skin and ui.json disagree:\n  " + "\n  ".join(errors))
+
+
 def build():
     check_params()
+    check_ui_json()
     os.makedirs(OUT, exist_ok=True)
     for f in os.listdir(OUT):
         os.remove(os.path.join(OUT, f))
