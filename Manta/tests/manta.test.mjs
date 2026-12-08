@@ -84,26 +84,84 @@ function ensureBin() {
 
 let renders = 0;
 // `sets` is {name: plainValue}; `events` is [[note, vel, onFrame, offFrame]],
-// offFrame < 0 meaning "never released". Returns the LEFT channel.
-function render({ sets = {}, events = [[60, 110, 0, -1]], frames = 24000, prog = null } = {}) {
+// offFrame < 0 meaning "never released". `ccs` is [[controller, value, frame]]
+// and `ats` is [[value, frame]] — the two global mod sources. `bpm`/`playing`
+// drive the transport, which is the only way to reach the synced LFO modes.
+// Returns the LEFT channel, or {l, r} with `stereo`.
+function render({ sets = {}, events = [[60, 110, 0, -1]], frames = 24000, prog = null,
+                  ccs = [], ats = [], bpm = null, playing = false, stereo = false } = {}) {
   ensureBin();
   const out = path.join(TMP, `r${renders++}.f32`);
   const argv = ["--out", out, "--sr", String(SR), "--frames", String(frames)];
-  if (prog !== null) argv.push("--prog", String(prog));
+  // `prog` may be an array: each is applied in order, which is the only way
+  // a SHORT program vector is observable (see render.cpp).
+  for (const p of prog === null ? [] : [].concat(prog)) argv.push("--prog", String(p));
+  if (bpm !== null) argv.push("--bpm", String(bpm));
+  if (playing) argv.push("--playing");
   for (const [name, value] of Object.entries(sets)) {
     const i = INDEX[name];
     assert.ok(i !== undefined, `no parameter called "${name}"`);
     argv.push("--set", `${i}=${value}`);
   }
   for (const [note, vel, on, off] of events) argv.push("--ev", `${note},${vel},${on},${off}`);
+  for (const [num, val, at] of ccs) argv.push("--cc", `${num},${val},${at}`);
+  for (const [val, at] of ats) argv.push("--at", `${val},${at}`);
   execFileSync(BIN, argv, { cwd: ROOT, stdio: "pipe" });
   const b = fs.readFileSync(out);
   const inter = new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4);
   const l = new Float32Array(inter.length / 2);
   for (let i = 0; i < l.length; i++) l[i] = inter[i * 2];
+  if (!stereo) { fs.rmSync(out); return l; }
+  const r = new Float32Array(inter.length / 2);
+  for (let i = 0; i < r.length; i++) r[i] = inter[i * 2 + 1];
   fs.rmSync(out);
-  return l;
+  return { l, r };
 }
+
+// What a program actually holds, asked of the plugin rather than of a second
+// copy of the bank kept here — a copy would go stale the first time somebody
+// voices a patch by ear, and would then be asserting against itself.
+function dumpProgram(prog) {
+  ensureBin();
+  const out = execFileSync(BIN, ["--dump", "--prog", String(prog)],
+                           { cwd: ROOT, encoding: "utf8" });
+  const v = JSON.parse(out);
+  assert.equal(v.length, 54, `program ${prog} dumped ${v.length} values`);
+  return v;
+}
+// The live routes in a dumped program, as [slot, src, dst, amt].
+const liveRoutes = (v) => [1, 2, 3, 4]
+  .map((k) => [k, Math.round(v[INDEX[`Src ${k}`]]), Math.round(v[INDEX[`Dst ${k}`]]),
+               v[INDEX[`Amt ${k}`]]])
+  .filter(([, src, dst, amt]) => src !== MOD_SRC.Off && dst !== MOD_DST.Off && amt !== 0);
+
+// ---------------------------------------------------------------------------
+// N3's own vocabulary. These are INDEXES INTO THE CHOICE LISTS, which are as
+// permanent as a parameter index: the list length normalises the stored value
+// and the order gives it meaning. Spelled out here rather than read from the
+// build for the same reason the parameter indexes are — a test that looked
+// them up would keep passing through a reorder that rewrote every saved patch.
+// ---------------------------------------------------------------------------
+const MOD_SRC = {
+  Off: 0, "LFO 1": 1, "LFO 2": 2, "Filt Env": 3, Velocity: 4, Key: 5,
+  Random: 6, "Mod Wheel": 7, Aftertouch: 8,
+};
+const MOD_DST = {
+  Off: 0, Pitch: 1, Cutoff: 2, Reso: 3, Level: 4, "Osc1 PW": 5, "Osc2 PW": 6,
+  FM: 7, Ring: 8, "Osc1 Level": 9, "Osc2 Level": 10, Sub: 11, Noise: 12, Pan: 13,
+};
+const MODE = { Free: 0, Retrig: 1, Sync: 2, "Sync Rtg": 3 };
+const LSHAPE = { Sine: 0, Triangle: 1, Saw: 2, Square: 3, "S&H": 4 };
+// The sync divisions, slowest first — the plugin's own kDivBeats, repeated so
+// a test cannot ask the plugin what its own tempo means.
+const DIV_BEATS = [16, 8, 4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25, 0.125];
+const DIV = { "1 bar": 2, "1/2": 4, "1/4": 6, "1/8": 8 };
+
+// One route, as a `sets` fragment. Slot 1 unless asked, so most tests read as
+// "this source, to that destination, this far".
+const route = (src, dst, amt, slot = 1) => ({
+  [`Src ${slot}`]: MOD_SRC[src], [`Dst ${slot}`]: MOD_DST[dst], [`Amt ${slot}`]: amt,
+});
 
 // A patch with nothing in the way: one saw, the filter wide, no envelope
 // movement, no drive. Tests that are about ONE thing start here and change
@@ -802,4 +860,617 @@ test("6j: the chorus taps are COUNTER-swept, which is the whole trick", () => {
   assert.ok(ratio < 0.15,
     `the two chorus taps never cancel (quietest window is ${(100 * ratio).toFixed(0)} % of ` +
     `the loudest) — they are sweeping together instead of against each other`);
+});
+// --- 8 ---------------------------------------------------------------------
+// N3: the LFOs, the four-slot matrix and the factory bank.
+//
+// THE MEASUREMENT THAT SETTLES A MODULATION QUESTION IS A TRACE, not a single
+// number over the whole render. A route's whole point is that the sound moves,
+// and every summary statistic of a moving sound — rms, peak, centroid — is an
+// average that a moving signal and a still one can share. So the tests below
+// cut the render into windows, measure each, and ask about the SHAPE of what
+// comes out. grovr's DESIGN-synth.md S6 records three wrong measurements of
+// exactly this family; this is the fourth avoided rather than made.
+
+// Brightness in short windows, as the spectral CENTROID of each — the same
+// measurement tests 1 and 4 make of a whole render, asked of 40 slices of one.
+//
+// ⚠️ THE FIRST VERSION OF THIS WAS THE WRONG MEASUREMENT, and it is the fifth
+// of the family grovr's DESIGN-synth.md S6 collects. It split each window into
+// two bands with a one-pole and reported the high band's share, which is cheap
+// and monotone in cutoff — and SATURATES. A 261 Hz saw has almost all its
+// energy above the split at any cutoff from 1.5 kHz up, so a filter envelope
+// sweeping 1537 -> 6170 Hz read as 1.15 against an unrouted 1.09 and the test
+// concluded the filter envelope did not reach the cutoff. Measured with the
+// centroid instead: 1.61 against 1.00. The lesson is S6's own — a metric that
+// cannot distinguish the two cases is not evidence about either.
+function centroidTrace(x, w = 1024, a = 8000, b = x.length) {
+  const t = [];
+  for (let i = a; i + w < b; i += w) t.push(centroidHz(spectrum(x, i, w)));
+  return t;
+}
+// RMS in short windows — the trace for a Level or a source-level route.
+function rmsTrace(x, w = 1024, a = 8000, b = x.length) {
+  const t = [];
+  for (let i = a; i + w < b; i += w) t.push(rms(x, i, i + w));
+  return t;
+}
+const traceSpread = (t) => Math.max(...t) / (Math.min(...t) + 1e-12);
+// The dominant period of a trace, by DFT over the trace itself. Asked of the
+// BRIGHTNESS and not of the samples: the samples of a four-note chord beat
+// against each other, which is what made the first version of test 8c report
+// four different periods for one LFO.
+function tracePeriod(t, w) {
+  const N = t.length;
+  const m = t.reduce((a, b) => a + b, 0) / N;
+  let bestK = 0, best = 0;
+  for (let k = 1; k < N / 2; k++) {
+    let re = 0, im = 0;
+    for (let i = 0; i < N; i++) {
+      const v = t[i] - m;
+      re += v * Math.cos(-2 * Math.PI * k * i / N);
+      im += v * Math.sin(-2 * Math.PI * k * i / N);
+    }
+    const mag = Math.hypot(re, im);
+    if (mag > best) { best = mag; bestK = k; }
+  }
+  return bestK === 0 ? NaN : N / bestK * w;
+}
+const chord = (n, base = 48, step = 5) =>
+  Array.from({ length: n }, (_, i) => [base + i * step, 110, 0, -1]);
+
+test("8: every N3 parameter is INERT until a slot routes it", () => {
+  // The same guarantee as test 6 and asked the same way: ZERO difference, not
+  // a small one. Every default patch in existence was saved before N3, and the
+  // four slots default to Off, so nothing an LFO does may reach the output.
+  // Changing shape, rate, division and mode must therefore be unobservable.
+  const base = render({ sets: flat() });
+  const cases = [
+    ["LFO1's shape, with no slot routing it", { "LFO1 Shape": LSHAPE.Square, "LFO1 Rate": 20 }],
+    ["LFO1's mode and division", { "LFO1 Mode": MODE["Sync Rtg"], "LFO1 Div": DIV["1/8"] }],
+    ["LFO2, all of it", { "LFO2 Shape": LSHAPE["S&H"], "LFO2 Rate": 15,
+                          "LFO2 Div": DIV["1/8"], "LFO2 Mode": MODE.Retrig }],
+    // A source with no destination, and a destination with no source: BOTH
+    // halves have to be Off-checked, or one of them is a half-wired route
+    // whose amount silently applies to parameter zero.
+    ["a source with no destination", { "Src 1": MOD_SRC["LFO 1"], "Amt 1": 100 }],
+    ["a destination with no source", { "Dst 1": MOD_DST.Cutoff, "Amt 1": 100 }],
+    ["a whole route at amount zero", { ...route("LFO 1", "Cutoff", 0) }],
+  ];
+  for (const [what, sets] of cases) {
+    const d = diff(base, render({ sets: flat(sets) }));
+    assert.equal(d.max, 0, `${what} changed the output by ${d.max}`);
+  }
+  // AND THE TWO CHANNELS ARE BIT-EQUAL AT PAN CENTRE. N3 split the output
+  // chain in two — two chorus pairs, two DC blockers — because a Pan route is
+  // per voice. Fed the same samples the two sides must answer the same
+  // numbers, or every patch that exists moved when N3 landed. Measured: 0.
+  const { l, r } = render({ sets: flat({ Chorus: 40 }), stereo: true });
+  let worst = 0;
+  for (let i = 0; i < l.length; i++) worst = Math.max(worst, Math.abs(l[i] - r[i]));
+  assert.equal(worst, 0,
+    `the two output chains disagree by ${worst} with nothing panned`);
+});
+
+test("8b: every SOURCE reaches the sound, including the two gestures", () => {
+  // Nine sources, eight of them live. A source that computed into a local and
+  // never reached a destination is how grovr's own mod envelope shipped inert,
+  // so each is asked for audible proof rather than for a parameter readback.
+  //
+  // Routed to CUTOFF because every source can move it and the move is easy to
+  // see. The static sources (Velocity, Key, Random, and the two gestures held
+  // at one value) do not make the sound MOVE — they place it somewhere else —
+  // so the measurement is a difference against the unrouted render, not a
+  // trace. The LFOs and the filter envelope are asked for movement too.
+  const sets = flat({ Cutoff: 45, "LFO1 Rate": 3, "LFO2 Rate": 4,
+                      "Filt Attack": 400, "Filt Decay": 400, "Filt Sustain": 30 });
+  const base = render({ sets, frames: 48000 });
+  const held = [[60, 110, 0, -1]];
+  const cases = {
+    "LFO 1": {}, "LFO 2": {},
+    "Filt Env": {},
+    Velocity: {},
+    Key: { events: [[72, 110, 0, -1]] },     // 60 is the neutral key
+    Random: {},
+    "Mod Wheel": { ccs: [[1, 120, 0]] },
+    Aftertouch: { ats: [[120, 0]] },
+  };
+  for (const [src, extra] of Object.entries(cases)) {
+    const evs = extra.events ?? held;
+    // the baseline has to use the same note and the same gestures, or the
+    // difference being measured is the note rather than the route
+    const off = render({ sets, frames: 48000, events: evs, ...extra });
+    const on = render({ sets: { ...sets, ...route(src, "Cutoff", 80) },
+                        frames: 48000, events: evs, ...extra });
+    const d = diff(off, on);
+    assert.ok(d.mean > 0.001,
+      `${src} -> Cutoff at 80 % changed the output by only ${d.mean.toFixed(6)} ` +
+      `on average — that source does not reach the sound`);
+  }
+  // and the three that are supposed to MOVE it, do
+  for (const src of ["LFO 1", "LFO 2", "Filt Env"]) {
+    const t = centroidTrace(render({ sets: { ...sets, ...route(src, "Cutoff", 80) },
+                                   frames: 48000 }));
+    assert.ok(traceSpread(t) > 1.3,
+      `${src} -> Cutoff does not make the brightness move (spread ${traceSpread(t).toFixed(3)})`);
+  }
+  // Measured 2026-12-07 (centroid-trace spread): unrouted 1.00, LFO 1 5.14,
+  // LFO 2 5.12, Filt Env 1.61. 1.3 sits in the gap.
+  assert.ok(traceSpread(centroidTrace(base)) < 1.1,
+    `an unrouted patch's brightness wandered by ${traceSpread(centroidTrace(base)).toFixed(3)}`);
+});
+
+test("8c: every DESTINATION reaches the sound, each on a patch that can show it", () => {
+  // Thirteen destinations, and each needs a patch where it has something to
+  // act ON. grovr's own `modWarn` is the reason this is not one loop over one
+  // patch: "WIDTH needs a pulse to be the width OF. No route can conjure one
+  // onto a sawtooth." A PW route on a saw is correctly silent, and a test that
+  // did not know that would have read the correct behaviour as a dead knob and
+  // "fixed" the engine.
+  //
+  // The source is the FILTER ENVELOPE at a long attack, so every destination
+  // gets one slow sweep from 0 to 1 rather than a periodic wiggle — a sweep
+  // has a bigger difference against its own baseline than a sine that spends
+  // half its time near zero.
+  const env = { "Filt Attack": 2000, "Filt Decay": 2000, "Filt Sustain": 100 };
+  const patches = {
+    // what each destination needs in order to be audible at all
+    Pitch:        {},
+    Cutoff:       { Cutoff: 40 },
+    Reso:         { Cutoff: 30, Reso: 0 },
+    Level:        {},
+    "Osc1 PW":    { "Osc1 Shape": SHAPE.pulse, "Osc1 PW": 50 },
+    "Osc2 PW":    { "Osc1 Level": 0, "Osc2 Level": 100,
+                    "Osc2 Shape": SHAPE.pulse, "Osc2 PW": 50 },
+    FM:           { "Osc2 Level": 0, "Osc2 Semi": 7 },
+    Ring:         { "Osc2 Level": 0, "Osc2 Semi": 7 },
+    "Osc1 Level": {},
+    "Osc2 Level": { "Osc2 Level": 0, "Osc2 Semi": 7 },
+    Sub:          { "Sub Level": 0 },
+    Noise:        { "Noise Level": 0 },
+    Pan:          {},
+  };
+  assert.equal(Object.keys(patches).length, Object.keys(MOD_DST).length - 1,
+    "every destination in the choice list needs a case here");
+  for (const [dst, extra] of Object.entries(patches)) {
+    const sets = flat({ ...env, ...extra });
+    // Pan moves energy BETWEEN the channels and leaves the left one quieter,
+    // so it is the one destination that has to be asked about in stereo.
+    if (dst === "Pan") {
+      const off = render({ sets, stereo: true });
+      const on = render({ sets: { ...sets, ...route("Filt Env", "Pan", 100) }, stereo: true });
+      const dl = diff(off.l, on.l), dr = diff(off.r, on.r);
+      assert.ok(dl.mean > 0.001 && dr.mean > 0.001,
+        `Filt Env -> Pan moved L by ${dl.mean.toFixed(6)} and R by ${dr.mean.toFixed(6)}`);
+      continue;
+    }
+    const off = render({ sets });
+    const on = render({ sets: { ...sets, ...route("Filt Env", dst, 100) } });
+    const d = diff(off, on);
+    assert.ok(d.mean > 0.001,
+      `Filt Env -> ${dst} at 100 % changed the output by only ${d.mean.toFixed(6)} ` +
+      `on average — that destination does not reach the sound`);
+  }
+  // AND THE ONE THAT IS CORRECTLY SILENT. A PW route on a SAW must do nothing:
+  // there is no pulse for the width to be the width of, and an engine that
+  // made one would have invented a wave the SHAPE knob never asked for. This
+  // is the assertion that stops the test above being "turn every knob and see
+  // if anything happens".
+  const sawSets = flat({ ...env, "Osc1 Shape": SHAPE.saw });
+  const d = diff(render({ sets: sawSets }),
+                 render({ sets: { ...sawSets, ...route("Filt Env", "Osc1 PW", 100) } }));
+  assert.equal(d.max, 0,
+    `a PW route changed a SAW by ${d.max} — width needs a pulse to be the width of`);
+});
+
+test("8d: PITCH is twelve semitones at full, which is what a migrated patch assumes", () => {
+  // grovr's `modTarget` scales pitch by 1200 cents, and a patch carried over
+  // in N4 keeps its amount number. If this scale drifts, every migrated
+  // vibrato and every octave-jump arpeggio arrives at the wrong interval and
+  // nothing in the port says so. Velocity 127 is exactly 1.0, so the amount
+  // IS the full scale.
+  // Measured 2026-12-07: 60.00 / 72.00 / 47.95.
+  const at = (amt) => pitchNote(render({
+    sets: flat(route("Velocity", "Pitch", amt)), events: [[60, 127, 0, -1]] }), 6000, 2048);
+  assert.ok(Math.abs(at(0) - 60) < 0.2, `unrouted read ${at(0)}`);
+  assert.ok(Math.abs(at(100) - 72) < 0.3, `+100 % read ${at(100)}, not 72`);
+  assert.ok(Math.abs(at(-100) - 48) < 0.3, `-100 % read ${at(-100)}, not 48`);
+});
+
+test("8e: the SHARED LFO is shared, and the per-voice one is not", () => {
+  // The difference between `Free` and `Retrig` is the whole reason there are
+  // four modes and not two, and it is invisible on one note: a shared LFO and
+  // a per-voice LFO started at phase 0 by a note at frame 0 are the same
+  // signal. It takes two notes, STAGGERED, to tell them apart.
+  //
+  // 2 Hz is 24000 frames a cycle, so a second note half a cycle late is in
+  // ANTIPHASE under Retrig and in lockstep under Free. On Level, lockstep
+  // swings the sum fully and antiphase largely cancels.
+  // Measured 2026-12-07: Free 2.39, Retrig 1.20.
+  const sets = (mode) => flat({ "LFO1 Rate": 2, "LFO1 Mode": mode, Voices: 8,
+                                ...route("LFO 1", "Level", 100) });
+  const events = [[60, 110, 0, -1], [67, 110, 12000, -1]];
+  const swing = (mode) => traceSpread(
+    rmsTrace(render({ sets: sets(mode), events, frames: 72000 }), 1024, 24000, 72000));
+  const free = swing(MODE.Free), retrig = swing(MODE.Retrig);
+  assert.ok(free > 1.8, `Free swung only ${free.toFixed(3)} — the two voices are not in step`);
+  assert.ok(retrig < 1.45, `Retrig swung ${retrig.toFixed(3)} — the voices are not independent`);
+  assert.ok(free > retrig * 1.5,
+    `Free ${free.toFixed(3)} and Retrig ${retrig.toFixed(3)} are too close to be different modes`);
+});
+
+test("8f: the shared LFO advances ONCE a sample, not once a voice", () => {
+  // THE BUG THIS EXISTS FOR: advancing the shared pair inside the voice loop.
+  // Nothing crashes, nothing warns, and a one-note patch is perfect — the LFO
+  // simply runs at N times its rate on an N-note chord, so "shared" means
+  // nothing and the rate knob is a lie on everything but a solo line.
+  //
+  // Asked of the BRIGHTNESS trace rather than the samples: the samples of a
+  // chord beat against each other, and the first version of this read four
+  // different periods for one LFO because of it.
+  // Measured 2026-12-07: 0.4533 s at every voice count (2 Hz is 0.5; the trace
+  // DFT's bin grid is what the 0.047 is, and it is the same grid every time —
+  // which is why the test compares the counts and not the absolute value).
+  const period = (nv) => tracePeriod(centroidTrace(render({
+    sets: flat({ Cutoff: 40, "LFO1 Rate": 2, "LFO1 Mode": MODE.Free, Voices: 8,
+                 ...route("LFO 1", "Cutoff", 100) }),
+    events: chord(nv), frames: 96000 }), 1024, 8000, 96000), 1024);
+  const one = period(1);
+  assert.ok(one / SR > 0.35 && one / SR < 0.65, `one note reads ${(one / SR).toFixed(4)} s, not ~0.5`);
+  for (const nv of [2, 4, 8])
+    assert.ok(Math.abs(period(nv) - one) < 1,
+      `${nv} notes made the shared LFO run at a different rate ` +
+      `(${(period(nv) / SR).toFixed(4)} s against ${(one / SR).toFixed(4)} s on one note)`);
+});
+
+test("8g: Retrig restarts the LFO on each note and Free does not", () => {
+  // A SAW LFO, so phase is readable from the sound: a note landing on a
+  // restarted saw is bright and falling, and one landing 1.5 cycles into a
+  // free-running saw is near the bottom.
+  // Measured 2026-12-07: Free 0.350 of the first note, Retrig 1.000.
+  const sets = (mode) => flat({ Cutoff: 50, "LFO1 Shape": LSHAPE.Saw,
+                                "LFO1 Rate": 2, "LFO1 Mode": mode, Voices: 8,
+                                ...route("LFO 1", "Cutoff", 100) });
+  const events = [[60, 110, 0, 8000], [60, 110, 18000, 26000]];
+  const ratio = (mode) => {
+    const l = render({ sets: sets(mode), events, frames: 48000 });
+    return rms(l, 18500, 21000) / rms(l, 500, 3000);
+  };
+  const retrig = ratio(MODE.Retrig), free = ratio(MODE.Free);
+  // ⚠️ THE BOUND IS 0.01, AND IT HAS TO BE. A retriggered note is identical to
+  // the first in every respect — same note, same velocity, the same voice slot
+  // with its filter, oscillator phases and LFO all reset — so the two windows
+  // are bit-identical and the ratio is exactly 1.0000000, measured. Written
+  // first at 0.08 this test passed with the note-on retrigger DELETED: the
+  // per-voice LFO only advances while its voice sounds, so after a short note
+  // it sits at phase 0.34 rather than 0.75, and the second note came out at
+  // 0.9568 of the first. The difference was there and the bound was wider
+  // than it. A measurement whose correct answer is exact should be asserted
+  // exactly.
+  assert.ok(Math.abs(retrig - 1) < 0.01,
+    `Retrig's second note sounded ${retrig.toFixed(5)} of the first — it did not restart`);
+  assert.ok(free < 0.7,
+    `Free's second note sounded ${free.toFixed(3)} of the first — it restarted, and Free must not`);
+});
+
+test("8g2: Sync Rtg is synced in RATE and started by its NOTE, not by the bar", () => {
+  // ⚠️ THE MODE THE syncToPpq GUARD EXISTS FOR. `Sync` locks its phase to the
+  // song position every block, which is right: a shared synced LFO has to land
+  // on the grid. `Sync Rtg` is synced in rate and started by each note, so
+  // dragging its phase back to the bar is exactly what the retrigger was asked
+  // not to do — and with the guard removed nothing crashes, nothing warns, and
+  // the mode simply stops retriggering.
+  //
+  // ⚠️ THE MEASUREMENT WINDOW MUST BE SMALL AGAINST THE LFO CYCLE, which is
+  // why this uses 1/2 (one second at 120 bpm) and not 1/8. Written first with
+  // 1/8 — 12000 frames a cycle — the 2500-frame window covered a fifth of the
+  // cycle INCLUDING the saw's wrap, so it averaged the bottom of one ramp with
+  // the top of the next and read 0.85 for a phase that is actually near -0.8.
+  // The mode difference was there; the window was too coarse to see it.
+  //
+  // So: a one-second cycle, a 1500-frame window, and the second note at phase
+  // 0.9 — the bottom of a falling saw, where a free-running synced LFO has the
+  // filter nearly shut and a retriggered one has it wide open.
+  // Measured 2026-12-07: Sync 0.146, Sync Rtg 1.000.
+  const OFF = 43200;      // 0.9 of a 48000-frame cycle
+  const sets = (mode) => flat({ Cutoff: 50, "LFO1 Shape": LSHAPE.Saw,
+                                "LFO1 Div": DIV["1/2"], "LFO1 Mode": MODE[mode],
+                                // left somewhere else entirely, so a synced
+                                // LFO reading the free rate would be obvious
+                                "LFO1 Rate": 0.1, Voices: 8,
+                                ...route("LFO 1", "Cutoff", 100) });
+  const events = [[60, 110, 0, 8000], [60, 110, OFF, OFF + 8000]];
+  const ratio = (mode) => {
+    const l = render({ sets: sets(mode), events, frames: OFF + 20000,
+                       bpm: 120, playing: true });
+    return rms(l, OFF + 300, OFF + 1800) / rms(l, 300, 1800);
+  };
+  const rtg = ratio("Sync Rtg"), sync = ratio("Sync");
+  // 0.01 for the same reason as 8g: a retriggered note is bit-identical.
+  assert.ok(Math.abs(rtg - 1) < 0.01,
+    `Sync Rtg's second note sounded ${rtg.toFixed(3)} of the first — it is being pulled to the bar`);
+  assert.ok(sync < 0.4,
+    `Sync's second note sounded ${sync.toFixed(3)} of the first — a shared synced LFO must follow the song`);
+});
+
+test("8h: a SYNCED LFO follows the tempo, in both of the synced modes", () => {
+  // ⚠️ BOTH MODES, and that is the test that would have caught Reef's bug.
+  // The per-voice LFOs are separate objects from the shared pair, so an LFO
+  // configured in only one place runs at the CLASS's default rate under the
+  // other two modes — one hertz, whatever the tempo and whatever the knob.
+  // `Sync Rtg` is the mode where that shows: its rate is synced and its phase
+  // is not, so only the rate can give it away.
+  //
+  // 1/4 is one beat, so halving the tempo doubles the period.
+  // Measured 2026-12-07 (period at 120 / 60 bpm): Sync 0.491 / 0.981,
+  // Sync Rtg 0.491 / 0.981 — a ratio of 1.998 in both.
+  for (const mode of ["Sync", "Sync Rtg"]) {
+    const at = (bpm) => tracePeriod(centroidTrace(render({
+      sets: flat({ Cutoff: 40, "LFO1 Div": DIV["1/4"], "LFO1 Mode": MODE[mode],
+                   // the free-running rate is left somewhere ELSE entirely, so
+                   // a synced LFO reading it would be obvious
+                   "LFO1 Rate": 0.1, ...route("LFO 1", "Cutoff", 100) }),
+      frames: 96000, bpm, playing: true }), 1024, 8000, 96000), 1024);
+    const fast = at(120), slow = at(60);
+    assert.ok(Math.abs(fast / SR - 0.5) < 0.08,
+      `${mode} at 120 bpm gave ${(fast / SR).toFixed(3)} s, not ~0.5 for a 1/4 cycle`);
+    assert.ok(Math.abs(slow / fast - 2) < 0.15,
+      `${mode}: halving the tempo changed the period by ${(slow / fast).toFixed(3)}x, not 2x`);
+  }
+  // And the division means what it says: 1/8 is half of 1/4.
+  assert.equal(DIV_BEATS[DIV["1/8"]] * 2, DIV_BEATS[DIV["1/4"]]);
+  assert.equal(DIV_BEATS[DIV["1 bar"]], 4);
+});
+
+test("8i: PAN is per voice, so a chord does not pan as one thing", () => {
+  // grovr's own note is the reason: "the strip's panner is ONE node shared by
+  // every voice of the track, so a route there would stack — a six-note chord
+  // would pan six times as far". Manta's answer is a per-voice pan, which is
+  // why the whole output chain after the voices is a stereo pair.
+  //
+  // KEY -> PAN: below middle C goes one way, above goes the other. Two notes
+  // either side of 60, played together, must land in opposite channels and the
+  // pair must come out centred. A shared panner CANNOT do that — one key value
+  // would move the whole chord.
+  // Measured 2026-12-07: note 48 L 0.228 / R 0.097; note 72 L 0.093 / R 0.219;
+  // both L 0.259 / R 0.255.
+  const sets = flat({ Voices: 8, ...route("Key", "Pan", 100) });
+  const side = (events) => {
+    const { l, r } = render({ sets, events, stereo: true });
+    return { l: rms(l, 4000, 20000), r: rms(r, 4000, 20000) };
+  };
+  const low = side([[48, 110, 0, -1]]);
+  const high = side([[72, 110, 0, -1]]);
+  const both = side([[48, 110, 0, -1], [72, 110, 0, -1]]);
+  assert.ok(low.l > low.r * 1.8, `note 48 sat at L ${low.l.toFixed(4)} / R ${low.r.toFixed(4)}`);
+  assert.ok(high.r > high.l * 1.8, `note 72 sat at L ${high.l.toFixed(4)} / R ${high.r.toFixed(4)}`);
+  assert.ok(Math.abs(both.l / both.r - 1) < 0.1,
+    `the pair came out at L ${both.l.toFixed(4)} / R ${both.r.toFixed(4)} — ` +
+    `two notes panned opposite ways must sum to centre`);
+  // and both channels really do carry the chord, rather than one being empty
+  assert.ok(both.l > low.l * 0.9 && both.r > high.r * 0.9);
+});
+
+test("8j: RANDOM is drawn once a note, and differs between notes", () => {
+  // A per-note source, not noise — grovr's own rule, and the reason S&H lives
+  // on the LFO where it has a clock. Two things have to hold: it is STEADY
+  // within a note (or it is noise) and it DIFFERS between notes (or it is a
+  // constant, and a constant source is a dead knob that still measures as
+  // "reaching the sound").
+  const sets = flat({ Cutoff: 45, ...route("Random", "Cutoff", 90) });
+  // steady within a note: the brightness does not wander
+  const held = render({ sets, frames: 48000 });
+  const spread = traceSpread(centroidTrace(held, 1024, 8000, 44000));
+  assert.ok(spread < 1.2, `Random wandered within one note (spread ${spread.toFixed(3)}) — that is noise`);
+  // different between notes: four notes in a row, measured in their own windows
+  const seq = render({ sets, frames: 48000,
+    events: [[60, 110, 0, 10000], [60, 110, 12000, 22000],
+             [60, 110, 24000, 34000], [60, 110, 36000, 46000]] });
+  const picks = [0, 12000, 24000, 36000].map((on) =>
+    rms(seq, on + 2000, on + 9000));
+  const uniq = new Set(picks.map((v) => v.toFixed(3)));
+  assert.ok(uniq.size >= 3,
+    `four notes drew ${uniq.size} distinct values from Random (${picks.map((v) => v.toFixed(4)).join(", ")})`);
+});
+
+// ---------------------------------------------------------------------------
+// THE FACTORY BANK. "Every factory program sounds, every time, and no two are
+// the same sound" is test 8's own wording in DESIGN-mpc-synth.md, and it is
+// the one part of N3 that a tidy-up can break without touching any code that
+// looks like DSP.
+// ---------------------------------------------------------------------------
+const BANK = ["Init", "Fat Bass", "Acid Line", "Warm Pad", "Hollow Lead",
+              "Rubber Keys", "Ring Bell", "Wind", "Sync Stab", "Sweep Drone"];
+// How many live routes each program carries. ⚠️ A LITERAL, and it has to be.
+// Test 8l reads each program's routes FROM THE PLUGIN, which is right — a
+// second copy of the bank here would go stale the first time somebody voices a
+// patch by ear. But it means a DELETED route is invisible: the dump reports
+// three slots instead of four, the test checks three, and every one of them
+// passes. Five mutations survived exactly that way. The count is the one thing
+// that cannot be derived from the thing under test, so it is written down, and
+// changing the bank has to acknowledge it here.
+const ROUTE_COUNT = {
+  Init: 0, "Fat Bass": 1, "Acid Line": 1, "Warm Pad": 2, "Hollow Lead": 2,
+  "Rubber Keys": 2, "Ring Bell": 2, Wind: 3, "Sync Stab": 1, "Sweep Drone": 2,
+};
+// Init is deliberately the only empty one, so that it is the neutral starting
+// point a first-time patch is built from.
+const ROUTED = BANK.filter((n) => n !== "Init");
+
+// IS IT PITCHED? The sharpest bin in the band against the median one: a tone
+// has peaks, noise is flat. Spans five orders of magnitude across the bank, so
+// it goes into the fingerprint as a log.
+function peakiness(m, lo = 100, hi = 5000) {
+  const w = binHz(m);
+  const band = Array.from(m.slice(Math.round(lo / w), Math.round(hi / w))).sort((a, b) => a - b);
+  const med = band[Math.floor(band.length / 2)];
+  return band[band.length - 1] / (med + 1e-12);
+}
+
+// A program's sound in six numbers: how fast it arrives, whether it is still
+// there half a second later, how bright it is, how loud it peaks, how far off
+// centre it sits, and whether it is a tone or a noise.
+//
+// ⚠️ TWO OF THESE FIELDS ARE HERE BECAUSE THE FINGERPRINT WITHOUT THEM CALLED
+// REAL PAIRS DUPLICATES. Attack came first: without it a one-millisecond bass
+// and a nine-hundred-millisecond pad of the same brightness and level are one
+// sound, and Fat Bass / Warm Pad failed. Peakiness came second: without it a
+// ring-modulated bell and a noise drone that happen to be equally quiet and
+// equally bright are one sound, and Ring Bell / Wind failed at 0.212. Both
+// were the measurement being wrong rather than the bank — the right response
+// to a false duplicate is a fingerprint that can tell the two apart, never a
+// looser threshold, which would have passed an actual copied program too.
+// Measured 2026-12-07 (log10 peakiness): Wind 1.97, Sync Stab 2.19,
+// Sweep Drone 2.94, Fat Bass 3.35, Init 3.58, Rubber Keys 4.11, Warm Pad 4.36,
+// Hollow Lead 5.23, Acid Line 5.58, Ring Bell 7.04.
+function fingerprint(prog) {
+  const { l, r } = render({ prog, stereo: true, frames: 72000, bpm: 120, playing: true,
+                            events: [[60, 110, 0, 36000], [64, 110, 2000, 36000]] });
+  const m = spectrum(l, 14000);
+  return [
+    rms(l, 0, 4800),                               // the first 100 ms
+    rms(l, 14000, 34000),                          // and 0.3 s later
+    centroidHz(m) / 1000,
+    peakAbs(l),
+    Math.abs(rms(l, 4000, 34000) - rms(r, 4000, 34000)) * 10,
+    Math.log10(peakiness(m) + 1) / 5,
+  ];
+}
+
+test("8k: every factory program sounds, every time, and no two are the same sound", () => {
+  // Measured 2026-12-07 (peak, then rms over 0.08-0.75 s):
+  //   Init 0.380/0.137  Fat Bass 0.477/0.184  Acid Line 0.322/0.079
+  //   Warm Pad 0.461/0.162  Hollow Lead 0.407/0.217  Rubber Keys 0.317/0.047
+  //   Ring Bell 0.332/0.024  Wind 0.227/0.044  Sync Stab 0.609/0.208
+  //   Sweep Drone 0.667/0.279
+  const prints = [];
+  for (let p = 0; p < BANK.length; p++) {
+    const f = fingerprint(p);
+    prints.push(f);
+    assert.ok(Number.isFinite(f[3]), `${BANK[p]} produced a non-finite sample`);
+    // SOUNDS: a bank with a silent program in it reads as a broken
+    // instrument, and it is the first thing anybody meets.
+    assert.ok(f[3] > 0.08, `${BANK[p]} peaked at only ${f[3].toFixed(4)} — too quiet to be a program`);
+    // AND DOES NOT CLIP. The master soft clip saturates at 1.5, so a program
+    // over 0.95 is one that was authored into the clipper.
+    assert.ok(f[3] < 0.95, `${BANK[p]} peaked at ${f[3].toFixed(4)} — authored into the clipper`);
+  }
+  // NO TWO THE SAME. Measured 2026-12-07: the closest real pair is Fat Bass /
+  // Sweep Drone at 0.279 — they are the bank's two dark saw patches, so that
+  // is the honest floor and not a flaw. The threshold sits at 0.15, a margin
+  // of nearly 2x, because the mutation this guards against gives a distance of
+  // exactly ZERO: one program's vector copied over another's. A threshold
+  // chosen to sit just under the closest real pair would catch no more
+  // mutations and would trip the next time somebody voices a patch by ear.
+  let closest = Infinity, pair = "";
+  for (let i = 0; i < prints.length; i++)
+    for (let j = i + 1; j < prints.length; j++) {
+      const d = Math.hypot(...prints[i].map((v, k) => v - prints[j][k]));
+      if (d < closest) { closest = d; pair = `${BANK[i]} / ${BANK[j]}`; }
+    }
+  assert.ok(closest > 0.15, `${pair} are the same sound (distance ${closest.toFixed(3)})`);
+});
+
+test("8k2: every program sounds on its SECOND note, and its third", () => {
+  // Reef's lesson, and the shape of a real bug: a gate that is PULSED rather
+  // than held, or an allocator that never frees, sounds perfect once and then
+  // goes quiet. The first note is the one every careless test plays.
+  for (let p = 0; p < BANK.length; p++) {
+    const l = render({ prog: p, frames: 96000, bpm: 120, playing: true,
+      events: [[60, 110, 0, 14000], [62, 110, 20000, 34000],
+               [64, 110, 40000, 54000]] });
+    const first = peakAbs(l, 0, 16000);
+    const second = peakAbs(l, 20000, 36000);
+    const third = peakAbs(l, 40000, 56000);
+    assert.ok(second > first * 0.35,
+      `${BANK[p]}'s second note peaked at ${second.toFixed(4)} against the first's ${first.toFixed(4)}`);
+    assert.ok(third > first * 0.35,
+      `${BANK[p]}'s third note peaked at ${third.toFixed(4)} against the first's ${first.toFixed(4)}`);
+  }
+});
+
+test("8l: every route in every program reaches the sound — ONE SLOT AT A TIME", () => {
+  // The mutation this exists for is "a program's matrix is zeroed": the patch
+  // still sounds, still has the right name, and the thing that made it move is
+  // gone. Reef shipped exactly that and its own test caught it.
+  //
+  // ⚠️ AND IT HAS TO BE SLOT BY SLOT. The first version of this zeroed all
+  // four at once, which tests the matrix as a WHOLE — so dropping Warm Pad's
+  // wheel route or Hollow Lead's PWM left slot 1 still moving, the difference
+  // was still large, and both mutations survived a test whose name claimed to
+  // cover every route. The slots each program uses are read from the plugin,
+  // so no second copy of the bank lives here to go stale.
+  let checked = 0;
+  for (const name of ROUTED) {
+    const p = BANK.indexOf(name);
+    const routes = liveRoutes(dumpProgram(p));
+    assert.equal(routes.length, ROUTE_COUNT[name],
+      `"${name}" carries ${routes.length} live routes, not the ${ROUTE_COUNT[name]} ` +
+      `recorded here — a route was added or deleted`);
+    const args = { prog: p, frames: 72000, bpm: 120, playing: true,
+                   events: [[60, 110, 0, 36000], [67, 110, 6000, 36000]],
+                   ccs: [[1, 100, 3000]], ats: [[100, 3000]] };
+    const live = render(args);
+    for (const [slot, , , amt] of routes) {
+      const d = diff(live, render({ ...args, sets: { [`Src ${slot}`]: MOD_SRC.Off } }));
+      assert.ok(d.mean > 0.0002,
+        `"${name}" slot ${slot} (amount ${amt}) changes its sound by only ` +
+        `${d.mean.toFixed(6)} on average — that route does not reach the sound`);
+      checked++;
+    }
+  }
+  const expected = Object.values(ROUTE_COUNT).reduce((a, b) => a + b, 0);
+  assert.equal(checked, expected,
+    `${checked} routes were checked, not the ${expected} the bank records`);
+  assert.equal(BANK.length, Object.keys(ROUTE_COUNT).length);
+  // And Init really is the empty one, so the neutral starting point stays
+  // neutral: it must have no live route at all.
+  assert.deepEqual(liveRoutes(dumpProgram(BANK.indexOf("Init"))), [],
+    "Init has a live route in it — it is meant to be the blank one");
+  const args = { prog: BANK.indexOf("Init"), frames: 48000 };
+  const d = diff(render(args), render({ ...args,
+    sets: { "Src 1": MOD_SRC.Off, "Src 2": MOD_SRC.Off,
+            "Src 3": MOD_SRC.Off, "Src 4": MOD_SRC.Off } }));
+  assert.equal(d.max, 0, "turning Init's empty slots off changed its sound");
+});
+
+test("8l2: LFO 1 and LFO 2 are two different LFOs", () => {
+  // ⚠️ A MUTATION THAT SURVIVED THE FIRST ROUND: wiring the LFO 2 source to
+  // LFO 1's output. Both are live, both move the sound, and every test that
+  // only asked "does this source reach the sound" passed. The question that
+  // separates them is the RATE — so they are set to rates a factor of four
+  // apart and each route's measured period has to match its own LFO.
+  const rates = { "LFO 1": 4, "LFO 2": 1 };
+  for (const [src, hz] of Object.entries(rates)) {
+    const period = tracePeriod(centroidTrace(render({
+      sets: flat({ Cutoff: 40, "LFO1 Rate": rates["LFO 1"], "LFO2 Rate": rates["LFO 2"],
+                   "LFO1 Mode": MODE.Free, "LFO2 Mode": MODE.Free,
+                   ...route(src, "Cutoff", 100) }),
+      frames: 96000 }), 1024, 8000, 96000), 1024) / SR;
+    assert.ok(Math.abs(period - 1 / hz) < 0.25 / hz,
+      `a ${src} route modulated at ${(1 / period).toFixed(2)} Hz, not the ${hz} Hz on its own knob`);
+  }
+});
+
+test("8m: no program's vector is short, so a program change cannot inherit", () => {
+  // setProgram writes plainValues[k] only while k < size(), so a program
+  // missing its tail silently KEEPS whatever the previous program left there.
+  // The symptom is a patch that sounds different depending on what you played
+  // before it, and one --prog can never show it: a fresh plugin's tail holds
+  // the declared defaults and looks perfectly correct.
+  //
+  // So each program is rendered twice — alone, and after the program with the
+  // most extreme tail — and the two must be identical. Sweep Drone is the
+  // predecessor because it fills all of the LFO and matrix tail.
+  const prev = BANK.indexOf("Sweep Drone");
+  for (let p = 0; p < BANK.length; p++) {
+    const args = { frames: 48000, bpm: 120, playing: true,
+                   events: [[60, 110, 0, 24000]] };
+    const alone = render({ ...args, prog: p });
+    const after = render({ ...args, prog: [prev, p] });
+    const d = diff(alone, after);
+    assert.equal(d.max, 0,
+      `"${BANK[p]}" sounded different after "Sweep Drone" (by ${d.max}) — ` +
+      `its program vector does not cover every parameter`);
+  }
 });

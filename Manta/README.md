@@ -22,7 +22,8 @@ This file says what the code in front of you actually does today.
 Every parameter is **declared** — so the panel, the skin and a saved patch are
 complete from the first release and nothing has to be appended later — but they
 are **wired** a phase at a time. N1 was "it makes a sound"; N2 added the rest of
-the signal path.
+the signal path; N3 added the modulation and the factory bank. **All 54 are now
+wired**, and what remains is the grovr side (N4) and the plate (N5).
 
 | | parameters | state |
 |---|---|---|
@@ -34,13 +35,17 @@ the signal path.
 | Sub and its wave, noise and its colour | 11–14 | wired (N2) |
 | FM, ring | 15, 16 | wired (N2) |
 | Chorus | 41 | wired (N2) |
-| Two LFOs | 31–38 | **declared, inert** (N3) |
-| Four-slot mod matrix | 42–53 | **declared, every slot Off** (N3) |
+| Two LFOs | 31–38 | wired (N3) |
+| Four-slot mod matrix | 42–53 | wired (N3), every slot Off by default |
 
-Every inert parameter's default is the value that makes it do nothing, so a
-patch saved today sounds the same once they are wired. The same holds for the
-parts N2 added: each is **bit-exact absent at zero**, by arithmetic rather than
-by a branch — `y + 0.0f * anything` is `y`, and `y*(1-0) + (y*z)*0` is `y`.
+Everything N2 and N3 added is **bit-exact absent at its default**, by arithmetic
+rather than by a branch — `y + 0.0f * anything` is `y`, `y*(1-0) + (y*z)*0` is
+`y`, and `x * 1.0f` is exact for every finite float. A patch saved before a
+feature existed has to sound unchanged, and the way to be sure of that is
+arithmetic that cannot do otherwise rather than an `if` somebody can get wrong.
+The two exceptions are *calls* and not arithmetic — a PW route issues
+`setPulseWidth`, a pan route computes a pan law — and both are guarded on the
+offset being non-zero.
 
 ## The parts worth knowing about
 
@@ -100,6 +105,52 @@ down — measured — and nobody reaches for the quiet synth twice.
 -0.9; measured at the output it was -0.28 before the blocker existed, eating
 headroom and clipping one side only.
 
+**The four LFO modes are two questions, not four settings.** Is the rate in
+hertz or in note divisions, and does the phase restart on each note. `Free` and
+`Sync` use **one shared LFO** for the whole instrument; `Retrig` and `Sync Rtg`
+give **every voice its own**. A pad should breathe as a chord and a pluck should
+breathe per note, and no amount of one-object-with-a-flag gets both. Two
+consequences the code carries ⚠️ comments about, because Reef shipped the first
+of them wrong:
+
+* **Both sets are configured every block.** The per-voice LFOs are separate
+  objects from the shared pair, so an LFO configured in only one place runs at
+  the class's own default shape and rate in the other two modes — four knobs
+  with no effect, no crash, no warning, and no difference for a test to see.
+* **Only the shared *synced* LFO re-locks to the song position.** `Sync Rtg` is
+  synced in rate and started by its note; dragging its phase back to the bar
+  every block is exactly what the retrigger was asked not to do.
+
+And the shared pair advances **once per sample, outside the voice loop**. Inside
+it, an eight-note chord would run them at eight times the rate and "shared"
+would mean nothing.
+
+**The matrix scales are grovr's own numbers**, so a patch carried over in N4
+feels the same: pitch 12 semitones, level 0.4, ring 0.8, the four source levels
+0.8, pan 1. Three could not be carried straight and the code says so where it
+departs — Cutoff modulates the knob **position** rather than ±4000 Hz absolute
+(converted from grovr's own number: at a mid knob ±0.57 of position *is*
+±4000 Hz, and modulating the position means a sweep sounds like the same sweep
+wherever it starts); PW is the pulse's own width, where grovr's `1/f` was a Web
+Audio delay time; and FM is in the knob's units, which are quadratic.
+
+**A ring route is stronger here than in grovr, deliberately.** grovr modulated
+the wet gain only, because its graph had two gain nodes and one of them was
+reachable. Manta's ring is one crossfade value and a route moves all of it, so a
+migrated ring route will be more ring-modulated than it was. That is the one
+place N4 should expect to re-voice.
+
+**Pan is PER VOICE, which is why the whole chain after the voices is stereo.**
+grovr's own note is the reason: a shared panner would make a six-note chord pan
+six times as far. So each voice gets its own pan multiplier, the sum arrives as
+two channels, and the chorus and DC blocker are two of each. The centre is
+exactly `{1, 1}` **by branch and not by arithmetic**: `cos(π/4) × 1.41421356f`
+is 0.99999994, which moves every sample of every patch that exists by about
+-132 dB for a feature none of them use.
+
+**Random is one draw per note.** A per-note source, not noise — which is why
+`S&H` lives on the LFO, where it has a clock.
+
 ## Building and testing
 
 ```
@@ -108,18 +159,51 @@ python3 tools/build.py plugins/Manta
 node --test plugins/Manta/tests/manta.test.mjs
 ```
 
-The third is Manta's own suite — tests 1–5 and 7 of the design doc's acceptance
-list. **Every test measures**: it renders audio and looks at it, because an
-assertion about the parameter list passes with the whole engine disconnected.
+The third is Manta's own suite — 40 tests, covering the whole of the design
+doc's acceptance list except 9, which is what `host_sim` checks on every build.
+**Every test measures**: it renders audio and looks at it, because an assertion
+about the parameter list passes with the whole engine disconnected.
 `tests/render.cpp` only renders; every threshold and every judgement is in the
 `.mjs`, and each bound was read off a measurement that is quoted beside it.
 
-The suite is mutation-checked. N2's round catches **18 of 18**, including two
-that needed tests written for them: a chorus swept the wrong way, and a wet gain
-that leaks when the knob is at zero. That second one is why there is a test 6i —
-a delay line's leak is *constant*, so comparing "Chorus 0" against "Chorus 0" is
-the same render twice and sees nothing. The question that works is whether a note
-can tell that another note happened 20 ms ago.
+The suite is mutation-checked, and each round has sent a test back to be
+rewritten:
+
+* **N2's round catches 18 of 18**, including two that needed tests written for
+  them: a chorus swept the wrong way, and a wet gain that leaks when the knob is
+  at zero. That second one is why there is a test 6i — a delay line's leak is
+  *constant*, so comparing "Chorus 0" against "Chorus 0" is the same render
+  twice and sees nothing. The question that works is whether a note can tell
+  that another note happened 20 ms ago.
+* **N3's round** — three passes, 67 mutations — covers the four LFO modes,
+  every source, every destination, the per-voice pan, and the bank. Three of its
+  tests failed first on code that was *right*, each time because the measurement
+  was wrong rather than the engine: a two-band brightness ratio that saturates
+  (fixed with a spectral centroid), a window that covered a fifth of an LFO
+  cycle including the wrap (fixed with a longer division), and a program
+  fingerprint that could not tell a short bass from a slow pad, or a pitched
+  bell from noise (fixed by adding the fields it was missing — never by
+  loosening the threshold, which would pass a real copied program too).
+  `DESIGN-synth.md` S6 in the grovr repo collects the same family of mistake;
+  these are the fourth, fifth and sixth.
+
+  It also found three things reading could not. `Retrig` **worked by accident**
+  — the per-voice LFO reset lived in the voice's own `reset()`, every freed slot
+  goes through that, so the explicit retrigger at note-on was unreachable and
+  deleting it changed nothing. A **0.08 bound was wider than the bug** it was
+  meant to catch: a retriggered note is bit-identical to the first, so the right
+  answer is exactly 1.0000000 and the bound is now 0.01. And — the one worth
+  carrying to other tests — **a test that derives its expectation from the thing
+  under test cannot see a deletion.** Test 8l reads each program's routes from
+  the plugin, which is right; but a deleted route made the dump report three
+  slots instead of four, the test checked three, and five mutations survived
+  under a test whose name claimed to cover every route. The fix is the one
+  literal it cannot derive: a per-program route count, written down.
+
+  **One survivor is recorded rather than closed**, in a comment beside the code:
+  making the per-voice pan centre arithmetic instead of a branch moves every
+  sample by about -132 dB, and seeing that needs a golden reference the suite
+  deliberately does not keep.
 
 ## Licence
 
