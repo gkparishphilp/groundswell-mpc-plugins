@@ -203,6 +203,11 @@ test("the parameter indexes are where every saved patch expects them", () => {
   // Parameter 0 is nudged by the host on every load, so it has to be harmless.
   assert.equal(built.params[0].name, "Level");
   assert.deepEqual(built.params[17].choices, KINDS);
+  // Three sub waves, in grovr's own order, so N4's migration is an index
+  // lookup. A choice parameter's stored value is normalised against the
+  // LENGTH of this list, so adding a fourth after release would turn every
+  // saved "Triangle" into something else.
+  assert.deepEqual(built.params[12].choices, ["Square", "Triangle", "Sine"]);
 });
 
 // --- 1 ---------------------------------------------------------------------
@@ -526,4 +531,275 @@ test("7c: stealing does not drop the note that caused it", () => {
       `swallowed the note that caused it`);
   }
   assert.equal(peakAbs(x, 44000, 48000), 0, "the eighth note never released");
+});
+
+// ===========================================================================
+// N2 — the rest of the signal path.
+// ===========================================================================
+
+// grovr's DESIGN-synth.md records THREE WRONG MEASUREMENTS before a right one,
+// and they are the traps this section walks through: an amplitude metric said
+// FM and ring did nothing (they change TIMBRE, not level); a harmonic-centroid
+// metric said ring did nothing (its energy is INHARMONIC, so a metric built on
+// a harmonic series cannot see it); and sub and noise read as dead because they
+// were buried under a full-level osc1. The metric that settled it needs no
+// theory at all: RENDER WITH AND WITHOUT AND DIFF THE SAMPLES. An unreachable
+// control produces identical audio whatever the signal looks like spectrally.
+const diff = (a, b) => {
+  let max = 0, sum = 0;
+  const n = Math.min(a.length, b.length);
+  for (let i = 0; i < n; i++) { const d = Math.abs(a[i] - b[i]); if (d > max) max = d; sum += d; }
+  return { max, mean: sum / n };
+};
+// RMS of a frequency band. THE RIGHT ESTIMATOR FOR NOISE: a single Goertzel bin
+// on noise is a random variable, and reading two of them says more about luck
+// than about the filter. Averaging a band is the same question asked of
+// hundreds of bins at once.
+function bandRms(m, lo, hi) {
+  const hz = binHz(m);
+  let s = 0, c = 0;
+  for (let i = Math.round(lo / hz); i <= Math.round(hi / hz) && i < m.length; i++) { s += m[i] * m[i]; c++; }
+  return Math.sqrt(s / Math.max(1, c));
+}
+
+test("6: every N2 feature at zero is BIT-EXACT absent, not merely quiet", () => {
+  // A patch saved before a feature existed must sound unchanged. The way to be
+  // sure is arithmetic that cannot do otherwise — `y + 0.0f * anything` is `y`,
+  // and `y*(1-0) + (y*z)*0` is `y` — rather than a branch somebody can get
+  // wrong. So this asks for ZERO difference, not a small one.
+  const base = render({ sets: flat() });
+  const cases = [
+    ["Sub Level is 0, so the sub's WAVE cannot matter", { "Sub Wave": 2 }],
+    ["Noise Level is 0, so COLOUR cannot matter", { "Noise Colour": 0 }],
+    ["Osc2 Level, FM and Ring are 0, so osc2 cannot leak in",
+     { "Osc2 Shape": 0, "Osc2 Semi": 7, "Osc2 Fine": 40 }],
+    // ⚠️ NOT the chorus. "Chorus 0 against Chorus 0" is the same render
+    // twice and passes with the wet stuck wide open; a delay line's leak is
+    // CONSTANT, so no setting of its own knob reveals it. 6i asks the
+    // question that can be answered instead.
+  ];
+  for (const [why, sets] of cases) {
+    const d = diff(base, render({ sets: flat(sets) }));
+    assert.equal(d.max, 0,
+      `${why} — but the output moved by ${d.max.toExponential(2)} (mean ` +
+      `${d.mean.toExponential(2)}). A feature at zero has to be ABSENT.`);
+  }
+});
+
+test("6b: and every one of them, turned up, reaches the sound", () => {
+  // The other half, and the half that catches a control wired to nothing. Each
+  // is diffed against the same silent-at-zero baseline, so a mean delta of 0 is
+  // a destination that was never connected — which is exactly what grovr's
+  // `concat` bug looked like, and it looked like working code.
+  // Measured mean sample deltas, 2026-12-07: all well clear of zero.
+  const base = render({ sets: flat() });
+  const on = {
+    "Sub Level": { "Sub Level": 100 },
+    "Noise Level": { "Noise Level": 100 },
+    "Noise Colour": { "Noise Level": 100, "Noise Colour": 0 },
+    FM: { "Osc2 Level": 0, FM: 40 },
+    Ring: { "Osc2 Level": 0, "Osc2 Semi": 6, Ring: 60 },
+    Chorus: { Chorus: 80 },
+  };
+  for (const [name, sets] of Object.entries(on)) {
+    const ref = name === "Noise Colour"
+      ? render({ sets: flat({ "Noise Level": 100, "Noise Colour": 100 }) }) : base;
+    const d = diff(ref, render({ sets: flat(sets) }));
+    assert.ok(d.mean > 1e-4,
+      `turning ${name} up changed nothing (mean delta ${d.mean.toExponential(2)}) ` +
+      `— the control is not reaching the sound`);
+  }
+});
+
+test("6c: the three mixer sources are PEERS at full", () => {
+  // A mixer means each source at full is comparable to the others, and noise
+  // starts behind: its energy runs to Nyquist while a saw piles its own on the
+  // first few harmonics, so a filter that cannot open past 7.1 kHz throws away
+  // most of one and little of the other. Measured at full, filter wide:
+  // saw 0.1747, sub 0.1702, noise 0.1678.
+  const saw = rms(render({ sets: flat() }));
+  const sub = rms(render({ sets: flat({ "Osc1 Level": 0, "Sub Level": 100 }) }));
+  const noise = rms(render({ sets: flat({ "Osc1 Level": 0, "Noise Level": 100 }) }));
+  for (const [name, v] of [["sub", sub], ["noise", noise]])
+    assert.ok(v > saw * 0.75 && v < saw * 1.35,
+      `${name} at full is ${v.toFixed(4)} against the oscillator's ${saw.toFixed(4)} ` +
+      `— a source that cannot hold its own at full is not in the mixer`);
+  // And all three together must not already be into the clipper.
+  const all = peakAbs(render({
+    sets: flat({ "Osc2 Level": 100, "Sub Level": 100, "Noise Level": 100 }) }), 8000, 16000);
+  assert.ok(all < 0.95, `everything at full peaks at ${all.toFixed(3)} — into the clipper before a patch even starts`);
+});
+
+test("6d: the sub is an octave down, and a SINE sub has no third harmonic", () => {
+  // grovr measured 0.000 for the sine against the square's 0.198 and called it
+  // "the clean foundation under a bass that a square cannot be". Same shape of
+  // result here: square 0.0746, triangle 0.0157, sine 0.0019.
+  const f0 = 440 * Math.pow(2, (60 - 69) / 12);
+  const h = (wave) => {
+    const x = render({ sets: flat({ "Osc1 Level": 0, "Sub Level": 100, "Sub Wave": wave }) });
+    return [1, 3].map(k => magAt(x, 8000, 8192, (f0 / 2) * k));
+  };
+  const [sq1, sq3] = h(0), [tri1, tri3] = h(1), [sin1, sin3] = h(2);
+  // an octave DOWN: the sub's fundamental is at half the note
+  for (const [name, f] of [["square", sq1], ["triangle", tri1], ["sine", sin1]])
+    assert.ok(f > 0.05, `the ${name} sub has no fundamental an octave down (${f.toFixed(4)})`);
+  assert.ok(sin3 < sin1 * 0.05,
+    `the SINE sub has a third harmonic of ${sin3.toFixed(4)} against a fundamental of ` +
+    `${sin1.toFixed(4)} — a sine is the one wave that must not have one`);
+  assert.ok(sq3 > sin3 * 5,
+    `the square sub's third harmonic (${sq3.toFixed(4)}) is not clear of the sine's ` +
+    `(${sin3.toFixed(4)}) — the SUB WAVE choice is not reaching the oscillator`);
+  assert.ok(tri3 > sin3 && tri3 < sq3,
+    `the triangle sub's third harmonic (${tri3.toFixed(4)}) does not sit between the ` +
+    `sine's (${sin3.toFixed(4)}) and the square's (${sq3.toFixed(4)})`);
+});
+
+test("6e: NOISE COLOUR sweeps dark to bright, measured by band and not by bin", () => {
+  // Measured ratio of the 3-6 kHz band to the 200-600 Hz band:
+  //   colour 0 -> 0.058,  25 -> 0.065,  50 -> 0.144,  75 -> 0.439,  100 -> 0.628
+  let last = 0;
+  for (const c of [0, 50, 75, 100]) {
+    const m = spectrum(render({ sets: flat({ "Osc1 Level": 0, "Noise Level": 100, "Noise Colour": c }) }));
+    const ratio = bandRms(m, 3000, 6000) / bandRms(m, 200, 600);
+    assert.ok(ratio > last,
+      `COLOUR at ${c} % is no brighter than the step before (high/low band ` +
+      `${ratio.toFixed(3)} against ${last.toFixed(3)})`);
+    last = ratio;
+  }
+  assert.ok(last > 0.4, `at full brightness the noise is still dark (ratio ${last.toFixed(3)})`);
+});
+
+test("6f: FM makes INHARMONIC sidebands, and changes timbre rather than level", () => {
+  // Fixed osc2 at 261.6 Hz against a 220 Hz note, so the sidebands at
+  // 220 +- 261.6 land nowhere near the harmonics at 440 and 660. Measured:
+  //   fm   0  f0 0.3086  2f0 0.0032  481.6 0.0024
+  //   fm  20  f0 0.2999  2f0 0.0030  481.6 0.0495
+  // The sideband climbs twentyfold while the second harmonic does not move —
+  // which is what proves the new energy is not a harmonic series.
+  // THE TRAP: an amplitude metric says FM does nothing. rms is 0.2184 at fm 0
+  // and 0.2179 at fm 20.
+  const patch = (fm) => render({
+    sets: flat({ "Osc1 Shape": SHAPE.sine, "Osc2 Shape": SHAPE.sine, "Osc2 Fixed": 1, FM: fm }),
+    events: [[57, 110, 0, -1]],
+  });
+  const dry = patch(0), wet = patch(20);
+  const side = (x) => magAt(x, 8000, 8192, 481.6);
+  const h2 = (x) => magAt(x, 8000, 8192, 440);
+
+  assert.ok(side(wet) > side(dry) * 5,
+    `FM did not raise the sideband at carrier + modulator (${side(wet).toFixed(4)} ` +
+    `against ${side(dry).toFixed(4)} dry)`);
+  assert.ok(h2(wet) < side(wet) * 0.4,
+    `the energy FM added is sitting on the second harmonic (${h2(wet).toFixed(4)} ` +
+    `against the sideband's ${side(wet).toFixed(4)}) — that is a harmonic series, ` +
+    `not the inharmonic spectrum a fixed modulator must produce`);
+  assert.ok(Math.abs(rms(wet) - rms(dry)) < rms(dry) * 0.1,
+    `FM moved the LEVEL by ${(100 * Math.abs(rms(wet) - rms(dry)) / rms(dry)).toFixed(1)} % ` +
+    `— it is meant to change the timbre`);
+  // And at a high index the carrier is eaten, which is the sound of real FM.
+  assert.ok(magAt(patch(70), 8000, 8192, 220) < magAt(dry, 8000, 8192, 220) * 0.2,
+    "at a high FM index the carrier should be scattered into sidebands");
+});
+
+test("6g: RING crossfades osc1 from dry to osc1 x osc2", () => {
+  // osc2 a tritone up, so the sum and difference tones are plainly not
+  // harmonics of either. Measured, ring 0 -> 100:
+  //   f0   0.3088  0.2331  0.1551  0.0764  0.0016   (the dry tone, going)
+  //   sum  0.0012  0.0372  0.0766  0.1163  0.1548   (the ring product, coming)
+  // A CROSSFADE, not an add — which is what grovr's knob does, and why the
+  // fundamental is gone at the top rather than merely accompanied.
+  const f0 = 440 * Math.pow(2, (60 - 69) / 12), f2 = f0 * Math.pow(2, 6 / 12);
+  const at = (r) => {
+    const x = render({ sets: flat({ "Osc1 Shape": SHAPE.sine, "Osc2 Shape": SHAPE.sine,
+                                    "Osc2 Semi": 6, Ring: r }) });
+    return { dry: magAt(x, 8000, 8192, f0), sum: magAt(x, 8000, 8192, f0 + f2) };
+  };
+  const steps = [0, 25, 50, 75, 100].map(at);
+  for (let i = 1; i < steps.length; i++) {
+    assert.ok(steps[i].dry < steps[i - 1].dry,
+      `RING did not take the dry tone further down at step ${i} ` +
+      `(${steps[i].dry.toFixed(4)} against ${steps[i - 1].dry.toFixed(4)})`);
+    assert.ok(steps[i].sum > steps[i - 1].sum,
+      `RING did not bring the ring product further up at step ${i} ` +
+      `(${steps[i].sum.toFixed(4)} against ${steps[i - 1].sum.toFixed(4)})`);
+  }
+  assert.ok(steps[4].dry < steps[0].dry * 0.05,
+    `at RING 100 the dry fundamental is still ${steps[4].dry.toFixed(4)} against ` +
+    `${steps[0].dry.toFixed(4)} — that is an ADD, not a crossfade`);
+});
+
+test("6h: CHORUS moves the sound, and its tail is not cut off", () => {
+  // Two taps counter-swept drift apart and back, so the level wanders — which
+  // is the simplest honest measurement of a chorus. Spread of short-window rms
+  // across 1.4 s, measured: off 0.0016, 25 % 0.085, 50 % 0.138, 100 % 0.160.
+  const spread = (depth) => {
+    const x = render({ sets: flat({ Chorus: depth }), frames: 96000 });
+    const w = [];
+    for (let o = 24000; o < 90000; o += 4000) w.push(rms(x, o, o + 4000));
+    return Math.max(...w) - Math.min(...w);
+  };
+  const off = spread(0), half = spread(50), full = spread(100);
+  assert.ok(off < 0.01, `with CHORUS off the level already wanders by ${off.toFixed(4)}`);
+  assert.ok(half > off * 10, `CHORUS at 50 % does not move the sound (${half.toFixed(4)})`);
+  assert.ok(full > half, `CHORUS at 100 % moves no more than at 50 %`);
+
+  // THE TAIL. N1's silence short-circuit fired on the first sample with no
+  // voice sounding, which was right until there was a 24 ms delay line behind
+  // them — then it cut the chorus off mid-tail, a click at the end of every
+  // note at exactly the setting meant to smooth the sound. Measured: the tail
+  // now runs 34.1 ms past the note and ends at exact zero.
+  const x = render({ sets: flat({ Chorus: 100, "Amp Release": 5 }),
+                     events: [[60, 110, 0, 12000]], frames: 48000 });
+  let last = 0;
+  for (let i = 12000; i < 48000; i++) if (x[i] !== 0) last = i;
+  const ms = (last - 12000) / (SR / 1000);
+  assert.ok(ms > 20, `the chorus tail is only ${ms.toFixed(1)} ms long — it is being cut off`);
+  assert.ok(ms < 80, `the chorus tail runs ${ms.toFixed(1)} ms, far past the 24 ms delay`);
+  assert.equal(peakAbs(x, last + 1, 48000), 0, "after the chorus has emptied the output must be exactly zero");
+});
+
+test("6i: at CHORUS 0 the delay lines cannot colour what comes after", () => {
+  // A leak in the wet gain is CONSTANT, so comparing Chorus 0 against Chorus 0
+  // is the same render twice and sees nothing. The question that works: play a
+  // note, let it finish, and start another one inside the delay line's own
+  // 24 ms memory. At Chorus 0 the second note must not know the first happened.
+  //
+  // Measured, largest sample difference over the second note:
+  //   real 1.5e-3 · wet leaking 0.02 at zero 1.05e-2 · wet stuck at 0.5 2.4e-1
+  // The 1.5e-3 floor is not the chorus: it is the DC blocker's own state,
+  // which the first note moved and which has only half decayed by then. So
+  // this one is a BOUND rather than bit-exactness, and says so.
+  const gap = { sets: flat({ Chorus: 0 }), frames: 8000 };
+  const alone = render({ ...gap, events: [[67, 110, 2000, -1]] });
+  const after = render({ ...gap, events: [[48, 110, 0, 1500], [67, 110, 2000, -1]] });
+  let worst = 0;
+  for (let i = 2000; i < 6000; i++) worst = Math.max(worst, Math.abs(alone[i] - after[i]));
+  assert.ok(worst < 4e-3,
+    `with CHORUS at 0 a previous note still changes the next by ${worst.toExponential(2)} ` +
+    `— the wet path is mixing in when it is turned off`);
+
+  // And with it up, it plainly does — so the test above is measuring something
+  // that was there to find.
+  const onAlone = render({ sets: flat({ Chorus: 60 }), frames: 8000, events: [[67, 110, 2000, -1]] });
+  const onAfter = render({ sets: flat({ Chorus: 60 }), frames: 8000,
+                           events: [[48, 110, 0, 1500], [67, 110, 2000, -1]] });
+  let on = 0;
+  for (let i = 2000; i < 6000; i++) on = Math.max(on, Math.abs(onAlone[i] - onAfter[i]));
+  assert.ok(on > 0.05, `with CHORUS at 60 the delay lines carry nothing across (${on.toExponential(2)})`);
+});
+
+test("6j: the chorus taps are COUNTER-swept, which is the whole trick", () => {
+  // Two taps swept the same way are one detuned copy: the pair's spacing never
+  // changes, so they never cancel each other and the sound just wobbles.
+  // Counter-swept, the gap between them opens and closes, and on a steady sine
+  // they periodically cancel — which is what makes a chorus shimmer rather
+  // than warble. Measured min/max of short-window rms on a pure sine at full:
+  //   counter-swept 0.026 · both taps the same way 0.655
+  const x = render({ sets: flat({ "Osc1 Shape": SHAPE.sine, Chorus: 100 }), frames: 96000 });
+  const w = [];
+  for (let o = 24000; o < 90000; o += 2000) w.push(rms(x, o, o + 2000));
+  const ratio = Math.min(...w) / Math.max(...w);
+  assert.ok(ratio < 0.15,
+    `the two chorus taps never cancel (quietest window is ${(100 * ratio).toFixed(0)} % of ` +
+    `the loudest) — they are sweeping together instead of against each other`);
 });

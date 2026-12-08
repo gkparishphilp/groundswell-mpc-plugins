@@ -1,21 +1,30 @@
 // Manta — a two-oscillator subtractive synth for the MPC, by Groundswell
 //
-// DESIGN-mpc-synth.md in the grovr repo is the design record. This is N1:
-// every parameter is DECLARED (the index is the identity and must never move),
-// and the oscillators, filter, envelopes, voices, glide, level and pan are
-// WIRED. The sub, noise, FM, ring, chorus, the two LFOs and the four-slot mod
-// matrix are declared and INERT AT THEIR DEFAULTS until N2 and N3; README.md
-// says which, and every default is the value that makes them silent.
+// DESIGN-mpc-synth.md in the grovr repo is the design record, and
+// DESIGN-synth.md — grovr's own synth — stays the source of truth for what
+// each parameter MEANS. N1 wired the oscillators, the filter, the envelopes,
+// voices, glide, level and pan. N2 adds the rest of the signal path: the sub,
+// the noise and its colour, FM, ring and the chorus. The two LFOs and the
+// four-slot mod matrix are declared and INERT AT THEIR DEFAULTS until N3.
 //
 // SIGNAL FLOW, per voice:
 //
-//   OSC 1 --\                                              .-- Amp ADSR
-//   OSC 2 ---+--> mix --> FILTER (one of four) --> x ------'
-//   (sub, noise, FM, ring join this mix in N2)     ^
-//                                                  |
+//                     .--- FM (osc2 bends osc1's pitch) ---.
+//                     v                                     |
+//   OSC 1 --> RING ---+--\                              OSC 2
+//   (x osc2, crossfaded)  |                                 |
+//   SUB (an octave down) -+--> mix --> FILTER --> x ---------'--> Amp ADSR
+//   NOISE --> COLOUR -----'                      ^
+//                                                |
 //              cutoff <- Filt ADSR * Filter Env (BIPOLAR) + Key Track
 //
-//   then: sum of voices -> Level -> equal-power Pan -> L/R
+//   then: sum of voices -> CHORUS -> Level -> DC -> soft clip -> Pan -> L/R
+//
+// EVERY N2 PART IS BIT-EXACT ABSENT AT ZERO, with no branch to make it so:
+// `y + 0.0f * anything` is `y`, and `y*(1-0) + (y*z)*0` is `y`. A patch saved
+// before a feature existed must sound unchanged, and the way to be sure is
+// arithmetic that cannot do otherwise rather than an `if` somebody can get
+// wrong. tests 6 and 6b hold it to that, sample for sample.
 //
 // THE CONTINUOUS SHAPE KNOB is the one thing the framework does not provide.
 // PolyBlepOsc::setWave is a discrete choice; grovr's SHAPE is a position along
@@ -34,6 +43,8 @@
 #include "mpc_plugin.h"
 
 #include "dsp/adsr.h"
+#include "dsp/delay_line.h"
+#include "dsp/noise.h"
 #include "dsp/onepole.h"
 #include "dsp/lfo.h"
 #include "dsp/math.h"
@@ -64,12 +75,12 @@ enum ParamIndex
     kOsc2Semi,      // semitones, bipolar
     kOsc2Fine,      // cents, bipolar
     kOsc2Fixed,     // bool — osc 2 stops tracking the note (inharmonic FM, N2)
-    kSubLevel,      // %        N2
-    kSubWave,       // choice   N2
-    kNoiseLevel,    // %        N2
-    kNoiseColour,   // %        N2
-    kFM,            // %        N2  osc2 -> osc1 pitch
-    kRing,          // %        N2  osc1 * osc2
+    kSubLevel,      // %    an octave below
+    kSubWave,       // choice {Square, Triangle, Sine}
+    kNoiseLevel,    // %
+    kNoiseColour,   // %    dark -> bright, one pole
+    kFM,            // %    osc2 -> osc1 pitch
+    kRing,          // %    osc1 * osc2, crossfaded in from dry
     kFilter,        // choice 12 dB / Ladder / Acid / Growl
     kCutoff,        // %    mapped by cutoffHzFor() below
     kReso,          // %
@@ -82,7 +93,7 @@ enum ParamIndex
     kL2Shape, kL2Rate, kL2Div, kL2Mode,   // N3
     kVoices,        // int 1..8 — 1 is mono, and mono is what glide is for
     kGlide,         // ms
-    kChorus,        // %        N2
+    kChorus,        // %    two counter-swept delays, on the way out
     kSrc1, kDst1, kAmt1,                  // N3, inert by default
     kSrc2, kDst2, kAmt2,
     kSrc3, kDst3, kAmt3,
@@ -92,6 +103,17 @@ enum ParamIndex
 
 constexpr int kMaxVoices = 8;
 constexpr int kModSlots  = 4;
+
+// The sub's three waves, in the order the choice parameter lists them, as
+// indexes into mpc::dsp::Wave. Square first because that is grovr's default
+// and the octave-down square is the classic minisub foundation; Sine is the
+// one that matters, being the clean foundation under a bass that a square
+// cannot be.
+constexpr int kSubWaveToOsc[3] = {
+    3,  // Square
+    1,  // Triangle
+    0,  // Sine
+};
 
 // The filter characters. The names are deliberately not "303" and "MS-20".
 enum FilterKind { kF12db = 0, kFLadder, kFAcid, kFGrowl };
@@ -156,6 +178,9 @@ private:
 struct MantaVoice
 {
     ShapedOsc osc1, osc2;
+    mpc::dsp::PolyBlepOsc sub;          // one wave, no blend: the sub is a choice
+    mpc::dsp::WhiteNoise noise;
+    mpc::dsp::OnePoleLP colour;         // the noise's one pole, dark -> bright
     mpc::dsp::SVF f1, f2;
     mpc::dsp::ADSR amp, fenv;
     float velocity = 0.0f;
@@ -200,6 +225,7 @@ struct MantaVoice
     void setSampleRate(double sr)
     {
         osc1.setSampleRate(sr); osc2.setSampleRate(sr);
+        sub.setSampleRate(sr);
         f1.setSampleRate(sr);   f2.setSampleRate(sr);
         amp.setSampleRate(sr);  fenv.setSampleRate(sr);
     }
@@ -207,7 +233,8 @@ struct MantaVoice
     {
         f1.reset(); f2.reset();
         amp.reset(); fenv.reset();
-        osc1.resetPhase(); osc2.resetPhase();
+        osc1.resetPhase(); osc2.resetPhase(); sub.resetPhase();
+        colour.reset();
         velocity = 0.0f;
     }
 };
@@ -240,11 +267,20 @@ public:
         addParam(floatParam("o2fine",  "Osc2 Fine", -50.0f, 50.0f, 0.0f, "ct", 0));
         addParam(boolParam ("o2fixed", "Osc2 Fixed", false));
 
-        // ---- N2: declared, and silent at these defaults ------------------
+        // ---- the other two sources, and the cross-modulation -------------
         addParam(floatParam ("sublevel", "Sub Level",    0.0f, 100.0f, 0.0f, "%", 0));
-        addParam(choiceParam("subwave",  "Sub Wave", {"Sine", "Square"}, 0));
+        // ⚠️ THREE WAVES, NOT TWO. DESIGN-mpc-synth.md's table said
+        // {Sine, Square} and grovr's own `subWave` is
+        // ["square", "triangle", "sine"] — and that doc is explicit that
+        // where the two disagree about what a parameter MEANS, grovr wins and
+        // this is a port. Caught in N2 and fixed here rather than later
+        // because a choice parameter's stored value is NORMALISED against the
+        // length of this list: adding a third choice after release would turn
+        // every saved "Square" into a "Sine". The order and the default are
+        // grovr's own, so N4's migration is an index lookup.
+        addParam(choiceParam("subwave",  "Sub Wave", {"Square", "Triangle", "Sine"}, 0));
         addParam(floatParam ("noiselvl", "Noise Level",  0.0f, 100.0f, 0.0f, "%", 0));
-        addParam(floatParam ("noisecol", "Noise Colour", 0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(floatParam ("noisecol", "Noise Colour", 0.0f, 100.0f, 100.0f, "%", 0));
         addParam(floatParam ("fm",       "FM",   0.0f, 100.0f, 0.0f, "%", 0));
         addParam(floatParam ("ring",     "Ring", 0.0f, 100.0f, 0.0f, "%", 0));
 
@@ -290,7 +326,7 @@ public:
         addParam(intParam  ("voices", "Voices", 1, kMaxVoices, kMaxVoices));
         // Skewed: the useful glides are short, so give the low end the travel.
         addParam(floatParam("glide",  "Glide", 0.0f, 1000.0f, 0.0f, "ms", 0, 0.5f));
-        addParam(floatParam("chorus", "Chorus", 0.0f, 100.0f, 0.0f, "%", 0));   // N2
+        addParam(floatParam("chorus", "Chorus", 0.0f, 100.0f, 0.0f, "%", 0));
 
         // ---- N3: four slots, EVERY ONE INERT BY DEFAULT -------------------
         const std::vector<std::string> srcs = {
@@ -324,6 +360,15 @@ public:
         // tuned for 44.1 kHz — a corner that moves with the sample rate, and a
         // bug that works by luck rather than failing.
         dc_.prepare(sampleRate, 10.0f);
+        // THE ONLY ALLOCATION, and it is here rather than in process() for
+        // that reason. 50 ms covers the longer tap plus its full sweep.
+        ch1_.prepare((int)(sampleRate * 0.05) + 1);
+        ch2_.prepare((int)(sampleRate * 0.05) + 1);
+        chInc_ = 0.55f / (float)sampleRate;
+        // How long the chorus needs to empty after the last voice stops. The
+        // longer tap is 24 ms and it sweeps 4 ms either way, so 30 ms of
+        // zeros written in is enough for every read to land on one.
+        chFlush_ = (int)(sampleRate * 0.03) + 2;
         alloc_.setBendRange(2.0f);
         reset();
     }
@@ -333,6 +378,9 @@ public:
         for (MantaVoice& v : voices_) v.reset();
         alloc_.reset();
         dc_.reset();
+        ch1_.reset(); ch2_.reset();
+        chPhase_ = 0.0f;
+        silentFor_ = chFlush_ + 1;
         gain_ = mpc::dsp::dbToGain(get(kLevel));
         lastHz_ = -1.0f;
     }
@@ -359,6 +407,31 @@ public:
         const float o2ratio = mpc::dsp::semitonesToRatio((float)getInt(kOsc2Semi))
                             * mpc::dsp::centsToRatio(get(kOsc2Fine));
         const bool  o2fixed = getBool(kOsc2Fixed);
+        // grovr's own scale for the sub, carried over: `(p.sub||0) * 0.55`.
+        const float subLvl   = get(kSubLevel) * 0.01f * 0.55f;
+        const int   subWave  = kSubWaveToOsc[clamp(getInt(kSubWave), 0, 2)];
+        // 2.0, AND IT IS A CALIBRATION RATHER THAN A GUESS. A mixer means
+        // that each source at full is a peer of the others, and white noise
+        // starts behind: its energy is spread to Nyquist while a saw's is
+        // piled on the first few harmonics, so the filter — which cannot open
+        // past 7.1 kHz — throws away most of the noise and little of the
+        // tone. Measured at full with the filter wide: saw 0.1747, sub 0.1702,
+        // noise 0.1678. Everything at full together peaks at 0.707, so the
+        // soft clip is still barely touched. Without this a pure-noise patch
+        // sat 12 dB down and grovr's Wind — no oscillators at all, noise
+        // through a drifting filter — was not reachable.
+        const float noiseLvl = get(kNoiseLevel) * 0.01f * 2.0f;
+        // One pole, swept 40 Hz to 18 kHz: at the top it is open and the noise
+        // is white, which is what "bright" means here. The doc says one pole
+        // and this is one pole — no crossfade with a high-passed copy, which
+        // would be a different and louder control.
+        const float noiseHz  = 40.0f * std::pow(450.0f, clamp(get(kNoiseColour) * 0.01f, 0.0f, 1.0f));
+        // FM depth in HERTZ, quadratic on the knob, scaled by the note:
+        // grovr's `fm * fm * midiHz(note) * 10`. Quadratic because the useful
+        // settings are all near the bottom; scaled by the note because a fixed
+        // deviation is a different interval at every pitch.
+        const float fm01     = clamp(get(kFM) * 0.01f, 0.0f, 1.0f);
+        const float ring     = clamp(get(kRing) * 0.01f, 0.0f, 1.0f);
 
         const int   fkind   = clamp(getInt(kFilter), 0, 3);
         const float cut01   = get(kCutoff) * 0.01f;
@@ -366,6 +439,19 @@ public:
         const float drive01 = clamp(get(kDrive) * 0.01f, 0.0f, 1.0f);
         const float fenvAmt = clamp(get(kFilterEnv) * 0.01f, -1.0f, 1.0f);
         const float keytrk  = clamp(get(kKeyTrack) * 0.01f, 0.0f, 1.0f);
+
+        // THE CHORUS IS grovr's, NUMBER FOR NUMBER: two delays at 18 and
+        // 24 ms, one 0.55 Hz sine sweeping them in OPPOSITE directions by up
+        // to 4 ms, and one knob driving both the sweep width and the wet
+        // level. Counter-swept is the whole trick — the two taps drift apart
+        // and back, so the ear hears movement rather than one detuned copy.
+        // The dry is untouched, which is what keeps the knob safe at any
+        // setting and bit-exact at zero.
+        const float chDepth = clamp(get(kChorus) * 0.01f, 0.0f, 1.0f);
+        const float chSweep = chDepth * 0.004f * sampleRate_;
+        const float chBase1 = 0.018f * sampleRate_;
+        const float chBase2 = 0.024f * sampleRate_;
+        const float chWet   = (chDepth * 1.6f < 1.0f ? chDepth * 1.6f : 1.0f) * 0.5f;
 
         voiceLimit_ = clamp(getInt(kVoices), 1, kMaxVoices);
         // Read here so a note-on in this block starts with the knob's value;
@@ -378,6 +464,8 @@ public:
             v.fenv.set(get(kFiltA), get(kFiltD), get(kFiltS) * 0.01f, get(kFiltR));
             v.osc1.setShape(s1, pw1);
             v.osc2.setShape(s2, pw2);
+            v.sub.setWave(subWave);
+            v.colour.setCutoff(noiseHz, sampleRate_);
         }
 
         // ---- walk the block, honouring MIDI sample offsets ---------------
@@ -407,12 +495,35 @@ public:
                     if (!v.amp.isActive()) continue;
                     ++sounding;
 
-                    // glide, then the two oscillators
+                    // glide, then the sources. OSC 2 IS COMPUTED FIRST because
+                    // it is the modulator: FM aims its output at osc1's
+                    // frequency and ring multiplies osc1 by it, so osc1 cannot
+                    // be evaluated until osc2 has spoken. It also means osc2
+                    // must EXIST while inaudible — the classic two-operator FM
+                    // patch is a silent modulator and an audible carrier, and
+                    // a synth that skipped a source at zero level could not
+                    // make it. Here it always runs, so that is free.
                     const float hz = v.advanceGlide() * bend;
-                    v.osc1.setFrequency(hz);
                     v.osc2.setFrequency(o2fixed ? 261.6256f * o2ratio : hz * o2ratio);
+                    const float y2 = v.osc2.process();
 
-                    const float raw = v.osc1.process() * lvl1 + v.osc2.process() * lvl2;
+                    // FM: the deviation is in hertz and it is osc2's RAW
+                    // output, before its level — a modulator turned down is
+                    // still a modulator.
+                    v.osc1.setFrequency(hz + fm01 * fm01 * v.noteHz * 10.0f * y2);
+                    float y1 = v.osc1.process();
+
+                    // RING CROSSFADES osc1 from dry to osc1 x osc2, which is
+                    // what grovr's knob does. It touches osc1 only: osc2 keeps
+                    // its own level path, so a ring patch can still have the
+                    // modulator in the mix.
+                    y1 = y1 * (1.0f - ring) + (y1 * y2) * ring;
+
+                    v.sub.setFrequency(hz * 0.5f);
+                    const float n = v.colour.process(v.noise.process());
+
+                    const float raw = y1 * lvl1 + y2 * lvl2
+                                    + v.sub.process() * subLvl + n * noiseLvl;
 
                     // the filter envelope (BIPOLAR) plus key tracking
                     const float fe = v.fenv.process();
@@ -445,8 +556,17 @@ public:
                 // which is the thing test 3 exists to check. The voice itself
                 // snapped off at the envelope's own -66 dB floor one sample
                 // earlier, so there is no step here that it did not make.
-                if (sounding == 0)
+                //
+                // ⚠️ BUT NOT UNTIL THE CHORUS HAS EMPTIED. In N1 this fired on
+                // the first silent sample, which was right when nothing came
+                // after the voices. With a 24 ms delay line behind them it
+                // would cut the chorus off mid-tail — a click at the end of
+                // every note, at exactly the setting that is meant to make
+                // the sound smoother.
+                silentFor_ = sounding > 0 ? 0 : silentFor_ + 1;
+                if (sounding == 0 && silentFor_ > chFlush_)
                 {
+                    ch1_.reset(); ch2_.reset();
                     // The reset is DEFENSIVE and no test can justify it: the
                     // short-circuit already writes zero, so all it changes is
                     // a frozen y1_ re-injected at the next note-on, bounded by
@@ -459,6 +579,17 @@ public:
                     if (outR) outR[i] = 0.0f;
                     continue;
                 }
+
+                // CHORUS, on the voice's way out and before Level, which is
+                // where grovr puts it: the knob after it is the track's.
+                chPhase_ += chInc_;
+                if (chPhase_ >= 1.0f) chPhase_ -= 1.0f;
+                const float chLfo = mpc::dsp::fastSin01(chPhase_);
+                const float wet = ch1_.readLinear(chBase1 + chSweep * chLfo)
+                                + ch2_.readLinear(chBase2 - chSweep * chLfo);
+                ch1_.write(mix);
+                ch2_.write(mix);
+                mix += wet * chWet;
 
                 mix *= gain_ * 0.5f;
                 // DC FIRST, THEN THE CLIPPER. A pulse at 5 % duty is +1 for a
@@ -675,6 +806,9 @@ private:
     int   voiceLimit_ = kMaxVoices;
     float glideMs_ = 0.0f;
     mpc::dsp::DCBlocker dc_;
+    mpc::dsp::DelayLine ch1_, ch2_;
+    float chPhase_ = 0.0f, chInc_ = 0.0f;
+    int   chFlush_ = 0, silentFor_ = 0;
 };
 
 MPC_PLUGIN_ENTRY(Manta)

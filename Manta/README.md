@@ -19,9 +19,10 @@ This file says what the code in front of you actually does today.
 
 ## What is built, and what is declared but inert
 
-N1 is "it makes a sound". Every parameter is **declared** — so the panel, the
-skin and a saved patch are complete from the first release and nothing has to be
-appended later — but only some are **wired**.
+Every parameter is **declared** — so the panel, the skin and a saved patch are
+complete from the first release and nothing has to be appended later — but they
+are **wired** a phase at a time. N1 was "it makes a sound"; N2 added the rest of
+the signal path.
 
 | | parameters | state |
 |---|---|---|
@@ -30,13 +31,16 @@ appended later — but only some are **wired**.
 | Filter: four characters, cutoff, reso, drive, bipolar env, key track | 17–22 | wired |
 | Amp and filter envelopes | 23–30 | wired |
 | Voices, Glide | 39, 40 | wired |
-| Sub, noise, FM, ring | 11–16 | **declared, silent at its defaults** (N2) |
-| Chorus | 41 | **declared, silent** (N2) |
+| Sub and its wave, noise and its colour | 11–14 | wired (N2) |
+| FM, ring | 15, 16 | wired (N2) |
+| Chorus | 41 | wired (N2) |
 | Two LFOs | 31–38 | **declared, inert** (N3) |
 | Four-slot mod matrix | 42–53 | **declared, every slot Off** (N3) |
 
 Every inert parameter's default is the value that makes it do nothing, so a
-patch saved today sounds the same once they are wired.
+patch saved today sounds the same once they are wired. The same holds for the
+parts N2 added: each is **bit-exact absent at zero**, by arithmetic rather than
+by a branch — `y + 0.0f * anything` is `y`, and `y*(1-0) + (y*z)*0` is `y`.
 
 ## The parts worth knowing about
 
@@ -67,6 +71,27 @@ voltage, and CV is volts per octave. One multiply per sample, the exp paid once
 per note, and `Glide` means the time to arrive rather than a time constant that
 never does.
 
+**Three sources, and they are peers at full.** Measured with the filter wide:
+oscillator 0.1747, sub 0.1702, noise 0.1678. Noise starts behind — its energy
+runs to Nyquist while a saw piles its own on the first few harmonics, so a
+filter that cannot open past 7.1 kHz throws away most of one and little of the
+other — which is why its level carries a 2.0 scale and the sub carries grovr's
+own 0.55. Without it a pure-noise patch sat 12 dB down and grovr's *Wind* — no
+oscillators at all, noise through a drifting filter — was not reachable.
+
+**Osc 2 is computed first, because it is the modulator.** FM aims its raw
+output at osc1's frequency (deviation in hertz, quadratic on the knob, scaled
+by the note) and RING crossfades osc1 from dry to osc1 × osc2. Osc 2 therefore
+has to exist while inaudible: the classic two-operator FM patch is a silent
+modulator and an audible carrier, and a synth that skipped a source at zero
+level could not make it.
+
+**The chorus is grovr's, number for number.** Two delays at 18 and 24 ms, one
+0.55 Hz sine sweeping them in *opposite* directions by up to 4 ms, one knob
+driving both the sweep width and the wet level, dry untouched. Counter-swept is
+the whole trick: the gap between the taps opens and closes, so on a steady sine
+they periodically cancel and the sound shimmers instead of warbling.
+
 **Gain staging suits ONE note, and the master is soft-clipped.** Scaling so that
 eight voices with both oscillators at full cannot clip puts a single note 26 dB
 down — measured — and nobody reaches for the quiet synth twice.
@@ -89,8 +114,12 @@ assertion about the parameter list passes with the whole engine disconnected.
 `tests/render.cpp` only renders; every threshold and every judgement is in the
 `.mjs`, and each bound was read off a measurement that is quoted beside it.
 
-The suite is mutation-checked: 17 of 18 deliberate defects are caught. The one
-survivor is noted in the source as unobservable rather than left looking covered.
+The suite is mutation-checked. N2's round catches **18 of 18**, including two
+that needed tests written for them: a chorus swept the wrong way, and a wet gain
+that leaks when the knob is at zero. That second one is why there is a test 6i —
+a delay line's leak is *constant*, so comparing "Chorus 0" against "Chorus 0" is
+the same render twice and sees nothing. The question that works is whether a note
+can tell that another note happened 20 ms ago.
 
 ## Licence
 
