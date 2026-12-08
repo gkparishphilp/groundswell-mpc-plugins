@@ -1,0 +1,17 @@
+{
+  "name": "Manta",
+  "manufacturer": "Groundswell",
+  "version": "1.0.0",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "GV3d",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/manta-arm32.so",
+  "file64": "VST/manta-arm64.so",
+  "description": "Manta: a 4-voice synth for the MPC. Describe your plugin here.",
+  "author": "Groundswell",
+  "url": "",
+  "license": "MIT"
+}

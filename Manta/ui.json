@@ -1,0 +1,105 @@
+{
+  "kit": "cyan",
+  "qlinkGroups": "columns",
+
+  "pages": [
+    {
+      "name": "OSC",
+      "controls": [
+        { "param": "Osc1 Shape", "widget": "knob" },
+        { "param": "Osc2 Shape", "widget": "knob" },
+        { "param": "Osc2 Fine", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Sub Level", "widget": "knob" },
+
+        { "param": "Osc1 PW", "widget": "knob" },
+        { "param": "Osc2 PW", "widget": "knob" },
+        { "param": "Osc2 Fixed", "widget": "switch" },
+        { "param": "Sub Wave", "widget": "switch" },
+
+        { "param": "Osc1 Level", "widget": "fader" },
+        { "param": "Osc2 Level", "widget": "fader" },
+        { "param": "FM", "widget": "knob" },
+        { "param": "Noise Level", "widget": "fader" },
+
+        "empty",
+        { "param": "Osc2 Semi", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Ring", "widget": "knob" },
+        { "param": "Noise Colour", "widget": "knob" }
+      ]
+    },
+    {
+      "name": "FILTER",
+      "controls": [
+        { "param": "Filter", "widget": "switch" },
+        { "param": "Filter Env", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Filt Attack", "widget": "fader" },
+        { "param": "Amp Attack", "widget": "fader" },
+
+        { "param": "Cutoff", "widget": "knob" },
+        { "param": "Key Track", "widget": "knob" },
+        { "param": "Filt Decay", "widget": "fader" },
+        { "param": "Amp Decay", "widget": "fader" },
+
+        { "param": "Reso", "widget": "knob" },
+        "empty",
+        { "param": "Filt Sustain", "widget": "fader" },
+        { "param": "Amp Sustain", "widget": "fader" },
+
+        { "param": "Drive", "widget": "knob" },
+        "empty",
+        { "param": "Filt Release", "widget": "fader" },
+        { "param": "Amp Release", "widget": "fader" }
+      ]
+    },
+    {
+      "name": "MOTION",
+      "controls": [
+        { "param": "LFO1 Mode", "widget": "switch" },
+        { "param": "LFO2 Mode", "widget": "switch" },
+        { "param": "Voices", "widget": "knob" },
+        { "param": "Level", "widget": "fader" },
+
+        { "param": "LFO1 Shape", "widget": "knob", "overlay": "menu" },
+        { "param": "LFO2 Shape", "widget": "knob", "overlay": "menu" },
+        { "param": "Glide", "widget": "knob" },
+        { "param": "Pan", "widget": "knob", "polarity": "bipolar" },
+
+        { "param": "LFO1 Rate", "widget": "knob" },
+        { "param": "LFO2 Rate", "widget": "knob" },
+        { "param": "Chorus", "widget": "knob" },
+        "empty",
+
+        { "param": "LFO1 Div", "widget": "knob", "overlay": "menu" },
+        { "param": "LFO2 Div", "widget": "knob", "overlay": "menu" },
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "MOD",
+      "controls": [
+        { "param": "Src 1", "widget": "knob", "overlay": "menu" },
+        { "param": "Src 2", "widget": "knob", "overlay": "menu" },
+        { "param": "Src 3", "widget": "knob", "overlay": "menu" },
+        { "param": "Src 4", "widget": "knob", "overlay": "menu" },
+
+        { "param": "Dst 1", "widget": "knob", "overlay": "menu" },
+        { "param": "Dst 2", "widget": "knob", "overlay": "menu" },
+        { "param": "Dst 3", "widget": "knob", "overlay": "menu" },
+        { "param": "Dst 4", "widget": "knob", "overlay": "menu" },
+
+        { "param": "Amt 1", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Amt 2", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Amt 3", "widget": "knob", "polarity": "bipolar" },
+        { "param": "Amt 4", "widget": "knob", "polarity": "bipolar" }
+      ]
+    }
+  ],
+
+  "style": {
+    "background": "ff1b1f24",
+    "accent": "ff2e9fd4",
+    "text": "ffffffff",
+    "muted": "ff6a7076"
+  }
+}
