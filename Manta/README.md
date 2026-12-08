@@ -157,7 +157,16 @@ is 0.99999994, which moves every sample of every patch that exists by about
 python3 tools/build.py plugins/Manta
 .sdk-tools/host_sim "plugins/Manta/build/native/manta.dylib" test --wav plugins/Manta/build/test.wav
 node --test plugins/Manta/tests/manta.test.mjs
+node plugins/Manta/tests/bankdemo.mjs
 ```
+
+The last renders the whole factory bank to `build/manta-bank.wav` — each program
+playing a phrase chosen to show what it is for, so the bank can be judged by ear
+before anybody installs the plugin. It asserts nothing and decides nothing; it
+exists so that "here is what it sounds like" is a command rather than a session
+that has scrolled away. Each program's length is its own, taken from that
+patch's Amp Release, because fixed lengths left a second of dead air in front of
+every gap and that reads as the patch having stopped working.
 
 The third is Manta's own suite — 40 tests, covering the whole of the design
 doc's acceptance list except 9, which is what `host_sim` checks on every build.
