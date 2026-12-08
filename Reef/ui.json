@@ -5,22 +5,19 @@
       "name": "MAIN",
       "controls": [
         { "param": "Engine", "widget": "switch" },
-        { "param": "Level", "widget": "fader" },
         { "param": "Harmonics", "widget": "knob" },
         { "param": "Timbre", "widget": "knob" },
         { "param": "Morph", "widget": "knob" },
+
         { "param": "Decay", "widget": "knob" },
         { "param": "LPG Colour", "widget": "knob" },
-        { "param": "Pan", "widget": "knob", "polarity": "bipolar" }
-      ]
-    },
-    {
-      "name": "VOICE",
-      "controls": [
+        { "param": "Hold", "widget": "switch" },
+        "empty",
+
         { "param": "Voices", "widget": "slider" },
         { "param": "Glide", "widget": "knob" },
-        { "param": "Hold", "widget": "switch" },
-        "empty"
+        { "param": "Level", "widget": "fader" },
+        { "param": "Pan", "widget": "knob", "polarity": "bipolar" }
       ]
     },
     {
@@ -30,14 +27,16 @@
         { "param": "M Decay", "widget": "fader" },
         { "param": "M Sustain", "widget": "fader" },
         { "param": "M Release", "widget": "fader" },
+
+        { "param": "LFO1 Mode", "widget": "switch" },
+        { "param": "LFO1 Shape", "widget": "slider", "overlay": "menu" },
         { "param": "LFO1 Rate", "widget": "knob" },
         { "param": "LFO1 Div", "widget": "slider", "overlay": "menu" },
-        { "param": "LFO1 Shape", "widget": "slider", "overlay": "menu" },
-        { "param": "LFO1 Mode", "widget": "switch" },
-        { "param": "LFO2 Rate", "widget": "knob" },
-        { "param": "LFO2 Div", "widget": "slider", "overlay": "menu" },
+
+        { "param": "LFO2 Mode", "widget": "switch" },
         { "param": "LFO2 Shape", "widget": "slider", "overlay": "menu" },
-        { "param": "LFO2 Mode", "widget": "switch" }
+        { "param": "LFO2 Rate", "widget": "knob" },
+        { "param": "LFO2 Div", "widget": "slider", "overlay": "menu" }
       ]
     },
     {
@@ -47,10 +46,12 @@
         { "param": "Src 2", "widget": "slider", "overlay": "menu" },
         { "param": "Src 3", "widget": "slider", "overlay": "menu" },
         { "param": "Src 4", "widget": "slider", "overlay": "menu" },
+
         { "param": "Dst 1", "widget": "slider", "overlay": "menu" },
         { "param": "Dst 2", "widget": "slider", "overlay": "menu" },
         { "param": "Dst 3", "widget": "slider", "overlay": "menu" },
         { "param": "Dst 4", "widget": "slider", "overlay": "menu" },
+
         { "param": "Amt 1", "widget": "knob", "polarity": "bipolar" },
         { "param": "Amt 2", "widget": "knob", "polarity": "bipolar" },
         { "param": "Amt 3", "widget": "knob", "polarity": "bipolar" },
