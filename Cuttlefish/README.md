@@ -10,6 +10,19 @@ song), a small mod matrix and **Drift** keep it moving. One **Colour** knob move
 together, so a single Q-Link sweeps the whole sound. It is meant to be the family's everyday synth: leads,
 pads, plucks, basses, keys and evolving textures.
 
+## New in 1.2
+
+- **MPE.** Each note can have its own pitch bend, **Press** and **Slide**, from the MPC's pads or an MPE
+  controller: Slide moves that note's Morph, Press makes it louder and brighter. See [MPE](#mpe) below. MPE is
+  off until you turn it on, so older projects and ordinary MIDI play exactly as before.
+- **A Sounds mode tile and Track Edit icon** drawn from the panel art (`browser_images/`): the cuttlefish
+  with the name across it, and its iridescent body in a circle with the arrow. Sounds mode marks it **MPE**.
+- **Easier to read and press:** the value under each knob is larger (22 px instead of 17), and the
+  RESET pill's touch area is now 48 px tall.
+
+The 41 programs, the parameters and their order are unchanged. The MPE settings are new parameters added
+after the old ones, so 1.0 and 1.1 projects load as they were.
+
 ## New in 1.1
 
 **25 more programs (41 in all)**, appended after the original 16, so projects that use a program number still
@@ -162,6 +175,38 @@ deliberately light. Seaglass, Undertow and the coming Whirlpool are the real one
 Mod wheel (CC1), sustain pedal (CC64), pitch bend, channel and poly aftertouch, and all-notes-off are
 handled.
 
+**MPE** (sub-page of OSC: the **MPE** button at the top right): MIDI Settings (MPE On, Zone, Channels, Bend
+Range +/-, Param Lock) and MPE Performance (Press, Slide, Param Lock). See below.
+
+## MPE
+
+With MPE on, every note gets a MIDI channel of its own, so each note in a chord can be bent, pressed and
+slid on its own while the others stay put:
+
+- **Per-note pitch bend**: bends only that note, by up to **Bend Range +/-** on the MPE page (48 semitones by
+  default, as the MPC sends it). The normal pitch bend (Bend Range on VOICE) still bends everything.
+- **Slide** (CC 74: from the pads on MPCs whose pads sense position, or from an MPE controller): moves that note's **Morph 1 and Morph 2**
+  together, up to ±50 % from where the knobs, Colour and the matrix put them. The centre (64) leaves the
+  sound as it is, so a note that never gets Slide sounds the same as without MPE.
+- **Press** (pressure on the pad or key): makes that note **louder (up to +3.5 dB) and brighter (its filter
+  opens up to two octaves)**. Press also drives the matrix's **Aftertouch** source for that note, so programs
+  that route Aftertouch (Fold Screamer folds harder, for example) respond note by note.
+- The **Press** and **Slide** switches on the MPE page turn each one off. Where they go is fixed: there are no
+  destination menus.
+- Pressure and pitch bend on the zone's master channel (channel 1 in the Lower Zone) work as ordinary channel
+  aftertouch and pitch bend. The mod wheel and sustain pedal work as always.
+- Mono and Legato work with MPE too: the voice follows the newest note's bend, Press and Slide, and goes back
+  to the held note's when you let go.
+
+**Turning it on.** MPE must be on for the **track** on the MPC, so that the MPC sends each note on its own
+channel. When you put Cuttlefish on a track whose MPE is on, the MPC switches Cuttlefish's MPE on and sets its
+zone, channels and bend range to match. If you turn the track's MPE on later, or load a project from before
+1.2, open the **MPE** page (the MPE button at the top right of OSC) and switch **MPE On** yourself. Use the
+same zone as the track. **Param Lock** keeps these settings when you change programs. The programs never
+change them anyway, because they only hold the synth's own settings.
+
+With MPE off (the default), Cuttlefish plays ordinary MIDI exactly as 1.1 did, on any channel.
+
 ## Programs (41)
 
 - **1.0:** Init (a plain saw), Ink Cloud Pad, Chromatophore Lead, Reef Pluck, Deep Ink Bass, Tidal Keys, Colour
@@ -173,6 +218,12 @@ handled.
 Turn **Colour** on any of them.
 
 ## Demo
+
+`build/cuttlefish-mpe-demo.wav` (30 s at 90 BPM) is rendered by the test with MPE on, every note on its own
+channel: Ink Cloud Pad from 0.2 s (a four-note chord, each note's Slide sweeping its own Morph at its own
+pace), Init from 12.4 s (a held low note stays put while a second note scoops up, gets vibrato from its own
+bend, then bends up a fourth), Fold Screamer from 20.1 s (Press swells on three held notes, one after the
+other).
 
 `build/cuttlefish-demo-1.1.wav` (204 s at 100 BPM) plays the 25 programs added in 1.1. Each starts at:
 Sepia Sync Lead 0.2 s, Squid Ink Square 5.9, Mantle Talk Lead 11.6, Glass Whistle 17.3, Fold Screamer 23.0,
@@ -193,10 +244,12 @@ Measured on a desktop (Apple Silicon), 16 voices held, 128-sample blocks:
 
 | Patch | Desktop core | Per voice |
 |---|---|---|
-| one oscillator, unison off, no effects (like Init) | 0.75 % | 0.05 % |
-| two oscillators + sub + noise + sync warp + drive, all effects | 0.93 % | 0.06 % |
+| one oscillator, unison off, no effects (like Init) | 0.78 % | 0.05 % |
+| two oscillators + sub + noise + sync warp + drive, all effects | 0.96 % | 0.06 % |
 | same, unison 2 | 1.3 % | 0.08 % |
-| same, unison 4 (the worst case) | 1.75 % | 0.11 % |
+| same, unison 4 (the worst case) | 1.8 % | 0.11 % |
+
+MPE adds a few multiplications per voice per 16-sample control tick: nothing measurable.
 
 The MPC is roughly 10–20 times slower than this desktop, **so expect about 0.5–1 % of an MPC core per voice at
 unison 1, and up to 2 % at unison 4**. That means a few percent for typical playing, 8–18 % with all 16
@@ -206,7 +259,7 @@ Unison. The effects cost about as much as one voice.
 
 ## Tests
 
-`tests/rendertest.cpp` drives the plugin directly and checks (98 checks, all passing):
+`tests/rendertest.cpp` drives the plugin directly and checks (115 checks, all passing):
 
 - **Tables**: finite, loudness-matched, no DC, each level holds only its harmonics.
 - **Morph**:
@@ -229,15 +282,25 @@ Unison. The effects cost about as much as one voice.
 - **Levels**: every program's single-note peak is between −17 and −7 dBFS; a velocity-127 four-note chord
   peaks at −0.5 dBFS or less.
 - **CPU**, as in the table above.
+- **MPE**:
+  - the MPE parameters come after the 88 old ones, and loading a program leaves them alone;
+  - per-note bend sent before the note-on, and two voices on two channels each with their own bend;
+  - the same key on two channels plays two voices, and a note-off stops only its own channel's note;
+  - Slide brightens the note through Morph, and Press lifts it 3.5 dB and opens its filter, each only while
+    its switch is on;
+  - master-channel bend uses the normal Bend Range;
+  - with MPE off, any channel bends everything and note-offs ignore the channel, as before;
+  - Legato returns to the held note's channel and bend.
 
 ```
 mkdir -p tests/build
 clang++ -std=c++17 -O2 -I../../framework tests/rendertest.cpp -o tests/build/rendertest
-tests/build/rendertest build/cuttlefish-demo.wav build/cuttlefish-demo-1.1.wav
+tests/build/rendertest build/cuttlefish-demo.wav build/cuttlefish-demo-1.1.wav build/cuttlefish-mpe-demo.wav
 ```
 
 Also run the SDK's host simulator: `.sdk-tools/host_sim plugins/Cuttlefish/build/native/cuttlefish.dylib test`
-(19 passed, 0 warnings, 0 failures).
+(29 passed, 0 warnings, 0 failures, including its MPE check, at 44.1, 48 and 96 kHz and with 32-sample
+blocks).
 
 ## Not implemented (yet)
 
@@ -250,7 +313,9 @@ Also run the SDK's host simulator: `.sdk-tools/host_sim plugins/Cuttlefish/build
   - Squash and Sync at full depth on notes above C6 can alias a little (around −45 dB).
 - Formant tables move with the pitch (see above).
 - Mono note priority is last-note only.
-- Not yet tried on MPC hardware.
+- MPE Press and Slide have fixed jobs; there are no destination menus or depth controls for them.
+- MPE has been tested only in the SDK's simulator and the render test, not yet with the MPC's pads or an MPE
+  controller.
 
 ## Project layout
 
@@ -259,7 +324,10 @@ Also run the SDK's host simulator: `.sdk-tools/host_sim plugins/Cuttlefish/build
 - `src/Wavetables.h`: table generation (FFT, band-limited mip levels).
 - `src/Fx.h`: chorus, delay, reverb.
 - `src/Programs.h`: the built-in programs.
-- `art/`: the plate art, the shared knob and pill sources, and `make_skin.py`; `skins/` is its output.
+- `art/`: the plate art, the shared knob and pill sources, `make_skin.py` (renders `skins/`) and
+  `make_images.py` (renders `browser_images/`: the Sounds mode tile and Track Edit icon).
+- `browser_images/`: `soundsmode.png` (270 × 110, the cuttlefish with the name, in Avenir Next Heavy, the
+  skin's typeface) and `trackedit.png` (64 × 64, the cuttlefish's body in a circle with the white arrow).
 - `ui.json`: the fallback stock-kit layout (unused while `skins/` exists).
 - `tests/rendertest.cpp`: the render test and demo.
 

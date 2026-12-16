@@ -115,11 +115,11 @@ KNOB = dict(src="knob_small.webp", crop=300, knob=42, arc_r=25, arc_w=3.2, frame
 KNOB_CENTRE_SRC = (623.5, 625.5)
 CTRL_W = 76
 TEXT_X = 80
-VALUE_H = 24
+VALUE_H = 28
 
 VALUE_COLOUR = "ffdef8f6"
 VALUE_FONT = "Nexa"
-VALUE_SIZE = 17.0
+VALUE_SIZE = 22.0   # docs/ui-design.md: touch text at least 22 px
 
 
 # ------------------------------------------------------------------------------------------------
@@ -213,7 +213,7 @@ def knob_strip(spec, colour, mode="uni"):
 # Pills (3-slice stretch so every width keeps round ends), with a caption
 # ------------------------------------------------------------------------------------------------
 PILL_BODY = {"pill_on.webp": (446, 207, 1553, 465), "pill_off.webp": (427, 201, 1568, 465)}
-PILL_H, PILL_MARGIN = 28, 8
+PILL_H, PILL_MARGIN = 28, 10     # 78 x 48 touch box (docs/ui-design.md: at least 48 px)
 PILL_W = 58
 PILL_ON_INK, PILL_OFF_INK = (214, 255, 250), (150, 170, 176)
 
@@ -454,6 +454,9 @@ def check_params():
     with open(path, encoding="utf-8") as f:
         params = json.load(f)["params"]
     errors = []
+    # enableMpe() appends the standard MPE parameters (all named "MPE ...") after the skin's own; the
+    # build adds the MPE page for them, so the skin binds only to the parameters before them.
+    params = [p for p in params if not str(p.get("name", "")).startswith("MPE ")]
     if len(params) != len(NAMES):
         errors.append("plugin has %d parameters, the skin expects %d" % (len(params), len(NAMES)))
     for i, n in enumerate(NAMES):
@@ -594,7 +597,7 @@ def make_previews(previews, images):
             x, y, w, h = ctl["rect"]
             v, text = vals.get(ctl["param"], (0, ""))
             im.alpha_composite(images[on if v >= 0.5 else off], (px, py))
-        d.text((x + TEXT_X, y + h // 2 - 1 + VALUE_H / 2), text, font=font(17, FONT_MEDIUM), fill=ink, anchor="lm")
+        d.text((x + TEXT_X, y + h // 2 - 1 + VALUE_H / 2), text, font=font(round(VALUE_SIZE), FONT_MEDIUM), fill=ink, anchor="lm")
     for ti, im in pages.items():
         full = Image.new("RGBA", (1280, 800), (24, 24, 26, 255))
         full.alpha_composite(im, (0, 110))

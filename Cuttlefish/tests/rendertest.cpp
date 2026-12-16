@@ -11,12 +11,15 @@
 //   safety      no NaN / Inf / denormals on every program, under random knob moves and with long tails
 //   levels      every program's peak and loudness for a single note and a 4-note chord
 //   CPU         full polyphony at unison 1 and 4, both oscillators, every effect
-// Then renders build/cuttlefish-demo.wav (the 1.0 programs, then a slow Colour sweep) and
-// build/cuttlefish-demo-1.1.wav (the programs added in 1.1).
+//   MPE         per-note bend, Slide -> Morph, Press -> level and filter, note-offs by channel, master
+//               channel bend, MPE off = ordinary MIDI, programs leave the MPE settings alone
+// Then renders build/cuttlefish-demo.wav (the 1.0 programs, then a slow Colour sweep),
+// build/cuttlefish-demo-1.1.wav (the programs added in 1.1) and build/cuttlefish-mpe-demo.wav (MPE
+// chords and leads: each note on its own channel with its own bend, Slide and Press).
 //
 //   mkdir -p tests/build
 //   clang++ -std=c++17 -O2 -I../../framework tests/rendertest.cpp -o tests/build/rendertest
-//   tests/build/rendertest build/cuttlefish-demo.wav build/cuttlefish-demo-1.1.wav
+//   tests/build/rendertest build/cuttlefish-demo.wav build/cuttlefish-demo-1.1.wav build/cuttlefish-mpe-demo.wav
 #include <vector>
 #include <cstdio>
 #include <cstdarg>
@@ -80,6 +83,17 @@ static void writeWav(const char* path, const std::vector<float>& l, const std::v
 struct Ev { double t; mpc::MidiEvent e; };
 static Ev on(double t, int note, int vel = 100) { return {t, mpc::MidiEvent::noteOn(0, note, vel)}; }
 static Ev off(double t, int note) { return {t, mpc::MidiEvent::noteOff(0, note)}; }
+// MPE: notes, per-note bend (semitones at the given range), Press (channel pressure) and Slide (CC74) on a channel
+static Ev onC(double t, int ch, int note, int vel = 100) { return {t, mpc::MidiEvent::noteOn(ch, note, vel)}; }
+static Ev offC(double t, int ch, int note) { return {t, mpc::MidiEvent::noteOff(ch, note)}; }
+static Ev bendC(double t, int ch, double semis, double range)
+{
+    const int v = std::max(0, std::min(16383, 8192 + (int)std::lround(semis / range * 8192.0)));
+    mpc::MidiEvent e; e.size = 3; e.data[0] = (uint8_t)(0xE0 | ch); e.data[1] = (uint8_t)(v & 127); e.data[2] = (uint8_t)(v >> 7);
+    return {t, e};
+}
+static Ev pressC(double t, int ch, int v) { mpc::MidiEvent e; e.size = 2; e.data[0] = (uint8_t)(0xD0 | ch); e.data[1] = (uint8_t)v; return {t, e}; }
+static Ev slideC(double t, int ch, int v) { return {t, mpc::MidiEvent::cc(ch, 74, v)}; }
 struct Auto { double t; int param; float value; };
 
 struct Session
@@ -103,7 +117,7 @@ struct Session
         p = std::make_unique<Cuttlefish>();
         p->prepare(SR, 512);
         const mpc::Program& pr = p->programs_[(size_t)prog];
-        for (int i = 0; i < p->numParams(); ++i) p->set(i, pr.plainValues[(size_t)i]);
+        for (int i = 0; i < p->numParams() && i < (int)pr.plainValues.size(); ++i) p->set(i, pr.plainValues[(size_t)i]);
         if (clean)   // a dry, steady single oscillator for measurements
         {
             p->set(P::pDrift, 0); p->set(P::pUnison, 1); p->set(P::pChorus, 0); p->set(P::pDelay, 0); p->set(P::pReverb, 0);
@@ -603,6 +617,94 @@ int realMain(int argc, char** argv)
     }
 
     // ================================================================================================
+    std::printf("\n== MPE ==\n");
+    {
+        auto mpeOn = [](Session& m, int range = 48) {
+            const mpc::MpeParams& q = m.p->mpeParams();
+            m.set(q.on, 1); m.set(q.bendRange, (float)range);
+        };
+        {
+            Cuttlefish probe;
+            const mpc::MpeParams& q = probe.mpeParams();
+            check(q.lock == P::kNumParams && probe.numParams() == P::kNumParams + 8,
+                  "the 8 MPE parameters come after the 88 existing ones (MPE Parameter Lock is parameter %d)", q.lock);
+            size_t maxVals = 0; for (auto& pr : probe.programs_) maxVals = std::max(maxVals, pr.plainValues.size());
+            check(maxVals == (size_t)P::kNumParams, "the %d programs hold values for the 88 synth parameters only (%zu)", (int)probe.programs_.size(), maxVals);
+            probe.set(q.on, 1); probe.set(q.bendRange, 24);
+            probe.setProgram(5);
+            check(probe.getInt(q.on) == 1 && probe.getInt(q.bendRange) == 24, "loading a program leaves MPE On and the bend range alone, even unlocked");
+        }
+        // per-note bend: one note bent up a fifth on its own channel, at a 48 semitone range
+        {
+            Session m(0, {{P::pTable1, kTabBasic}, {P::pMorph1, 0}}, true); mpeOn(m);
+            m.run(1.0, {bendC(0.04, 1, 7.0, 48.0), onC(0.05, 1, 57)});
+            check(std::fabs(stOf(zcFreq(m.L, S(0.6), S(0.1))) - 64) < 0.1, "per-note bend +7 st (range 48), sent before the note-on: the note sounds a fifth up (%.2f)", stOf(zcFreq(m.L, S(0.6), S(0.1))));
+        }
+        // two notes on two channels: each keeps its own bend; the same key twice is two voices
+        {
+            Session m(0, {{P::pTable1, kTabBasic}, {P::pMorph1, 0}}, true); mpeOn(m);
+            m.run(0.6, {onC(0.05, 1, 57), onC(0.05, 2, 57), bendC(0.2, 1, -5.0, 48.0), bendC(0.2, 2, 3.0, 48.0)});
+            float b1 = 99, b2 = 99; int live = 0;
+            for (auto& v : m.p->voices_) if (v.active && !v.fading) { ++live; if (v.channel == 1) b1 = v.mpeBend; if (v.channel == 2) b2 = v.mpeBend; }
+            check(live == 2, "MPE: the same key on channels 1 and 2 plays two voices (%d)", live);
+            check(std::fabs(b1 + 5.0f) < 0.05f && std::fabs(b2 - 3.0f) < 0.05f, "each voice follows its own channel's bend (%.2f and %.2f st, expect -5 and +3)", b1, b2);
+            m.run(0.7, {offC(0.65, 1, 57)});
+            int held1 = 0, held2 = 0;
+            for (auto& v : m.p->voices_) if (v.active && !v.fading && v.held) { if (v.channel == 1) ++held1; if (v.channel == 2) ++held2; }
+            check(held1 == 0 && held2 == 1, "a note-off on channel 1 releases only channel 1's note (held: channel 1 %d, channel 2 %d)", held1, held2);
+        }
+        // Slide moves Morph (Basic: sine -> pulse is brighter)
+        {
+            Session m(0, {{P::pTable1, kTabBasic}, {P::pMorph1, 0}}, true); mpeOn(m);
+            m.run(1.4, {onC(0.05, 1, 57), slideC(0.7, 1, 127), slideC(0.75, 3, 0)});
+            const double c0 = centroid(m.L, S(0.4)), c1 = centroid(m.L, S(1.1));
+            check(c1 > 2.0 * c0, "Slide 64 -> 127 moves the note's Morph up: brightness %.0f -> %.0f Hz", c0, c1);
+            Session n(0, {{P::pTable1, kTabBasic}, {P::pMorph1, 0}}, true); mpeOn(n);
+            n.set(n.p->mpeParams().slideOn, 0);
+            n.run(1.4, {onC(0.05, 1, 57), slideC(0.7, 1, 127)});
+            check(std::fabs(centroid(n.L, S(1.1)) - centroid(n.L, S(0.4))) < 0.1 * centroid(n.L, S(0.4)), "MPE Slide Off: CC74 leaves the sound alone");
+        }
+        // Press lifts the level (open filter) and opens the filter
+        {
+            Session m(0, {{P::pTable1, kTabBasic}, {P::pMorph1, 50}}, true); mpeOn(m);
+            m.run(1.4, {onC(0.05, 1, 57), pressC(0.7, 1, 127)});
+            const float r0 = rmsOf(m.L, S(0.4), S(0.6)), r1 = rmsOf(m.L, S(1.1), S(1.3));
+            check(std::fabs(db(r1) - db(r0) - 3.5f) < 0.6f, "Press 0 -> 127 lifts the note %.1f dB (expect +3.5)", db(r1) - db(r0));
+            Session f(0, {{P::pTable1, kTabBasic}, {P::pMorph1, 50}, {P::pCutoff, 500}}, true); mpeOn(f);
+            f.run(1.4, {onC(0.05, 1, 45), pressC(0.7, 1, 127)});
+            const double c0 = centroid(f.L, S(0.4)), c1 = centroid(f.L, S(1.1));
+            check(c1 > 1.5 * c0, "Press opens the note's filter: brightness %.0f -> %.0f Hz (cutoff 500 Hz)", c0, c1);
+            Session g(0, {{P::pTable1, kTabBasic}, {P::pMorph1, 50}}, true); mpeOn(g);
+            g.set(g.p->mpeParams().pressOn, 0);
+            g.run(1.4, {onC(0.05, 1, 57), pressC(0.7, 1, 127)});
+            check(std::fabs(db(rmsOf(g.L, S(1.1), S(1.3))) - db(rmsOf(g.L, S(0.4), S(0.6)))) < 0.2f, "MPE Press Off: pressure leaves the level alone");
+        }
+        // zone-wide bend on the master channel uses the normal Bend Range
+        {
+            Session m(0, {{P::pTable1, kTabBasic}, {P::pMorph1, 0}, {P::pBendRange, 7}}, true); mpeOn(m);
+            m.run(1.0, {onC(0.05, 1, 57), bendC(0.3, 0, 7.0, 7.0)});
+            check(std::fabs(stOf(zcFreq(m.L, S(0.8), S(0.1))) - 64) < 0.1, "MPE on: master-channel bend, Bend Range 7: up a fifth (%.2f)", stOf(zcFreq(m.L, S(0.8), S(0.1))));
+        }
+        // MPE off: channels are ignored, bend on any channel is the ordinary bend
+        {
+            Session m(0, {{P::pTable1, kTabBasic}, {P::pMorph1, 0}, {P::pBendRange, 7}}, true);
+            m.run(1.0, {onC(0.05, 1, 57), bendC(0.3, 3, 7.0, 7.0), slideC(0.3, 1, 127)});
+            check(std::fabs(stOf(zcFreq(m.L, S(0.8), S(0.1))) - 64) < 0.1, "MPE off: bend on channel 4 bends everything by Bend Range (%.2f), CC74 ignored", stOf(zcFreq(m.L, S(0.8), S(0.1))));
+            Session k(0, {{P::pTable1, kTabBasic}, {P::pMorph1, 0}}, true);
+            k.run(1.0, {onC(0.05, 1, 57), offC(0.4, 5, 57)});
+            check(peakOf(k.L, S(0.9)) < 1.0e-3f, "MPE off: a note-off on another channel still stops the note (as before 1.2)");
+        }
+        // legato with MPE: the voice takes the newest note's channel, and returns to the held one's
+        {
+            Session m(0, {{P::pTable1, kTabBasic}, {P::pMorph1, 0}, {P::pPlayMode, kLegato}}, true); mpeOn(m);
+            m.run(1.2, {onC(0.05, 1, 50), bendC(0.04, 1, 2.0, 48.0), onC(0.4, 2, 57), offC(0.8, 2, 57)});
+            const Voice& v = m.p->voices_[m.p->monoVoice_ < 0 ? 0 : m.p->monoVoice_];
+            check(v.channel == 1 && v.note == 50 && std::fabs(stOf(zcFreq(m.L, S(1.0), S(0.15))) - 52) < 0.15,
+                  "legato + MPE: releasing channel 2's note returns to channel 1's, with its bend (%.2f, expect 52)", stOf(zcFreq(m.L, S(1.0), S(0.15))));
+        }
+    }
+
+    // ================================================================================================
     std::printf("\n== Safety: NaN, denormals, every program ==\n");
     int numPrograms = 0;
     {
@@ -773,6 +875,62 @@ int realMain(int argc, char** argv)
         std::printf("INFO  wrote %s (%.1f s)\n", argv[dm], demo.L.size() / SR);
         for (auto& m : marks) std::printf("      %6.1f s  %s\n", m.first, m.second.c_str());
         check(!demo.bad && peakOf(demo.L) < 1.0f, "demo finite, peak %.1f dBFS", db(std::max(peakOf(demo.L), peakOf(demo.R))));
+    }
+
+    if (argc > 3)
+    {
+        // MPE demo: every note on its own channel, as the MPC sends it with MPE on (Lower Zone)
+        Session demo(0);
+        const mpc::MpeParams& q = demo.p->mpeParams();
+        demo.set(q.on, 1); demo.set(q.bendRange, 48);
+        demo.bpm = 90.0; demo.play(true, 0.0);
+        std::vector<std::pair<double, std::string>> marks;
+        auto prog = [&](const char* name) { for (int pr = 0; pr < numPrograms; ++pr) if (demo.p->programs_[(size_t)pr].name == name) { demo.p->setProgram(pr); return; } };
+        double t = 0.2;
+        // 1. a pad chord, each note's Slide sweeping its Morph at its own pace
+        prog("Ink Cloud Pad"); marks.push_back({t, "Ink Cloud Pad: 4-note chord, each note's Slide sweeping its own Morph"});
+        {
+            std::vector<Ev> ev; const int ch[4] = {1, 2, 3, 4}, nt[4] = {50, 57, 62, 65};
+            for (int k = 0; k < 4; ++k) { ev.push_back(slideC(t - 0.01, ch[k], 64)); ev.push_back(onC(t, ch[k], nt[k], 90)); ev.push_back(offC(t + 9.0, ch[k], nt[k])); }
+            for (int i = 0; i <= 180; ++i)
+                for (int k = 0; k < 4; ++k)
+                {
+                    const double x = i / 180.0, ph = x * (1.0 + 0.6 * k) * 6.2831853 + k;
+                    ev.push_back(slideC(t + 9.0 * x, ch[k], (int)std::lround(64.0 + 60.0 * std::sin(ph))));
+                }
+            demo.run(t + 12.0, ev); t += 12.2;
+        }
+        // 2. a lead: each note slides into pitch with per-note bend while the next is held
+        prog("Init"); marks.push_back({t, "Init: per-note bends: one note scoops, wobbles and bends up a fourth while the held low note stays put"});
+        {
+            std::vector<Ev> ev;
+            ev.push_back(onC(t, 1, 45, 90)); ev.push_back(offC(t + 6.0, 1, 45));
+            ev.push_back(bendC(t + 0.99, 2, -2.0, 48.0)); ev.push_back(onC(t + 1.0, 2, 64, 100));
+            for (int i = 0; i <= 30; ++i) ev.push_back(bendC(t + 1.0 + 0.3 * i / 30.0, 2, -2.0 + 2.0 * i / 30.0, 48.0));
+            for (int i = 0; i <= 60; ++i) ev.push_back(bendC(t + 2.0 + 2.0 * i / 60.0, 2, 0.4 * std::sin(i / 60.0 * 6.2831853 * 10.0), 48.0));   // vibrato on that note only
+            for (int i = 0; i <= 40; ++i) ev.push_back(bendC(t + 4.2 + 0.8 * i / 40.0, 2, 5.0 * i / 40.0, 48.0));                              // bend up a fourth
+            ev.push_back(offC(t + 5.6, 2, 64));
+            demo.run(t + 7.5, ev); t += 7.7;
+        }
+        // 3. Press swells: each note's Press opens its filter and lifts it, one after the other
+        prog("Fold Screamer"); marks.push_back({t, "Fold Screamer: Press swells, one note at a time"});
+        {
+            std::vector<Ev> ev; const int nt[3] = {48, 55, 60};
+            for (int k = 0; k < 3; ++k)
+            {
+                ev.push_back(pressC(t - 0.01, k + 1, 0)); ev.push_back(onC(t + 0.1 * k, k + 1, nt[k], 80)); ev.push_back(offC(t + 8.0, k + 1, nt[k]));
+                for (int i = 0; i <= 40; ++i)
+                {
+                    const double x = i / 40.0;
+                    ev.push_back(pressC(t + 1.0 + 2.0 * k + 2.0 * x, k + 1, (int)std::lround(127.0 * std::sin(x * 3.14159265))));
+                }
+            }
+            demo.run(t + 10.0, ev); t += 10.0;
+        }
+        writeWav(argv[3], demo.L, demo.R);
+        std::printf("INFO  wrote %s (%.1f s)\n", argv[3], demo.L.size() / SR);
+        for (auto& m : marks) std::printf("      %6.1f s  %s\n", m.first, m.second.c_str());
+        check(!demo.bad && peakOf(demo.L) < 1.0f, "MPE demo finite, peak %.1f dBFS", db(std::max(peakOf(demo.L), peakOf(demo.R))));
     }
 
     std::printf("\n%d passed, %d failed\n", passes, failures);

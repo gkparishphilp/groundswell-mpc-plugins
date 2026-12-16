@@ -300,7 +300,7 @@
                                                 "version": 1,
                                                 "name": "Nexa",
                                                 "style": "Regular",
-                                                "height": 17.0
+                                                "height": 22.0
                                             },
                                             "colour": "ffdef8f6",
                                             "justification": "left verticallyCentred",
@@ -320,7 +320,7 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "80 40 142 24"
+                                    "bounds": "80 40 142 28"
                                 }
                             }
                         ]
@@ -438,7 +438,7 @@
                                                 "version": 1,
                                                 "name": "Nexa",
                                                 "style": "Regular",
-                                                "height": 17.0
+                                                "height": 22.0
                                             },
                                             "colour": "ffdef8f6",
                                             "justification": "left verticallyCentred",
@@ -458,7 +458,7 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "80 40 142 24"
+                                    "bounds": "80 40 142 28"
                                 }
                             }
                         ]
@@ -576,7 +576,7 @@
                                                 "version": 1,
                                                 "name": "Nexa",
                                                 "style": "Regular",
-                                                "height": 17.0
+                                                "height": 22.0
                                             },
                                             "colour": "ffdef8f6",
                                             "justification": "left verticallyCentred",
@@ -596,7 +596,7 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "80 40 142 24"
+                                    "bounds": "80 40 142 28"
                                 }
                             }
                         ]
@@ -714,7 +714,7 @@
                                                 "version": 1,
                                                 "name": "Nexa",
                                                 "style": "Regular",
-                                                "height": 17.0
+                                                "height": 22.0
                                             },
                                             "colour": "ffdef8f6",
                                             "justification": "left verticallyCentred",
@@ -734,7 +734,7 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "80 38 172 24"
+                                    "bounds": "80 38 172 28"
                                 }
                             }
                         ]
@@ -852,7 +852,7 @@
                                                 "version": 1,
                                                 "name": "Nexa",
                                                 "style": "Regular",
-                                                "height": 17.0
+                                                "height": 22.0
                                             },
                                             "colour": "ffdef8f6",
                                             "justification": "left verticallyCentred",
@@ -872,7 +872,7 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "80 38 172 24"
+                                    "bounds": "80 38 172 28"
                                 }
                             }
                         ]
@@ -990,7 +990,7 @@
                                                 "version": 1,
                                                 "name": "Nexa",
                                                 "style": "Regular",
-                                                "height": 17.0
+                                                "height": 22.0
                                             },
                                             "colour": "ffdef8f6",
                                             "justification": "left verticallyCentred",
@@ -1010,7 +1010,7 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "80 38 172 24"
+                                    "bounds": "80 38 172 28"
                                 }
                             }
                         ]
@@ -1105,7 +1105,7 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "1 17 74 44"
+                                    "bounds": "-1 15 78 48"
                                 }
                             },
                             {
@@ -1122,7 +1122,7 @@
                                                 "version": 1,
                                                 "name": "Nexa",
                                                 "style": "Regular",
-                                                "height": 17.0
+                                                "height": 22.0
                                             },
                                             "colour": "ffdef8f6",
                                             "justification": "left verticallyCentred",
@@ -1142,7 +1142,7 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "80 38 172 24"
+                                    "bounds": "80 38 172 28"
                                 }
                             }
                         ]

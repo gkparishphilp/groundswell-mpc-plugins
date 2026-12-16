@@ -23,12 +23,21 @@
 //   fade-in, 4 matrix slots, Drift (slow random wander of pitch per oscillator, morph and cutoff),
 //   Colour (moves Morph 1, Morph 2 and cutoff by the Col> amounts; also a matrix source).
 //
+//   MPE (1.2; off until the MPC or the MPE page turns it on): each note on its own channel gets its
+//   own pitch bend (MPE Bend Range), Slide (CC74) moves that note's Morph 1 and 2 around where the
+//   knobs put them (+/-50 %), and Press (channel pressure) lifts that note's level (up to +3.5 dB)
+//   and opens its filter (up to +2 octaves); Press also drives the matrix's Aftertouch source for
+//   that note, so programs that route Aftertouch play per note too. Fixed destinations: the MPE page
+//   has only the Press On / Slide On switches. Zone-wide bend and pressure (master channel) act as
+//   ordinary pitch bend and channel aftertouch.
+//
 // CPU: everything with exp/tan/pow runs once per 16-sample control tick per voice (fast polynomial
 // versions) or per block. Per sample per unison copy: two phase steps, two warps, two 4-read
 // table lookups. See README.md for measured numbers.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
+#include "dsp/mpe.h"
 
 #include "Wavetables.h"
 #include "Fx.h"
@@ -233,6 +242,10 @@ struct Voice
     // per-voice LFOs (Retrig modes)
     float lph[2] = {}, lr0[2] = {}, lr1[2] = {}, lout[2] = {};
     Wander drift[4];                      // pitch 1, pitch 2, morph, cutoff
+    // MPE: the note's channel (-1 = none) and its smoothed per-note bend (semitones), Press (0..1)
+    // and Slide (-1..1, centred)
+    int channel = -1;
+    float mpeBend = 0.0f, press = 0.0f, slide = 0.0f;
 };
 
 class Cuttlefish : public mpc::Plugin
@@ -266,7 +279,7 @@ public:
         i.name = "Cuttlefish";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'q', 'J', '3');   // == "uid" in plugin.json. Never change.
-        i.version = 1100;
+        i.version = 1200;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -399,7 +412,12 @@ public:
         addParam(floatParam ("revpre",    "Rev Pre", 0.0f, 100.0f, 10.0f, "ms", 0));
 
         if (numParams() != kNumParams) mpc::log("Cuttlefish: parameter count mismatch (%d vs %d)", numParams(), (int)kNumParams);
+        // The programs hold values for the 88 parameters above only, so loading one never touches the
+        // MPE settings appended next.
         addPrograms();
+        // LAST: the standard MPE parameters (MPE off by default), appended after every parameter above
+        // so ids and order of existing projects stay as they were. Fixed destinations (see the top).
+        enableMpe();
     }
 
     // ----- lifecycle ------------------------------------------------------------------------------
@@ -408,6 +426,8 @@ public:
         sr_ = (float)sampleRate;
         chorus_.prepare(sr_); delay_.prepare(sr_); reverb_.prepare(sr_);
         mipLimit_ = mpc::dsp::clamp((sr_ - 19000.0f) / sr_, 0.45f, 0.85f);
+        mpeBendC_ = 1.0f - std::exp(-(float)kCtrl / (0.004f * sr_));     // per-note bend: ~4 ms
+        mpeExprC_ = 1.0f - std::exp(-(float)kCtrl / (0.010f * sr_));     // Press / Slide: ~10 ms
     }
 
     void reset() override
@@ -415,6 +435,7 @@ public:
         for (Voice& v : voices_) { v.active = false; v.fading = false; v.held = v.sustained = false; v.ampStage = kEnvOff; }
         numStack_ = 0; monoVoice_ = -1; pedal_ = false;
         wheel_ = wheelT_ = at_ = atT_ = bend_ = bendT_ = 0.0f;
+        mpeIn_.reset();
         hasLast_ = false; lastPitch_ = 60.0f;
         ctrlLeft_ = 0; orderCounter_ = 0;
         for (int l = 0; l < 2; ++l) { gph_[l] = 0.0f; gcycle_[l] = 0; gr0_[l] = 0.0f; gr1_[l] = 0.0f; gout_[l] = 0.0f; }
@@ -468,6 +489,13 @@ public:
     void process(mpc::ProcessContext& ctx) override
     {
         readSettings(&ctx);
+        {
+            const mpc::MpeSettings m = mpe();
+            const mpc::MpePerformance perf = mpePerformance();
+            if (m.enabled != mpeIn_.enabled()) mpeIn_.reset();      // start clean whenever MPE is switched
+            mpeIn_.setSettings(m);
+            mpeOn_ = m.enabled; pressOn_ = perf.pressOn; slideOn_ = perf.slideOn;
+        }
         if ((int)set_.playMode != playModeWas_) { allNotesOff(); playModeWas_ = (int)set_.playMode; }
 
         const int n = ctx.numFrames;
@@ -700,6 +728,16 @@ private:
             const int mode = l == 0 ? s.l1mode : s.l2mode;
             return (mode == kLfoRetrig || mode == kLfoSyncRtg) ? v.lout[l] : gout_[l];
         };
+        // MPE per-note expression (all zero / centred while MPE is off)
+        {
+            const int ch = v.channel;
+            const bool perNote = mpeOn_ && mpeIn_.settings().isNoteChannel(ch);   // not the master channel
+            const float tb = perNote ? mpeIn_.bendSemitones(ch) : 0.0f;
+            const float tp = perNote && pressOn_ ? mpeIn_.pressure(ch) : 0.0f;
+            const float ts = perNote && slideOn_ ? mpeIn_.slide(ch) * 2.0f - 1.0f : 0.0f;
+            if (advance) { v.mpeBend += mpeBendC_ * (tb - v.mpeBend); v.press += mpeExprC_ * (tp - v.press); v.slide += mpeExprC_ * (ts - v.slide); }
+            else { v.mpeBend = tb; v.press = tp; v.slide = ts; }
+        }
         float fade = 1.0f;
         if (s.l1fade > 0.0005f) fade = std::min(1.0f, v.age / s.l1fade);
 
@@ -712,7 +750,7 @@ private:
         src[kSrcAmpEnv] = v.amp;
         src[kSrcVel] = v.vel;
         src[kSrcWheel] = wheel_;
-        src[kSrcAT] = std::max(at_, v.at);
+        src[kSrcAT] = std::max(std::max(at_, v.at), v.press);
         src[kSrcKey] = mpc::dsp::clamp(((float)v.note - 60.0f) / 48.0f, -1.5f, 1.5f);
         src[kSrcLfo1MW] = src[kSrcLfo1] * wheel_;
         src[kSrcRandom] = v.rnd;
@@ -726,7 +764,7 @@ private:
         else if (advance) for (int k = 0; k < 4; ++k) v.drift[k].step(dt, v.rng);
 
         // pitch -> increments
-        const float base = v.pitch + bend_ * s.bendRange + d[kDstPitch];
+        const float base = v.pitch + bend_ * s.bendRange + v.mpeBend + d[kDstPitch];
         const float o1 = base + s.semi1 + 0.12f * dr[0];
         const float o2 = base + s.semi2 + d[kDstPitch2] + 0.12f * dr[1];
         const float det = mpc::dsp::clamp(g_.detune + d[kDstDetune], 0.0f, 1.0f);
@@ -754,7 +792,7 @@ private:
 
         // morph targets (in frames)
         const float col = g_.colour;
-        const float mb = d[kDstMorphBoth] + s.envMorph * v.mEnv + 0.05f * dr[2];
+        const float mb = d[kDstMorphBoth] + s.envMorph * v.mEnv + 0.05f * dr[2] + 0.5f * v.slide;   // + MPE Slide
         const float t1 = mpc::dsp::clamp(g_.morph1 + col * s.colM1 + mb + d[kDstMorph1], 0.0f, 1.0f) * (float)(kNumFrames - 1);
         const float t2 = mpc::dsp::clamp(g_.morph2 + col * s.colM2 + mb + d[kDstMorph2], 0.0f, 1.0f) * (float)(kNumFrames - 1);
         if (!v.started || CUTTLEFISH_NORAMP) { v.m1 = t1; v.m2 = t2; v.dm1 = v.dm2 = 0.0f; }
@@ -782,7 +820,8 @@ private:
 
         // filter
         float st = g_.cutoffSt + s.envAmt * v.fEnv * 60.0f + s.keyTrack * ((float)v.note - 60.0f)
-                 + s.velFilter * (v.vel - 0.6f) * 48.0f + col * s.colF * 60.0f + d[kDstCutoff] * 60.0f + 1.5f * dr[3];
+                 + s.velFilter * (v.vel - 0.6f) * 48.0f + col * s.colF * 60.0f + d[kDstCutoff] * 60.0f + 1.5f * dr[3]
+                 + 24.0f * v.press;                                                  // MPE Press: up to +2 octaves
         float fc = 440.0f * fastExp2((mpc::dsp::clamp(st, 0.0f, 140.0f) - 69.0f) * (1.0f / 12.0f));
         fc = mpc::dsp::clamp(fc, 16.0f, 0.45f * sr_);
         const float g = fastTan(3.14159265f * fc / sr_);
@@ -797,7 +836,7 @@ private:
 
         // amplitude and pan (ramped across the tick)
         const float vg = 1.0f - s.velLevel * (1.0f - v.vel * v.vel);
-        const float lev = std::max(0.0f, 1.0f + d[kDstLevel]) * vg * kVoiceGain;
+        const float lev = std::max(0.0f, 1.0f + d[kDstLevel]) * vg * kVoiceGain * (1.0f + 0.5f * v.press);   // MPE Press: up to +3.5 dB
         const float pan = mpc::dsp::clamp(d[kDstPan], -1.0f, 1.0f);
         const float tl = lev * (pan > 0.0f ? 1.0f - pan : 1.0f), tr = lev * (pan < 0.0f ? 1.0f + pan : 1.0f);
         if (!v.started) { v.gL = tl; v.gR = tr; v.dgL = v.dgR = 0.0f; }
@@ -976,10 +1015,11 @@ private:
         }
     }
 
-    void startVoice(int slot, int note, float vel, float fromPitch, bool glide)
+    void startVoice(int slot, int note, float vel, float fromPitch, bool glide, int channel)
     {
         const Settings& s = set_;
         Voice& v = voices_[slot];
+        v.channel = channel;     // per-note expression starts from this channel's values (sent before the note-on)
         v.active = true; v.fading = false; v.fade = 1.0f; v.held = true; v.sustained = false;
         v.note = note; v.vel = vel; v.order = ++orderCounter_;
         v.target = (float)note;
@@ -1024,37 +1064,38 @@ private:
         if (v.mStage != kEnvOff) v.mStage = kEnvRelease;
     }
 
-    void noteOn(int note, int velocity)
+    // With MPE on, a note is (note, channel): the same key on two channels is two notes.
+    bool sameNote(const Voice& v, int note, int channel) const { return v.note == note && (!mpeOn_ || v.channel == channel); }
+
+    void noteOn(int note, int velocity, int channel)
     {
         const Settings& s = set_;
         const float vel = (float)velocity / 127.0f;
         const bool glideOn = s.glideMs >= 0.5f;
         if (s.playMode == kPoly)
         {
-            for (Voice& v : voices_) if (v.active && !v.fading && v.note == note) fadeOut(v);   // same key again
+            for (Voice& v : voices_) if (v.active && !v.fading && sameNote(v, note, channel)) fadeOut(v);   // same key again
             stealIfNeeded(s.voices);
             const int slot = allocSlot();
-            startVoice(slot, note, vel, lastPitch_, glideOn && hasLast_);
+            startVoice(slot, note, vel, lastPitch_, glideOn && hasLast_, channel);
         }
         else
         {
             // note stack
-            int w = 0;
-            for (int i = 0; i < numStack_; ++i) if (stack_[i] != note) stack_[w++] = stack_[i];
-            numStack_ = w;
-            if (numStack_ < kMaxStack) stack_[numStack_++] = note;
+            removeFromStack(note, channel);
+            if (numStack_ < kMaxStack) { stackCh_[numStack_] = channel; stack_[numStack_++] = note; }
             Voice* v = (monoVoice_ >= 0 && voices_[monoVoice_].active && !voices_[monoVoice_].fading) ? &voices_[monoVoice_] : nullptr;
             if (v == nullptr)
             {
                 for (Voice& o : voices_) if (o.active && !o.fading) fadeOut(o);
                 const int slot = allocSlot();
-                startVoice(slot, note, vel, lastPitch_, glideOn && hasLast_ && s.playMode == kMono);
+                startVoice(slot, note, vel, lastPitch_, glideOn && hasLast_ && s.playMode == kMono, channel);
                 monoVoice_ = slot;
             }
             else
             {
                 const bool overlapping = v->held;
-                v->note = note; v->target = (float)note; v->vel = vel;
+                v->note = note; v->target = (float)note; v->vel = vel; v->channel = channel;
                 v->held = true; v->sustained = false;
                 if (glideOn && (s.playMode == kMono || overlapping)) setGlide(*v);
                 else { v->pitch = v->target; v->glideStep = 0.0f; }
@@ -1064,28 +1105,34 @@ private:
         lastPitch_ = (float)note; hasLast_ = true;
     }
 
-    void noteOff(int note)
+    void removeFromStack(int note, int channel)
+    {
+        int w = 0;
+        for (int i = 0; i < numStack_; ++i)
+            if (!(stack_[i] == note && (!mpeOn_ || stackCh_[i] == channel))) { stack_[w] = stack_[i]; stackCh_[w] = stackCh_[i]; ++w; }
+        numStack_ = w;
+    }
+
+    void noteOff(int note, int channel)
     {
         const Settings& s = set_;
         if (s.playMode == kPoly)
         {
             for (Voice& v : voices_)
-                if (v.active && !v.fading && v.held && v.note == note)
+                if (v.active && !v.fading && v.held && sameNote(v, note, channel))
                 {
                     if (pedal_) { v.held = false; v.sustained = true; }
                     else releaseVoice(v);
                 }
             return;
         }
-        int w = 0;
-        for (int i = 0; i < numStack_; ++i) if (stack_[i] != note) stack_[w++] = stack_[i];
-        numStack_ = w;
+        removeFromStack(note, channel);
         Voice* v = (monoVoice_ >= 0 && voices_[monoVoice_].active && !voices_[monoVoice_].fading) ? &voices_[monoVoice_] : nullptr;
-        if (v == nullptr || v->note != note) return;
+        if (v == nullptr || !sameNote(*v, note, channel)) return;
         if (numStack_ > 0)
         {
             const int top = stack_[numStack_ - 1];
-            v->note = top; v->target = (float)top;
+            v->note = top; v->target = (float)top; v->channel = stackCh_[numStack_ - 1];
             if (s.glideMs >= 0.5f) setGlide(*v); else { v->pitch = v->target; v->glideStep = 0.0f; }
             lastPitch_ = (float)top;
         }
@@ -1101,8 +1148,19 @@ private:
 
     void handleMidi(const mpc::MidiEvent& e)
     {
-        if (e.isNoteOn()) noteOn(e.note(), e.velocity());
-        else if (e.isNoteOff()) noteOff(e.note());
+        // MPE: per-note bend, Press and Slide are stored per channel by mpeIn_ (read per voice each tick).
+        // Bend and pressure on the zone's master channel act as ordinary pitch bend and aftertouch.
+        if (mpeIn_.handle(e))
+        {
+            if (e.channel() == mpeIn_.settings().masterChannel())
+            {
+                if (e.isPitchBend()) bendT_ = mpeIn_.masterBend();
+                else if (e.isAftertouch()) atT_ = mpeIn_.masterPressure();
+            }
+            return;
+        }
+        if (e.isNoteOn()) noteOn(e.note(), e.velocity(), e.channel());
+        else if (e.isNoteOff()) noteOff(e.note(), e.channel());
         else if (e.isAllNotesOff()) allNotesOff();
         else if (e.isController())
         {
@@ -1158,7 +1216,7 @@ private:
     Settings set_ {};
     Glob g_ {};
     Voice voices_[kNumSlots];
-    int stack_[kMaxStack] = {}, numStack_ = 0, monoVoice_ = -1, playModeWas_ = 0;
+    int stack_[kMaxStack] = {}, stackCh_[kMaxStack] = {}, numStack_ = 0, monoVoice_ = -1, playModeWas_ = 0;
     bool pedal_ = false, hasLast_ = false;
     float lastPitch_ = 60.0f;
     float wheel_ = 0, wheelT_ = 0, at_ = 0, atT_ = 0, bend_ = 0, bendT_ = 0;
@@ -1170,6 +1228,10 @@ private:
     bool fxOn_[3] = {}; int fxIdle_[3] = {};
     float outGain_ = 1.0f, targetOut_ = 1.0f;
     float monoScratch_[4096];
+    // MPE
+    mpc::dsp::MpeInput mpeIn_;
+    bool mpeOn_ = false, pressOn_ = false, slideOn_ = false;
+    float mpeBendC_ = 0.5f, mpeExprC_ = 0.5f;
 };
 
 #include "Programs.h"
