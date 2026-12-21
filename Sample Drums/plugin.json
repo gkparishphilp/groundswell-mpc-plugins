@@ -1,0 +1,18 @@
+{
+  "name": "Sample Drums",
+  "manufacturer": "Groundswell",
+  "version": "1.0.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "GRDk",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Drums",
+  "file32": "VST/sample-drums-arm32.so",
+  "file64": "VST/sample-drums-arm64.so",
+  "description": "Sample Drums: a 16-pad sample player. Kits are folders of WAVs in the plugin's Content folder; a folder with one loop is sliced across the pads. Per-pad tune, length, level, pan and choke; reverse, drive.",
+  "author": "Groundswell",
+  "url": "",
+  "license": "MIT"
+}

@@ -1,0 +1,64 @@
+# Sample Drums
+
+A 16-pad sample player for Akai MPC standalone hardware and the MPC desktop software, by Groundswell.
+Instrument, 0 in / 2 out, MIDI in. The sample member of the Groundswell drum family (Analog Drums, Digital
+Drums, FM Drums, Sample Drums).
+
+## Kits
+
+A kit is a folder of WAVs inside the plugin's own folder. Plugins on the MPC cannot open a file browser, so
+this is how sounds get in: copy WAVs onto the MPC's drive.
+
+```
+Groundswell - VST - Sample Drums/Content/Kits/
+  01 Analog 808/    01 Kick.wav  02 Snare.wav ...   up to 16 one-shots: pad 1 plays the first by name
+  05 Break/         Break 96.wav                     ONE file: a loop, cut into Slices across the pads
+```
+
+- The **Kit** knob (1-16) picks the folder whose name starts with that number and shows its name.
+- Up to 16 WAVs per folder, played across the pads in file-name order. Fewer than 16 repeat across the pads.
+- A folder with exactly one WAV is a loop, cut into 4, 8 or 16 equal slices (**Slices**). Trim loops to
+  whole bars.
+- Mono or stereo, any sample rate, 16/24/32-bit. Files over 20 seconds are cut. `Content/Kits/README.txt`
+  says the same for whoever opens the folder.
+- New folders show up after the plugin is reloaded; new files in a folder load when Kit is turned to it.
+
+**Starter kits**, rendered from our own drum plugins by `tools/make_kits.py` (nothing borrowed, 2.5 MB):
+1 Analog 808 and 2 Analog 909 (Analog Drums, all 16 voices), 3 Digital (Digital Drums), 4 FM (FM Drums),
+5 Break (one bar of Analog Drums at 96 BPM, for slicing). Kits 6-16 are empty, for yours.
+
+## Controls
+
+| Page | Controls |
+|---|---|
+| KIT | Master, Kit, Slices, Accent (velocity → level); Kit Tune, Drive, Reverse (every sound backwards) |
+| P 1-4 ... P 13-16 | per pad: Tune (±24 st), Length (how much of the sound plays; it fades over its last quarter), Level |
+| PAN, MIX, CHOKE | per pad: Pan, and Choke group (pads in the same group 1-3 cut each other off) |
+
+Pads are MIDI notes 36-51 (the map repeats every 16). Programs: Analog 808, Analog 909, Digital, FM (each
+picks its kit; the hat pairs choke) and Break Slices.
+
+Parameter order and ids are permanent: new parameters go at the end.
+
+## How loading works
+
+Files are never read on the audio thread. A background thread loads a kit when Kit is turned and the audio
+swaps it in when it is ready (sounding pads stop). When a project or preset opens, its kit is loaded at once
+on the MPC's UI thread, so it plays from the first note. In an offline render that runs faster than real
+time, a Kit change in the middle of the render can take effect late.
+
+## Not here yet
+
+- Art; the tile is drawn from the controls.
+- Slices are equal divisions, not detected from the transients.
+- Multi-out and a desktop layout.
+- The grovr (web) build has no Content folder and no threads, so there it loads nothing; grovr would need its
+  own way to hand it samples.
+
+## CPU
+
+One interpolated read per sounding pad per sample: well under 0.1 % of a laptop core.
+
+## Licence
+
+MIT. Original code; the starter samples are renders of Groundswell's own plugins.

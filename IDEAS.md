@@ -115,6 +115,11 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   sound): carrier + two modulators, each with its own decay, Stack/Twin/Split algorithms, feedback,
   pitch sweep, noise; Vel FM on the kit page. 8 pages, 5 programs. Choke groups added (1-3 per voice).
   No art yet.
+- **Sample Drums**: the sample player, fourth of the drum family. 16 pads playing kit folders of WAVs
+  in Content/Kits (the Kit knob shows the folder name); a folder with one loop is cut into 4/8/16
+  slices. Per pad Tune, Length, Level, Pan, Choke; Reverse, Drive. Kits load on a background
+  thread, and on project load from the UI thread. Starter kits rendered from our own drum plugins
+  (tools/make_kits.py). Still to come: art, transient slicing, a way for grovr to hand it samples.
 
 ## Mixing and character effects
 
@@ -135,4 +140,4 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   2. **Digital Drums**: the digital, LXR-style drum synth (started, above). Rebuilt from the
      LXR-02's manual, never its GPL firmware, as grovr's `DESIGN-lxr.md` did.
   3. **FM Drums**: FM drums (started, above).
-  4. **Sample Drums**: a sample player whose voices are one-shots or slices of a break.
+  4. **Sample Drums**: a sample player whose voices are one-shots or slices of a break (started, above).

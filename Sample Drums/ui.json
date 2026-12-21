@@ -1,0 +1,250 @@
+{
+  "layout": "banks",
+  "kit": {
+    "theme": "lime",
+    "accent": "ff5fd38d"
+  },
+  "header": {
+    "title": "Sample Drums"
+  },
+  "pages": [
+    {
+      "name": "KIT",
+      "banks": [
+        {
+          "name": "Kit",
+          "controls": [
+            "Master",
+            "Kit",
+            "Slices",
+            "Accent"
+          ]
+        },
+        {
+          "name": "Play",
+          "controls": [
+            "Kit Tune",
+            "Drive",
+            "Reverse",
+            "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "P 1-4",
+      "banks": [
+        {
+          "name": "Tune",
+          "controls": [
+            "P1 Tune",
+            "P2 Tune",
+            "P3 Tune",
+            "P4 Tune"
+          ]
+        },
+        {
+          "name": "Length",
+          "controls": [
+            "P1 Length",
+            "P2 Length",
+            "P3 Length",
+            "P4 Length"
+          ]
+        },
+        {
+          "name": "Level",
+          "controls": [
+            "P1 Level",
+            "P2 Level",
+            "P3 Level",
+            "P4 Level"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "P 5-8",
+      "banks": [
+        {
+          "name": "Tune",
+          "controls": [
+            "P5 Tune",
+            "P6 Tune",
+            "P7 Tune",
+            "P8 Tune"
+          ]
+        },
+        {
+          "name": "Length",
+          "controls": [
+            "P5 Length",
+            "P6 Length",
+            "P7 Length",
+            "P8 Length"
+          ]
+        },
+        {
+          "name": "Level",
+          "controls": [
+            "P5 Level",
+            "P6 Level",
+            "P7 Level",
+            "P8 Level"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "P 9-12",
+      "banks": [
+        {
+          "name": "Tune",
+          "controls": [
+            "P9 Tune",
+            "P10 Tune",
+            "P11 Tune",
+            "P12 Tune"
+          ]
+        },
+        {
+          "name": "Length",
+          "controls": [
+            "P9 Length",
+            "P10 Length",
+            "P11 Length",
+            "P12 Length"
+          ]
+        },
+        {
+          "name": "Level",
+          "controls": [
+            "P9 Level",
+            "P10 Level",
+            "P11 Level",
+            "P12 Level"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "P 13-16",
+      "banks": [
+        {
+          "name": "Tune",
+          "controls": [
+            "P13 Tune",
+            "P14 Tune",
+            "P15 Tune",
+            "P16 Tune"
+          ]
+        },
+        {
+          "name": "Length",
+          "controls": [
+            "P13 Length",
+            "P14 Length",
+            "P15 Length",
+            "P16 Length"
+          ]
+        },
+        {
+          "name": "Level",
+          "controls": [
+            "P13 Level",
+            "P14 Level",
+            "P15 Level",
+            "P16 Level"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PAN",
+      "banks": [
+        {
+          "name": "Pan 1-4",
+          "controls": [
+            "P1 Pan",
+            "P2 Pan",
+            "P3 Pan",
+            "P4 Pan"
+          ]
+        },
+        {
+          "name": "Pan 5-8",
+          "controls": [
+            "P5 Pan",
+            "P6 Pan",
+            "P7 Pan",
+            "P8 Pan"
+          ]
+        },
+        {
+          "name": "Pan 9-12",
+          "controls": [
+            "P9 Pan",
+            "P10 Pan",
+            "P11 Pan",
+            "P12 Pan"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MIX",
+      "banks": [
+        {
+          "name": "Pan 13-16",
+          "controls": [
+            "P13 Pan",
+            "P14 Pan",
+            "P15 Pan",
+            "P16 Pan"
+          ]
+        },
+        {
+          "name": "Choke 1-4",
+          "controls": [
+            "P1 Choke",
+            "P2 Choke",
+            "P3 Choke",
+            "P4 Choke"
+          ]
+        },
+        {
+          "name": "Choke 5-8",
+          "controls": [
+            "P5 Choke",
+            "P6 Choke",
+            "P7 Choke",
+            "P8 Choke"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CHOKE",
+      "banks": [
+        {
+          "name": "Choke 9-12",
+          "controls": [
+            "P9 Choke",
+            "P10 Choke",
+            "P11 Choke",
+            "P12 Choke"
+          ]
+        },
+        {
+          "name": "Choke 13-16",
+          "controls": [
+            "P13 Choke",
+            "P14 Choke",
+            "P15 Choke",
+            "P16 Choke"
+          ]
+        }
+      ]
+    }
+  ]
+}
