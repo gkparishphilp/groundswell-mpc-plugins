@@ -19,25 +19,35 @@
 // PADS: MIDI notes 36-51 are pads 1-16 (the map repeats every 16). A kit with fewer than 16 sounds
 // repeats them across the pads; a sliced loop repeats its slices.
 //
+// TWO KIT SOURCES
+//   Folders (the MPC, the desktop software): the Kit knob picks a Content/Kits folder, as above.
+//   The host (grovr): the host hands each pad its audio through loadSample(pad 0-15, ...), the SDK's
+//   host-samples call. Once a host has handed over any audio the plugin plays the host's pads only:
+//   pad N plays slot N (an empty slot is silent; nothing repeats or slices), and Kit and Slices do
+//   nothing. Importing, recording, chopping and trimming are the host's; it re-sends a pad it edits.
+//   The plugin does not save host audio in its state: the host owns it and hands it over again.
+//
 // LOADING: files are read by a background thread, never on the audio thread. Turning Kit loads the new
 // folder there and swaps it in when ready; sounding pads stop. The first kit is loaded in the constructor.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
 #include "dsp/smoother.h"
-#include "dsp/wav.h"
 
 #include <algorithm>
 #include <atomic>
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <vector>
 
 #if defined(__EMSCRIPTEN__)
   #define SD_NO_FILES 1          // the web build has no Content folder and no threads
 #else
+  #include "dsp/wav.h"    // folder kits only: a web host has no files (and its global dsp:: would clash there)
   #include <chrono>
   #include <thread>
   #if defined(_WIN32)
@@ -79,11 +89,15 @@ struct Sample
     size_t frames() const { return L.size(); }
 };
 
+using SamplePtr = std::shared_ptr<const Sample>;
+
+constexpr int kHostKit = 0;       // Kit::number of a kit the host handed over
+
 struct Kit
 {
-    int number = 0;
-    bool sliced = false;          // one file, cut into Slices
-    std::vector<Sample> samples;
+    int number = 0;               // 1-16 a folder kit, kHostKit the host's pads
+    bool sliced = false;          // folder kit of one file, cut into Slices
+    std::vector<SamplePtr> samples;   // folder kit: in name order; host kit: exactly 16, pad by pad (may be null)
 };
 
 // ----- files ---------------------------------------------------------------------------------
@@ -141,11 +155,11 @@ Kit* loadKit(int number)
             if (!isWav(w) || (int)kit->samples.size() >= kNumPads) continue;
             ::dsp::WavData wav;
             if (!::dsp::loadWav(dir + "/" + w, wav) || wav.numFrames() == 0) continue;
-            Sample s;
-            s.rate = (float)wav.sampleRate;
+            auto s = std::make_shared<Sample>();
+            s->rate = (float)wav.sampleRate;
             const size_t n = std::min(wav.numFrames(), (size_t)(wav.sampleRate * kMaxSeconds));
-            s.L.assign(wav.channels[0].begin(), wav.channels[0].begin() + (long)n);
-            if (wav.numChannels() > 1) s.R.assign(wav.channels[1].begin(), wav.channels[1].begin() + (long)n);
+            s->L.assign(wav.channels[0].begin(), wav.channels[0].begin() + (long)n);
+            if (wav.numChannels() > 1) s->R.assign(wav.channels[1].begin(), wav.channels[1].begin() + (long)n);
             kit->samples.push_back(std::move(s));
         }
         break;
@@ -293,13 +307,40 @@ public:
         delete current_;
     }
 
+    // The host hands pad `slot` (0-15) its audio. Off the audio thread; copies, then publishes a new
+    // host kit that process() swaps in. Pads the host did not touch keep their (shared) samples.
+    bool loadSample(int slot, const float* const* ch, int numChannels, size_t numFrames, double sampleRate) override
+    {
+        if (slot < 0 || slot >= kNumPads || (numFrames > 0 && (!ch || numChannels < 1 || !ch[0]))) return false;
+        std::lock_guard<std::mutex> lock(loaderMutex_);
+        delete retired_.exchange(nullptr);           // process() is done with it
+        SamplePtr smp;
+        if (numFrames > 0)
+        {
+            auto s = std::make_shared<Sample>();
+            s->rate = (float)clamp(sampleRate, 1000.0, 384000.0);
+            const size_t n = std::min(numFrames, (size_t)(s->rate * kMaxSeconds));
+            s->L.assign(ch[0], ch[0] + n);
+            if (numChannels > 1 && ch[1]) s->R.assign(ch[1], ch[1] + n);
+            smp = std::move(s);
+        }
+        hostPads_[slot] = std::move(smp);
+        hostMode_.store(true);
+        Kit* k = new Kit();
+        k->number = kHostKit;
+        k->samples.assign(hostPads_, hostPads_ + kNumPads);
+        delete pending_.exchange(k);                 // an unswapped older host kit is superseded
+        return true;
+    }
+
     // Project and preset loads come through here on the UI thread (never the audio thread): load the
     // project's kit now, so it plays from the first note. The kit number is the whole extra state.
     void saveExtraState(std::vector<uint8_t>& out) override { out.push_back(1); out.push_back((uint8_t)clamp(getInt(kKit), 1, 16)); }
     void loadExtraState(const uint8_t* data, size_t size) override
     {
-        if (size < 2 || data[0] != 1) return;
+        if (size < 2 || data[0] != 1 || hostMode_.load()) return;
         const int want = clamp((int)data[1], 1, 16);
+        std::lock_guard<std::mutex> lock(loaderMutex_);
         Kit* k = loadKit(want);
         workerKit_.store(want);
         delete pending_.exchange(k);   // whatever was waiting is ours to free once swapped out
@@ -308,6 +349,7 @@ public:
     bool formatValue(int index, float plainValue, std::string& out) override
     {
         if (index != kKit) return false;
+        if (hostMode_.load()) { out = "Host"; return true; }
         const int n = clamp((int)std::lround(plainValue), 1, 16);
         out = kitNames_[n].empty() ? std::to_string(n) + " (empty)" : kitNames_[n];
         return true;
@@ -318,7 +360,7 @@ public:
         sr_ = (float)sampleRate;
         // Not the audio thread: load the selected kit now, so a project opens with its own kit.
         const int want = clamp(getInt(kKit), 1, 16);
-        if (!current_ || current_->number != want) { Kit* k = loadKit(want); delete current_; current_ = k; }
+        if (!hostMode_.load() && (!current_ || current_->number != want)) { Kit* k = loadKit(want); delete current_; current_ = k; }
         workerKit_.store(want);
         for (auto& v : voices_) { v.active = false; v.declickL = v.declickR = 0.0f; }
         master_.setTime(15.0f, sampleRate); master_.snap(dbToGain(get(kMaster)));
@@ -371,7 +413,7 @@ private:
         info.name         = "Sample Drums";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1000;
+        info.version      = 1100;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -386,15 +428,17 @@ private:
     {
         while (!quit_.load())
         {
+            std::unique_lock<std::mutex> lock(loaderMutex_);
             delete retired_.exchange(nullptr);
             const int want = clamp(getInt(kKit), 1, 16);
-            if (want != workerKit_.load() && pending_.load() == nullptr)
+            if (!hostMode_.load() && want != workerKit_.load() && pending_.load() == nullptr)
             {
                 Kit* k = loadKit(want);
                 workerKit_.store(want);
                 Kit* none = nullptr;
                 if (!pending_.compare_exchange_strong(none, k)) delete k;   // a state load got there first
             }
+            lock.unlock();
             std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
     }
@@ -405,8 +449,16 @@ private:
         if (retired_.load() != nullptr) return;           // the worker has not freed the last one yet
         Kit* k = pending_.exchange(nullptr);
         if (!k) return;
-        if (k->number != clamp(getInt(kKit), 1, 16)) { retired_.store(k); return; }   // Kit moved on: stale
-        for (auto& v : voices_) if (v.active) v.stop();   // they point into the old kit
+        if (k->number != kHostKit && k->number != clamp(getInt(kKit), 1, 16)) { retired_.store(k); return; }   // Kit moved on: stale
+        // A sounding pad keeps playing if its sample is in the new kit too (the host re-sent another
+        // pad); otherwise it points into the old kit, which is about to be freed, so it stops.
+        for (auto& v : voices_)
+        {
+            if (!v.active) continue;
+            bool kept = false;
+            for (const SamplePtr& sp : k->samples) if (sp.get() == v.s) { kept = true; break; }
+            if (!kept) v.stop();
+        }
         retired_.store(current_);
         current_ = k;
     }
@@ -430,18 +482,24 @@ private:
 
             const Sample* s;
             double a, b;
-            if (kit->sliced)
+            if (kit->number == kHostKit)
+            {
+                s = kit->samples[(size_t)pad].get();
+                if (!s || s->frames() < 2) return;   // an empty pad is silent
+                a = 0.0; b = (double)s->frames();
+            }
+            else if (kit->sliced)
             {
                 static const int counts[3] = {4, 8, 16};
                 const int n = counts[clamp(getInt(kSlices), 0, 2)];
-                s = &kit->samples[0];
+                s = kit->samples[0].get();
                 const int slice = pad % n;
                 a = (double)s->frames() * slice / n;
                 b = (double)s->frames() * (slice + 1) / n;
             }
             else
             {
-                s = &kit->samples[(size_t)(pad % (int)kit->samples.size())];
+                s = kit->samples[(size_t)(pad % (int)kit->samples.size())].get();
                 a = 0.0; b = (double)s->frames();
             }
 
@@ -451,7 +509,7 @@ private:
             equalPowerPan(get(pp(pad, pPan)) * 0.01f, pl, pr);
             const double ratio = (double)s->rate / sr_ * semitonesToRatio(get(pp(pad, pTune)) + get(kKitTune));
             voices_[pad].start(s, a, b, ratio, getInt(kReverse) == 1, get(pp(pad, pLength)) * 0.01,
-                               kit->sliced, gain * pl * 1.4142f, gain * pr * 1.4142f, sr_);
+                               kit->sliced && kit->number != kHostKit, gain * pl * 1.4142f, gain * pr * 1.4142f, sr_);
         }
         else if (ev.isController() && (ev.controller() == 120 || ev.controller() == 123))
         {
@@ -492,6 +550,9 @@ private:
     std::atomic<Kit*> retired_{nullptr};        // audio -> worker (to free)
     std::atomic<int> workerKit_{0};             // the kit the worker last loaded (or prepare())
     std::atomic<bool> quit_{false};
+    std::atomic<bool> hostMode_{false};         // a host has handed over audio: play its pads only
+    SamplePtr hostPads_[kNumPads];              // the host's pads (loader side; under loaderMutex_)
+    std::mutex loaderMutex_;                    // worker vs loadSample vs state load; never process()
 #if !defined(SD_NO_FILES)
     std::thread worker_;
 #endif

@@ -4,6 +4,19 @@ A 16-pad sample player for Akai MPC standalone hardware and the MPC desktop soft
 Instrument, 0 in / 2 out, MIDI in. The sample member of the Groundswell drum family (Analog Drums, Digital
 Drums, FM Drums, Sample Drums).
 
+## Two ways to get sounds in
+
+**From the host (grovr).** A host that runs the plugin as WebAssembly hands each pad its audio through
+the SDK's `loadSample` call (slots 0-15 = pads 1-16; `docs/host-samples.md`). Importing, recording,
+chopping and trimming are the host's: it sends the finished sound, and sends a pad again when you edit
+it (other pads keep sounding). Once a host has handed over any audio the plugin plays only the host's
+pads: an empty pad is silent, nothing repeats or slices, and the Kit knob reads **Host**. The plugin
+does not keep host audio in its state; the host owns it and hands it over again after a project loads.
+`tests/host_samples_test.cpp` checks this side.
+
+**From folders (the MPC and the desktop software)**, as below. The MPC is a sampler in its own right,
+so this is the lesser use; it is kept because it costs nothing and lets the plugin be tested anywhere.
+
 ## Kits
 
 A kit is a folder of WAVs inside the plugin's own folder. Plugins on the MPC cannot open a file browser, so
@@ -52,8 +65,7 @@ time, a Kit change in the middle of the render can take effect late.
 - Art; the tile is drawn from the controls.
 - Slices are equal divisions, not detected from the transients.
 - Multi-out and a desktop layout.
-- The grovr (web) build has no Content folder and no threads, so there it loads nothing; grovr would need its
-  own way to hand it samples.
+- In the web build there are no folders: with nothing handed over yet, every pad is silent.
 
 ## CPU
 
