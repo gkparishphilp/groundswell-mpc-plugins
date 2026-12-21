@@ -1,0 +1,18 @@
+{
+  "name": "Analog Drums",
+  "manufacturer": "Groundswell",
+  "version": "1.0.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "Gz5J",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Drums",
+  "file32": "VST/triggerfish-arm32.so",
+  "file64": "VST/triggerfish-arm64.so",
+  "description": "Analog Drums: an analogue drum machine. Sixteen synthesized 808/909-style voices, one per pad (kick, snare, clap, rim, hats, cymbal, cowbell, toms, clave, congas, maracas, boom), each with Tune, Decay, Tone and Level.",
+  "author": "Groundswell",
+  "url": "",
+  "license": "MIT"
+}

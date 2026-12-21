@@ -1,0 +1,42 @@
+{
+  "layout": "banks",
+  "kit": {"theme": "cyan", "accent": "ffffc23d"},
+  "header": {"title": "Analog Drums"},
+  "background": "bg.png",
+  "side": "side.png",
+  "pages": [
+    { "name": "KIT", "banks": [
+      { "name": "Kit", "controls": ["Master", "Drive", "Accent", "Width"] },
+      { "name": "808 / 909", "controls": ["Kick Model", "Snare Model", "Clap Model", "Hat Model"] },
+      { "name": "Kick Pitch", "controls": ["Kick Sweep", "Kick Bend", "empty", "empty"] }
+    ]},
+    { "name": "KICK", "banks": [
+      { "name": "Kick", "controls": ["Kick Tune", "Kick Decay", "Kick Tone", "Kick Level"] },
+      { "name": "Boom", "controls": ["Boom Tune", "Boom Decay", "Boom Tone", "Boom Level"] }
+    ]},
+    { "name": "SNARE", "banks": [
+      { "name": "Snare", "controls": ["Snare Tune", "Snare Decay", "Snare Tone", "Snare Level"] },
+      { "name": "Clap", "controls": ["Clap Tune", "Clap Decay", "Clap Tone", "Clap Level"] },
+      { "name": "Rim", "controls": ["Rim Tune", "Rim Decay", "Rim Tone", "Rim Level"] }
+    ]},
+    { "name": "HATS", "banks": [
+      { "name": "Closed Hat", "controls": ["CHat Tune", "CHat Decay", "CHat Tone", "CHat Level"] },
+      { "name": "Open Hat", "controls": ["OHat Tune", "OHat Decay", "OHat Tone", "OHat Level"] },
+      { "name": "Cymbal", "controls": ["Cymbal Tune", "Cymbal Decay", "Cymbal Tone", "Cymbal Level"] }
+    ]},
+    { "name": "TOMS", "banks": [
+      { "name": "Low Tom", "controls": ["LTom Tune", "LTom Decay", "LTom Tone", "LTom Level"] },
+      { "name": "Mid Tom", "controls": ["MTom Tune", "MTom Decay", "MTom Tone", "MTom Level"] },
+      { "name": "High Tom", "controls": ["HTom Tune", "HTom Decay", "HTom Tone", "HTom Level"] }
+    ]},
+    { "name": "PERC", "banks": [
+      { "name": "Cowbell", "controls": ["Bell Tune", "Bell Decay", "Bell Tone", "Bell Level"] },
+      { "name": "Clave", "controls": ["Clave Tune", "Clave Decay", "Clave Tone", "Clave Level"] },
+      { "name": "Maracas", "controls": ["Maraca Tune", "Maraca Decay", "Maraca Tone", "Maraca Level"] }
+    ]},
+    { "name": "CONGAS", "banks": [
+      { "name": "Low Conga", "controls": ["LConga Tune", "LConga Decay", "LConga Tone", "LConga Level"] },
+      { "name": "High Conga", "controls": ["HConga Tune", "HConga Decay", "HConga Tone", "HConga Level"] }
+    ]}
+  ]
+}

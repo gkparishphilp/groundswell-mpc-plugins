@@ -100,6 +100,12 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   on its own), Pulse (tempo-locked depth shapes and step patterns), Follow, Vintage, Duck. Rotary
   left to Whirlpool. 14 programs; custom panel from the user's jellyfish art; MPC Sample
   Knob FX mapping.
+- **Analog Drums**: the analogue drum machine, first of the drum family (below). Sixteen synthesized
+  808/909-style voices, one per pad (kick, snare, clap, rim, hats, cymbal, cowbell, three toms,
+  clave, two congas, maracas, a long 808 Boom), each with Tune, Decay, Tone and Level; 808/909
+  Model switches for kick, snare, clap and hats; Drive, Accent, Width; 7 programs; the first
+  plugin on the banks layout, with the "Drum Synth Depths" art. Replaces grovr's built-in
+  Triggerfish once grovr can load it. Still to come: multi-out, a desktop layout.
 
 ## Mixing and character effects
 
@@ -111,3 +117,13 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
 - **Current**: a generative sequencer that plays its own synth. Play a note to set the key and it
   improvises patterns that change step by step. (Plugins can't send MIDI to the MPC, so a
   sequencer has to be an instrument that makes its own sound.)
+- **The drum family** (decided 2026-12-20): separate drum plugins, one engine each, rather than one
+  engine switching characters. grovr lists them as percussion voices with its own drum sequencer.
+  Named generically (decided 2026-12-21): in-house and grovr plugins get plain names; ocean names
+  are kept for plugins meant for distribution. Renamed from Triggerfish, Pistol Shrimp and Pufferfish.
+  1. **Analog Drums**: analogue 808/909 (started, above). The kit Morph between two kits from the
+     old "Reef drum machine" idea could come to it later (the Reef name went to the Plaits wrapper).
+  2. **Digital Drums**: the digital, LXR-style drum synth. Rebuilt from the
+     LXR-02's manual, never its GPL firmware, as grovr's `DESIGN-lxr.md` did.
+  3. **FM Drums**: FM drums.
+  4. **Sample Drums**: a sample player whose voices are one-shots or slices of a break.
