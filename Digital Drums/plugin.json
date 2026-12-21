@@ -1,0 +1,18 @@
+{
+  "name": "Digital Drums",
+  "manufacturer": "Groundswell",
+  "version": "1.0.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "G0v0",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Drums",
+  "file32": "VST/pistol-shrimp-arm32.so",
+  "file64": "VST/pistol-shrimp-arm64.so",
+  "description": "Digital Drums: a digital drum synth in the LXR mould. Six deep voices (three FM drums, a snare, a 3-operator FM clap and an open/closed hat) with curved envelopes, pitch and click, filter, drive and sample-rate crush.",
+  "author": "Groundswell",
+  "url": "",
+  "license": "MIT"
+}

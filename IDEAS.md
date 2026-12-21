@@ -106,6 +106,11 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   Model switches for kick, snare, clap and hats; Drive, Accent, Width; 7 programs; the first
   plugin on the banks layout, with the "Drum Synth Depths" art. Replaces grovr's built-in
   Triggerfish once grovr can load it. Still to come: multi-out, a desktop layout.
+- **Digital Drums**: the digital drum synth, second of the drum family. Six deep voices in the LXR
+  shape (chosen over 16 shallow ones, since the banks layout fits 96 controls): Drum 1-3 (FM osc,
+  pitch and click, curved Slope envelope, filter, drive, crush), a noise/body snare with Repeat, a
+  3-operator FM clap/cymbal and an FM hat with open and closed decays. 8 pages, 6 programs. Still
+  to come: art, and maybe LFOs, the mod matrix and kit Morph if a page can be found for them.
 
 ## Mixing and character effects
 
@@ -123,7 +128,7 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   are kept for plugins meant for distribution. Renamed from Triggerfish, Pistol Shrimp and Pufferfish.
   1. **Analog Drums**: analogue 808/909 (started, above). The kit Morph between two kits from the
      old "Reef drum machine" idea could come to it later (the Reef name went to the Plaits wrapper).
-  2. **Digital Drums**: the digital, LXR-style drum synth. Rebuilt from the
+  2. **Digital Drums**: the digital, LXR-style drum synth (started, above). Rebuilt from the
      LXR-02's manual, never its GPL firmware, as grovr's `DESIGN-lxr.md` did.
   3. **FM Drums**: FM drums.
   4. **Sample Drums**: a sample player whose voices are one-shots or slices of a break.

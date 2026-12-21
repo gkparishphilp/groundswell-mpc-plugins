@@ -1,0 +1,46 @@
+{
+  "layout": "banks",
+  "kit": { "theme": "violet", "accent": "ffff6b8b" },
+  "header": { "title": "Digital Drums" },
+  "pages": [
+    { "name": "KIT", "banks": [
+      { "name": "Kit", "controls": ["Master", "Drive", "Accent", "Kit Tune"] },
+      { "name": "Levels", "controls": ["D1 Level", "D2 Level", "D3 Level", "SN Level"] },
+      { "name": "Levels", "controls": ["CP Level", "HH Level", "empty", "empty"] }
+    ]},
+    { "name": "DRUM 1", "banks": [
+      { "name": "Oscillator", "controls": ["D1 Tune", "D1 Wave", "D1 FM Amt", "D1 FM Ratio"] },
+      { "name": "Envelope", "controls": ["D1 Attack", "D1 Decay", "D1 Slope", "D1 Pitch"] },
+      { "name": "Colour", "controls": ["D1 Click", "D1 Filter", "D1 Drive", "D1 Crush"] }
+    ]},
+    { "name": "DRUM 2", "banks": [
+      { "name": "Oscillator", "controls": ["D2 Tune", "D2 Wave", "D2 FM Amt", "D2 FM Ratio"] },
+      { "name": "Envelope", "controls": ["D2 Attack", "D2 Decay", "D2 Slope", "D2 Pitch"] },
+      { "name": "Colour", "controls": ["D2 Click", "D2 Filter", "D2 Drive", "D2 Crush"] }
+    ]},
+    { "name": "DRUM 3", "banks": [
+      { "name": "Oscillator", "controls": ["D3 Tune", "D3 Wave", "D3 FM Amt", "D3 FM Ratio"] },
+      { "name": "Envelope", "controls": ["D3 Attack", "D3 Decay", "D3 Slope", "D3 Pitch"] },
+      { "name": "Colour", "controls": ["D3 Click", "D3 Filter", "D3 Drive", "D3 Crush"] }
+    ]},
+    { "name": "SNARE", "banks": [
+      { "name": "Oscillator", "controls": ["SN Tune", "SN Wave", "SN Noise", "SN Noise Frq"] },
+      { "name": "Envelope", "controls": ["SN Attack", "SN Decay", "SN Slope", "SN Repeat"] },
+      { "name": "Colour", "controls": ["SN Click", "SN Filter", "SN Drive", "SN Crush"] }
+    ]},
+    { "name": "CLAP", "banks": [
+      { "name": "FM", "controls": ["CP M1 Ratio", "CP M1 Depth", "CP M2 Ratio", "CP M2 Depth"] },
+      { "name": "Carrier", "controls": ["CP Tune", "CP Wave", "CP Filter", "CP Crush"] },
+      { "name": "Envelope", "controls": ["CP Attack", "CP Decay", "CP Slope", "CP Repeat"] }
+    ]},
+    { "name": "HATS", "banks": [
+      { "name": "FM", "controls": ["HH M1 Ratio", "HH M1 Depth", "HH M2 Ratio", "HH M2 Depth"] },
+      { "name": "Carrier", "controls": ["HH Tune", "HH Wave", "HH Filter", "HH Crush"] },
+      { "name": "Envelope", "controls": ["HH Attack", "HH Closed", "HH Open", "HH Slope"] }
+    ]},
+    { "name": "PAN", "banks": [
+      { "name": "Pan", "controls": ["D1 Pan", "D2 Pan", "D3 Pan", "SN Pan"] },
+      { "name": "Pan", "controls": ["CP Pan", "HH Pan", "empty", "empty"] }
+    ]}
+  ]
+}
