@@ -1,0 +1,18 @@
+{
+  "name": "FM Drums",
+  "manufacturer": "Groundswell",
+  "version": "1.0.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "GcAS",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Drums",
+  "file32": "VST/pufferfish-arm32.so",
+  "file64": "VST/pufferfish-arm64.so",
+  "description": "FM Drums: an FM drum synth. Six voices, each a carrier and two modulators with their own decays, three algorithms, feedback, pitch sweep and noise; velocity drives the FM.",
+  "author": "Groundswell",
+  "url": "",
+  "license": "MIT"
+}

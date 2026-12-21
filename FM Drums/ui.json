@@ -1,0 +1,244 @@
+{
+  "layout": "banks",
+  "kit": {
+    "theme": "amber",
+    "accent": "ffffb347"
+  },
+  "header": {
+    "title": "FM Drums"
+  },
+  "pages": [
+    {
+      "name": "KIT",
+      "banks": [
+        {
+          "name": "Kit",
+          "controls": [
+            "Master",
+            "Drive",
+            "Accent",
+            "Vel FM"
+          ]
+        },
+        {
+          "name": "Levels",
+          "controls": [
+            "V1 Level",
+            "V2 Level",
+            "V3 Level",
+            "V4 Level"
+          ]
+        },
+        {
+          "name": "Levels",
+          "controls": [
+            "V5 Level",
+            "V6 Level",
+            "Kit Tune",
+            "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "VOICE 1",
+      "banks": [
+        {
+          "name": "Carrier",
+          "controls": [
+            "V1 Tune",
+            "V1 Decay",
+            "V1 Sweep",
+            "V1 Noise"
+          ]
+        },
+        {
+          "name": "Mod A",
+          "controls": [
+            "V1 A Ratio",
+            "V1 A Level",
+            "V1 A Decay",
+            "V1 Feedback"
+          ]
+        },
+        {
+          "name": "Mod B",
+          "controls": [
+            "V1 B Ratio",
+            "V1 B Level",
+            "V1 B Decay",
+            "V1 Algo"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "VOICE 2",
+      "banks": [
+        {
+          "name": "Carrier",
+          "controls": [
+            "V2 Tune",
+            "V2 Decay",
+            "V2 Sweep",
+            "V2 Noise"
+          ]
+        },
+        {
+          "name": "Mod A",
+          "controls": [
+            "V2 A Ratio",
+            "V2 A Level",
+            "V2 A Decay",
+            "V2 Feedback"
+          ]
+        },
+        {
+          "name": "Mod B",
+          "controls": [
+            "V2 B Ratio",
+            "V2 B Level",
+            "V2 B Decay",
+            "V2 Algo"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "VOICE 3",
+      "banks": [
+        {
+          "name": "Carrier",
+          "controls": [
+            "V3 Tune",
+            "V3 Decay",
+            "V3 Sweep",
+            "V3 Noise"
+          ]
+        },
+        {
+          "name": "Mod A",
+          "controls": [
+            "V3 A Ratio",
+            "V3 A Level",
+            "V3 A Decay",
+            "V3 Feedback"
+          ]
+        },
+        {
+          "name": "Mod B",
+          "controls": [
+            "V3 B Ratio",
+            "V3 B Level",
+            "V3 B Decay",
+            "V3 Algo"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "VOICE 4",
+      "banks": [
+        {
+          "name": "Carrier",
+          "controls": [
+            "V4 Tune",
+            "V4 Decay",
+            "V4 Sweep",
+            "V4 Noise"
+          ]
+        },
+        {
+          "name": "Mod A",
+          "controls": [
+            "V4 A Ratio",
+            "V4 A Level",
+            "V4 A Decay",
+            "V4 Feedback"
+          ]
+        },
+        {
+          "name": "Mod B",
+          "controls": [
+            "V4 B Ratio",
+            "V4 B Level",
+            "V4 B Decay",
+            "V4 Algo"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "VOICE 5",
+      "banks": [
+        {
+          "name": "Carrier",
+          "controls": [
+            "V5 Tune",
+            "V5 Decay",
+            "V5 Sweep",
+            "V5 Noise"
+          ]
+        },
+        {
+          "name": "Mod A",
+          "controls": [
+            "V5 A Ratio",
+            "V5 A Level",
+            "V5 A Decay",
+            "V5 Feedback"
+          ]
+        },
+        {
+          "name": "Mod B",
+          "controls": [
+            "V5 B Ratio",
+            "V5 B Level",
+            "V5 B Decay",
+            "V5 Algo"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "VOICE 6",
+      "banks": [
+        {
+          "name": "Carrier",
+          "controls": [
+            "V6 Tune",
+            "V6 Decay",
+            "V6 Sweep",
+            "V6 Noise"
+          ]
+        },
+        {
+          "name": "Mod A",
+          "controls": [
+            "V6 A Ratio",
+            "V6 A Level",
+            "V6 A Decay",
+            "V6 Feedback"
+          ]
+        },
+        {
+          "name": "Mod B",
+          "controls": [
+            "V6 B Ratio",
+            "V6 B Level",
+            "V6 B Decay",
+            "V6 Algo"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MIX",
+      "banks": [
+        { "name": "Pan", "controls": ["V1 Pan", "V2 Pan", "V3 Pan", "V4 Pan"] },
+        { "name": "Choke", "controls": ["V1 Choke", "V2 Choke", "V3 Choke", "V4 Choke"] },
+        { "name": "Voices 5-6", "controls": ["V5 Pan", "V6 Pan", "V5 Choke", "V6 Choke"] }
+      ]
+    }
+  ]
+}

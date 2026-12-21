@@ -111,6 +111,10 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   pitch and click, curved Slope envelope, filter, drive, crush), a noise/body snare with Repeat, a
   3-operator FM clap/cymbal and an FM hat with open and closed decays. 8 pages, 6 programs. Still
   to come: art, and maybe LFOs, the mod matrix and kit Morph if a page can be found for them.
+- **FM Drums**: the FM drum synth, third of the drum family. Six identical voices (any pad any
+  sound): carrier + two modulators, each with its own decay, Stack/Twin/Split algorithms, feedback,
+  pitch sweep, noise; Vel FM on the kit page. 8 pages, 5 programs. Choke groups added (1-3 per voice).
+  No art yet.
 
 ## Mixing and character effects
 
@@ -130,5 +134,5 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
      old "Reef drum machine" idea could come to it later (the Reef name went to the Plaits wrapper).
   2. **Digital Drums**: the digital, LXR-style drum synth (started, above). Rebuilt from the
      LXR-02's manual, never its GPL firmware, as grovr's `DESIGN-lxr.md` did.
-  3. **FM Drums**: FM drums.
+  3. **FM Drums**: FM drums (started, above).
   4. **Sample Drums**: a sample player whose voices are one-shots or slices of a break.
