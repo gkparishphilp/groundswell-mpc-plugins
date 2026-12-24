@@ -8,6 +8,11 @@
     "title": "FM Synth"
   },
   "background": "bg.png",
+  "internal": [
+    "Bend Range",
+    "Wheel>Vib",
+    "Wheel>FM"
+  ],
   "pages": [
     {
       "name": "MAIN",
@@ -22,21 +27,24 @@
           ]
         },
         {
-          "name": "Play",
+          "name": "Shift and Drive",
           "controls": [
-            "Play Mode",
-            "Glide",
-            "Unison",
-            "Detune"
+            {
+              "param": "Shift",
+              "widget": "knob"
+            },
+            "Shift By",
+            "Shift Steps",
+            "Drive"
           ]
         },
         {
-          "name": "Output",
+          "name": "Unison and Output",
           "controls": [
-            "Master",
-            "Drive",
+            "Unison",
+            "Detune",
             "Width",
-            "Bend Range"
+            "Master"
           ]
         }
       ],
@@ -345,16 +353,16 @@
           ]
         },
         {
-          "name": "Pitch Envelope and Wheel",
+          "name": "Pitch",
           "controls": [
+            "Play Mode",
+            "Glide",
             {
               "param": "Pitch Env",
               "polarity": "bipolar",
               "widget": "knob"
             },
-            "Pitch Time",
-            "Wheel>Vib",
-            "Wheel>FM"
+            "Pitch Time"
           ]
         }
       ],

@@ -27,6 +27,11 @@
 // ALIASING: each modulator's depth is limited so that the sidebands it makes stay below the top of
 // the audible range. It only bites on high notes with high ratios.
 //
+// SHIFT moves every modulator up by whole multiples of its carrier's frequency. The pitch holds, because
+// the carriers stay where they are and the new sidebands still fall on the same grid; the tone steps through
+// related colours. "Shift By" adds movement on top, chosen as each note starts: how hard it is played, chance, or
+// a cycle that takes the next step with every note and starts again when the song does.
+//
 // MPE: per-note bend; Press adds FM (and a little level), Slide moves the FM amount and the cutoff.
 // Without MPE, channel aftertouch does what Press does.
 
@@ -67,6 +72,7 @@ enum ParamIndex
     pLfoShape, pLfoRate, pLfoSync, pLfoFade,
     pLfoPitch, pLfoLevel, pLfoFm, pLfoCutoff,
     pPitchAmt, pPitchTime, pWheelVib, pWheelFm,
+    pShift, pShiftBy, pShiftSteps,                  // 1.1
     kNumParams
 };
 enum OpSlot { oRatio = 0, oFine, oMode, oFixed, oLevel, oVel, oKey, oWave, oA, oD, oS, oR, kOpSlots };
@@ -74,6 +80,7 @@ inline int op(int o, int slot) { return pOp0 + o * kOpSlots + slot; }
 
 enum PlayMode { kPoly = 0, kMono, kLegato };
 enum Wave { kSine = 0, kHalf, kFull, kPulse, kEven, kSquare, kNumWaves };
+enum ShiftBy { kShiftKnob = 0, kShiftVelocity, kShiftRandom, kShiftCycle };
 enum FilterType { kFiltOff = 0, kFiltLP, kFiltBP, kFiltHP };
 
 // Frequency ratios: the whole numbers are harmonic; the others are the classic clangorous ones.
@@ -247,6 +254,10 @@ public:
         addParam(floatParam ("wheelvib", "Wheel>Vib", 0.0f, 100.0f, 30.0f, "ct", 0));
         addParam(floatParam ("wheelfm",  "Wheel>FM", 0.0f, 100.0f, 0.0f, "%", 0));
 
+        addParam(intParam   ("shift",    "Shift", 0, 8, 0));                                  // modulators up the harmonics, a step at a time
+        addParam(choiceParam("shiftby",  "Shift By", {"Knob", "Velocity", "Random", "Cycle"}, kShiftKnob));
+        addParam(intParam   ("shiftn",   "Shift Steps", 2, 8, 3));                            // how many positions Shift By moves over
+
         if (numParams() != kNumParams) mpc::log("FM Synth: parameter count mismatch (%d, expected %d)", numParams(), (int)kNumParams);
         enableMpe();        // always last: appends the standard MPE parameters
         addPrograms();
@@ -278,6 +289,7 @@ public:
         wheel_ = press_ = bend_ = wheelS_ = pressS_ = 0.0f;
         lfoPhase_ = 0.0f; lfo_ = 0.0f; tickLeft_ = 0;
         dcL_ = dcR_ = 0.0f;
+        cycle_ = -1; sinceCycle_ = 1 << 30; wasPlaying_ = false;
         mpeIn_.reset();
         chorus_.reset(); delay_.reset(); reverb_.reset();
         master_.snap(dbToGain(get(pMaster))); drive_.snap(get(pDrive) * 0.01f);
@@ -306,7 +318,7 @@ private:
         info.name         = "FM Synth";
         info.vendor       = "Groundswell";                      // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC('G', 'Z', 'f', 'V');     // must match plugin.json "uid"
-        info.version      = 1000;
+        info.version      = 1100;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -360,6 +372,7 @@ private:
         uint32_t order = 0;
         float vel = 1.0f, pitch = 60.0f, target = 60.0f, glideStep = 0.0f, pitchEnv = 0.0f, lfoFade = 1.0f, fade = 1.0f;
         float press = 0.0f, slide = 0.0f;
+        int shiftPos = 0;                                     // what Shift By chose for this note, 0..Steps-1
         Layer layer[kMaxLayers];
         Env env[4], fenv;
         Ramp gain[4], fb, amp;
@@ -379,6 +392,7 @@ private:
         float cutoff = 18000, reso = 0, filtAmt = 0;
         float lfoInc = 0, lfoFadeInc = 1, lfoPitch = 0, lfoLevel = 0, lfoFm = 0, lfoCut = 0;
         int lfoShape = 0;
+        int shift = 0, shiftBy = 0, shiftSteps = 3;
         float pitchAmt = 0, pitchK = 0, wheelVib = 0, wheelFm = 0;
         bool mpe = false, pressOn = false, slideOn = false;
         float delaySec = 0.3f;
@@ -438,6 +452,10 @@ private:
         s.pitchK = std::exp(-3.0f / (get(pPitchTime) * 0.001f * tickRate));       // 95 % of the way there in Pitch Time
         s.wheelVib = get(pWheelVib) * 0.01f; s.wheelFm = get(pWheelFm) * 0.01f;
 
+        s.shift = getInt(pShift); s.shiftBy = getInt(pShiftBy); s.shiftSteps = getInt(pShiftSteps);
+        if (t.playing && !wasPlaying_) { cycle_ = -1; sinceCycle_ = 1 << 30; }     // a song always starts on the first step
+        wasPlaying_ = t.playing;
+
         const mpc::MpeSettings m = mpe();
         const mpc::MpePerformance perf = mpePerformance();
         mpeIn_.setSettings(m);
@@ -481,9 +499,10 @@ private:
     void noteOn(int note, float vel, int ch)
     {
         const bool glideOn = s_.glideMs >= 1.0f && hasLast_;
+        const int shiftPos = nextShiftPos(vel);
         if (s_.playMode == kPoly)
         {
-            startNote(freeSlot(), note, vel, ch, glideOn);
+            startNote(freeSlot(), note, vel, ch, glideOn, shiftPos);
         }
         else
         {
@@ -492,15 +511,30 @@ private:
             if (stackSize_ == kMaxStack) { for (int i = 1; i < kMaxStack; ++i) stack_[i - 1] = stack_[i]; --stackSize_; }
             stack_[stackSize_++] = {note, ch};
             Note* n = monoNote();
-            if (n == nullptr) startNote(freeSlot(), note, vel, ch, glideOn && s_.playMode == kMono);
+            if (n == nullptr) startNote(freeSlot(), note, vel, ch, glideOn && s_.playMode == kMono, shiftPos);
             else
             {
                 moveTo(*n, note, ch, s_.playMode == kMono || overlapping);
-                n->held = true; n->pedal = false;
+                n->held = true; n->pedal = false; n->shiftPos = shiftPos;
                 if (s_.playMode == kMono || !overlapping) { n->vel = vel; trigger(*n, false); }
             }
         }
         lastPitch_ = (float)note; hasLast_ = true;
+    }
+
+    // Where Shift By puts a new note. In a cycle, notes that start together (a chord) share one step.
+    int nextShiftPos(float vel)
+    {
+        const int n = s_.shiftSteps;
+        switch (s_.shiftBy)
+        {
+            case kShiftVelocity: return clamp((int)(vel * (float)n), 0, n - 1);
+            case kShiftRandom:   return clamp((int)(shiftRng_.nextFloat() * (float)n), 0, n - 1);
+            case kShiftCycle:
+                if (cycle_ < 0 || (float)sinceCycle_ > 0.02f * sr_) { cycle_ = (cycle_ + 1) % n; sinceCycle_ = 0; }
+                return cycle_ % n;
+            default: return 0;
+        }
     }
 
     void noteOff(int note, int ch)
@@ -552,9 +586,10 @@ private:
         return *quietest;
     }
 
-    void startNote(Note& n, int note, float vel, int ch, bool glide)
+    void startNote(Note& n, int note, float vel, int ch, bool glide, int shiftPos)
     {
         n.kill();
+        n.shiftPos = shiftPos;
         n.active = n.held = true;
         n.order = ++order_; n.note = note; n.channel = ch; n.vel = vel;
         n.target = (float)note; n.pitch = glide ? lastPitch_ : (float)note;
@@ -662,6 +697,20 @@ private:
         const int carriers = kCarriers[s.algo];
         float freq[4];
         for (int o = 0; o < 4; ++o) freq[o] = clamp(s.opFixed[o] ? s.opHz[o] : hz * s.opRatio[o], 0.0f, sr_ * 0.45f);
+        // Shift: whole steps of the carrier's frequency. Higher modulators get a little less depth, so a step changes
+        // the colour more than the brightness.
+        float depth[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+        const int shift = s.shift + n.shiftPos;
+        if (shift != 0)
+            for (int o = 1; o < 4; ++o)
+            {
+                if ((carriers & (1 << o)) || s.opFixed[o]) continue;
+                int c = kTarget[s.algo][o];
+                while (!(carriers & (1 << c))) c = kTarget[s.algo][c];
+                const float step = std::fmax(s.opFixed[c] ? hz : freq[c], 1.0f), was = freq[o];
+                freq[o] = std::fmin(was + (float)shift * step, sr_ * 0.45f);
+                depth[o] = std::fmax(std::sqrt(was / freq[o]), 0.35f);
+            }
         float fm = s.fmAmount * (1.0f + press + s.wheelFm * wheelS_ + s.lfoFm * lfo);
         if (slide != 0.0f) fm *= std::pow(2.0f, slide);
         fm = clamp(fm, 0.0f, 4.0f);
@@ -681,7 +730,7 @@ private:
                 const float room = std::fmax(0.0f, 0.45f * sr_ - freq[kTarget[s.algo][o]]);
                 // Sidebands reach about (index + 1.2) x the modulator's frequency; keep them inside the room there is.
                 const float cap = std::fmax(0.0f, room / std::fmax(freq[o], 1.0f) - 1.2f) * (1.0f / kTwoPi);
-                g = std::fmin(std::fmin(g * fm * kMaxIndex, cap), 12.0f);
+                g = std::fmin(std::fmin(g * fm * depth[o] * kMaxIndex, cap), 12.0f);
             }
             n.gain[o].to(g * e, invN);
             if (o == 3) n.fb.to(s.feedback * e, invN);
@@ -832,6 +881,7 @@ private:
             }
             else for (int i = 0; i < len; ++i) outL[i] = 0.5f * (L[i] + R[i]);
             from += len;
+            if (sinceCycle_ < (1 << 30)) sinceCycle_ += len;
         }
     }
 
@@ -880,7 +930,9 @@ private:
     float sr_ = 44100.0f;
     int tickLeft_ = 0;
     float lfoPhase_ = 0, lfo_ = 0, lfoHold_ = 0;
-    Xorshift32 rng_{0x51AFE5u};
+    Xorshift32 rng_{0x51AFE5u}, shiftRng_{0x2C0FFEEu};
+    int cycle_ = -1, sinceCycle_ = 1 << 30;       // Shift By Cycle: the last step taken, and samples since
+    bool wasPlaying_ = false;
 
     float dcL_ = 0, dcR_ = 0, dcK_ = 0.001f, chMix_ = 0, dlMix_ = 0, rvMix_ = 0;
     Smoother master_, drive_;

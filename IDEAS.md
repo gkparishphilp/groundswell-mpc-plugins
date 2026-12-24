@@ -123,7 +123,8 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
 - **FM Synth**: the melodic FM synth, made for grovr. Four operators with their own waveform, ratio,
   level and envelope, eight algorithms with a live diagram, feedback, FM Amount and Env Time macros,
   a filter, LFO, pitch envelope, unison, and chorus, delay and reverb. MPE with fixed targets. 7 pages
-  plus MPE, 24 programs. Still to come: maybe DX/TX patch import, and a mod matrix.
+  plus MPE, 28 programs. 1.1 added Shift: the modulators step up the harmonics while the pitch holds, by knob,
+  velocity, chance or a per-note cycle. Still to come: maybe DX/TX patch import, and a mod matrix.
 
 ## Mixing and character effects
 

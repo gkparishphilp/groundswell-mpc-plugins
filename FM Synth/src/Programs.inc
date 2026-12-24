@@ -144,4 +144,25 @@ void addPrograms()
     p = base; p.algo(1, 80).fx(0, 35, 40).set(pLfoShape, 4).set(pLfoSync, 1).set(pLfoRate, 75).set(pLfoFm, 90).set(pLfoPitch, 0);
     p.o(1, 1, 80, 20, 5, 3000, 70, 900).o(2, 2.45f, 50, 30, 5, 3000, 60, 900).o(3, 5.19f, 30, 30, 5, 2000, 50, 900).o(4, 0.5f, 34, 30, 5, 2000, 50, 900);
     add("Circuit Talk", p);
+
+    // ---- Shift ----
+    p = base; p.algo(3, 25).set(pPlayMode, kMono).set(pDrive, 15);                               // a bass that says three vowels
+    p.o(1, 1, 100, 20, 1, 1800, 45, 80).o(2, 1, 58, 35, 1, 600, 45, 80).o(3, 1, 22, 40, 1, 260, 10, 80).o(4, 1, 34, 50, 1, 260, 20, 60);
+    p.set(pShiftBy, kShiftCycle).set(pShiftSteps, 3);
+    p.set(pMaster, -6.0f); add("Vowel Bass", p);
+
+    p = base; p.algo(5, 0).fx(10, 30, 28).set(pDelayTime, 9);                                    // five colours against the bar
+    p.o(1, 1, 100, 30, 1, 1500, 0, 350).o(2, 1, 58, 35, 1, 1100, 0, 300).o(3, 2, 48, 30, 1, 1100, 0, 300).o(4, 1, 46, 45, 1, 700, 0, 200);
+    p.set(pShiftBy, kShiftCycle).set(pShiftSteps, 5);
+    p.set(pMaster, -3.0f); add("Five Colours", p);
+
+    p = base; p.algo(4, 0).fx(25, 0, 25);                                                        // soft is round, hard is glass
+    p.o(1, 1, 98, 40, 1, 4000, 0, 400).o(2, 1, 46, 40, 1, 2400, 10, 400).o(3, 1, 30, 45, 1, 1600, 0, 300).o(4, 3, 12, 80, 1, 200, 0, 150);
+    p.set(pShiftBy, kShiftVelocity).set(pShiftSteps, 6);
+    p.set(pMaster, -5.0f); add("Touch Keys", p);
+
+    p = base; p.algo(2, 10).fx(0, 25, 35).set(pDelayTime, 9);                                    // every note throws for its colour
+    p.o(1, 1, 98, 30, 1, 2000, 0, 600).o(2, 1, 54, 35, 1, 1400, 0, 500).o(3, 2, 26, 45, 1, 500, 0, 250).o(4, 3.46f, 18, 65, 1, 160, 0, 120);
+    p.set(pShiftBy, kShiftRandom).set(pShiftSteps, 7);
+    p.set(pMaster, -6.0f); add("Dice Mallet", p);
 }

@@ -10,13 +10,34 @@ tone: turn a violet operator's Level up and the sound gets brighter, and its env
 
 | Page | Rows |
 | --- | --- |
-| MAIN | Voice: Algorithm, Feedback, FM Amount, Env Time. Play: Play Mode, Glide, Unison, Detune. Output: Master, Drive, Width, Bend Range |
+| MAIN | Voice: Algorithm, Feedback, FM Amount, Env Time. Shift and Drive: Shift, Shift By, Shift Steps, Drive. Unison and Output: Unison, Detune, Width, Master |
 | OP 1 to OP 4 | Pitch: Ratio, Fine, Tuning (Ratio or Fixed), Fixed. Level and Wave: Level, Velocity, Key Scale, Wave. Envelope: Attack, Decay, Sustain, Release |
 | TONE | Filter: Filter, Cutoff, Resonance, Filter Env. Filter Envelope: ADSR. Effects: Chorus, Delay, Delay Time, Reverb |
-| MOD | LFO: Shape, Rate, Sync, Fade. LFO To: Pitch, Level, FM, Cutoff. Pitch Env, Pitch Time, Wheel>Vib, Wheel>FM |
+| MOD | LFO: Shape, Rate, Sync, Fade. LFO To: Pitch, Level, FM, Cutoff. Pitch: Play Mode, Glide, Pitch Env, Pitch Time |
 | MPE | The standard MPE settings |
 
 The diagram beside the controls follows the Algorithm knob.
+
+Bend Range (2 semitones), Wheel>Vib and Wheel>FM are on no page, because all the pages are full. They are still saved,
+set by the programs and open to automation.
+
+## Shift
+
+Shift moves every modulator up by whole steps of its carrier's frequency, from 0 to 8. The note stays in tune while the
+tone steps through related colours, a little like vowels. **Shift By** adds movement on top, chosen as each note starts:
+
+| Shift By | Each note |
+| --- | --- |
+| Knob | stays where the Shift knob puts it |
+| Velocity | goes further up the harder it is played |
+| Random | picks a step by chance |
+| Cycle | takes the next step, then goes back to the first. A chord counts as one note, and the cycle starts again when the song does |
+
+**Shift Steps** (2 to 8) is how many positions that movement covers. Three or five steps against a sixteen-step pattern
+keep changing where the accents of colour fall.
+
+Shift moves only modulators that follow the keyboard, so it does nothing in 8 Organ, where every operator is heard, or
+to an operator set to Fixed.
 
 ## Algorithms
 
@@ -46,7 +67,7 @@ The diagram beside the controls follows the Algorithm knob.
 
 Init EP, Tine Keys, Reed Keys, Snap Clav, Drawbars, House Organ, Glass Bell, Tower Bell, Music Box, Marimba, Vibes,
 Solid Bass, Growl Bass, Log Drum, Acid FM, Saw Lead, Whistle, Brass, Flute, Glass Pad, Ensemble, Deep Drift,
-Pluck Stab, Circuit Talk.
+Pluck Stab, Circuit Talk. With Shift: Vowel Bass and Five Colours (Cycle), Touch Keys (Velocity), Dice Mallet (Random).
 
 ## Good to know
 
