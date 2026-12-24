@@ -120,6 +120,10 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   slices. Per pad Tune, Length, Level, Pan, Choke; Reverse, Drive. Kits load on a background
   thread, and on project load from the UI thread. Starter kits rendered from our own drum plugins
   (tools/make_kits.py). Still to come: art, transient slicing, a way for grovr to hand it samples.
+- **FM Synth**: the melodic FM synth, made for grovr. Four operators with their own waveform, ratio,
+  level and envelope, eight algorithms with a live diagram, feedback, FM Amount and Env Time macros,
+  a filter, LFO, pitch envelope, unison, and chorus, delay and reverb. MPE with fixed targets. 7 pages
+  plus MPE, 24 programs. Still to come: maybe DX/TX patch import, and a mod matrix.
 
 ## Mixing and character effects
 

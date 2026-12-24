@@ -1,0 +1,374 @@
+{
+  "layout": "banks",
+  "kit": {
+    "theme": "violet",
+    "accent": "ff6fd3e8"
+  },
+  "header": {
+    "title": "FM Synth"
+  },
+  "background": "bg.png",
+  "pages": [
+    {
+      "name": "MAIN",
+      "banks": [
+        {
+          "name": "Voice",
+          "controls": [
+            "Algorithm",
+            "Feedback",
+            "FM Amount",
+            "Env Time"
+          ]
+        },
+        {
+          "name": "Play",
+          "controls": [
+            "Play Mode",
+            "Glide",
+            "Unison",
+            "Detune"
+          ]
+        },
+        {
+          "name": "Output",
+          "controls": [
+            "Master",
+            "Drive",
+            "Width",
+            "Bend Range"
+          ]
+        }
+      ],
+      "art": [
+        {
+          "image": "algo_strip.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 544,
+          "param": "Algorithm",
+          "frames": 8
+        }
+      ]
+    },
+    {
+      "name": "OP 1",
+      "banks": [
+        {
+          "name": "Pitch",
+          "controls": [
+            {
+              "param": "Op1 Ratio",
+              "widget": "knob"
+            },
+            {
+              "param": "Op1 Fine",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Op1 Tuning",
+            "Op1 Fixed"
+          ]
+        },
+        {
+          "name": "Level and Wave",
+          "controls": [
+            "Op1 Level",
+            "Op1 Velocity",
+            {
+              "param": "Op1 Key Scale",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Op1 Wave"
+          ]
+        },
+        {
+          "name": "Envelope",
+          "controls": [
+            "Op1 Attack",
+            "Op1 Decay",
+            "Op1 Sustain",
+            "Op1 Release"
+          ]
+        }
+      ],
+      "art": [
+        {
+          "image": "algo_strip.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 544,
+          "param": "Algorithm",
+          "frames": 8
+        }
+      ]
+    },
+    {
+      "name": "OP 2",
+      "banks": [
+        {
+          "name": "Pitch",
+          "controls": [
+            {
+              "param": "Op2 Ratio",
+              "widget": "knob"
+            },
+            {
+              "param": "Op2 Fine",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Op2 Tuning",
+            "Op2 Fixed"
+          ]
+        },
+        {
+          "name": "Level and Wave",
+          "controls": [
+            "Op2 Level",
+            "Op2 Velocity",
+            {
+              "param": "Op2 Key Scale",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Op2 Wave"
+          ]
+        },
+        {
+          "name": "Envelope",
+          "controls": [
+            "Op2 Attack",
+            "Op2 Decay",
+            "Op2 Sustain",
+            "Op2 Release"
+          ]
+        }
+      ],
+      "art": [
+        {
+          "image": "algo_strip.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 544,
+          "param": "Algorithm",
+          "frames": 8
+        }
+      ]
+    },
+    {
+      "name": "OP 3",
+      "banks": [
+        {
+          "name": "Pitch",
+          "controls": [
+            {
+              "param": "Op3 Ratio",
+              "widget": "knob"
+            },
+            {
+              "param": "Op3 Fine",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Op3 Tuning",
+            "Op3 Fixed"
+          ]
+        },
+        {
+          "name": "Level and Wave",
+          "controls": [
+            "Op3 Level",
+            "Op3 Velocity",
+            {
+              "param": "Op3 Key Scale",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Op3 Wave"
+          ]
+        },
+        {
+          "name": "Envelope",
+          "controls": [
+            "Op3 Attack",
+            "Op3 Decay",
+            "Op3 Sustain",
+            "Op3 Release"
+          ]
+        }
+      ],
+      "art": [
+        {
+          "image": "algo_strip.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 544,
+          "param": "Algorithm",
+          "frames": 8
+        }
+      ]
+    },
+    {
+      "name": "OP 4",
+      "banks": [
+        {
+          "name": "Pitch",
+          "controls": [
+            {
+              "param": "Op4 Ratio",
+              "widget": "knob"
+            },
+            {
+              "param": "Op4 Fine",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Op4 Tuning",
+            "Op4 Fixed"
+          ]
+        },
+        {
+          "name": "Level and Wave",
+          "controls": [
+            "Op4 Level",
+            "Op4 Velocity",
+            {
+              "param": "Op4 Key Scale",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Op4 Wave"
+          ]
+        },
+        {
+          "name": "Envelope",
+          "controls": [
+            "Op4 Attack",
+            "Op4 Decay",
+            "Op4 Sustain",
+            "Op4 Release"
+          ]
+        }
+      ],
+      "art": [
+        {
+          "image": "algo_strip.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 544,
+          "param": "Algorithm",
+          "frames": 8
+        }
+      ]
+    },
+    {
+      "name": "TONE",
+      "banks": [
+        {
+          "name": "Filter",
+          "controls": [
+            "Filter",
+            "Cutoff",
+            "Resonance",
+            {
+              "param": "Filter Env",
+              "polarity": "bipolar",
+              "widget": "knob"
+            }
+          ]
+        },
+        {
+          "name": "Filter Envelope",
+          "controls": [
+            "Filt Attack",
+            "Filt Decay",
+            "Filt Sustain",
+            "Filt Release"
+          ]
+        },
+        {
+          "name": "Effects",
+          "controls": [
+            "Chorus",
+            "Delay",
+            "Delay Time",
+            "Reverb"
+          ]
+        }
+      ],
+      "art": [
+        {
+          "image": "algo_strip.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 544,
+          "param": "Algorithm",
+          "frames": 8
+        }
+      ]
+    },
+    {
+      "name": "MOD",
+      "banks": [
+        {
+          "name": "LFO",
+          "controls": [
+            "LFO Shape",
+            "LFO Rate",
+            "LFO Sync",
+            "LFO Fade"
+          ]
+        },
+        {
+          "name": "LFO To",
+          "controls": [
+            "LFO>Pitch",
+            "LFO>Level",
+            {
+              "param": "LFO>FM",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "LFO>Cutoff",
+              "polarity": "bipolar",
+              "widget": "knob"
+            }
+          ]
+        },
+        {
+          "name": "Pitch Envelope and Wheel",
+          "controls": [
+            {
+              "param": "Pitch Env",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Pitch Time",
+            "Wheel>Vib",
+            "Wheel>FM"
+          ]
+        }
+      ],
+      "art": [
+        {
+          "image": "algo_strip.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 544,
+          "param": "Algorithm",
+          "frames": 8
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "FM Synth",
+  "manufacturer": "Groundswell",
+  "version": "1.0.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "GZfV",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "supportsMPE": true,
+  "file32": "VST/fm-synth-arm32.so",
+  "file64": "VST/fm-synth-arm64.so",
+  "description": "FM Synth: a four-operator FM synthesizer. Eight algorithms, six waveforms, an envelope per operator, a filter, LFO, unison, and chorus, delay and reverb. MPE.",
+  "author": "Groundswell",
+  "url": "",
+  "license": "MIT"
+}

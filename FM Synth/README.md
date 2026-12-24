@@ -1,0 +1,68 @@
+# FM Synth
+
+A four-operator FM synthesizer by Groundswell, for grovr and for Akai MPC standalone hardware.
+
+Four operators, each with its own waveform, ratio, level and envelope, wired together by one of eight algorithms.
+Operators that reach the output (blue in the diagram) are heard. Operators that feed another one (violet) shape its
+tone: turn a violet operator's Level up and the sound gets brighter, and its envelope makes that brightness move.
+
+## Pages
+
+| Page | Rows |
+| --- | --- |
+| MAIN | Voice: Algorithm, Feedback, FM Amount, Env Time. Play: Play Mode, Glide, Unison, Detune. Output: Master, Drive, Width, Bend Range |
+| OP 1 to OP 4 | Pitch: Ratio, Fine, Tuning (Ratio or Fixed), Fixed. Level and Wave: Level, Velocity, Key Scale, Wave. Envelope: Attack, Decay, Sustain, Release |
+| TONE | Filter: Filter, Cutoff, Resonance, Filter Env. Filter Envelope: ADSR. Effects: Chorus, Delay, Delay Time, Reverb |
+| MOD | LFO: Shape, Rate, Sync, Fade. LFO To: Pitch, Level, FM, Cutoff. Pitch Env, Pitch Time, Wheel>Vib, Wheel>FM |
+| MPE | The standard MPE settings |
+
+The diagram beside the controls follows the Algorithm knob.
+
+## Algorithms
+
+| | |
+| --- | --- |
+| 1 Stack | 4 > 3 > 2 > 1 |
+| 2 Merge | (3 + 4) > 2 > 1 |
+| 3 Branch | 3 > 2 > 1, 4 > 1 |
+| 4 Split | 2 > 1, 4 > 3 > 1 |
+| 5 Pairs | 2 > 1, 4 > 3 (two sounds side by side) |
+| 6 Fan | 4 > 1, 4 > 2, 4 > 3 |
+| 7 Trio | 1, 2, 4 > 3 |
+| 8 Organ | all four heard |
+
+## Tips
+
+- **FM Amount** scales every modulator at once, so it is the one brightness knob for any program. Aftertouch, and Press
+  with MPE, add to it.
+- **Env Time** stretches or shortens all four operator envelopes together: from pluck to pad on one knob.
+- **Feedback** is operator 4 onto itself: a sine at 0, a saw around 70 %, breaking into noise above about 85 %.
+- Whole-number ratios sound harmonic. 1.41, 2.82, 3.46 and the like sound like bells and metal.
+- **Tuning: Fixed** stops an operator following the keyboard: clicks, thumps, formants.
+- **Key Scale** below zero turns an operator down as you play higher, which keeps bright sounds from getting shrill.
+- With LFO Sync on, LFO Rate steps through note values.
+
+## Programs
+
+Init EP, Tine Keys, Reed Keys, Snap Clav, Drawbars, House Organ, Glass Bell, Tower Bell, Music Box, Marimba, Vibes,
+Solid Bass, Growl Bass, Log Drum, Acid FM, Saw Lead, Whistle, Brass, Flute, Glass Pad, Ensemble, Deep Drift,
+Pluck Stab, Circuit Talk.
+
+## Good to know
+
+- Polyphony: 12 notes; 8 with Unison 2; 5 with Unison 4.
+- Modulation depth is limited automatically on very high notes with high ratios, to keep aliasing down.
+- MPE has fixed targets: Press adds FM and a little level, Slide moves the FM amount and the cutoff.
+- CPU: under 1 % of one core on a recent Mac with 12 notes held, or with Unison 4 and all effects on. Not yet measured on
+  an MPC.
+- The algorithms are the ones common to four-operator synths. It does not load DX or TX patches.
+- The effects are Cuttlefish's, simplified.
+
+## Build
+
+```
+/usr/bin/python3 "plugins/FM Synth/art/make_art.py"
+python3 tools/build.py "plugins/FM Synth"
+```
+
+MIT licence, no third-party code.
