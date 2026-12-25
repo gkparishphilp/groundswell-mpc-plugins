@@ -54,8 +54,8 @@ Parameter order and ids are permanent: new parameters go at the end.
 
 ## Pages
 
-Banks layout (`docs/ui-banks.md`): KIT (Kit, 808/909, Kick Pitch), KICK (Kick, Boom), SNARE (Snare, Clap, Rim),
-HATS (Closed Hat, Open Hat, Cymbal), TOMS, PERC (Cowbell, Clave, Maracas), CONGAS. Each drum is one bank of four,
+Banks layout (`docs/ui-banks.md`): KIT (Kit, 808/909, Kick Pitch), KICKS (Kick, Boom), SNARES (Snare, Clap, Rim),
+HATS (Closed Hat, Open Hat, Cymbal), TOMS, PERCS (Cowbell, Clave, Maracas), CONGAS. Each drum is one bank of four,
 which is one Q-Link bank. Seven pages, so the tab strip scrolls.
 
 ## Programs

@@ -10,11 +10,11 @@
       { "name": "808 / 909", "controls": ["Kick Model", "Snare Model", "Clap Model", "Hat Model"] },
       { "name": "Kick Pitch", "controls": ["Kick Sweep", "Kick Bend", "empty", "empty"] }
     ]},
-    { "name": "KICK", "banks": [
+    { "name": "KICKS", "banks": [
       { "name": "Kick", "controls": ["Kick Tune", "Kick Decay", "Kick Tone", "Kick Level"] },
       { "name": "Boom", "controls": ["Boom Tune", "Boom Decay", "Boom Tone", "Boom Level"] }
     ]},
-    { "name": "SNARE", "banks": [
+    { "name": "SNARES", "banks": [
       { "name": "Snare", "controls": ["Snare Tune", "Snare Decay", "Snare Tone", "Snare Level"] },
       { "name": "Clap", "controls": ["Clap Tune", "Clap Decay", "Clap Tone", "Clap Level"] },
       { "name": "Rim", "controls": ["Rim Tune", "Rim Decay", "Rim Tone", "Rim Level"] }
@@ -29,7 +29,7 @@
       { "name": "Mid Tom", "controls": ["MTom Tune", "MTom Decay", "MTom Tone", "MTom Level"] },
       { "name": "High Tom", "controls": ["HTom Tune", "HTom Decay", "HTom Tone", "HTom Level"] }
     ]},
-    { "name": "PERC", "banks": [
+    { "name": "PERCS", "banks": [
       { "name": "Cowbell", "controls": ["Bell Tune", "Bell Decay", "Bell Tone", "Bell Level"] },
       { "name": "Clave", "controls": ["Clave Tune", "Clave Decay", "Clave Tone", "Clave Level"] },
       { "name": "Maracas", "controls": ["Maraca Tune", "Maraca Decay", "Maraca Tone", "Maraca Level"] }
