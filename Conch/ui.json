@@ -28,20 +28,20 @@
     {
       "name": "NOTES",
       "controls": [
-        { "param": "Source",     "widget": "slider", "overlay": "menu" },
-        { "param": "Key",        "widget": "slider", "overlay": "menu" },
-        { "param": "Scale",      "widget": "slider", "overlay": "menu" },
+        { "param": "Source",     "widget": "knob", "overlay": "menu" },
+        { "param": "Key",        "widget": "knob", "overlay": "menu" },
+        { "param": "Scale",      "widget": "knob", "overlay": "menu" },
         { "param": "Freeze",     "widget": "switch" },
 
-        { "param": "Chord Root", "widget": "slider", "overlay": "menu" },
-        { "param": "Quality",    "widget": "slider", "overlay": "menu" },
-        { "param": "Prog",       "widget": "slider", "overlay": "menu" },
+        { "param": "Chord Root", "widget": "knob", "overlay": "menu" },
+        { "param": "Quality",    "widget": "knob", "overlay": "menu" },
+        { "param": "Prog",       "widget": "knob", "overlay": "menu" },
         { "param": "Chord Len",  "widget": "switch" },
 
-        { "param": "Tuned By",   "widget": "slider" },
-        { "param": "Ringing",    "widget": "slider" },
-        { "param": "Found",      "widget": "slider" },
-        { "param": "Sure",       "widget": "slider" }
+        { "param": "Tuned By",   "widget": "knob" },
+        { "param": "Ringing",    "widget": "knob" },
+        { "param": "Found",      "widget": "knob" },
+        { "param": "Sure",       "widget": "knob" }
       ]
     }
   ]

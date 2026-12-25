@@ -174,6 +174,25 @@ removed. Previews: `build/skin-preview-1.png` and `-2.png`.
 
 Programs that use Key or Prog are set to A minor; change Key and Scale to your track's.
 
+## On the MPC Sample (Knob FX)
+
+From 1.1, Conch runs on the MPC Sample (firmware 1.4 or later) as a Knob FX, listed as
+**Conch** at the bottom of FX Select. The MPC Sample has no plugin screen, so six parameters
+sit on its three knobs:
+
+| | Knob 1 | Knob 2 | Knob 3 |
+|---|---|---|---|
+| **Knobs** | Decay | Bright | Mix |
+| **SHIFT held** | Key | Scale | Material |
+
+Decay, Bright and Mix shape the ring itself. On SHIFT, Key and Scale tune it to your track (Source
+stays on Key, so it never has to listen), and Material picks String, Bell or Pipe. Everything else
+stays at the first program, Drum Strings: a triad from C2 over 3 octaves, Hits 60% so drum hits ring
+it more than held notes, In HPF 120 Hz, no Freeze.
+
+To install, copy the plugin folder into `VST2 Plugins` on the MPC Sample's microSD card in SD
+Card Access mode, and turn on MIDI Config → Dev Enhancements (Beta) → Custom Plug-In Support.
+
 ## CPU
 
 Measured on a desktop (Apple Silicon) by `tests/conchtest.cpp`, as a share of one core in real time:

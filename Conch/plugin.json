@@ -1,7 +1,8 @@
 {
   "name": "Conch",
+  "shortName": "Conch",
   "manufacturer": "Groundswell",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "format": "vst2",
   "kind": "effect",
   "uid": "GHiy",
@@ -13,5 +14,33 @@
   "description": "A bank of tuned resonators, like sympathetic strings, that ring at the chord or the key. Put it on a drum loop and the hits come out as pitched, in-key tones; put it on a mix and it adds a singing, harmonic halo. String, Bell and Pipe materials; Decay, Bright, Spread, Width; Hits rings them from transients only, so held notes do not wash them out; In HPF, Drive and Duck. Source: Listen (hears the key and chord, falling back to Key/Scale until it is sure), Key, a Chord by hand, or a progression locked to the song. Click-free chord changes, Freeze, Shimmer and Tune. 8 programs.",
   "author": "Groundswell",
   "url": "",
-  "license": "MIT"
+  "license": "MIT",
+  "knobs": [
+    {
+      "parameter": 3,
+      "label": "Decay"
+    },
+    {
+      "parameter": 4,
+      "label": "Bright"
+    },
+    {
+      "parameter": 1,
+      "label": "Mix"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 14,
+      "label": "Key"
+    },
+    {
+      "parameter": 15,
+      "label": "Scale"
+    },
+    {
+      "parameter": 2,
+      "label": "Material"
+    }
+  ]
 }
