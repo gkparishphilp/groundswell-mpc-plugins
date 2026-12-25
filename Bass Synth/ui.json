@@ -1,0 +1,177 @@
+{
+  "layout": "banks",
+  "kit": {
+    "theme": "amber",
+    "accent": "ffffb347"
+  },
+  "header": {
+    "title": "Bass Synth"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "pages": [
+    {
+      "name": "MAIN",
+      "banks": [
+        {
+          "name": "Filter",
+          "controls": [
+            "Cutoff",
+            "Resonance",
+            "Env Mod",
+            "Decay"
+          ]
+        },
+        {
+          "name": "Feel",
+          "controls": [
+            "Accent",
+            "Slide",
+            "Drive",
+            "Drive Type"
+          ]
+        },
+        {
+          "name": "Layers",
+          "controls": [
+            "Top Level",
+            "Sub Level",
+            "Split",
+            "Master"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TOP",
+      "banks": [
+        {
+          "name": "Oscillator",
+          "controls": [
+            "Shape",
+            "Pulse Width",
+            "Fat",
+            "Detune"
+          ]
+        },
+        {
+          "name": "Filter Response",
+          "controls": [
+            "Filter",
+            "Key Track",
+            "Vel>Cutoff",
+            "Filt Attack"
+          ]
+        },
+        {
+          "name": "Amp Envelope",
+          "controls": [
+            "Amp Attack",
+            "Amp Decay",
+            "Amp Sustain",
+            "Amp Release"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SUB",
+      "banks": [
+        {
+          "name": "Sub",
+          "controls": [
+            "Sub Wave",
+            "Sub Octave",
+            "Warmth",
+            "empty"
+          ]
+        },
+        {
+          "name": "Sub Envelope",
+          "controls": [
+            "Sub Attack",
+            "Sub Decay",
+            "Sub Sustain",
+            "Sub Release"
+          ]
+        },
+        {
+          "name": "Punch",
+          "controls": [
+            "Punch",
+            "Punch Time",
+            "empty",
+            "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PLAY",
+      "banks": [
+        {
+          "name": "Accent",
+          "controls": [
+            "Accent Build",
+            "Accent>Drive",
+            "Accent At",
+            "empty"
+          ]
+        },
+        {
+          "name": "Keys",
+          "controls": [
+            "Slide When",
+            {
+              "param": "Top Octave",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Bend Range",
+            {
+              "param": "Wheel>Cutoff",
+              "polarity": "bipolar",
+              "widget": "knob"
+            }
+          ]
+        },
+        {
+          "name": "LFO",
+          "controls": [
+            "LFO Rate",
+            "LFO Sync",
+            "LFO Shape",
+            {
+              "param": "LFO>Cutoff",
+              "polarity": "bipolar",
+              "widget": "knob"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "FX",
+      "banks": [
+        {
+          "name": "Top Effects",
+          "controls": [
+            "Tone",
+            "Chorus",
+            "Reverb",
+            "empty"
+          ]
+        },
+        {
+          "name": "Delay",
+          "controls": [
+            "Delay",
+            "Delay Time",
+            "Delay Fdbk",
+            "empty"
+          ]
+        }
+      ]
+    }
+  ]
+}

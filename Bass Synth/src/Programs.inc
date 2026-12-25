@@ -1,0 +1,46 @@
+// Programs.inc - Bass Synth's built-in programs. Included inside the BassSynth class.
+// Each lists only what differs from the parameter defaults (program 1).
+
+void addPrograms()
+{
+    using Change = std::pair<int, float>;
+    auto add = [this](const char* name, std::initializer_list<Change> changes)
+    {
+        std::vector<float> v;
+        for (int i = 0; i < kNumParams; ++i) v.push_back(param(i).def);
+        for (const Change& c : changes) v[(size_t)c.first] = c.second;
+        addProgram(name, v);
+    };
+    const float warm = Dirt::kWarm, fuzz = Dirt::kFuzz, fold = Dirt::kFold, bits = Dirt::kBits;
+    const float ladder = AcidFilter::kLadder, clean = AcidFilter::kClean;
+    const auto rate = [](int division) { return 100.0f * (float)(kNumDivisions - 1 - division) / (float)(kNumDivisions - 1); };
+
+    // Acid
+    add("Init Acid", {});
+    add("Silver Box", {{pCutoff, 260}, {pReso, 78}, {pEnvMod, 55}, {pDecay, 320}, {pAccent, 75}, {pDrive, 0}, {pSubLevel, 0}, {pSplit, 20}, {pAS, 30}, {pTopLevel, 80}});
+    add("Square Acid", {{pShape, 100}, {pCutoff, 240}, {pReso, 80}, {pEnvMod, 52}, {pDecay, 260}, {pAccent, 80}, {pDrive, 18}, {pSubLevel, 55}});
+    add("Screamer", {{pCutoff, 420}, {pReso, 90}, {pEnvMod, 58}, {pDecay, 550}, {pAccent, 90}, {pBuild, 80}, {pDrive, 48}, {pDriveType, fuzz}, {pAccDrive, 30}, {pTone, 85}, {pTopLevel, 62}, {pSplit, 130}, {pDelay, 18}});
+    add("Climbing Acid", {{pCutoff, 200}, {pReso, 82}, {pEnvMod, 40}, {pDecay, 220}, {pAccent, 100}, {pBuild, 95}, {pDrive, 30}, {pDelay, 22}, {pDelayFb, 50}});
+    add("Folded Acid", {{pCutoff, 300}, {pReso, 60}, {pEnvMod, 50}, {pDrive, 38}, {pDriveType, fold}, {pTopLevel, 56}, {pTone, 80}, {pSplit, 120}});
+    // Sub and 808
+    add("Deep Sub", {{pTopLevel, 0}, {pSubLevel, 78}, {pWarmth, 15}, {pSS, 100}, {pSA, 6}, {pSR, 80}});
+    add("Warm Sub", {{pTopLevel, 50}, {pCutoff, 220}, {pReso, 5}, {pEnvMod, 20}, {pDrive, 10}, {pFilter, ladder}, {pSubLevel, 74}, {pWarmth, 55}, {pSS, 95}, {pSR, 90}, {pAR, 60}});
+    add("Long 808", {{pTopLevel, 0}, {pSubLevel, 80}, {pWarmth, 45}, {pPunch, 24}, {pPunchTime, 60}, {pSA, 1}, {pSD, 3500}, {pSS, 0}, {pSR, 500}, {pSlide, 120}});
+    add("Dirty 808", {{pTopLevel, 48}, {pShape, 0}, {pCutoff, 500}, {pReso, 10}, {pEnvMod, 35}, {pDecay, 180}, {pFilter, ladder}, {pDrive, 55}, {pDriveType, fuzz}, {pTone, 55}, {pSplit, 150}, {pAS, 0}, {pAD, 1400}, {pAR, 250},
+                      {pSubLevel, 76}, {pWarmth, 70}, {pPunch, 24}, {pPunchTime, 45}, {pSA, 1}, {pSD, 2600}, {pSS, 0}, {pSR, 400}, {pSlide, 120}});
+    add("House Organ", {{pTopLevel, 45}, {pTopOct, 1}, {pShape, 100}, {pFilter, clean}, {pCutoff, 700}, {pReso, 5}, {pEnvMod, 25}, {pDecay, 120}, {pDrive, 8}, {pAD, 350}, {pAS, 25}, {pAR, 40},
+                        {pSubWave, 1}, {pSubLevel, 78}, {pWarmth, 60}, {pPunch, 7}, {pPunchTime, 15}, {pSD, 450}, {pSS, 45}});
+    // Fingers, plucks and analogue
+    add("Round Pluck", {{pFilter, ladder}, {pCutoff, 180}, {pReso, 15}, {pEnvMod, 48}, {pDecay, 230}, {pDrive, 15}, {pAccent, 35}, {pAD, 900}, {pAS, 15}, {pAR, 60}, {pVelCut, 40}, {pSD, 900}, {pSS, 35}, {pTopLevel, 70}});
+    add("Model Bass", {{pFilter, ladder}, {pShape, 25}, {pFat, 60}, {pDetune, 7}, {pCutoff, 210}, {pReso, 28}, {pEnvMod, 42}, {pDecay, 500}, {pDrive, 28}, {pAccent, 40}, {pAS, 65}, {pAR, 50}, {pSubLevel, 55}});
+    add("Funk Squelch", {{pFilter, ladder}, {pShape, 70}, {pWidth, 30}, {pCutoff, 190}, {pReso, 62}, {pEnvMod, 60}, {pDecay, 170}, {pFiltA, 25}, {pDrive, 22}, {pVelCut, 35}, {pAS, 40}, {pAR, 40}, {pTopLevel, 70}});
+    add("Rubber Band", {{pShape, 100}, {pWidth, 22}, {pFilter, clean}, {pCutoff, 260}, {pReso, 45}, {pEnvMod, 45}, {pDecay, 200}, {pDrive, 20}, {pAD, 700}, {pAS, 20}, {pAR, 50}, {pSlide, 90}, {pTopLevel, 70}});
+    // Reese, wobble and dirt
+    add("Reese", {{pFat, 100}, {pDetune, 16}, {pFilter, ladder}, {pCutoff, 600}, {pReso, 12}, {pEnvMod, 8}, {pDecay, 900}, {pDrive, 30}, {pAccent, 20}, {pAS, 90}, {pAR, 120}, {pSS, 100}, {pSR, 120}, {pSplit, 110}, {pChorus, 25}, {pSlide, 110}});
+    add("Wide Reese", {{pFat, 100}, {pDetune, 28}, {pFilter, ladder}, {pCutoff, 900}, {pReso, 20}, {pEnvMod, 0}, {pDrive, 45}, {pAccent, 20}, {pAS, 100}, {pAR, 150}, {pSS, 100}, {pSR, 150}, {pSplit, 140}, {pChorus, 60}, {pLfoRate, rate(15)}, {pLfoCut, 22}, {pSlide, 150}});
+    add("Wobble", {{pFat, 70}, {pDetune, 14}, {pFilter, ladder}, {pCutoff, 420}, {pReso, 40}, {pEnvMod, 0}, {pDrive, 50}, {pAccent, 25}, {pAS, 100}, {pAR, 60}, {pSS, 100}, {pSplit, 120}, {pLfoRate, rate(7)}, {pLfoCut, 55}, {pTopLevel, 70}});
+    add("Triplet Growl", {{pShape, 60}, {pWidth, 35}, {pCutoff, 380}, {pReso, 60}, {pEnvMod, 0}, {pDrive, 55}, {pDriveType, fold}, {pAS, 100}, {pAR, 60}, {pSS, 100}, {pSplit, 130}, {pLfoRate, rate(5)}, {pLfoShape, 1}, {pLfoCut, 50}, {pTopLevel, 58}, {pTone, 80}});
+    add("Fuzz Bass", {{pFilter, clean}, {pCutoff, 900}, {pReso, 10}, {pEnvMod, 25}, {pDecay, 350}, {pDrive, 70}, {pDriveType, fuzz}, {pTone, 60}, {pSplit, 140}, {pTopLevel, 60}, {pAS, 80}, {pAR, 40}, {pSubLevel, 75}});
+    add("Crushed", {{pShape, 100}, {pFilter, clean}, {pCutoff, 1200}, {pReso, 25}, {pEnvMod, 35}, {pDecay, 180}, {pDrive, 72}, {pDriveType, bits}, {pTopLevel, 58}, {pSplit, 120}, {pAS, 60}, {pSubWave, 1}});
+    add("Rolling Offbeat", {{pFilter, ladder}, {pShape, 0}, {pFat, 35}, {pDetune, 8}, {pCutoff, 240}, {pReso, 30}, {pEnvMod, 52}, {pDecay, 110}, {pDrive, 25}, {pDriveType, warm}, {pAD, 260}, {pAS, 0}, {pAR, 25}, {pSD, 300}, {pSS, 0}, {pSR, 30}, {pPunch, 12}, {pPunchTime, 20}, {pSubLevel, 78}});
+}

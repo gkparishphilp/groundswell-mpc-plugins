@@ -140,6 +140,9 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   a filter, LFO, pitch envelope, unison, and chorus, delay and reverb. MPE with fixed targets. 7 pages
   plus MPE, 28 programs. 1.1 added Shift: the modulators step up the harmonics while the pitch holds, by knob,
   velocity, chance or a per-note cycle. Still to come: maybe DX/TX patch import, and a mod matrix.
+- **Bass Synth** (was "Moray"): the bass voice, made for grovr. Two layers: an acid top (saw to pulse, a detuned pair,
+  three filters, accents that build, constant-time slide, four drives at 2x oversampling) over a clean mono sub with its
+  own envelope, Punch and Warmth. 5 pages, 22 programs, no MPE. The step sequencer was left out: grovr and the MPC have one.
 
 ## Up next (the user's favourites)
 
@@ -177,8 +180,6 @@ Nothing queued; pick from the sections below.
      LXR-02's manual, never its GPL firmware, as grovr's `DESIGN-lxr.md` did.
   3. **FM Drums**: FM drums (started, above).
   4. **Sample Drums**: a sample player whose voices are one-shots or slices of a break (started, above).
-- **Moray**: a mono bass and acid synth with its own step sequencer. Largemouth's voice as a real
-  instrument that doesn't have to guess.
 
 ## Utilities
 
