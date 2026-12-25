@@ -36,7 +36,7 @@
         { "param": "Drift Rate", "widget": "knob" },
         { "param": "Tone", "widget": "knob", "polarity": "bipolar" },
 
-        { "param": "Division", "widget": "slider", "overlay": "menu" },
+        { "param": "Division", "widget": "knob", "overlay": "menu" },
         { "param": "Sync", "widget": "switch" },
         "empty",
         { "param": "Output", "widget": "fader" }

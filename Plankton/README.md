@@ -166,6 +166,25 @@ while something is playing.
   live cloud over the Linger time.
 - **Feedback with Pitch +12 or Scatter on Oct** climbs: every pass goes up another octave.
 
+## On the MPC Sample (Knob FX)
+
+From 1.1, Plankton runs on the MPC Sample (firmware 1.4 or later) as a Knob FX, listed as
+**Plankton** at the bottom of FX Select. The MPC Sample has no plugin screen, so six parameters
+sit on its three knobs:
+
+| | Knob 1 | Knob 2 | Knob 3 |
+|---|---|---|---|
+| **Knobs** | Size | Pitch | Mix |
+| **SHIFT held** | Density | Position | Freeze |
+
+Size sets the grain length, Pitch transposes every grain (±24 st), and Mix blends the cloud with the
+dry sound. On SHIFT, Density sets grains per second, Position sets how far back they play from, and
+Freeze stops recording: turn it to On to hold the moment, back to Off to let it go (Linger 1.5 s).
+Everything else stays at the first program, Soft Cloud: Sync off, Spray 120 ms, Smear 35%, Tail 3 s.
+
+To install, copy the plugin folder into `VST2 Plugins` on the MPC Sample's microSD card in SD
+Card Access mode, and turn on MIDI Config → Dev Enhancements (Beta) → Custom Plug-In Support.
+
 ## CPU
 
 Measured on a desktop (Apple silicon) by `tests/planktontest.cpp`, 44.1 kHz, block 128, with Feedback, Smear,

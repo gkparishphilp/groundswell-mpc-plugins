@@ -192,7 +192,7 @@ public:
         i.name = "Plankton";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', '3', 'D', 'd');   // == "uid" in plugin.json. Never change.
-        i.version = 1000;
+        i.version = 1100;   // 1.1.0.0
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;

@@ -1,7 +1,8 @@
 {
   "name": "Plankton",
+  "shortName": "Plankton",
   "manufacturer": "Groundswell",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "format": "vst2",
   "kind": "effect",
   "uid": "G3Dd",
@@ -13,5 +14,33 @@
   "description": "Plankton: a granular texture engine for live input. Catches the track in tiny grains and drifts them into clouds, with Freeze and hold-to-Catch, pitch scatter, reverse, spray, drift, feedback, smear and tempo-synced grains.",
   "author": "Groundswell",
   "url": "",
-  "license": "MIT"
+  "license": "MIT",
+  "knobs": [
+    {
+      "parameter": 4,
+      "label": "Size"
+    },
+    {
+      "parameter": 8,
+      "label": "Pitch"
+    },
+    {
+      "parameter": 1,
+      "label": "Mix"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 5,
+      "label": "Density"
+    },
+    {
+      "parameter": 6,
+      "label": "Position"
+    },
+    {
+      "parameter": 2,
+      "label": "Freeze"
+    }
+  ]
 }
