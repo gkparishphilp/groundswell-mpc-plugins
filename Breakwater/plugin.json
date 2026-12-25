@@ -1,7 +1,8 @@
 {
   "name": "Breakwater",
+  "shortName": "Breakwater",
   "manufacturer": "Groundswell",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "format": "vst2",
   "kind": "effect",
   "uid": "GAxC",
@@ -13,5 +14,33 @@
   "description": "Breakwater: a guitar amp for clean, chimey tones and the edge of breakup. Three voices, a modelled passive tone stack, chime and sag, filter-based cabinets with mic placement, a drippy spring reverb and a tremolo locked to the song.",
   "author": "Groundswell",
   "url": "",
-  "license": "MIT"
+  "license": "MIT",
+  "knobs": [
+    {
+      "parameter": 4,
+      "label": "Gain"
+    },
+    {
+      "parameter": 8,
+      "label": "Treble"
+    },
+    {
+      "parameter": 17,
+      "label": "Reverb"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 3,
+      "label": "Voice"
+    },
+    {
+      "parameter": 12,
+      "label": "Cab"
+    },
+    {
+      "parameter": 19,
+      "label": "Tremolo"
+    }
+  ]
 }

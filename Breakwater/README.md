@@ -181,6 +181,25 @@ Fathom goes first, then Breakwater. Start from **Funk Glass**, or any program, a
 - No noise gate, hum or hiss.
 - Latency: 23 samples (0.5 ms at 44.1 kHz), from the oversampling filters. It is reported to the host.
 
+## On the MPC Sample (Knob FX)
+
+From 1.1, Breakwater runs on the MPC Sample (firmware 1.4 or later) as a Knob FX, listed as
+**Breakwater** at the bottom of FX Select. The MPC Sample has no plugin screen, so six parameters
+sit on its three knobs:
+
+| | Knob 1 | Knob 2 | Knob 3 |
+|---|---|---|---|
+| **Knobs** | Gain | Treble | Reverb |
+| **SHIFT held** | Voice | Cab | Tremolo |
+
+Gain sets how far into breakup it goes, Treble shapes the top, and Reverb sets the spring's level.
+On SHIFT, Voice picks American, British or Boutique, Cab picks the cabinet (or Direct), and Tremolo
+sets its depth (0 is off; the rate stays synced at 1/8). Everything else stays at the first program,
+Edge of Breakup: Input 0 dB, Comp 15%, Bright on, Bass 4.5, Middle 6, Chime 6, Sag 5, Master 6.
+
+To install, copy the plugin folder into `VST2 Plugins` on the MPC Sample's microSD card in SD
+Card Access mode, and turn on MIDI Config → Dev Enhancements (Beta) → Custom Plug-In Support.
+
 ## CPU
 
 On a desktop, everything on (spring, harmonic tremolo, cab) takes about 0.38% of one core. The amp
