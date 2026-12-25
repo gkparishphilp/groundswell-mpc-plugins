@@ -1,0 +1,15 @@
+{
+  "kit": "amber",
+  "qlinkGroups": "columns",
+  "pages": [
+    {
+      "name": "SCRATCH",
+      "controls": [
+        "empty", "empty", { "param": "Hold", "widget": "switch" },   { "param": "Curve", "widget": "knob" },
+        "empty", "empty", { "param": "Length", "widget": "switch" }, { "param": "Tone", "widget": "knob" },
+        "empty", "empty", { "param": "Motor", "widget": "knob" },    { "param": "Mix", "widget": "fader" },
+        "empty", "empty", { "param": "Let Go", "widget": "knob" },   { "param": "Output", "widget": "fader" }
+      ]
+    }
+  ]
+}

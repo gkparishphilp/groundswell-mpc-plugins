@@ -1,0 +1,47 @@
+{
+  "name": "Fiddler",
+  "manufacturer": "Groundswell",
+  "version": "1.0.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "GNxy",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "Fiddler",
+  "knobs": [
+    {
+      "parameter": 2,
+      "label": "Platter"
+    },
+    {
+      "parameter": 3,
+      "label": "Fader"
+    },
+    {
+      "parameter": 1,
+      "label": "Mix"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 4,
+      "label": "Hold"
+    },
+    {
+      "parameter": 6,
+      "label": "Motor"
+    },
+    {
+      "parameter": 5,
+      "label": "Length"
+    }
+  ],
+  "file32": "VST/fiddler-arm32.so",
+  "file64": "VST/fiddler-arm64.so",
+  "description": "Fiddler: an XY-pad scratch effect. It records the last bar of the track; moving X grabs it like a record under your hand (a servo smooths the pad's steps, a motor spins it back up when you let go, then it returns to the live track), Hold keeps it looping, Y is the crossfader cut.",
+  "author": "Groundswell",
+  "url": "",
+  "license": "MIT"
+}
