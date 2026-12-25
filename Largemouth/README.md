@@ -78,6 +78,26 @@ Init 808, Deep 808, Sub Anchor, Rolling Pluck, Acid Line, Reese Garage, Dub Step
 - Major and minor are the only keys it detects; the modes come from the Scale knob.
 - Odd meters work (the grid is two bars of whatever the time signature gives), but have been tested less than 4/4.
 
+## On the MPC Sample (Knob FX)
+
+From 1.2, Largemouth runs on the MPC Sample (firmware 1.4 or later) as a Knob FX, listed as
+**Largemouth** at the bottom of FX Select. The MPC Sample has no plugin screen, so six parameters
+sit on its three knobs:
+
+| | Knob 1 | Knob 2 | Knob 3 |
+|---|---|---|---|
+| **Knobs** | Busy | Tone | Bass |
+| **SHIFT held** | Voice | Key | Decay |
+
+Busy adds notes between the kicks, Tone opens the bass's filter, and Bass sets its level against
+your track. On SHIFT, Voice picks Sub, 808, Pluck, Acid or Reese, Key sets the key it plays in until
+it is sure of one it hears, and Decay sets the note length. Everything else stays at the first
+program, Init 808: Grid follow, Listen Follow, Minor scale, Changes Follow. A drums-only track has
+no harmony to hear, so set Key there.
+
+To install, copy the plugin folder into `VST2 Plugins` on the MPC Sample's microSD card in SD
+Card Access mode, and turn on MIDI Config → Dev Enhancements (Beta) → Custom Plug-In Support.
+
 ## CPU
 
 Roughly 2–4% of one MPC core. On a desktop the whole plugin takes about 0.35% of real time with the

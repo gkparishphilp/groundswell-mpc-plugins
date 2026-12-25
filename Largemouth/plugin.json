@@ -1,7 +1,8 @@
 {
   "name": "Largemouth",
+  "shortName": "Largemouth",
   "manufacturer": "Groundswell",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "format": "vst2",
   "kind": "effect",
   "uid": "G72X",
@@ -13,5 +14,33 @@
   "description": "A bass player that listens to your drums: plays a bassline on its own synth (Sub, 808, Pluck, Acid, Reese) locked to the kick, in the key and on the chord it hears, with Busy, Walk, Swing and duck-under-the-kick controls.",
   "author": "Groundswell",
   "url": "",
-  "license": "MIT"
+  "license": "MIT",
+  "knobs": [
+    {
+      "parameter": 4,
+      "label": "Busy"
+    },
+    {
+      "parameter": 17,
+      "label": "Tone"
+    },
+    {
+      "parameter": 1,
+      "label": "Bass"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 16,
+      "label": "Voice"
+    },
+    {
+      "parameter": 13,
+      "label": "Key"
+    },
+    {
+      "parameter": 20,
+      "label": "Decay"
+    }
+  ]
 }

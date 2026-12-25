@@ -18,21 +18,21 @@
     {
       "name": "NOTES",
       "controls": [
-        { "param": "Changes",   "widget": "slider", "overlay": "menu" },
+        { "param": "Changes",   "widget": "knob", "overlay": "menu" },
         { "param": "Chord Len", "widget": "switch" },
         { "param": "Walk",      "widget": "knob" },
         { "param": "Oct Jump",  "widget": "knob" },
 
         { "param": "Listen",    "widget": "switch" },
-        { "param": "Key",       "widget": "slider", "overlay": "menu" },
-        { "param": "Scale",     "widget": "slider", "overlay": "menu" },
+        { "param": "Key",       "widget": "knob", "overlay": "menu" },
+        { "param": "Scale",     "widget": "knob", "overlay": "menu" },
         { "param": "Octave",    "widget": "knob" }
       ]
     },
     {
       "name": "SOUND",
       "controls": [
-        { "param": "Voice",     "widget": "slider", "overlay": "menu" },
+        { "param": "Voice",     "widget": "knob", "overlay": "menu" },
         { "param": "Tone",      "widget": "knob" },
         { "param": "Reso",      "widget": "knob" },
         { "param": "Drive",     "widget": "knob" },
@@ -51,9 +51,9 @@
         { "param": "Bass Only", "widget": "switch" },
         "empty",
 
-        { "param": "Found",     "widget": "slider" },
+        { "param": "Found",     "widget": "knob" },
         { "param": "Sure",      "widget": "knob" },
-        { "param": "Chord",     "widget": "slider" },
+        { "param": "Chord",     "widget": "knob" },
         { "param": "Kick",      "widget": "knob" }
       ]
     }
