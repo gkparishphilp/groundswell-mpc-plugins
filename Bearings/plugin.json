@@ -1,7 +1,8 @@
 {
   "name": "Bearings",
+  "shortName": "Bearings",
   "manufacturer": "Groundswell",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "format": "vst2",
   "kind": "effect",
   "uid": "GDHt",
@@ -10,8 +11,36 @@
   "category": "Effect",
   "file32": "VST/bearings-arm32.so",
   "file64": "VST/bearings-arm64.so",
-  "description": "Places a sound on a plane in front of you and moves it there: pan, distance (level, air, room and a touch of Doppler) and real head cues, with circle, figure 8, pendulum, ping-pong, drift, tide, step and scatter paths locked to the song, a loudness follower, a Throw control and a three-band split mode.",
+  "description": "A headphone panner: places a sound anywhere around your head - in front, beside, behind, near or far, above or below - with a structural head model (ear timing, head shadow, outer-ear and shoulder echoes, direction colour), distance cues (level, air, room, Doppler) and Width for stereo sources; moves it round orbit, figure 8, pendulum, ping-pong, drift, tide, fly-by, step and scatter paths locked to the song, with tilt, a loudness follower, Throw, a three-band split and echoes that travel round your head.",
   "author": "Groundswell",
   "url": "https://github.com/gkparishphilp/groundswell-mpc-plugins/tree/main/Bearings",
-  "license": "MIT"
+  "license": "MIT",
+  "knobs": [
+    {
+      "parameter": 12,
+      "label": "Path"
+    },
+    {
+      "parameter": 14,
+      "label": "Rate"
+    },
+    {
+      "parameter": 16,
+      "label": "Sweep"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 2,
+      "label": "Azimuth"
+    },
+    {
+      "parameter": 3,
+      "label": "Distance"
+    },
+    {
+      "parameter": 9,
+      "label": "Room"
+    }
+  ]
 }

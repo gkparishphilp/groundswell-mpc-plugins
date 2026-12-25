@@ -1,61 +1,101 @@
 # Bearings
 
-Places a sound in front of you and moves it around. Put one on a track (or on a pad, if your MPC offers External
-Plugins in a pad's insert slots) and it sets where that sound sits: how far left or right, and how near or far.
-It can also send the sound round a path, locked to the song: a circle, a figure 8, a pendulum, a ping-pong, a slow
-drift, a tide that comes towards you and goes back, or a step or scatter that jumps on every hit.
+Places a sound around your head and moves it there. **Made for headphones.** Put one on a track (or on a pad, if
+your MPC offers External Plugins in a pad's insert slots) and it sets where that sound is: in front, beside you or
+behind you, close up or far away, a little above or below. It can also send the sound round a path, locked to the
+song: an orbit round your head, a figure 8, a pendulum, a ping-pong, a slow drift, a tide that comes towards you
+and goes back, a fly-by, or a step or scatter that jumps on every hit. Its echoes can travel too: each repeat
+comes back from a new direction.
 
 An effect, by Groundswell. MIT licence.
 
+On speakers you still get the left/right placement, distance and room, but the sense of a sound behind you or
+above you mostly disappears. That is true of every binaural plugin.
+
 ## How it works
 
-Bearings sums its input to mono, so there is one clear point to move, and places it on a plane: left to right,
-and near to far. Four things make a position sound like a position rather than a pan knob:
+Bearings renders the sound through a model of a listener's head. No recordings of real ears are used, so it needs
+no data files and costs little CPU. These cues tell your ears where a sound is:
 
-- **Ears.** Constant-power panning, but the far ear still hears the sound round your head (12 dB down at the
-  side), hears it up to 0.66 ms later, and hears it duller (head shadow). The timing difference is the strongest
-  left/right cue there is. These are the same head cues as Tidepools' Swirl.
-- **Distance.** Farther away is quieter (up to 18 dB) and has less top end (up to 3 octaves of high cut). The
-  **Depth** control sets how strong both effects are.
-- **Room.** A small built-in room. The farther away the sound, the more of it reaches the room and the less
-  pre-delay the room has: 25 ms when close, 3 ms when far. The ratio of direct sound to room sound is how your
-  ear judges distance, so this does a lot of the work. Use it as a hint of space, and keep your main reverb on
-  a send.
-- **Doppler.** A sound that is farther away arrives later (up to 20 ms at Doppler 100), so moving towards or
-  away from you bends the pitch slightly. The bend is capped at about 4% so a sudden jump cannot chirp.
+- **Timing.** The far ear hears the sound later, up to about 1 ms at the side.
+- **Head shadow.** The ear facing the sound hears it brighter, and the far ear hears it darker.
+- **Outer ear and shoulder.** Five very short echoes off the outer ear, plus one off the shoulder, colour the
+  sound differently depending on where it comes from.
+- **Behind.** A sound behind you loses some treble, because the outer ear faces forwards. Front and back
+  otherwise sound almost the same, so this cue and the next one are what separate them.
+- **Direction colour.** A sound in front gets a little more presence around 3 kHz. A sound above gets more
+  sparkle around 8 kHz, and a sound below gets less.
+- **Close up.** Closer than 1 m, the difference between the ears grows the way it does for a real whisper.
 
-**Mono Safe** turns off the ear timing difference, so a mono speaker cannot hear any comb filtering. Placement
-then comes from level and tone only.
+**Intensity** (60 % by default) exaggerates all of these: a bigger head, a deeper shadow, stronger ear echoes.
+Real cues are subtle and easy to lose in a mix. At 0 % you get a natural head. The overall level stays the same at
+any setting.
+
+Distance has its own cues, set by **Depth** and **Doppler**:
+
+- **Level.** It gets quieter with distance: 20 dB per tenfold distance beyond 1 m at Depth 100. Closer than 1 m
+  it gets up to 6 dB louder.
+- **Air.** The treble falls away, up to 3 octaves of high cut at 10 m.
+- **Arrival time.** Sound takes distance / 343 seconds to arrive. With Doppler at 100, a sound moving towards
+  you or away from you bends in pitch as it would in real life. The bend is capped at about 4.4 %, so a sudden
+  jump cannot chirp. A sound circling at a steady distance has no Doppler at all.
+- **Room.** The farther away the sound, the more of it reaches the built-in room, and the less pre-delay the room
+  has: 25 ms close, 3 ms far. Use the room as a hint of space and keep your main reverb on a send.
+
+**Width** keeps stereo sources stereo. The left input sits a little to the left of the position and the right
+input a little to the right, up to 45° each way at 100 %. At 0 the input is summed to mono, so it becomes one
+point.
+
+**Mono Safe** turns off the ear timing and the ear echoes, the two cues that comb when summed to mono. Placement
+then comes from level and tone only. Use it if the mix will be heard on one speaker.
 
 ### Paths
 
-Every path starts in front of you, in the centre.
+Every path is centred on **Azimuth**, **Distance** and **Height**. **Sweep** sets how far round it goes (100 %
+reaches all the way behind you), and **Reach** sets how far in and out it moves (100 % is four times nearer or
+farther). **Tilt** tips the path, so it rises on one side and falls on the other.
 
 | Path | Movement |
 |---|---|
-| **Fixed** | Stays at Pan / Distance |
-| **Circle** | Front, right, behind, left (Counter: left first) |
-| **Figure 8** | A loop on each side |
-| **Pendulum** | A swing that comes nearest in the middle (Size Y sets how curved the arc is) |
+| **Fixed** | Stays put |
+| **Orbit** | Round your head: front, right, behind, left (Counter: left first). Reach makes it an ellipse |
+| **Figure 8** | Side to side, moving in and out twice as fast |
+| **Pendulum** | A swing that comes nearest in the middle |
 | **Ping-Pong** | Jumps side to side; Glide rounds off the jumps |
 | **Drift** | A smooth random wander |
 | **Tide** | Straight towards you and away again |
-| **Step** | Moves Step Angle further round a circle on every hit |
-| **Scatter** | Jumps to a new random spot on every hit |
+| **Fly-by** | Passes along a straight line, nearest at Distance, and back; Sweep sets how far it travels (1–10 m each way). With Doppler up, the pitch drops as it passes |
+| **Step** | Moves Step Angle further round on every hit |
+| **Scatter** | Jumps to a new random spot within Sweep and Reach on every hit |
 
 With **Sync** on, the position comes from the song position. Every Bearings instance with the same Rate and
-Phase is in the same place on the same beat, however late it started. Give three tracks Phase 0, 120 and 240
-and they circle you in formation (programs *Formation A/B/C*).
+Phase is in the same place on the same beat, however late it started. Give three tracks Phase 0, 120 and 240 and
+they circle you in formation (programs *Formation A/B/C*).
 
 Step and Scatter ignore the clock and react to hits instead. The hit detector listens to the input, and
 **Hit Sens** sets how readily it fires.
 
+### Echo
+
+A delay whose repeats travel round your head. The delay stores the sound together with the direction it came
+from. On every trip round the feedback loop that direction turns by **Echo Step**. With Echo Step at R 90, the
+first repeat comes from your right, the next from behind, then from the left, then from the front again. At
+**Back** (180°) the repeats bounce front to back. At **None** each repeat stays where the sound was when it
+played, so a moving sound leaves a trail behind it (program *Comet Trail*).
+
+**Damping** darkens each repeat, so later ones also sound farther away. **Echo Duck** lowers the echoes while the
+input is loud and lets them through in the gaps. It uses the loudness follower on the REACT page. Echo Time runs
+from 20 ms to 2 s; with **Echo Sync** on, **Echo Div** runs from 1/32 to 1 bar, including dotted and triplet
+values. At Echo 0 the echo uses no CPU once its tail has died away.
+
 ### React
 
-A loudness follower (**Fol Attack**, **Fol Release**, **Fol Gain**) can change three things. **Fol>Size**: louder
-playing widens the path (or narrows it, if negative). **Fol>Rate**: louder playing moves it faster (or slower, or
-backwards). **Fol>Push**: louder playing pushes it farther away (or pulls it closer). Note that in Sync, Fol>Rate
-moves the sound ahead of the beat, so it stops landing on the same spot every bar.
+A loudness follower (**Fol Attack**, **Fol Release**, **Fol Gain**) can change three things:
+- **Fol>Size:** louder playing makes the path bigger (or smaller, if negative).
+- **Fol>Rate:** louder playing moves it faster (or slower, or backwards).
+- **Fol>Push:** louder playing pushes it farther away (or pulls it closer).
+
+In Sync, Fol>Rate moves the sound ahead of the beat, so it stops landing on the same spot every bar.
 
 **Throw** is meant for a Q-Link. Turning it up flings the sound outward and back over about 30 ms. When you turn
 it down, the sound drifts home over about 1.5 s.
@@ -63,10 +103,9 @@ it down, the sound drifts home over about 1.5 s.
 ### Split
 
 **Split** cuts the sound into three bands at **Low Xover** and **High Xover**. The crossovers are Linkwitz-Riley,
-phase-aligned so the bands add back up flat (the test suite checks this within 0.02 dB). Each band follows the
-same path, offset by **Mid Phase** / **High Phase** and scaled by its own **Size**. **Low Size** starts at 0, so
-the bass stays still at Pan / Distance; turn it up to let the bass move too. A pad or a drum loop comes apart into
-three layers that move separately (program *Prism Pad*).
+phase-aligned so the bands add back up flat (the test suite checks this within 0.03 dB). Each band follows the
+same path, offset by **Mid Phase** and **High Phase**. A band's **Size** draws its path in towards the set
+position. **Low Size** starts at 0, so the bass stays still; turn it up to let the bass move too.
 
 ## Parameters
 
@@ -74,64 +113,91 @@ three layers that move separately (program *Prism Pad*).
 |---|---|---|---|---|
 | 0 | Output | -24..+12 dB | 0 | |
 | 1 | Mix | 0..100 % | 100 | Dry is your original stereo signal |
-| 2 | Pan | L 100..C..R 100 | C | Centre of the path, left/right |
-| 3 | Distance | 0..100 % | 25 | Centre of the path, near/far |
-| 4 | Depth | 0..100 % | 60 | How much distance changes level and tone |
-| 5 | Doppler | 0..100 % | 25 | Pitch bend from moving towards or away |
-| 6 | Room | 0..100 % | 20 | Room send; more of it the farther away the sound is |
-| 7 | Room Size | 0..100 % | 40 | Booth to hall (about 0.35 to 2.75 s) |
-| 8 | Mono Safe | Off/On | Off | No ear timing difference |
-| 9 | Path | see above | Circle | |
-| 10 | Sync | Free/Sync | Sync | |
-| 11 | Rate | 16 bars..1/16, or 0.01..10 Hz | 2 bars | |
-| 12 | Direction | Clockwise/Counter | Clockwise | |
-| 13 | Size X | 0..100 % | 70 | Path width |
-| 14 | Size Y | 0..100 % | 30 | Path depth |
-| 15 | Phase | 0..360° | 0 | Where on the path this instance is |
-| 16 | Glide | 5 ms..2 s | 40 ms | Smoothing on every move |
-| 17 | Step Angle | 15..180° | 90 | Step: degrees moved per hit |
-| 18 | Hit Sens | 0..100 % | 50 | Step / Scatter |
-| 19 | Fol Attack | 1..1000 ms | 20 | |
-| 20 | Fol Release | 10..5000 ms | 400 | |
-| 21 | Fol Gain | -12..+36 dB | 12 | Raise for quiet sources |
-| 22 | Fol>Size | ±100 % | 0 | |
-| 23 | Fol>Rate | ±100 % | 0 | |
-| 24 | Fol>Push | ±100 % | 0 | |
-| 25 | Throw | 0..100 % | 0 | For a Q-Link |
-| 26 | Split | Off/On | Off | Three-band mode |
-| 27 | Low Xover | 60..1000 Hz | 200 | |
-| 28 | High Xover | 1..10 kHz | 2.5 kHz | |
-| 29–31 | Low / Mid / High Size | 0..100 % | 0 / 100 / 100 | Each band's share of the path size (0 = still) |
-| 32–33 | Mid / High Phase | 0..360° | 120 / 240 | Each band's offset along the path |
-| 34–35 | X Now / Y Now | | | Display only: where the sound is right now (the mid band in Split) |
-| 36–43 | Dot 1..8 | | | Display only: drive the dot on the globe (see below) |
+| 2 | Azimuth | L 180..Front..R 180 | Front | Direction round your head; ±180 is behind |
+| 3 | Distance | 0.2..10 m | 1.0 m | |
+| 4 | Height | Down 90..Up 90 | Level | |
+| 5 | Width | 0..100 % | 30 | Spread of the input's left and right |
+| 6 | Intensity | 0..100 % | 60 | How strongly the head cues are exaggerated |
+| 7 | Depth | 0..100 % | 60 | How much distance changes level and tone |
+| 8 | Doppler | 0..100 % | 25 | Pitch bend from moving towards or away (100 = real) |
+| 9 | Room | 0..100 % | 20 | Room send; more of it the farther away the sound is |
+| 10 | Room Size | 0..100 % | 40 | Booth to hall (about 0.35 to 2.75 s) |
+| 11 | Mono Safe | Off/On | Off | No ear timing or ear echoes |
+| 12 | Path | see above | Orbit | |
+| 13 | Sync | Free/Sync | Sync | |
+| 14 | Rate | 16 bars..1/16, or 0.01..10 Hz | 2 bars | |
+| 15 | Direction | Clockwise/Counter | Clockwise | |
+| 16 | Sweep | 0..100 % | 50 | How far round (100 % = to behind you) |
+| 17 | Reach | 0..100 % | 30 | How far in and out |
+| 18 | Tilt | L up 45..Level..R up 45 | Level | The path rises on one side |
+| 19 | Phase | 0..360° | 0 | Where on the path this instance is |
+| 20 | Glide | 5 ms..2 s | 40 ms | Smoothing on every move |
+| 21 | Step Angle | 15..180° | 90 | Step: degrees moved per hit |
+| 22 | Hit Sens | 0..100 % | 50 | Step / Scatter |
+| 23 | Fol Attack | 1..1000 ms | 20 | |
+| 24 | Fol Release | 10..5000 ms | 400 | |
+| 25 | Fol Gain | -12..+36 dB | 12 | Raise for quiet sources |
+| 26 | Fol>Size | ±100 % | 0 | |
+| 27 | Fol>Rate | ±100 % | 0 | |
+| 28 | Fol>Push | ±100 % | 0 | |
+| 29 | Throw | 0..100 % | 0 | For a Q-Link |
+| 30 | Split | Off/On | Off | Three-band mode |
+| 31 | Low Xover | 60..1000 Hz | 200 | |
+| 32 | High Xover | 1..10 kHz | 2.5 kHz | |
+| 33–35 | Low / Mid / High Size | 0..100 % | 0 / 100 / 100 | Each band's share of the path (0 = still) |
+| 36–37 | Mid / High Phase | 0..360° | 120 / 240 | Each band's offset along the path |
+| 38 | Echo | 0..100 % | 0 | Echo level (0 = off) |
+| 39 | Echo Time | 20 ms..2 s | 375 ms | Echo Sync Free |
+| 40 | Echo Sync | Free/Sync | Sync | |
+| 41 | Echo Div | 1/32..1 bar | 1/8D | Echo Sync Sync |
+| 42 | Feedback | 0..95 % | 50 | |
+| 43 | Echo Step | L 180..None..R 180 | R 90 | How far each repeat turns |
+| 44 | Damping | 0..100 % | 40 | How fast repeats darken |
+| 45 | Echo Duck | 0..100 % | 0 | Echoes dip under a loud input |
+| 46–47 | Az Now / Dist Now | | | Display only: where the sound is right now (the mid band in Split) |
+| 48–63 | Dot 1..16 | | | Display only: drive the dot on the globe (see below) |
+
+Bearings 2.0 reordered the parameters of 1.0. That was possible because no one had saved projects with 1.0. From
+2.0 on, new parameters are only ever added at the end.
 
 ## The panel
 
 A custom skin built from `art/` by `art/make_skin.py`: the Bearings plate, with a wireframe globe round a
-listener's head in the middle and four control boxes down each side. Five pages, each with eight controls; the
+listener's head in the middle and four control boxes down each side. Six pages, each with eight controls; the
 Q-Links take the outer columns, top to bottom.
 
 | Page | Left | Right |
 |---|---|---|
-| **PLACE** | Pan, Distance, Depth, Mix | Path, Rate, Size X, Size Y |
-| **MOTION** | Path, Sync, Rate, Direction | Phase, Glide, Step Angle, Hit Sens |
-| **SPACE** | Room, Room Size, Doppler, Mono Safe | Distance, Depth, Mix, Output |
+| **PLACE** | Azimuth, Distance, Height, Width | Path, Rate, Sweep, Reach |
+| **MOTION** | Path, Sync, Rate, Direction | Tilt, Phase, Glide, Step Angle |
+| **SPACE** | Intensity, Depth, Doppler, Mono Safe | Room, Room Size, Mix, Output |
+| **ECHO** | Echo, Feedback, Damping, Echo Duck | Echo Time, Echo Sync, Echo Div, Echo Step |
 | **REACT** | Fol Attack, Fol Release, Fol Gain, Hit Sens | Fol>Size, Fol>Rate, Fol>Push, Throw |
 | **BANDS** | Split, Low Size, Mid Size, High Size | Low Xover, High Xover, Mid Phase, High Phase |
 
-**Path** is nine buttons, each with a drawing of its path. Controls that do nothing in the current setting are
-greyed out, not hidden: Step Angle unless Path is Step, Hit Sens unless it is Step or Scatter, and everything on
-BANDS except Split while Split is off.
+**Path** is ten buttons, each with a drawing of its path. Controls that do nothing in the current setting are
+greyed out, not hidden:
 
-**The globe shows where the sound is, live.** You are behind the listener, so left and right are the screen's,
-and "in front of them" is up into the globe: just above the head is close, near the top is far. The dot gets
-smaller and turns from cyan to violet as it moves away. In Split it follows the mid band.
+| Control | Greyed out when |
+|---|---|
+| Sweep | Path is Fixed, Orbit, Tide or Step |
+| Reach | Path is Fixed, Ping-Pong or Fly-by |
+| Tilt | Path is Fixed or Tide |
+| Step Angle | Path is anything but Step |
+| Hit Sens | Path is anything but Step or Scatter |
+| Echo Time | Echo Sync is on |
+| Echo Div | Echo Sync is off |
+| Everything on BANDS except Split | Split is off |
 
-How it is drawn: an MPC film strip cannot hold a two-dimensional position at this size (strips stay under about
-11,400 px tall, which allows about 30 globe-sized frames), so the plane is cut into 8 rows from near to far.
-Each row is its own strip of 32 positions, driven by its own display parameter (Dot 1..8). The row the sound is
-in holds its position and the others hold a blank frame.
+**The globe shows where the sound is, live.** You look at the listener from behind and a little above. The dashed
+ring is ear level at 10 m. In front of the listener is up the screen, and behind them is down over their
+shoulders. The farther away the sound, the farther the dot sits from the head; it also gets smaller and turns from
+cyan to violet. Height is not shown. In Split the dot follows the mid band.
+
+How it is drawn: an MPC film strip cannot hold a two-dimensional position at this size. Strips stay under about
+11,400 px tall, so the ring is cut into 16 rows from in front to behind. Each row is its own strip of 32
+positions, driven by its own display parameter (Dot 1..16). The row the sound is in holds its position, and the
+others hold a blank frame.
 
 Re-render the skin before building whenever the art, the layout or the parameter list changes. The build copies
 `skins/` as it finds it:
@@ -145,36 +211,44 @@ python3 tools/build.py plugins/Bearings
 
 | Program | |
 |---|---|
-| **Slow Orbit** | The default: a 2-bar circle, a little wider than it is deep |
-| **Centre Stage** | Fixed, slightly in front: just the room and distance cues |
-| **Halo** | A big, slow 4-bar circle with more room |
-| **Hat Orbit** | One circle a bar, shallow; for hats and shakers |
-| **Pendulum Keys** | A 2-bar swing with a gentle arc |
-| **Ping-Pong** | Side to side every beat |
-| **Drift Away** | Free, slow random wandering, set back in the room |
+| **Slow Orbit** | The default: round your head every 2 bars, a little nearer in front and behind |
+| **Halo** | A slow 4-bar orbit above you, tilted, with more room |
+| **Hat Orbit** | Close, once a bar; for hats and shakers |
+| **Pendulum Keys** | A 2-bar swing from ear to ear through the front, wide stereo |
+| **Ping-Pong** | Ear to ear, a jump every beat |
+| **Drift Away** | Free, slow random wandering all round you, set back in the room |
 | **Tide** | Breathes towards you and away every 2 bars |
+| **Fly-by** | Passes in front from left to right and back, with the Doppler drop |
 | **Kick Push** | Stays still, but each loud hit pushes it back into the room |
-| **Step Around** | A quarter turn per hit |
-| **Scatter Percs** | A new spot per hit, with a short glide |
-| **Prism Pad** | Split: mids and highs circle 120° apart, bass stays put |
-| **Formation A / B / C** | The same circle at 0°, 120° and 240°: one on each of three tracks |
-| **Far Away** | Fixed, far back, roomy |
-| **Up Close** | Fixed, right in front, almost dry |
-| **Swell Orbit** | A small circle that widens when the part gets louder |
+| **Step Around** | A quarter turn round you per hit |
+| **Scatter Percs** | A new spot anywhere round you per hit, with a short glide |
+| **Prism Pad** | Split: mids and highs orbit 120° apart, bass stays put |
+| **Formation A / B / C** | The same orbit at 0°, 120° and 240°: one on each of three tracks |
+| **Swell Swing** | A small swing that widens when the part gets louder |
+| **Front & Centre** | Still, in front at 1 m: just the head and room |
+| **Behind You** | Still, behind you |
+| **Overhead** | Still, above you |
+| **Whisper** | Very close, at your left ear (Output -8 dB: the near ear gets nearly all of it) |
+| **Far Away** | Still, far off and roomy |
+| **Comet Trail** | Orbits once a bar, trailing 1/16 echoes that stay where they were played |
+| **Echo Circle** | Still in front; the 1/4 echoes walk round you |
+| **Front-Back** | Dotted-1/8 echoes that bounce behind you and back |
+| **Swirl Echo** | Orbits one way while the 1/8 echoes turn the other way |
+| **Slow Creep** | Free 450 ms echoes that creep round a little at a time |
 
 ## Tips
 
 - On drums, put it on individual pads or on separate tracks: Hat Orbit on the hats, Scatter Percs on the
-  shakers and congas, kick and snare left dry in the middle.
-- Stereo inputs are summed to mono, which is the point: Bearings gives the sound a single position. A source
-  panned hard to one side before it reaches Bearings comes in 6 dB quieter. Mix below 100 blends the original
-  stereo back in.
+  shakers and congas, kick and snare left in front.
+- A source panned hard to one side before it reaches Bearings comes in 6 dB quieter with Width at 0. Raise Width
+  to keep it. Mix below 100 blends the original stereo back in.
+- Sustained, tonal sounds heard on their own (a solo piano, a held pad) can sound a little wobbly while they
+  move, because the timing between the ears keeps changing. In a mix this reads as space. If a solo part bothers
+  you, slow the Rate, lower Intensity, or turn on Mono Safe. Doppler only matters when the distance changes
+  (Tide, Fly-by, Reach), not on a steady orbit.
+- Front and back are the hardest directions for any binaural render with a generic head, and Width 0 makes it
+  harder still. Movement helps a lot: an orbit is unmistakable even when a still sound behind you is not.
 - Short Glide with Ping-Pong, Step or Scatter jumps. Long Glide (200 ms or more) makes the same paths float.
-- If the mix will be heard in mono (a phone speaker, a club's mono sub), turn on Mono Safe.
-- Sustained, tonal sounds heard on their own (a solo piano, a held pad) can sound wobbly or chorused while they
-  move. Moving changes the arrival time at each ear and, with Doppler, the pitch, and a long steady tone shows
-  this up. In a mix it reads as space. If a solo part bothers you, lower Doppler first, then slow the Rate or
-  turn on Mono Safe. A wide stereo piano sample can also lose some body when summed to mono.
 
 ## On the computer
 
@@ -189,12 +263,21 @@ binary loaded until then.
 
 ## Tests
 
-`tests/placetest.cpp` holds the plugin to what this README claims, by reading the emitters directly and
-measuring the audio. A centred source keeps its level. Hard left is louder on the left and 29 samples later on
-the right, and Mono Safe removes the delay. Far away is quieter, duller and wetter. Split adds back up flat.
-Synced paths are where the song position says, at any block size and whatever bar they started on. Step and
-Scatter move on hits. Doppler stays under its cap even on instant jumps. The globe's dot meters light exactly
-one row, at the right column. Every program is finite, audible and under full scale.
+`tests/placetest.cpp` holds the plugin to what this README claims, in 90 checks, by reading the emitters directly
+and measuring the audio:
+- A source in front at 1 m keeps its level at any Intensity.
+- The level stays within 2 dB all the way round the head.
+- At the side, the near ear is louder and the far ear is 43 samples later (Woodworth's formula). Mono Safe
+  removes that delay and the ear echoes.
+- Behind is darker than in front, and above is brighter than below.
+- 10 m is 20 dB down and 29 ms late.
+- Width keeps stereo, and Split adds back up flat.
+- Synced paths are where the song position says, at any block size and whatever bar they started on.
+- A fly-by passes at the set distance and bends the pitch.
+- Step and Scatter move on hits.
+- Echo repeats come back right, behind, then left, and get darker.
+- The globe lights exactly one cell.
+- Every program is finite, audible and under full scale.
 
 ```
 cd plugins/Bearings/tests
@@ -202,26 +285,59 @@ clang++ -std=c++17 -O2 -I../../../framework -o build/placetest placetest.cpp && 
 clang++ -std=c++17 -O2 -I../../../framework -o build/render tools/render.cpp && build/render ../build
 ```
 
-`tools/render.cpp` writes demo WAVs (hats, percussion, a pad, through the programs) to `build/`, and prints which
-way each one leans, beat by beat.
+`tools/render.cpp` writes demo WAVs (hats, percussion, a stereo pad, through the programs) to `build/`, and prints
+which way each one leans and whether it is in front, at the side or behind, half a beat at a time. Listen on
+headphones.
 
 ## What's not here (yet)
 
-- In Split, the globe shows only the mid band. Three dots, one per band, would need 16 more display parameters.
-- Height cues (above/below) and true behind-you placement: stereo speakers cannot do these convincingly, so
-  "far" means farther back and more diffuse, not behind.
-- Not yet confirmed: whether the MPC lists External Plugins in a drum pad's insert slots, and the CPU cost per
-  instance on the hardware.
+- The globe shows direction and distance, not height. In Split it shows only the mid band.
+- The head is a generic model, not your own ears. Some front/back confusion is normal, especially for a still
+  sound with Width at 0.
+- Echoes turn round the head at ear level. They keep where the sound was left/right and front/back, but not
+  its height.
+- Not yet confirmed on the MPC: whether drum pad insert slots offer External Plugins, and the CPU cost per
+  instance.
+
+## On the MPC Sample (Knob FX)
+
+From 2.0, Bearings runs on the MPC Sample (firmware 1.4 or later) as a Knob FX, listed as
+**Bearings** at the bottom of FX Select. The MPC Sample has no plugin screen, so six parameters
+sit on its three knobs:
+
+| | Knob 1 | Knob 2 | Knob 3 |
+|---|---|---|---|
+| **Knobs** | Path | Rate | Sweep |
+| **SHIFT held** | Azimuth | Distance | Room |
+
+Path picks the motion (Fixed holds the sound still), Rate sets its speed in note values (Sync stays
+on), and Sweep sets how far round it goes. On SHIFT, Azimuth and Distance move the point the path is
+centred on, and Room adds the room. Everything else stays at the first program, Slow Orbit: Mix
+100%, Height level, Width 30%, Doppler 25%, no echo, no split. Bearings is made for headphones, so
+listen on headphones while you set it.
+
+To install, copy the plugin folder into `VST2 Plugins` on the MPC Sample's microSD card in SD
+Card Access mode, and turn on MIDI Config → Dev Enhancements (Beta) → Custom Plug-In Support.
 
 ## CPU
 
-Per band: one short delay line read at three points, two one-pole filters and a few multiplies. The room is
-four delay lines and four allpasses; with Room at 0 it switches off once its tail has died away. Split adds
-nine biquads. Position maths (a few sin/cos/exp) runs every 16 samples. On the desktop simulator a block costs
-about 0.1% of real time. On the MPC, expect a few percent of a core per instance, and roughly double with Split
-on. Measure before putting one on all 16 pads.
+Per source:
+- a short delay read at two points, plus six ear-echo taps per ear (none with Mono Safe)
+- three first-order filters per ear and two peaking EQs
+
+Width above 0 doubles the sources, and Split triples them. The room is four delay lines and four allpasses. The
+echo is three delay lines and four light virtual speakers, and it is skipped once Echo is at 0 and its tail has
+died. Position maths runs every 16 samples.
+
+On this Mac, Width 0 with no Split and no echo costs 0.15 % of real time. Width, Split and Echo all on cost
+0.67 %. On the MPC, expect roughly 10–20 times that: a few percent of a core for a plain instance, and more with
+Split and Width. Measure before putting one on all 16 pads.
 
 ## Credits and licence
 
-Original design, MIT. The head model (far-ear floor, interaural delay, head-shadow filter) and the four-line
-room come from Groundswell's own Tidepools.
+Original design, MIT. The head model is Brown and Duda's structural model ("A Structural Model for Binaural
+Sound Synthesis", IEEE Transactions on Speech and Audio Processing, 1998). It covers the spherical-head shadow
+filter, Woodworth's interaural delay, and the outer-ear and shoulder echoes. The code follows Lightlike's
+[Binaural Echo](https://github.com/lightlikemusic/binaural-echo) (MIT, © Lightlike), which also gave Bearings the
+idea of echoes that turn round the head on a first-order sound field, the direction colour, and the Intensity
+control. The four-line room comes from Groundswell's own Tidepools.

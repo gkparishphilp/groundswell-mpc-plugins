@@ -538,7 +538,7 @@
                                         "onImage": "icon_on_fixed_56.png",
                                         "offImage": "icon_off_fixed_56.png",
                                         "buttonId": 0,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -564,10 +564,10 @@
                                     "type": "Button",
                                     "data": {
                                         "version": 2,
-                                        "onImage": "icon_on_circle_56.png",
-                                        "offImage": "icon_off_circle_56.png",
+                                        "onImage": "icon_on_orbit_56.png",
+                                        "offImage": "icon_off_orbit_56.png",
                                         "buttonId": 1,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -596,7 +596,7 @@
                                         "onImage": "icon_on_figurex8_56.png",
                                         "offImage": "icon_off_figurex8_56.png",
                                         "buttonId": 2,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -625,7 +625,7 @@
                                         "onImage": "icon_on_pendulum_56.png",
                                         "offImage": "icon_off_pendulum_56.png",
                                         "buttonId": 3,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -654,7 +654,7 @@
                                         "onImage": "icon_on_pingxpong_56.png",
                                         "offImage": "icon_off_pingxpong_56.png",
                                         "buttonId": 4,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -683,7 +683,7 @@
                                         "onImage": "icon_on_drift_56.png",
                                         "offImage": "icon_off_drift_56.png",
                                         "buttonId": 5,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -698,7 +698,7 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "31 42 74 52"
+                                    "bounds": "0 42 74 52"
                                 }
                             },
                             {
@@ -712,7 +712,7 @@
                                         "onImage": "icon_on_tide_56.png",
                                         "offImage": "icon_off_tide_56.png",
                                         "buttonId": 6,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -727,7 +727,7 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "93 42 74 52"
+                                    "bounds": "62 42 74 52"
                                 }
                             },
                             {
@@ -738,10 +738,10 @@
                                     "type": "Button",
                                     "data": {
                                         "version": 2,
-                                        "onImage": "icon_on_step_56.png",
-                                        "offImage": "icon_off_step_56.png",
+                                        "onImage": "icon_on_flyxby_56.png",
+                                        "offImage": "icon_off_flyxby_56.png",
                                         "buttonId": 7,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -756,7 +756,7 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "155 42 74 52"
+                                    "bounds": "124 42 74 52"
                                 }
                             },
                             {
@@ -767,10 +767,10 @@
                                     "type": "Button",
                                     "data": {
                                         "version": 2,
-                                        "onImage": "icon_on_scatter_56.png",
-                                        "offImage": "icon_off_scatter_56.png",
+                                        "onImage": "icon_on_step_56.png",
+                                        "offImage": "icon_off_step_56.png",
                                         "buttonId": 8,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -785,7 +785,36 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "217 42 74 52"
+                                    "bounds": "186 42 74 52"
+                                }
+                            },
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "pill 9",
+                                    "type": "Button",
+                                    "data": {
+                                        "version": 2,
+                                        "onImage": "icon_on_scatter_56.png",
+                                        "offImage": "icon_off_scatter_56.png",
+                                        "buttonId": 9,
+                                        "numButtonsInGroup": 10,
+                                        "handleName": "Data",
+                                        "gestureBehaviour": "Instant"
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "Always",
+                                    "boundsType": "Absolute",
+                                    "bounds": "248 42 74 52"
                                 }
                             }
                         ]
@@ -865,7 +894,7 @@
                                         "onImage": "icon_on_fixed_56.png",
                                         "offImage": "icon_off_fixed_56.png",
                                         "buttonId": 0,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -891,10 +920,10 @@
                                     "type": "Button",
                                     "data": {
                                         "version": 2,
-                                        "onImage": "icon_on_circle_56.png",
-                                        "offImage": "icon_off_circle_56.png",
+                                        "onImage": "icon_on_orbit_56.png",
+                                        "offImage": "icon_off_orbit_56.png",
                                         "buttonId": 1,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -923,7 +952,7 @@
                                         "onImage": "icon_on_figurex8_56.png",
                                         "offImage": "icon_off_figurex8_56.png",
                                         "buttonId": 2,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -952,7 +981,7 @@
                                         "onImage": "icon_on_pendulum_56.png",
                                         "offImage": "icon_off_pendulum_56.png",
                                         "buttonId": 3,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -981,7 +1010,7 @@
                                         "onImage": "icon_on_pingxpong_56.png",
                                         "offImage": "icon_off_pingxpong_56.png",
                                         "buttonId": 4,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1010,7 +1039,7 @@
                                         "onImage": "icon_on_drift_56.png",
                                         "offImage": "icon_off_drift_56.png",
                                         "buttonId": 5,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1025,7 +1054,7 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "31 42 74 52"
+                                    "bounds": "0 42 74 52"
                                 }
                             },
                             {
@@ -1039,7 +1068,7 @@
                                         "onImage": "icon_on_tide_56.png",
                                         "offImage": "icon_off_tide_56.png",
                                         "buttonId": 6,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1054,7 +1083,7 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "93 42 74 52"
+                                    "bounds": "62 42 74 52"
                                 }
                             },
                             {
@@ -1065,10 +1094,10 @@
                                     "type": "Button",
                                     "data": {
                                         "version": 2,
-                                        "onImage": "icon_on_step_56.png",
-                                        "offImage": "icon_off_step_56.png",
+                                        "onImage": "icon_on_flyxby_56.png",
+                                        "offImage": "icon_off_flyxby_56.png",
                                         "buttonId": 7,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1083,7 +1112,7 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "155 42 74 52"
+                                    "bounds": "124 42 74 52"
                                 }
                             },
                             {
@@ -1094,10 +1123,10 @@
                                     "type": "Button",
                                     "data": {
                                         "version": 2,
-                                        "onImage": "icon_on_scatter_56.png",
-                                        "offImage": "icon_off_scatter_56.png",
+                                        "onImage": "icon_on_step_56.png",
+                                        "offImage": "icon_off_step_56.png",
                                         "buttonId": 8,
-                                        "numButtonsInGroup": 9,
+                                        "numButtonsInGroup": 10,
                                         "handleName": "Data",
                                         "gestureBehaviour": "Instant"
                                     }
@@ -1112,7 +1141,36 @@
                                     "showWhenDataModelInvalid": "Show",
                                     "whenVisible": "Always",
                                     "boundsType": "Absolute",
-                                    "bounds": "217 42 74 52"
+                                    "bounds": "186 42 74 52"
+                                }
+                            },
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "pill 9",
+                                    "type": "Button",
+                                    "data": {
+                                        "version": 2,
+                                        "onImage": "icon_on_scatter_56.png",
+                                        "offImage": "icon_off_scatter_56.png",
+                                        "buttonId": 9,
+                                        "numButtonsInGroup": 10,
+                                        "handleName": "Data",
+                                        "gestureBehaviour": "Instant"
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "Always",
+                                    "boundsType": "Absolute",
+                                    "bounds": "248 42 74 52"
                                 }
                             }
                         ]
@@ -1491,7 +1549,131 @@
                     }
                 },
                 {
-                    "key": "pills 4 0",
+                    "key": "pills 3 5",
+                    "value": {
+                        "version": 2,
+                        "actions": [
+                            {
+                                "version": 1,
+                                "onAction": "Mouse Down",
+                                "handler": "Q-Link",
+                                "handleName": "Data",
+                                "additionalData": ""
+                            },
+                            {
+                                "version": 1,
+                                "onAction": "Enter Pressed",
+                                "handler": "Show Overlay",
+                                "handleName": "Data",
+                                "additionalData": "menu overlay"
+                            }
+                        ],
+                        "backgroundData": {
+                            "version": 1,
+                            "focussed": {
+                                "version": 1,
+                                "colour": "00000000",
+                                "image": ""
+                            },
+                            "unfocussed": {
+                                "version": 1,
+                                "colour": "00000000",
+                                "image": ""
+                            }
+                        },
+                        "ignoreMousePresses": false,
+                        "disableCoarseDataWheel": false,
+                        "componentsData": [
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "focus",
+                                    "type": "Focus",
+                                    "data": {
+                                        "version": 1,
+                                        "backgroundColour": "19ffffff",
+                                        "outlineColour": "ff3fd9e3",
+                                        "backgroundInset": 4.0,
+                                        "outlineThickness": 1.0
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "WhenFocussed",
+                                    "boundsType": "Absolute",
+                                    "bounds": "0 0 326 52"
+                                }
+                            },
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "pill 0",
+                                    "type": "Button",
+                                    "data": {
+                                        "version": 2,
+                                        "onImage": "pill_on_free_150.png",
+                                        "offImage": "pill_off_free_150.png",
+                                        "buttonId": 0,
+                                        "numButtonsInGroup": 2,
+                                        "handleName": "Data",
+                                        "gestureBehaviour": "Instant"
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "Always",
+                                    "boundsType": "Absolute",
+                                    "bounds": "0 0 168 52"
+                                }
+                            },
+                            {
+                                "version": 2,
+                                "componentData": {
+                                    "version": 1,
+                                    "name": "pill 1",
+                                    "type": "Button",
+                                    "data": {
+                                        "version": 2,
+                                        "onImage": "pill_on_sync_150.png",
+                                        "offImage": "pill_off_sync_150.png",
+                                        "buttonId": 1,
+                                        "numButtonsInGroup": 2,
+                                        "handleName": "Data",
+                                        "gestureBehaviour": "Instant"
+                                    }
+                                },
+                                "handle remapping": {
+                                    "version": 1,
+                                    "map": []
+                                },
+                                "bounds": {
+                                    "version": 1,
+                                    "acceptsHWFocus": "No",
+                                    "showWhenDataModelInvalid": "Show",
+                                    "whenVisible": "Always",
+                                    "boundsType": "Absolute",
+                                    "bounds": "158 0 168 52"
+                                }
+                            }
+                        ]
+                    }
+                },
+                {
+                    "key": "pills 5 0",
                     "value": {
                         "version": 2,
                         "actions": [
@@ -1618,45 +1800,70 @@
         },
         "replacementStrings": [
             {
-                "key": "Parameter 8",
+                "key": "Parameter 11",
                 "value": [
                     "Off",
                     "On"
                 ]
             },
             {
-                "key": "Parameter 9",
+                "key": "Parameter 12",
                 "value": [
                     "Fixed",
-                    "Circle",
+                    "Orbit",
                     "Figure 8",
                     "Pendulum",
                     "Ping-Pong",
                     "Drift",
                     "Tide",
+                    "Fly-by",
                     "Step",
                     "Scatter"
                 ]
             },
             {
-                "key": "Parameter 10",
+                "key": "Parameter 13",
                 "value": [
                     "Free",
                     "Sync"
                 ]
             },
             {
-                "key": "Parameter 12",
+                "key": "Parameter 15",
                 "value": [
                     "Clockwise",
                     "Counter"
                 ]
             },
             {
-                "key": "Parameter 26",
+                "key": "Parameter 30",
                 "value": [
                     "Off",
                     "On"
+                ]
+            },
+            {
+                "key": "Parameter 40",
+                "value": [
+                    "Free",
+                    "Sync"
+                ]
+            },
+            {
+                "key": "Parameter 41",
+                "value": [
+                    "1/32",
+                    "1/16T",
+                    "1/16",
+                    "1/16D",
+                    "1/8T",
+                    "1/8",
+                    "1/8D",
+                    "1/4T",
+                    "1/4",
+                    "1/4D",
+                    "1/2",
+                    "1 bar"
                 ]
             }
         ],
@@ -1735,7 +1942,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 36"
+                                        "value": "Parameter 48"
                                     }
                                 ]
                             },
@@ -1745,7 +1952,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 208 440 88"
+                                "bounds": "414 150 452 88"
                             }
                         },
                         {
@@ -1768,7 +1975,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 37"
+                                        "value": "Parameter 49"
                                     }
                                 ]
                             },
@@ -1778,7 +1985,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 196 440 88"
+                                "bounds": "414 169 452 88"
                             }
                         },
                         {
@@ -1801,7 +2008,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 38"
+                                        "value": "Parameter 50"
                                     }
                                 ]
                             },
@@ -1811,7 +2018,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 184 440 88"
+                                "bounds": "414 188 452 88"
                             }
                         },
                         {
@@ -1834,7 +2041,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 39"
+                                        "value": "Parameter 51"
                                     }
                                 ]
                             },
@@ -1844,7 +2051,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 172 440 88"
+                                "bounds": "414 207 452 88"
                             }
                         },
                         {
@@ -1867,7 +2074,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 40"
+                                        "value": "Parameter 52"
                                     }
                                 ]
                             },
@@ -1877,7 +2084,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 160 440 88"
+                                "bounds": "414 225 452 88"
                             }
                         },
                         {
@@ -1900,7 +2107,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 41"
+                                        "value": "Parameter 53"
                                     }
                                 ]
                             },
@@ -1910,7 +2117,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 148 440 88"
+                                "bounds": "414 244 452 88"
                             }
                         },
                         {
@@ -1933,7 +2140,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 42"
+                                        "value": "Parameter 54"
                                     }
                                 ]
                             },
@@ -1943,7 +2150,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 136 440 88"
+                                "bounds": "414 263 452 88"
                             }
                         },
                         {
@@ -1966,7 +2173,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 43"
+                                        "value": "Parameter 55"
                                     }
                                 ]
                             },
@@ -1976,7 +2183,271 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 124 440 88"
+                                "bounds": "414 282 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 9",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_9.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 56"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 300 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 10",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_10.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 57"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 319 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 11",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_11.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 58"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 338 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 12",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_12.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 59"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 357 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 13",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_13.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 60"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 375 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 14",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_14.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 61"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 394 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 15",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_15.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 62"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 413 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 16",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_16.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 63"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 432 452 88"
                             }
                         },
                         {
@@ -2042,7 +2513,7 @@
                             "componentData": {
                                 "version": 1,
                                 "name": "ctl 2",
-                                "type": "knob cyan",
+                                "type": "knob cyan bipolar",
                                 "data": {
                                     "version": 1,
                                     "handleName": "Data"
@@ -2082,7 +2553,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 1"
+                                        "value": "Parameter 5"
                                     }
                                 ]
                             },
@@ -2111,7 +2582,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 9"
+                                        "value": "Parameter 12"
                                     }
                                 ]
                             },
@@ -2140,7 +2611,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 11"
+                                        "value": "Parameter 14"
                                     }
                                 ]
                             },
@@ -2169,7 +2640,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 13"
+                                        "value": "Parameter 16"
                                     }
                                 ]
                             },
@@ -2198,7 +2669,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 14"
+                                        "value": "Parameter 17"
                                     }
                                 ]
                             },
@@ -2209,6 +2680,180 @@
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
                                 "bounds": "858 441 346 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "scrim 0",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "Regular",
+                                    "colour": "0",
+                                    "image": "scrim_place_0.png"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 2,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "856 342 400 90",
+                                "additionalInvalidatingHandles": [
+                                    "RangedEnabling/0/1/10/Parameter 12"
+                                ]
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "scrim 1",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "Regular",
+                                    "colour": "0",
+                                    "image": "scrim_place_1.png"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 2,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "856 342 400 90",
+                                "additionalInvalidatingHandles": [
+                                    "RangedEnabling/6/6/10/Parameter 12"
+                                ]
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "scrim 2",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "Regular",
+                                    "colour": "0",
+                                    "image": "scrim_place_2.png"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 2,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "856 342 400 90",
+                                "additionalInvalidatingHandles": [
+                                    "RangedEnabling/8/8/10/Parameter 12"
+                                ]
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "scrim 3",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "Regular",
+                                    "colour": "0",
+                                    "image": "scrim_place_3.png"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 2,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "856 440 400 90",
+                                "additionalInvalidatingHandles": [
+                                    "RangedEnabling/0/0/10/Parameter 12"
+                                ]
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "scrim 4",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "Regular",
+                                    "colour": "0",
+                                    "image": "scrim_place_4.png"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 2,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "856 440 400 90",
+                                "additionalInvalidatingHandles": [
+                                    "RangedEnabling/4/4/10/Parameter 12"
+                                ]
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "scrim 5",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "Regular",
+                                    "colour": "0",
+                                    "image": "scrim_place_5.png"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 2,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "856 440 400 90",
+                                "additionalInvalidatingHandles": [
+                                    "RangedEnabling/7/7/10/Parameter 12"
+                                ]
                             }
                         }
                     ]
@@ -2290,7 +2935,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 36"
+                                        "value": "Parameter 48"
                                     }
                                 ]
                             },
@@ -2300,7 +2945,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 208 440 88"
+                                "bounds": "414 150 452 88"
                             }
                         },
                         {
@@ -2323,7 +2968,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 37"
+                                        "value": "Parameter 49"
                                     }
                                 ]
                             },
@@ -2333,7 +2978,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 196 440 88"
+                                "bounds": "414 169 452 88"
                             }
                         },
                         {
@@ -2356,7 +3001,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 38"
+                                        "value": "Parameter 50"
                                     }
                                 ]
                             },
@@ -2366,7 +3011,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 184 440 88"
+                                "bounds": "414 188 452 88"
                             }
                         },
                         {
@@ -2389,7 +3034,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 39"
+                                        "value": "Parameter 51"
                                     }
                                 ]
                             },
@@ -2399,7 +3044,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 172 440 88"
+                                "bounds": "414 207 452 88"
                             }
                         },
                         {
@@ -2422,7 +3067,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 40"
+                                        "value": "Parameter 52"
                                     }
                                 ]
                             },
@@ -2432,7 +3077,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 160 440 88"
+                                "bounds": "414 225 452 88"
                             }
                         },
                         {
@@ -2455,7 +3100,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 41"
+                                        "value": "Parameter 53"
                                     }
                                 ]
                             },
@@ -2465,7 +3110,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 148 440 88"
+                                "bounds": "414 244 452 88"
                             }
                         },
                         {
@@ -2488,7 +3133,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 42"
+                                        "value": "Parameter 54"
                                     }
                                 ]
                             },
@@ -2498,7 +3143,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 136 440 88"
+                                "bounds": "414 263 452 88"
                             }
                         },
                         {
@@ -2521,7 +3166,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 43"
+                                        "value": "Parameter 55"
                                     }
                                 ]
                             },
@@ -2531,7 +3176,271 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 124 440 88"
+                                "bounds": "414 282 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 9",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_9.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 56"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 300 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 10",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_10.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 57"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 319 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 11",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_11.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 58"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 338 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 12",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_12.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 59"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 357 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 13",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_13.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 60"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 375 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 14",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_14.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 61"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 394 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 15",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_15.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 62"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 413 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 16",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_16.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 63"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 432 452 88"
                             }
                         },
                         {
@@ -2550,7 +3459,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 9"
+                                        "value": "Parameter 12"
                                     }
                                 ]
                             },
@@ -2579,7 +3488,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 10"
+                                        "value": "Parameter 13"
                                     }
                                 ]
                             },
@@ -2608,7 +3517,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 11"
+                                        "value": "Parameter 14"
                                     }
                                 ]
                             },
@@ -2637,7 +3546,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 12"
+                                        "value": "Parameter 15"
                                     }
                                 ]
                             },
@@ -2655,7 +3564,7 @@
                             "componentData": {
                                 "version": 1,
                                 "name": "ctl 4",
-                                "type": "knob cyan",
+                                "type": "knob cyan bipolar",
                                 "data": {
                                     "version": 1,
                                     "handleName": "Data"
@@ -2666,7 +3575,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 15"
+                                        "value": "Parameter 18"
                                     }
                                 ]
                             },
@@ -2695,7 +3604,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 16"
+                                        "value": "Parameter 19"
                                     }
                                 ]
                             },
@@ -2724,7 +3633,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 17"
+                                        "value": "Parameter 20"
                                     }
                                 ]
                             },
@@ -2753,7 +3662,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 18"
+                                        "value": "Parameter 21"
                                     }
                                 ]
                             },
@@ -2789,9 +3698,9 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "856 342 400 90",
+                                "bounds": "856 146 400 90",
                                 "additionalInvalidatingHandles": [
-                                    "RangedEnabling/0/6/9/Parameter 9"
+                                    "RangedEnabling/0/0/10/Parameter 12"
                                 ]
                             }
                         },
@@ -2818,9 +3727,9 @@
                                 "showWhenDataModelInvalid": "Show",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "856 342 400 90",
+                                "bounds": "856 146 400 90",
                                 "additionalInvalidatingHandles": [
-                                    "RangedEnabling/8/8/9/Parameter 9"
+                                    "RangedEnabling/6/6/10/Parameter 12"
                                 ]
                             }
                         },
@@ -2849,7 +3758,36 @@
                                 "boundsType": "Absolute",
                                 "bounds": "856 440 400 90",
                                 "additionalInvalidatingHandles": [
-                                    "RangedEnabling/0/6/9/Parameter 9"
+                                    "RangedEnabling/0/7/10/Parameter 12"
+                                ]
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "scrim 3",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "Regular",
+                                    "colour": "0",
+                                    "image": "scrim_motion_3.png"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 2,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "856 440 400 90",
+                                "additionalInvalidatingHandles": [
+                                    "RangedEnabling/9/9/10/Parameter 12"
                                 ]
                             }
                         }
@@ -2932,7 +3870,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 36"
+                                        "value": "Parameter 48"
                                     }
                                 ]
                             },
@@ -2942,7 +3880,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 208 440 88"
+                                "bounds": "414 150 452 88"
                             }
                         },
                         {
@@ -2965,7 +3903,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 37"
+                                        "value": "Parameter 49"
                                     }
                                 ]
                             },
@@ -2975,7 +3913,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 196 440 88"
+                                "bounds": "414 169 452 88"
                             }
                         },
                         {
@@ -2998,7 +3936,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 38"
+                                        "value": "Parameter 50"
                                     }
                                 ]
                             },
@@ -3008,7 +3946,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 184 440 88"
+                                "bounds": "414 188 452 88"
                             }
                         },
                         {
@@ -3031,7 +3969,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 39"
+                                        "value": "Parameter 51"
                                     }
                                 ]
                             },
@@ -3041,7 +3979,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 172 440 88"
+                                "bounds": "414 207 452 88"
                             }
                         },
                         {
@@ -3064,7 +4002,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 40"
+                                        "value": "Parameter 52"
                                     }
                                 ]
                             },
@@ -3074,7 +4012,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 160 440 88"
+                                "bounds": "414 225 452 88"
                             }
                         },
                         {
@@ -3097,7 +4035,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 41"
+                                        "value": "Parameter 53"
                                     }
                                 ]
                             },
@@ -3107,7 +4045,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 148 440 88"
+                                "bounds": "414 244 452 88"
                             }
                         },
                         {
@@ -3130,7 +4068,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 42"
+                                        "value": "Parameter 54"
                                     }
                                 ]
                             },
@@ -3140,7 +4078,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 136 440 88"
+                                "bounds": "414 263 452 88"
                             }
                         },
                         {
@@ -3163,7 +4101,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 43"
+                                        "value": "Parameter 55"
                                     }
                                 ]
                             },
@@ -3173,7 +4111,271 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 124 440 88"
+                                "bounds": "414 282 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 9",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_9.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 56"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 300 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 10",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_10.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 57"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 319 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 11",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_11.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 58"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 338 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 12",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_12.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 59"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 357 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 13",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_13.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 60"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 375 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 14",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_14.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 61"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 394 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 15",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_15.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 62"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 413 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 16",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_16.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 63"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 432 452 88"
                             }
                         },
                         {
@@ -3250,7 +4452,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 5"
+                                        "value": "Parameter 8"
                                     }
                                 ]
                             },
@@ -3279,7 +4481,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 8"
+                                        "value": "Parameter 11"
                                     }
                                 ]
                             },
@@ -3308,7 +4510,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 3"
+                                        "value": "Parameter 9"
                                     }
                                 ]
                             },
@@ -3337,7 +4539,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 4"
+                                        "value": "Parameter 10"
                                     }
                                 ]
                             },
@@ -3419,8 +4621,885 @@
             },
             {
                 "version": 1,
-                "tabName": "REACT",
+                "tabName": "ECHO",
                 "fnKeyIndex": 3,
+                "fnKeySubIndex": 0,
+                "componentDefinition": {
+                    "version": 2,
+                    "actions": [],
+                    "backgroundData": {
+                        "version": 1,
+                        "focussed": {
+                            "version": 1,
+                            "colour": "ff000000",
+                            "image": ""
+                        },
+                        "unfocussed": {
+                            "version": 1,
+                            "colour": "ff000000",
+                            "image": ""
+                        }
+                    },
+                    "ignoreMousePresses": false,
+                    "disableCoarseDataWheel": false,
+                    "componentsData": [
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "background",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "Regular",
+                                    "colour": "0",
+                                    "image": "bg_echo.jpg"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "0 0 1280 628"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 1",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_1.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 48"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 150 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 2",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_2.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 49"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 169 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 3",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_3.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 50"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 188 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 4",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_4.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 51"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 207 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 5",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_5.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 52"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 225 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 6",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_6.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 53"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 244 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 7",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_7.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 54"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 263 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 8",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_8.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 55"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 282 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 9",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_9.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 56"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 300 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 10",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_10.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 57"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 319 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 11",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_11.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 58"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 338 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 12",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_12.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 59"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 357 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 13",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_13.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 60"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 375 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 14",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_14.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 61"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 394 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 15",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_15.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 62"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 413 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 16",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_16.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 63"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 432 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "ctl 0",
+                                "type": "knob cyan",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 38"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "26 147 346 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "ctl 1",
+                                "type": "knob cyan",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 42"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "26 245 346 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "ctl 2",
+                                "type": "knob cyan",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 44"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "26 343 346 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "ctl 3",
+                                "type": "knob cyan",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 45"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "26 441 346 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "ctl 4",
+                                "type": "knob cyan",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 39"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "858 147 346 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "ctl 5",
+                                "type": "pills 3 5",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 40"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "867 273 326 52"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "ctl 6",
+                                "type": "knob cyan",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 41"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "858 343 346 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "ctl 7",
+                                "type": "knob cyan bipolar",
+                                "data": {
+                                    "version": 1,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 43"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "Yes",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "858 441 346 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "scrim 0",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "Regular",
+                                    "colour": "0",
+                                    "image": "scrim_echo_0.png"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 2,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "856 146 400 90",
+                                "additionalInvalidatingHandles": [
+                                    "IndexedEnabling/1/2/Parameter 40"
+                                ]
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "scrim 1",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "Regular",
+                                    "colour": "0",
+                                    "image": "scrim_echo_1.png"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": []
+                            },
+                            "bounds": {
+                                "version": 2,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Show",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "856 342 400 90",
+                                "additionalInvalidatingHandles": [
+                                    "IndexedEnabling/0/2/Parameter 40"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                "qlinkBoundsData": [
+                    "24 146 1232 90",
+                    "24 244 1232 90",
+                    "24 342 1232 90",
+                    "24 440 1232 90"
+                ]
+            },
+            {
+                "version": 1,
+                "tabName": "REACT",
+                "fnKeyIndex": 4,
                 "fnKeySubIndex": 0,
                 "componentDefinition": {
                     "version": 2,
@@ -3487,7 +5566,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 36"
+                                        "value": "Parameter 48"
                                     }
                                 ]
                             },
@@ -3497,7 +5576,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 208 440 88"
+                                "bounds": "414 150 452 88"
                             }
                         },
                         {
@@ -3520,7 +5599,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 37"
+                                        "value": "Parameter 49"
                                     }
                                 ]
                             },
@@ -3530,7 +5609,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 196 440 88"
+                                "bounds": "414 169 452 88"
                             }
                         },
                         {
@@ -3553,7 +5632,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 38"
+                                        "value": "Parameter 50"
                                     }
                                 ]
                             },
@@ -3563,7 +5642,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 184 440 88"
+                                "bounds": "414 188 452 88"
                             }
                         },
                         {
@@ -3586,7 +5665,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 39"
+                                        "value": "Parameter 51"
                                     }
                                 ]
                             },
@@ -3596,7 +5675,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 172 440 88"
+                                "bounds": "414 207 452 88"
                             }
                         },
                         {
@@ -3619,7 +5698,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 40"
+                                        "value": "Parameter 52"
                                     }
                                 ]
                             },
@@ -3629,7 +5708,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 160 440 88"
+                                "bounds": "414 225 452 88"
                             }
                         },
                         {
@@ -3652,7 +5731,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 41"
+                                        "value": "Parameter 53"
                                     }
                                 ]
                             },
@@ -3662,7 +5741,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 148 440 88"
+                                "bounds": "414 244 452 88"
                             }
                         },
                         {
@@ -3685,7 +5764,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 42"
+                                        "value": "Parameter 54"
                                     }
                                 ]
                             },
@@ -3695,7 +5774,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 136 440 88"
+                                "bounds": "414 263 452 88"
                             }
                         },
                         {
@@ -3718,7 +5797,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 43"
+                                        "value": "Parameter 55"
                                     }
                                 ]
                             },
@@ -3728,7 +5807,271 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 124 440 88"
+                                "bounds": "414 282 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 9",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_9.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 56"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 300 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 10",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_10.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 57"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 319 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 11",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_11.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 58"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 338 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 12",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_12.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 59"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 357 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 13",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_13.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 60"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 375 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 14",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_14.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 61"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 394 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 15",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_15.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 62"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 413 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 16",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_16.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 63"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 432 452 88"
                             }
                         },
                         {
@@ -3747,7 +6090,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 19"
+                                        "value": "Parameter 23"
                                     }
                                 ]
                             },
@@ -3776,7 +6119,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 20"
+                                        "value": "Parameter 24"
                                     }
                                 ]
                             },
@@ -3805,7 +6148,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 21"
+                                        "value": "Parameter 25"
                                     }
                                 ]
                             },
@@ -3834,7 +6177,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 18"
+                                        "value": "Parameter 22"
                                     }
                                 ]
                             },
@@ -3863,7 +6206,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 22"
+                                        "value": "Parameter 26"
                                     }
                                 ]
                             },
@@ -3892,7 +6235,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 23"
+                                        "value": "Parameter 27"
                                     }
                                 ]
                             },
@@ -3921,7 +6264,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 24"
+                                        "value": "Parameter 28"
                                     }
                                 ]
                             },
@@ -3950,7 +6293,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 25"
+                                        "value": "Parameter 29"
                                     }
                                 ]
                             },
@@ -3988,7 +6331,7 @@
                                 "boundsType": "Absolute",
                                 "bounds": "24 440 400 90",
                                 "additionalInvalidatingHandles": [
-                                    "RangedEnabling/0/6/9/Parameter 9"
+                                    "RangedEnabling/0/7/10/Parameter 12"
                                 ]
                             }
                         }
@@ -4004,7 +6347,7 @@
             {
                 "version": 1,
                 "tabName": "BANDS",
-                "fnKeyIndex": 4,
+                "fnKeyIndex": 5,
                 "fnKeySubIndex": 0,
                 "componentDefinition": {
                     "version": 2,
@@ -4071,7 +6414,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 36"
+                                        "value": "Parameter 48"
                                     }
                                 ]
                             },
@@ -4081,7 +6424,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 208 440 88"
+                                "bounds": "414 150 452 88"
                             }
                         },
                         {
@@ -4104,7 +6447,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 37"
+                                        "value": "Parameter 49"
                                     }
                                 ]
                             },
@@ -4114,7 +6457,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 196 440 88"
+                                "bounds": "414 169 452 88"
                             }
                         },
                         {
@@ -4137,7 +6480,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 38"
+                                        "value": "Parameter 50"
                                     }
                                 ]
                             },
@@ -4147,7 +6490,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 184 440 88"
+                                "bounds": "414 188 452 88"
                             }
                         },
                         {
@@ -4170,7 +6513,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 39"
+                                        "value": "Parameter 51"
                                     }
                                 ]
                             },
@@ -4180,7 +6523,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 172 440 88"
+                                "bounds": "414 207 452 88"
                             }
                         },
                         {
@@ -4203,7 +6546,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 40"
+                                        "value": "Parameter 52"
                                     }
                                 ]
                             },
@@ -4213,7 +6556,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 160 440 88"
+                                "bounds": "414 225 452 88"
                             }
                         },
                         {
@@ -4236,7 +6579,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 41"
+                                        "value": "Parameter 53"
                                     }
                                 ]
                             },
@@ -4246,7 +6589,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 148 440 88"
+                                "bounds": "414 244 452 88"
                             }
                         },
                         {
@@ -4269,7 +6612,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 42"
+                                        "value": "Parameter 54"
                                     }
                                 ]
                             },
@@ -4279,7 +6622,7 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 136 440 88"
+                                "bounds": "414 263 452 88"
                             }
                         },
                         {
@@ -4302,7 +6645,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 43"
+                                        "value": "Parameter 55"
                                     }
                                 ]
                             },
@@ -4312,7 +6655,271 @@
                                 "showWhenDataModelInvalid": "Hide",
                                 "whenVisible": "Always",
                                 "boundsType": "Absolute",
-                                "bounds": "420 124 440 88"
+                                "bounds": "414 282 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 9",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_9.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 56"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 300 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 10",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_10.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 57"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 319 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 11",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_11.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 58"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 338 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 12",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_12.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 59"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 357 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 13",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_13.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 60"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 375 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 14",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_14.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 61"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 394 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 15",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_15.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 62"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 413 452 88"
+                            }
+                        },
+                        {
+                            "version": 2,
+                            "componentData": {
+                                "version": 1,
+                                "name": "dot row 16",
+                                "type": "Image",
+                                "data": {
+                                    "version": 2,
+                                    "imageType": "FilmStrip",
+                                    "colour": "0",
+                                    "image": "dot_row_16.png",
+                                    "numFrames": 33,
+                                    "handleName": "Data"
+                                }
+                            },
+                            "handle remapping": {
+                                "version": 1,
+                                "map": [
+                                    {
+                                        "key": "Data",
+                                        "value": "Parameter 63"
+                                    }
+                                ]
+                            },
+                            "bounds": {
+                                "version": 1,
+                                "acceptsHWFocus": "No",
+                                "showWhenDataModelInvalid": "Hide",
+                                "whenVisible": "Always",
+                                "boundsType": "Absolute",
+                                "bounds": "414 432 452 88"
                             }
                         },
                         {
@@ -4320,7 +6927,7 @@
                             "componentData": {
                                 "version": 1,
                                 "name": "ctl 0",
-                                "type": "pills 4 0",
+                                "type": "pills 5 0",
                                 "data": {
                                     "version": 1,
                                     "handleName": "Data"
@@ -4331,7 +6938,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 26"
+                                        "value": "Parameter 30"
                                     }
                                 ]
                             },
@@ -4360,7 +6967,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 29"
+                                        "value": "Parameter 33"
                                     }
                                 ]
                             },
@@ -4389,7 +6996,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 30"
+                                        "value": "Parameter 34"
                                     }
                                 ]
                             },
@@ -4418,7 +7025,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 31"
+                                        "value": "Parameter 35"
                                     }
                                 ]
                             },
@@ -4447,7 +7054,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 27"
+                                        "value": "Parameter 31"
                                     }
                                 ]
                             },
@@ -4476,7 +7083,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 28"
+                                        "value": "Parameter 32"
                                     }
                                 ]
                             },
@@ -4505,7 +7112,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 32"
+                                        "value": "Parameter 36"
                                     }
                                 ]
                             },
@@ -4534,7 +7141,7 @@
                                 "map": [
                                     {
                                         "key": "Data",
-                                        "value": "Parameter 33"
+                                        "value": "Parameter 37"
                                     }
                                 ]
                             },
@@ -4572,7 +7179,7 @@
                                 "boundsType": "Absolute",
                                 "bounds": "24 146 1232 384",
                                 "additionalInvalidatingHandles": [
-                                    "IndexedEnabling/0/2/Parameter 26"
+                                    "IndexedEnabling/0/2/Parameter 30"
                                 ]
                             }
                         }

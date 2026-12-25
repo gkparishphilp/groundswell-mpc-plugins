@@ -1,5 +1,6 @@
 // render - demo WAVs of Bearings on synthesised hats, percussion and a pad, at 120 BPM with the transport running.
-// A probe, not a test: it prints how far left/right the output leans over time, so you can see the motion too.
+// A probe, not a test: it prints how far left/right the output leans over time, and where the sound is (front,
+// side or behind), so you can see the motion too. Listen on headphones.
 //
 //   clang++ -std=c++17 -O2 -I../../../framework -o build/render tools/render.cpp && build/render ../build
 
@@ -71,7 +72,8 @@ static std::vector<float> percs(double secs)
         }
     return v;
 }
-static std::vector<float> pad(double secs)
+// A stereo pad: the detuned pairs split left and right, so Width has something to keep.
+static std::vector<float> pad(double secs, int side = -1)
 {
     std::vector<float> v((size_t)(secs * kSr), 0.0f);
     const double notes[] = { 130.81, 155.56, 196.0, 261.63, 311.13 };   // C minor
@@ -84,7 +86,7 @@ static std::vector<float> pad(double secs)
         {
             ph[k] += notes[k / 2] * (k & 1 ? 1.004 : 0.996) / kSr;
             ph[k] -= std::floor(ph[k]);
-            s += (float)(2.0 * ph[k] - 1.0);
+            if (side < 0 || (k & 1) == side) s += (float)(2.0 * ph[k] - 1.0) * (side < 0 ? 1.0f : 2.0f);
         }
         const double t = (double)i / kSr;
         const float env = (float)std::fmin(1.0, t / 0.8) * (float)std::fmin(1.0, (secs - t) / 0.8);
@@ -93,7 +95,8 @@ static std::vector<float> pad(double secs)
     return v;
 }
 
-static void render(const std::string& dir, const char* file, const char* program, const std::vector<float>& in)
+static void render(const std::string& dir, const char* file, const char* program, const std::vector<float>& in,
+                   const std::vector<float>* inR = nullptr)
 {
     Bearings p;
     p.prepare(kSr, 512);
@@ -106,10 +109,15 @@ static void render(const std::string& dir, const char* file, const char* program
     const size_t n = in.size();
     std::vector<float> L(n), R(n), a(128), b(128);
     double ppq = 0.0;
+    std::string where;
     for (size_t pos = 0; pos < n; pos += 128)
     {
         const int frames = (int)std::min((size_t)128, n - pos);
-        for (int i = 0; i < frames; ++i) a[(size_t)i] = b[(size_t)i] = in[pos + (size_t)i];
+        for (int i = 0; i < frames; ++i)
+        {
+            a[(size_t)i] = in[pos + (size_t)i];
+            b[(size_t)i] = inR != nullptr ? (*inR)[pos + (size_t)i] : in[pos + (size_t)i];
+        }
         const float* ins[2] = { a.data(), b.data() };
         float* outs[2] = { a.data(), b.data() };
         mpc::ProcessContext ctx;
@@ -120,6 +128,11 @@ static void render(const std::string& dir, const char* file, const char* program
         p.process(ctx);
         for (int i = 0; i < frames; ++i) { L[pos + (size_t)i] = a[(size_t)i]; R[pos + (size_t)i] = b[(size_t)i]; }
         ppq += frames / kSr * kBpm / 60.0;
+        if ((pos / 128) % (size_t)(kBeat * 0.5 * kSr / 128) == 0 && where.size() < 16)
+        {
+            const float az = std::atan2(p.em_[0].dir.x, p.em_[0].dir.f) * 180.0f / (float)M_PI;
+            where += std::fabs(az) > 112.5f ? 'B' : std::fabs(az) < 67.5f ? 'F' : 'S';
+        }
     }
     writeWav(dir + "/" + file, L, R);
 
@@ -133,7 +146,7 @@ static void render(const std::string& dir, const char* file, const char* program
         const double db = 10.0 * std::log10(r / l);
         std::printf("%c", db < -6 ? 'L' : db < -2 ? 'l' : db > 6 ? 'R' : db > 2 ? 'r' : '|');
     }
-    std::printf("\n");
+    std::printf("   %s\n", where.c_str());
 }
 
 int main(int argc, char** argv)
@@ -144,18 +157,24 @@ int main(int argc, char** argv)
     std::vector<float> kit(h.size());
     for (size_t i = 0; i < kit.size(); ++i) kit[i] = h[i] + pc[i];
 
-    std::printf("lean per 1/8 note over 2 bars: L/l = left, | = centre, r/R = right\n");
-    render(dir, "demo-dry-hats.wav",     "Centre Stage",  h);
-    render(dir, "demo-hat-orbit.wav",    "Hat Orbit",     h);
-    render(dir, "demo-pingpong.wav",     "Ping-Pong",     h);
-    render(dir, "demo-step-percs.wav",   "Step Around",   pc);
-    render(dir, "demo-scatter-percs.wav","Scatter Percs", pc);
-    render(dir, "demo-formation-a.wav",  "Formation A",   pc);
-    render(dir, "demo-dry-pad.wav",      "Up Close",      pd);
-    render(dir, "demo-prism-pad.wav",    "Prism Pad",     pd);
-    render(dir, "demo-halo-pad.wav",     "Halo",          pd);
-    render(dir, "demo-tide-pad.wav",     "Tide",          pd);
-    render(dir, "demo-far-away.wav",     "Far Away",      kit);
-    render(dir, "demo-kick-push.wav",    "Kick Push",     kit);
+    const auto padL = pad(secs, 0), padR = pad(secs, 1);
+    std::printf("per 1/8 note over 2 bars - lean: L/l = left, | = centre, r/R = right;  where: F front, S side, B behind\n");
+    render(dir, "demo-dry-hats.wav",      "Front & Centre", h);
+    render(dir, "demo-hat-orbit.wav",     "Hat Orbit",      h);
+    render(dir, "demo-pingpong.wav",      "Ping-Pong",      h);
+    render(dir, "demo-step-percs.wav",    "Step Around",    pc);
+    render(dir, "demo-scatter-percs.wav", "Scatter Percs",  pc);
+    render(dir, "demo-formation-a.wav",   "Formation A",    pc);
+    render(dir, "demo-comet-trail.wav",   "Comet Trail",    pc);
+    render(dir, "demo-echo-circle.wav",   "Echo Circle",    pc);
+    render(dir, "demo-dry-pad.wav",       "Front & Centre", padL, &padR);
+    render(dir, "demo-orbit-pad.wav",     "Slow Orbit",     padL, &padR);
+    render(dir, "demo-prism-pad.wav",     "Prism Pad",      padL, &padR);
+    render(dir, "demo-halo-pad.wav",      "Halo",           padL, &padR);
+    render(dir, "demo-tide-pad.wav",      "Tide",           padL, &padR);
+    render(dir, "demo-behind-pad.wav",    "Behind You",     padL, &padR);
+    render(dir, "demo-flyby-pad.wav",     "Fly-by",         pd);
+    render(dir, "demo-far-away.wav",      "Far Away",       kit);
+    render(dir, "demo-kick-push.wav",     "Kick Push",      kit);
     return 0;
 }

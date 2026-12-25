@@ -1,101 +1,134 @@
-// Bearings - place a sound in the stereo field and move it there, by Groundswell.
+// Bearings - place a sound around your head and move it there, by Groundswell. For headphones.
 //
 // SPDX-License-Identifier: MIT
 //
-// One instance per track (or per pad, where the MPC offers a pad insert) puts that sound somewhere on a plane in
-// front of the listener and, if you like, sends it round a path: a circle, a figure 8, a pendulum, a ping-pong, a
-// slow random drift, a tide that breathes in and out, or a step / scatter that jumps on every hit. Locked to the
-// song position, several instances with different Phase settings move in formation.
+// One instance per track (or per pad, where the MPC offers a pad insert) puts that sound somewhere around the
+// listener - in front, beside, behind, near or far, a little above or below - and, if you like, sends it round a
+// path: an orbit, a figure 8, a pendulum, a ping-pong, a slow random drift, a tide that breathes in and out, a
+// fly-by, or a step / scatter that jumps on every hit. Locked to the song position, several instances with
+// different Phase settings move in formation. Echoes can travel too: each repeat comes back from a new direction.
 //
 // Signal flow:
 //
-//   in L+R ─► mono ─┬─────────────────────────────────── (Split Off) ──────────────► EMITTER 0 ─┐
-//                   └─► crossover (Split On): LOW ───────────────────────────────► EMITTER 0 ─┤
-//                                             MID ───────────────────────────────► EMITTER 1 ─┼─► wet L/R ─► soft knee ─► mix ─► Output
-//                                             HIGH ──────────────────────────────► EMITTER 2 ─┤        ▲      (dry = the
-//                                                                                              │        │       untouched
-//                                          each emitter's room send (pre-delayed, panned) ───► ROOM ────┘       stereo input)
+//   in L, R ─► (Width 0: mono) ─┬───────────────────────── (Split Off) ─────► EMITTER 0 ─┐
+//                               └─► crossover (Split On): LOW ─────────────► EMITTER 0 ─┤
+//                                                         MID ─────────────► EMITTER 1 ─┼─► wet L/R ─► soft knee ─► mix ─► Output
+//                                                         HIGH ────────────► EMITTER 2 ─┤      ▲  ▲      (dry = the untouched
+//                                                                                        │      │  │       stereo input)
+//                                  each source's room send (pre-delayed, panned) ──────► ROOM ──┘  │
+//                                  each source's echo send (encoded where it is) ──────► ECHO ─────┘
 //
-//   An EMITTER is one sound at a point (x, y) on the plane: x = left..right (-1..1), y = near..far (0..1).
-//   From (x, y) it works out, every 16 samples, and ramps towards over the next 16:
-//     ears      constant-power pan on x, with the far ear still hearing it round the head (-12 dB at the side),
-//               up to 0.66 ms later (interaural time difference) and through a low-pass (head shadow). These are
-//               the head cues from Tidepools 1.1's Swirl. Mono Safe drops the time difference so a mono sum
-//               cannot comb.
-//     distance  quieter (up to -18 dB) and duller (up to 3 octaves of high cut) with y, scaled by Depth; a
-//               propagation delay of up to 20 ms with y, scaled by Doppler, so movement towards or away bends
-//               the pitch a little (slew-limited so a jump cannot chirp); and more of it goes to the room.
-//     room      a send whose level rises with y (direct-to-reverb ratio is the ear's main distance cue), pre-
-//               delayed by 25 ms when near and 3 ms when far, panned like the source. One shared four-line FDN.
+//   An EMITTER is one position: a direction round the head (azimuth, elevation) and a distance in metres. It holds
+//   one SOURCE (the mono input) or, with Width above 0, two: the left input turned Width x 45 degrees to the left
+//   of the position and the right input as far to the right, so stereo material keeps its width.
 //
-//   The plane position:
-//     x = Pan      + Size X * size * u          (clamped -1..1)
-//     y = Distance + Size Y * size * v / 2 + push   (clamped 0..1)
-//   where (u, v) in -1..1 is the path at the current phase (v = -1 near, +1 far), smoothed by Glide;
-//   size = band size * (1 + Fol>Size * follower) * (1 + throw), push = Fol>Push * follower * 0.6 + throw / 2.
+//   A SOURCE is rendered through a structural head model (no measured data, no files), after Brown & Duda, "A
+//   Structural Model for Binaural Sound Synthesis" (1998), as written up in Lightlike's Binaural Echo (MIT):
+//     interaural time   the far ear hears it later: Woodworth's spherical head, (a/c)(theta + sin theta)
+//     head shadow       a first-order shelf per ear: brighter facing the sound, darker round the head
+//     outer ear         five short echoes whose delays move with elevation and side, plus a shoulder echo
+//     behind            the treble of a sound behind you is softened (the outer ear faces forwards)
+//     direction colour  a presence lift around 3 kHz in front, a lift around 8 kHz above and a dip below
+//     near field        closer than 1 m the level difference between the ears grows
+//   Intensity exaggerates all of these (a bigger head, a deeper shadow, stronger ear echoes) because natural
+//   cues are subtle in a mix. Mono Safe drops the time difference and the ear echoes (both comb in a mono sum).
+//   Every 16 samples the targets are worked out; every parameter ramps there over the next 16.
 //
-//   Paths (u, v at phase p in turns; all start in front, centre):
-//     Fixed      0, 0
-//     Circle     sin, -cos           front, right, behind, left (Counter mirrors it)
-//     Figure 8   sin p, sin 2p        two loops, left and right
-//     Pendulum   sin p, 2u^2 - 1      a swing that is nearest in the middle (Size Y sets the arc)
-//     Ping-Pong  -1 / +1              hard jumps; Glide rounds them off
-//     Drift      smooth random walk   one wander per cycle, two octaves of it
-//     Tide       0, -cos              straight towards you and away
-//     Step       a circle, but it moves Step Angle further round on each hit (onset detector) instead of in time
-//     Scatter    a new random point inside the path area on each hit
+//   Distance (Bearings' own): quieter (-20 dB per decade beyond 1 m at Depth 100, up to +6 dB closer than 1 m),
+//   duller (up to 3 octaves of high cut at 10 m), later (sound takes r / 343 s to arrive, scaled by Doppler, so
+//   moving towards or away bends the pitch; slew-limited so a jump cannot chirp), and wetter: more of it goes to
+//   the room, with less pre-delay (25 ms close, 3 ms far). One shared four-line FDN room.
+//
+//   The position:
+//     azimuth   = Azimuth + path angle                 (path angle smoothed by Glide)
+//     elevation = Height  + Tilt x sin(path angle)     (the path tips up on the right, down on the left)
+//     distance  = Distance x e^(path in/out + push)    (clamped 0.2..10 m)
+//   Sweep scales the path's angle (100 % = all the way round to behind you), Reach its in-and-out (100 % = four
+//   times nearer or farther). Fol>Size and Throw scale both; Fol>Push and Throw push the sound away.
+//
+//   Paths (all start at the set position, in front):
+//     Fixed      stays put
+//     Orbit      full turns round your head; Reach makes it an ellipse (nearer in front and behind)
+//     Figure 8   side to side, in and out twice as fast
+//     Pendulum   a swing that comes nearest in the middle
+//     Ping-Pong  jumps side to side; Glide rounds the jumps off
+//     Drift      a smooth random wander, two octaves of it
+//     Tide       straight towards you and away
+//     Fly-by     passes along a straight line, nearest at Distance, then back; Sweep sets how far it travels
+//     Step       an orbit that moves Step Angle further round on each hit (onset detector) instead of in time
+//     Scatter    a new random spot within Sweep / Reach on each hit
 //
 //   Split (band mode): Linkwitz-Riley 4th-order crossovers at Low Xover and High Xover, the low band phase-aligned
 //   with an allpass so the three bands add back up flat. Each band is its own emitter on the same path, offset by
-//   Mid Phase / High Phase and scaled by its Size. Low Size 0 (the default) keeps the bass still at Pan / Distance.
+//   Mid Phase / High Phase. A band's Size draws its path in towards the set position (0 = still).
+//
+//   Echo: a delay running on a horizontal first-order sound field (W, X, F). Each source is encoded where it is
+//   when it plays; on every trip round the feedback loop the field turns by Echo Step, so each repeat comes back
+//   from a new direction (Step 0: the repeats stay where the sound was, a trail behind a moving one). A lowpass
+//   in the loop darkens later repeats. Decoded to four virtual speakers round the head, each heard through the
+//   head model (without the ear echoes, which cost most and add least to a repeat). Echo Duck lowers the echoes
+//   while the input is loud.
 //
 //   Clock: in Sync the phase is the song position divided by the cycle length, plus Phase, so every instance on
-//   the same Rate and Phase is in the same place on the same beat. Free runs in Hz. Fol>Rate adds phase on top
-//   (louder = further ahead), which in Sync means it no longer lands on the same spot each bar.
+//   the same Rate and Phase is in the same place on the same beat. Free runs in Hz. Fol>Rate adds phase on top.
 //
-// Parameters (ids are permanent once released - never rename or reorder; append new ones at the end):
+// Parameters (not yet frozen: Bearings 1.0 had no saved projects. From 2.0 on, append only):
 //    0 Output      dB  -24..+12   0      level after everything (the host nudges parameter 0 on load)
 //    1 Mix         %   0..100     100    dry stereo / placed
-//    2 Pan         -100..100      C      where the path is centred, left..right
-//    3 Distance    %   0..100     25     where the path is centred, near..far
-//    4 Depth       %   0..100     60     how strongly distance changes level and tone
-//    5 Doppler     %   0..100     25     pitch bend from movement towards / away (0 = none)
-//    6 Room        %   0..100     20     room send; the farther the sound, the more of it
-//    7 Room Size   %   0..100     40     small booth .. hall (also the decay)
-//    8 Mono Safe   Off/On         Off    no interaural delay: nothing can comb when summed to mono
-//    9 Path        Fixed, Circle, Figure 8, Pendulum, Ping-Pong, Drift, Tide, Step, Scatter
-//   10 Sync        Free / Sync    Sync
-//   11 Rate        0..1           2 bars one control for both modes: 0.01..10 Hz, or 16 bars .. 1/16
-//   12 Direction   Clockwise / Counter
-//   13 Size X      %   0..100     70     how far the path reaches left and right
-//   14 Size Y      %   0..100     30     how far it reaches towards you and away
-//   15 Phase       deg 0..360     0      where on the path this instance is (formation offset)
-//   16 Glide       ms  5..2000    40     smoothing on every move; rounds off Ping-Pong, Step and Scatter
-//   17 Step Angle  deg 15..180    90     Step: how far round each hit moves it
-//   18 Hit Sens    %   0..100     50     Step / Scatter: how easily a hit is detected
-//   19 Fol Attack  ms  1..1000    20     loudness follower
-//   20 Fol Release ms  10..5000   400
-//   21 Fol Gain    dB  -12..+36   12     raise for quiet sources
-//   22 Fol>Size    %   -100..100  0      louder = wider path (+) or tighter (-)
-//   23 Fol>Rate    %   -100..100  0      louder = moves faster (+) or slower / backwards (-)
-//   24 Fol>Push    %   -100..100  0      louder = pushed away (+) or pulled close (-)
-//   25 Throw       %   0..100     0      manual fling for a Q-Link: out fast, drifts back over ~1.5 s
-//   26 Split       Off / On       Off    three-band mode
-//   27 Low Xover   Hz  60..1000   200
-//   28 High Xover  Hz  1000..10000 2500
-//   29 Low Size    %   0..100     0      each band's share of Size X / Size Y (0 = the bass stays put)
-//   30 Mid Size    %   0..100     100
-//   31 High Size   %   0..100     100
-//   32 Mid Phase   deg 0..360     120    each band's offset along the path
-//   33 High Phase  deg 0..360     240
-//   34 X Now       meter (not saved, not automatable): where the sound is, -100..100 (mid band in Split)
-//   35 Y Now       meter: 0..100
-//   36..43 Dot 1..8  meters for the skin's globe: the plane cut into 8 rows from near to far; the row the sound is
-//                  in holds its left-right position as (column + 1) / 32, every other row holds 0 (no dot)
+//    2 Azimuth     deg -180..180  Front  where the path is centred, round the head (+ = right, 180 = behind)
+//    3 Distance    m   0.2..10    1.0    where the path is centred, near..far
+//    4 Height      deg -90..90    Level  where the path is centred, below..above
+//    5 Width       %   0..100     30     spread of the input's left and right (100 % = 45 degrees each way)
+//    6 Intensity   %   0..100     60     how strongly the head cues are exaggerated (0 = a natural head)
+//    7 Depth       %   0..100     60     how strongly distance changes level and tone
+//    8 Doppler     %   0..100     25     pitch bend from movement towards / away (0 = none, 100 = real)
+//    9 Room        %   0..100     20     room send; the farther the sound, the more of it
+//   10 Room Size   %   0..100     40     small booth .. hall (also the decay)
+//   11 Mono Safe   Off/On         Off    no interaural delay or ear echoes: nothing combs when summed to mono
+//   12 Path        Fixed, Orbit, Figure 8, Pendulum, Ping-Pong, Drift, Tide, Fly-by, Step, Scatter
+//   13 Sync        Free / Sync    Sync
+//   14 Rate        0..1           2 bars one control for both modes: 0.01..10 Hz, or 16 bars .. 1/16
+//   15 Direction   Clockwise / Counter
+//   16 Sweep       %   0..100     50     how far round the path reaches each way (100 % = to behind you)
+//   17 Reach       %   0..100     30     how far it moves in and out
+//   18 Tilt        deg -45..45    0      the path rises on the right (+) or the left (-)
+//   19 Phase       deg 0..360     0      where on the path this instance is (formation offset)
+//   20 Glide       ms  5..2000    40     smoothing on every move; rounds off Ping-Pong, Step and Scatter
+//   21 Step Angle  deg 15..180    90     Step: how far round each hit moves it
+//   22 Hit Sens    %   0..100     50     Step / Scatter: how easily a hit is detected
+//   23 Fol Attack  ms  1..1000    20     loudness follower
+//   24 Fol Release ms  10..5000   400
+//   25 Fol Gain    dB  -12..+36   12     raise for quiet sources
+//   26 Fol>Size    %   -100..100  0      louder = bigger path (+) or smaller (-)
+//   27 Fol>Rate    %   -100..100  0      louder = moves faster (+) or slower / backwards (-)
+//   28 Fol>Push    %   -100..100  0      louder = pushed away (+) or pulled close (-)
+//   29 Throw       %   0..100     0      manual fling for a Q-Link: out fast, drifts back over ~1.5 s
+//   30 Split       Off / On       Off    three-band mode
+//   31 Low Xover   Hz  60..1000   200
+//   32 High Xover  Hz  1000..10000 2500
+//   33 Low Size    %   0..100     0      each band's share of the path (0 = the bass stays put)
+//   34 Mid Size    %   0..100     100
+//   35 High Size   %   0..100     100
+//   36 Mid Phase   deg 0..360     120    each band's offset along the path
+//   37 High Phase  deg 0..360     240
+//   38 Echo        %   0..100     0      echo level (0 = off)
+//   39 Echo Time   ms  20..2000   375    time between repeats (Echo Sync Free)
+//   40 Echo Sync   Free / Sync    Sync
+//   41 Echo Div    1/32 .. 1 bar  1/8D   time between repeats (Echo Sync Sync)
+//   42 Feedback    %   0..95      50     how many repeats
+//   43 Echo Step   deg -180..180  R 90   how far each repeat turns (0 = stays put, 180 = front / back)
+//   44 Damping     %   0..100     40     how fast the repeats darken
+//   45 Echo Duck   %   0..100     0      echoes dip while the input is loud (uses the follower)
+//   46 Az Now      meter (not saved, not automatable): where the sound is now, degrees (mid band in Split)
+//   47 Dist Now    meter: metres
+//   48..63 Dot 1..16  meters for the skin's globe: the ring round the head seen from behind, cut into 16 rows
+//                  from in front to behind; the row the sound is in holds its left-right position as
+//                  (column + 1) / 32, every other row holds 0 (no dot)
 //
-// CPU: per emitter a 4096..16384-sample delay with three linear taps, two one-pole filters and nine ramps; the
-// room is four delay lines and four allpasses; Split adds nine biquads. Control maths (a few sin/cos/exp per
-// emitter) runs every 16 samples. With Room at 0 the reverb is skipped once its tail has died.
+// CPU: per source a short delay read at two points, plus six ear-echo taps per ear when Mono Safe is off, two
+// first-order filters per ear and two peaking EQs; Width doubles the sources, Split triples them. The room is
+// four delay lines and four allpasses; the echo three delay lines and four light virtual speakers, and it is
+// skipped entirely while Echo is at 0 and its tail has died. Position maths runs every 16 samples.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
@@ -118,19 +151,21 @@ namespace {
 
 enum ParamIndex
 {
-    kOutput = 0, kMix, kPan, kDistance, kDepth, kDoppler, kRoom, kRoomSize, kMonoSafe,
-    kPath, kSync, kRate, kDirection, kSizeX, kSizeY, kPhase, kGlide, kStepAngle, kHitSens,
+    kOutput = 0, kMix, kAzimuth, kDistance, kHeight, kWidth, kIntensity, kDepth, kDoppler, kRoom, kRoomSize, kMonoSafe,
+    kPath, kSync, kRate, kDirection, kSweep, kReach, kTilt, kPhase, kGlide, kStepAngle, kHitSens,
     kFolAttack, kFolRelease, kFolGain, kFolSize, kFolRate, kFolPush, kThrow,
     kSplit, kLowXover, kHighXover, kLowSize, kMidSize, kHighSize, kMidPhase, kHighPhase,
-    kXNow, kYNow,
-    kDot0, kDotLast = kDot0 + 7,
+    kEcho, kEchoTime, kEchoSync, kEchoDiv, kFeedback, kEchoStep, kDamping, kEchoDuck,
+    kAzNow, kDistNow,
+    kDot0, kDotLast = kDot0 + 15,
     kNumParams
 };
 
-enum Path { kFixed = 0, kCircle, kFigure8, kPendulum, kPingPong, kDrift, kTide, kStep, kScatter };
+enum Path { kFixed = 0, kOrbit, kFigure8, kPendulum, kPingPong, kDrift, kTide, kFlyBy, kStep, kScatter };
 
-constexpr int kCtrl = 16;              // control-rate interval in samples
-constexpr int kDotRows = 8, kDotCols = 32;   // the skin's globe: rows near..far, columns left..right
+constexpr int kCtrl = 16;                      // control-rate interval in samples
+constexpr int kDotRows = 16, kDotCols = 32;    // the skin's globe: rows in front..behind, columns left..right
+constexpr float kRingInner = 0.28f;            // the globe: the nearest distance is drawn this far out from the head
 constexpr int kMaxEmitters = 3;
 
 // Rate in Sync mode: slowest to fastest, so turning the knob up always speeds it up.
@@ -146,18 +181,60 @@ inline float syncPos(int index) { return (float)index / (float)(kNumSyncDivs - 1
 inline float freeHz(float rate01) { return 0.01f * std::pow(1000.0f, mpc::clamp(rate01, 0.0f, 1.0f)); }
 inline float freePos(float hz) { return std::log(hz / 0.01f) / std::log(1000.0f); }       // for programs
 
-// The head and the room (see the top of the file).
-constexpr float kItdSeconds = 0.00066f;     // the far ear hears a source at the side this much later
-constexpr float kFarFloor = 0.25f;          // ...and still hears it, round the head, at -12 dB
-constexpr float kShadowOct = 2.5f;          // head shadow: far ear low-passed by up to 2.5 octaves
-constexpr float kAirOct = 3.0f;             // distance: up to 3 octaves of high cut at Depth 100, far away
-constexpr float kFarDb = 18.0f;             // distance: up to 18 dB quieter at Depth 100, far away
-constexpr float kMaxPropSeconds = 0.020f;   // Doppler 100: far away is 20 ms later than near
-constexpr float kPreNearSeconds = 0.025f;   // room pre-delay for a near source...
-constexpr float kPreFarSeconds = 0.003f;    // ...and a far one
-// Ear gains are normalised so a centred source comes out at unity in each ear (a centred mono input keeps its
-// level). Hard to one side the near ear is +2.2 dB, the far ear -9.9 dB.
-constexpr float kEarNorm = 1.0f / (0.70710678f + kFarFloor * (1.0f - 0.70710678f));
+// Echo Div: shortest to longest.
+constexpr SyncDiv kEchoDivs[] = {
+    {"1/32", 0.125f}, {"1/16T", 0.16667f}, {"1/16", 0.25f}, {"1/16D", 0.375f}, {"1/8T", 0.33333f}, {"1/8", 0.5f},
+    {"1/8D", 0.75f}, {"1/4T", 0.66667f}, {"1/4", 1.0f}, {"1/4D", 1.5f}, {"1/2", 2.0f}, {"1 bar", 4.0f}
+};
+constexpr int kNumEchoDivs = (int)(sizeof(kEchoDivs) / sizeof(kEchoDivs[0]));
+enum EchoDivIndex { kE32 = 0, kE16T, kE16, kE16D, kE8T, kE8, kE8D, kE4T, kE4, kE4D, kE2, kE1 };
+
+// ---- the head (Brown & Duda's structural model, after Lightlike's Binaural Echo, MIT) -------------------------
+constexpr float kHeadA = 0.0875f;              // head radius, m
+constexpr float kSound = 343.0f;               // speed of sound, m/s
+constexpr int kNumPinna = 5, kTaps = kNumPinna + 1;   // five outer-ear echoes and a shoulder echo
+constexpr float kPinnaRho[kNumPinna] = { 0.5f, -1.0f, 0.5f, -0.25f, 0.25f };   // reflection gains
+constexpr float kPinnaA[kNumPinna] = { 1.0f, 5.0f, 5.0f, 5.0f, 5.0f };         // delay shape, samples at 44.1 kHz
+constexpr float kPinnaB[kNumPinna] = { 2.0f, 4.0f, 7.0f, 11.0f, 13.0f };
+constexpr float kPinnaD = 0.85f;
+constexpr float kPinnaAmount = 0.45f;          // ear-echo level at Intensity 0 (tames the comb)
+constexpr float kMaxSpreadDeg = 45.0f;         // Width 100: each input channel this far from the position
+// The ears' gains are normalised so a source straight in front at 1 m comes out at unity at 1 kHz (measured by
+// the test suite; see placetest "Centre").
+constexpr float kHeadNorm = 1.49f;
+
+// ---- distance and the room ------------------------------------------------------------------------------------
+constexpr float kMinDist = 0.2f, kMaxDist = 10.0f;
+constexpr float kFarDb = 20.0f;                // Depth 100: this much quieter per decade beyond 1 m
+constexpr float kNearDb = 6.0f;                // Depth 100: this much louder at 0.2 m
+constexpr float kAirOct = 3.0f;                // Depth 100: this many octaves of high cut at 10 m
+constexpr float kMaxPropSeconds = kMaxDist / kSound;
+constexpr float kPreNearSeconds = 0.025f;      // room pre-delay for a near source...
+constexpr float kPreFarSeconds = 0.003f;       // ...and a far one
+constexpr float kReachLog = 1.3862944f;        // Reach 100: ln 4, four times nearer or farther
+constexpr float kPushLog = 1.7917595f;         // a full push: ln 6
+constexpr float kMaxItdSeconds = 0.0012f;      // Woodworth at the side, exaggerated 1.8x, rounded up
+constexpr float kMaxTapSeconds = 0.0016f;      // the longest ear / shoulder echo
+constexpr float kEchoMaxSeconds = 6.0f;        // 1 bar at 40 bpm
+constexpr int kNumSpk = 4;                     // the echo's virtual speakers: +/-45, +/-135 degrees
+
+struct Vec3 { float x = 0.0f, y = 0.0f, f = 1.0f; };   // x = right, y = up, f = front
+inline Vec3 dirFrom(float azDeg, float elDeg)
+{
+    const float az = azDeg * (kPi / 180.0f), el = elDeg * (kPi / 180.0f);
+    Vec3 v; v.x = std::cos(el) * std::sin(az); v.y = std::sin(el); v.f = std::cos(el) * std::cos(az);
+    return v;
+}
+inline float wrap180(float deg)
+{
+    deg = std::fmod(deg + 180.0f, 360.0f);
+    if (deg < 0.0f) deg += 360.0f;
+    return deg - 180.0f;
+}
+inline float distanceFar01(float r)   // 0 at 0.2 m .. 1 at 10 m, log
+{
+    return clamp(std::log(r * (1.0f / kMinDist)) * (1.0f / 3.9120230f), 0.0f, 1.0f);   // ln(10 / 0.2)
+}
 
 // Deterministic random value in -1..1 for step n, so a synced Drift walks the same way each time the song plays.
 inline float hashBipolar(int64_t n, uint32_t seed)
@@ -175,14 +252,14 @@ inline float smoothRandom(double cycles, uint32_t seed)
     return lerp(hashBipolar(n, seed), hashBipolar(n + 1, seed), s);
 }
 
-// A time-based path at absolute position `cycles` (turns). Step and Scatter are handled by the caller.
+// The swinging paths at absolute position `cycles` (turns): u = side to side, v = in (-1) and out (+1), both
+// -1..1. Orbit, Fly-by, Step and Scatter are worked out by the caller.
 inline void pathAt(int path, double cycles, float& u, float& v)
 {
     const float p = (float)(cycles - std::floor(cycles));
     const float a = kTwoPi * p;
     switch (path)
     {
-        case kCircle:   u = std::sin(a); v = -std::cos(a); break;
         case kFigure8:  u = std::sin(a); v = std::sin(2.0f * a); break;
         case kPendulum: u = std::sin(a); v = 2.0f * u * u - 1.0f; break;
         case kPingPong: u = p < 0.5f ? -1.0f : 1.0f; v = 0.0f; break;
@@ -197,7 +274,7 @@ inline void pathAt(int path, double cycles, float& u, float& v)
     }
 }
 
-// Soft knee above -3 dBFS so a hard-panned loud source cannot clip harshly. Transparent below 0.7.
+// Soft knee above -3 dBFS so a loud source close to one ear cannot clip harshly. Transparent below 0.7.
 inline float softKnee(float x)
 {
     const float a = std::fabs(x);
@@ -205,6 +282,30 @@ inline float softKnee(float x)
     const float y = 0.7f + 0.3f * fastTanh((a - 0.7f) * (1.0f / 0.3f));
     return x < 0.0f ? -y : y;
 }
+
+// Peaking EQ (RBJ cookbook), transposed direct form II.
+struct Peak
+{
+    float b0 = 1.0f, b1 = 0.0f, b2 = 0.0f, a1 = 0.0f, a2 = 0.0f, z1 = 0.0f, z2 = 0.0f;
+    void set(float hz, float q, float dB, float sampleRate)
+    {
+        hz = clamp(hz, 20.0f, 0.45f * sampleRate);
+        const float A = std::pow(10.0f, dB / 40.0f);
+        const float w = kTwoPi * hz / sampleRate;
+        const float alpha = std::sin(w) / (2.0f * q), c = std::cos(w);
+        const float a0 = 1.0f + alpha / A;
+        b0 = (1.0f + alpha * A) / a0; b1 = -2.0f * c / a0; b2 = (1.0f - alpha * A) / a0;
+        a1 = -2.0f * c / a0;          a2 = (1.0f - alpha / A) / a0;
+    }
+    float process(float x)
+    {
+        const float y = b0 * x + z1;
+        z1 = flushDenormal(b1 * x - a1 * y + z2);
+        z2 = flushDenormal(b2 * x - a2 * y);
+        return y;
+    }
+    void reset() { z1 = z2 = 0.0f; }
+};
 
 // A Schroeder allpass: diffuses the room's input so the tail starts dense instead of as a flutter.
 struct Allpass
@@ -286,22 +387,95 @@ private:
     float sr_ = 44100.0f;
 };
 
-// One sound at a point on the plane. Per ear: a delay tap (propagation + interaural), a one-pole low-pass (air and
-// head shadow) and a gain; plus a pre-delayed, panned send to the room. Targets are set every 16 samples and
-// ramped towards, so the per-sample work is a few multiplies and three interpolated reads.
-struct Emitter
+// One ear's view of a sound from direction d (unit vector). side = -1 left ear, +1 right ear. nearField 0..1
+// (closer than 1 m), k = Intensity 0..1. The delays and gains are what Source ramps towards.
+struct EarTarget
+{
+    float itd = 0.0f;                          // samples, this ear only (the near ear gets 0)
+    float tapD[kTaps] = {}, tapG[kTaps] = {};  // ear and shoulder echoes, relative to the direct sound
+    float b0 = 1.0f, b1 = 0.0f;                // head shadow shelf (a1 is the same for every direction)
+    float rear = 0.0f;                         // treble softening for a sound behind (0..1)
+    float gain = 1.0f;                         // level difference between the ears, before distance
+};
+
+inline float woodworthSeconds(float x)
+{
+    const float lateral = std::fabs(std::asin(clamp(x, -1.0f, 1.0f)));
+    return (kHeadA / kSound) * (lateral + std::sin(lateral));
+}
+
+void headEar(EarTarget& p, const Vec3& d, float side, float sr, float nearField, float k, bool monoSafe, bool echoes)
+{
+    const float lx = clamp(d.x * side, -1.0f, 1.0f);           // +1 = straight at this ear, -1 = the other side
+    p.itd = (!monoSafe && lx < 0.0f) ? woodworthSeconds(d.x) * (1.0f + 0.8f * k) * sr : 0.0f;
+
+    // Head shadow: H(s) = (1 + alpha s T) / (1 + s T), T = a / 2c; alpha 2 (+6 dB treble) facing the ear, down
+    // to alpha_min 150 degrees round the head. Bilinear transform.
+    const float theta = std::acos(lx);
+    const float aMin = 0.1f * (1.0f - 0.6f * nearField) * (1.0f - 0.7f * k);
+    const float alpha = clamp((1.0f + aMin * 0.5f) + (1.0f - aMin * 0.5f) * std::cos(theta * (180.0f / 150.0f)), 0.05f, 2.0f);
+    const float tk = (kHeadA / kSound) * sr, n = 1.0f / (1.0f + tk);
+    p.b0 = (1.0f + alpha * tk) * n;
+    p.b1 = (1.0f - alpha * tk) * n;
+
+    // Ear echoes: phi folds the rear onto the front hemisphere (front and back are told apart by `rear`).
+    if (echoes && !monoSafe)
+    {
+        float phi = std::atan2(d.y, d.f) * (180.0f / kPi);         // 0 = front, 90 = up
+        if (phi > 90.0f) phi = 180.0f - phi;
+        if (phi < -90.0f) phi = -180.0f - phi;
+        const float earAz = std::asin(lx);                        // + = towards this ear
+        const float cosHalf = std::cos(earAz * 0.5f);
+        const float s = std::sin(kPinnaD * (90.0f - phi) * (kPi / 180.0f));
+        const float srScale = sr / 44100.0f;
+        for (int i = 0; i < kNumPinna; ++i)
+        {
+            p.tapD[i] = std::fabs(kPinnaA[i] * cosHalf * s + kPinnaB[i]) * srScale;
+            p.tapG[i] = kPinnaRho[i] * (kPinnaAmount + 0.35f * k);
+        }
+        // Shoulder: about 0.3..1.4 ms, fading out for sounds below the ear.
+        const float thS = earAz * (180.0f / kPi);
+        float tsh = 1.2f * (180.0f - thS) / 180.0f;
+        const float q = (phi - 80.0f) * 180.0f / (180.0f + thS);
+        tsh = clamp(tsh * (1.0f - 0.00004f * q * q), 0.3f, 1.4f);
+        p.tapD[kNumPinna] = tsh * 0.001f * sr;
+        p.tapG[kNumPinna] = 0.25f * clamp((phi + 45.0f) / 45.0f, 0.0f, 1.0f);
+    }
+    else
+        for (int i = 0; i < kTaps; ++i) { p.tapD[i] = 1.0f; p.tapG[i] = 0.0f; }
+
+    // Level difference: the +6 dB treble shelf facing the ear makes a side source brighter; 1 / (1 + 0.2|x|) keeps
+    // the broadband level of a move from front to side within about 1.5 dB (both ears together). Near field and
+    // Intensity widen the difference; -1.9 dB at full Intensity keeps the front level steady.
+    const float nearSide = std::fmax(0.0f, lx), farSide = std::fmax(0.0f, -lx);
+    p.gain = 0.62f / (1.0f + 0.2f * std::fabs(d.x)) * std::pow(10.0f, -0.095f * k)   // Intensity: level-neutral
+           * (1.0f + nearField * (0.35f * nearSide - 0.5f * farSide))
+           * (1.0f + k * (0.25f * nearSide - 0.55f * farSide));
+    p.rear = (0.55f + 0.35f * k) * std::fmax(0.0f, -d.f);
+}
+
+// One input signal at one point. Before the delay: direction colour (two peaking EQs) and air (a one-pole low-
+// pass). Per ear: a delay tap (propagation + interaural), the ear and shoulder echoes, the head-shadow shelf, the
+// rear treble softening and a gain. Plus a pre-delayed, panned send to the room, and an encoded send to the echo.
+// Targets are set every 16 samples and ramped towards, so the per-sample work is adds, multiplies and reads.
+struct Source
 {
     std::vector<float> buf;
-    int mask = 0, pos = 0, maxTap = 0;
-    float gain[2] = {}, gainInc[2] = {};
-    float tap[2] = {}, tapInc[2] = {};
-    float coef[2] = { 1.0f, 1.0f }, coefInc[2] = {};
-    float lp[2] = {};
+    int mask = 0, pos = 0;
+    float maxTap = 0.0f;
+    Peak eqF, eqH;
+    float eqFDb = 1.0e9f, eqHDb = 1.0e9f;
+    float airY = 0.0f, airC = 1.0f, airCInc = 0.0f;
+    float send = 0.0f, sendInc = 0.0f, encX = 0.0f, encXInc = 0.0f, encF = 1.0f, encFInc = 0.0f;
+    float base[2] = {}, baseInc[2] = {};
+    float tapD[2][kTaps] = {}, tapDInc[2][kTaps] = {}, tapG[2][kTaps] = {}, tapGInc[2][kTaps] = {};
+    float b0[2] = { 1.0f, 1.0f }, b0Inc[2] = {}, b1[2] = {}, b1Inc[2] = {};
+    float rear[2] = {}, rearInc[2] = {}, gain[2] = {}, gainInc[2] = {};
+    float x1[2] = {}, y1[2] = {}, lp[2] = {};
     float roomTap = 0.0f, roomTapInc = 0.0f, roomG[2] = {}, roomGInc[2] = {};
-    // Slewed delay targets (samples) and the smoothed position.
-    float prop = 0.0f, pre = 0.0f, itd[2] = {};
-    float u = 0.0f, v = 0.0f;
-    float x = 0.0f, y = 0.25f;
+    bool taps = false;
+    bool fresh = true;                             // just cleared: jump to the first targets instead of ramping
+    float prop = 0.0f, pre = 0.0f, itd[2] = {};   // slewed delay targets, samples
 
     void prepare(int maxTapSamples)
     {
@@ -309,39 +483,48 @@ struct Emitter
         while (size < maxTapSamples + 4) size <<= 1;
         buf.assign((size_t)size, 0.0f);
         mask = size - 1;
-        maxTap = maxTapSamples;
+        maxTap = (float)maxTapSamples;
         pos = 0;
     }
     void clear()
     {
         for (float& b : buf) b = 0.0f;
         pos = 0;
-        lp[0] = lp[1] = 0.0f;
-        for (int e = 0; e < 2; ++e) gainInc[e] = tapInc[e] = coefInc[e] = roomGInc[e] = 0.0f;
-        roomTapInc = 0.0f;
+        airY = 0.0f;
+        fresh = true;
+        eqF.reset(); eqH.reset();
+        for (int e = 0; e < 2; ++e) x1[e] = y1[e] = lp[e] = 0.0f;
     }
     float read(float d) const
     {
-        d = d < 1.0f ? 1.0f : (d > (float)maxTap ? (float)maxTap : d);
+        d = d < 1.0f ? 1.0f : (d > maxTap ? maxTap : d);
         const int i = (int)d;
         const float f = d - (float)i;
         const float a = buf[(size_t)((pos - i) & mask)], b = buf[(size_t)((pos - i - 1) & mask)];
         return a + (b - a) * f;
     }
-    void process(float in, bool withRoom, float& l, float& r, float& rl, float& rr)
+    // Adds this source's ears to l / r and its room send to rl / rr; returns its echo send (encoded by the caller).
+    float process(float in, float a1, float rearC, bool withRoom, float& l, float& r, float& rl, float& rr)
     {
-        buf[(size_t)pos] = in;
-        float o[2];
+        airC += airCInc;
+        airY = flushDenormal(airY + airC * (eqH.process(eqF.process(in)) - airY));
+        buf[(size_t)pos] = airY;
         for (int e = 0; e < 2; ++e)
         {
+            base[e] += baseInc[e];
+            float x = read(base[e]);
+            for (int k = 0; k < kTaps; ++k) { tapD[e][k] += tapDInc[e][k]; tapG[e][k] += tapGInc[e][k]; }
+            if (taps)
+                for (int k = 0; k < kTaps; ++k) x += tapG[e][k] * read(base[e] + tapD[e][k]);
+            b0[e] += b0Inc[e]; b1[e] += b1Inc[e];
+            const float y = b0[e] * x + b1[e] * x1[e] - a1 * y1[e];
+            x1[e] = x;
+            y1[e] = flushDenormal(y);
+            lp[e] = flushDenormal(lp[e] + rearC * (y - lp[e]));
+            rear[e] += rearInc[e];
             gain[e] += gainInc[e];
-            tap[e] += tapInc[e];
-            coef[e] += coefInc[e];
-            lp[e] = flushDenormal(lp[e] + coef[e] * (read(tap[e]) - lp[e]));
-            o[e] = lp[e] * gain[e];
+            (e == 0 ? l : r) += (y - rear[e] * (y - lp[e])) * gain[e];
         }
-        l += o[0];
-        r += o[1];
         roomTap += roomTapInc;
         roomG[0] += roomGInc[0];
         roomG[1] += roomGInc[1];
@@ -351,13 +534,115 @@ struct Emitter
             rl += s * roomG[0];
             rr += s * roomG[1];
         }
+        send += sendInc; encX += encXInc; encF += encFInc;
         pos = (pos + 1) & mask;
+        return airY * send;
+    }
+};
+
+// One place: a direction and a distance, and the one or two sources rendered there.
+struct Emitter
+{
+    Source src[2];
+    float sAz = 0.0f, sLog = 0.0f;    // the path, smoothed: degrees round, log distance in / out
+    Vec3 dir;                         // where it is now
+    float r = 1.0f;
+};
+
+// The echo: a delay on a horizontal first-order sound field (W, X = right, F = front), turned by Echo Step and
+// low-passed on every trip round the loop.
+struct EchoLoop
+{
+    std::vector<float> buf[3];
+    int mask = 0, pos = 0;
+    float lp[3] = {};
+
+    void prepare(int maxDelay)
+    {
+        int n = 16;
+        while (n < maxDelay + 4) n <<= 1;
+        for (auto& b : buf) b.assign((size_t)n, 0.0f);
+        mask = n - 1;
+        reset();
+    }
+    void reset()
+    {
+        for (auto& b : buf) for (float& v : b) v = 0.0f;
+        lp[0] = lp[1] = lp[2] = 0.0f;
+        pos = 0;
+    }
+    int maxDelay() const { return mask - 3; }
+    void process(const float in[3], float delay, float c, float s, float fb, float dampC, float out[3])
+    {
+        const int di = (int)delay;
+        const float fr = delay - (float)di;
+        float d[3];
+        for (int ch = 0; ch < 3; ++ch)
+        {
+            const float a = buf[ch][(size_t)((pos - di) & mask)];
+            const float b = buf[ch][(size_t)((pos - di - 1) & mask)];
+            d[ch] = a + (b - a) * fr;
+        }
+        // Turning a direction by theta: x' = x cos + f sin, f' = f cos - x sin.
+        const float rot[3] = { d[0], d[1] * c + d[2] * s, d[2] * c - d[1] * s };
+        pos = (pos + 1) & mask;
+        for (int ch = 0; ch < 3; ++ch)
+        {
+            lp[ch] = flushDenormal(lp[ch] + dampC * (rot[ch] - lp[ch]));
+            out[ch] = lp[ch];
+            buf[ch][(size_t)pos] = flushDenormal(in[ch] + fb * lp[ch]);
+        }
+    }
+};
+
+// A virtual speaker for the echo: a fixed direction heard through the head model (no ear echoes).
+struct Speaker
+{
+    float buf[256] = {};
+    int pos = 0;
+    float sx = 0.0f, sf = 1.0f;
+    EarTarget ear[2];
+    float x1[2] = {}, y1[2] = {}, lp[2] = {};
+    void reset()
+    {
+        for (float& b : buf) b = 0.0f;
+        pos = 0;
+        for (int e = 0; e < 2; ++e) x1[e] = y1[e] = lp[e] = 0.0f;
+    }
+    float read(float d) const
+    {
+        d = clamp(d, 0.0f, 250.0f);
+        const int i = (int)d;
+        const float f = d - (float)i;
+        const float a = buf[(pos - i) & 255], b = buf[(pos - i - 1) & 255];
+        return a + (b - a) * f;
+    }
+    void process(float in, float a1, float rearC, float& l, float& r)
+    {
+        pos = (pos + 1) & 255;
+        buf[pos] = in;
+        for (int e = 0; e < 2; ++e)
+        {
+            const EarTarget& t = ear[e];
+            const float x = read(t.itd);
+            const float y = t.b0 * x + t.b1 * x1[e] - a1 * y1[e];
+            x1[e] = x;
+            y1[e] = flushDenormal(y);
+            lp[e] = flushDenormal(lp[e] + rearC * (y - lp[e]));
+            (e == 0 ? l : r) += (y - t.rear * (y - lp[e])) * t.gain;
+        }
     }
 };
 
 std::vector<std::string> pathNames()
 {
-    return {"Fixed", "Circle", "Figure 8", "Pendulum", "Ping-Pong", "Drift", "Tide", "Step", "Scatter"};
+    return {"Fixed", "Orbit", "Figure 8", "Pendulum", "Ping-Pong", "Drift", "Tide", "Fly-by", "Step", "Scatter"};
+}
+std::vector<std::string> echoDivNames()
+{
+    std::vector<std::string> v;
+    for (const SyncDiv& d : kEchoDivs) v.push_back(d.name);
+    return v;
 }
 
 } // namespace
@@ -369,41 +654,53 @@ public:
     {
         addParam(mpc::floatParam ("output",    "Output",      -24.0f, 12.0f,   0.0f,   "dB", 1));
         addParam(mpc::floatParam ("mix",       "Mix",         0.0f,   100.0f,  100.0f, "%",  0));
-        addParam(mpc::floatParam ("pan",       "Pan",         -100.0f, 100.0f, 0.0f,   "",   0));   // text from formatValue
-        addParam(mpc::floatParam ("distance",  "Distance",    0.0f,   100.0f,  25.0f,  "%",  0));
+        addParam(mpc::floatParam ("azimuth",   "Azimuth",     -180.0f, 180.0f, 0.0f,   "",   0));   // text from formatValue
+        addParam(mpc::logParam   ("distance",  "Distance",    kMinDist, kMaxDist, 1.0f, "",  2));   // text from formatValue
+        addParam(mpc::floatParam ("height",    "Height",      -90.0f, 90.0f,   0.0f,   "",   0));
+        addParam(mpc::floatParam ("width",     "Width",       0.0f,   100.0f,  30.0f,  "%",  0));
+        addParam(mpc::floatParam ("intensity", "Intensity",   0.0f,   100.0f,  60.0f,  "%",  0));
         addParam(mpc::floatParam ("depth",     "Depth",       0.0f,   100.0f,  60.0f,  "%",  0));
         addParam(mpc::floatParam ("doppler",   "Doppler",     0.0f,   100.0f,  25.0f,  "%",  0));
         addParam(mpc::floatParam ("room",      "Room",        0.0f,   100.0f,  20.0f,  "%",  0));
         addParam(mpc::floatParam ("room_size", "Room Size",   0.0f,   100.0f,  40.0f,  "%",  0));
         addParam(mpc::boolParam  ("mono_safe", "Mono Safe",   false));
-        addParam(mpc::choiceParam("path",      "Path",        pathNames(), kCircle));
+        addParam(mpc::choiceParam("path",      "Path",        pathNames(), kOrbit));
         addParam(mpc::choiceParam("sync",      "Sync",        {"Free", "Sync"}, 1));
         addParam(mpc::floatParam ("rate",      "Rate",        0.0f,   1.0f,    syncPos(3), "", 3));   // text from formatValue
         addParam(mpc::choiceParam("direction", "Direction",   {"Clockwise", "Counter"}, 0));
-        addParam(mpc::floatParam ("size_x",    "Size X",      0.0f,   100.0f,  70.0f,  "%",  0));
-        addParam(mpc::floatParam ("size_y",    "Size Y",      0.0f,   100.0f,  30.0f,  "%",  0));
+        addParam(mpc::floatParam ("sweep",     "Sweep",       0.0f,   100.0f,  50.0f,  "%",  0));
+        addParam(mpc::floatParam ("reach",     "Reach",       0.0f,   100.0f,  30.0f,  "%",  0));
+        addParam(mpc::floatParam ("tilt",      "Tilt",        -45.0f, 45.0f,   0.0f,   "",   0));
         addParam(mpc::floatParam ("phase",     "Phase",       0.0f,   360.0f,  0.0f,   "deg", 0));
-        addParam(mpc::logParam   ("glide",     "Glide",       5.0f,   2000.0f, 40.0f,  "",   0));   // text from formatValue
+        addParam(mpc::logParam   ("glide",     "Glide",       5.0f,   2000.0f, 40.0f,  "",   0));
         addParam(mpc::floatParam ("step",      "Step Angle",  15.0f,  180.0f,  90.0f,  "deg", 0));
         addParam(mpc::floatParam ("hit_sens",  "Hit Sens",    0.0f,   100.0f,  50.0f,  "%",  0));
         addParam(mpc::logParam   ("fol_att",   "Fol Attack",  1.0f,   1000.0f, 20.0f,  "ms", 0));
         addParam(mpc::logParam   ("fol_rel",   "Fol Release", 10.0f,  5000.0f, 400.0f, "ms", 0));
         addParam(mpc::floatParam ("fol_gain",  "Fol Gain",    -12.0f, 36.0f,   12.0f,  "dB", 1));
-        addParam(mpc::floatParam ("fol_size",  "Fol>Size",    -100.0f, 100.0f, 0.0f,   "",   0));   // text from formatValue
+        addParam(mpc::floatParam ("fol_size",  "Fol>Size",    -100.0f, 100.0f, 0.0f,   "",   0));
         addParam(mpc::floatParam ("fol_rate",  "Fol>Rate",    -100.0f, 100.0f, 0.0f,   "",   0));
         addParam(mpc::floatParam ("fol_push",  "Fol>Push",    -100.0f, 100.0f, 0.0f,   "",   0));
         addParam(mpc::floatParam ("throw",     "Throw",       0.0f,   100.0f,  0.0f,   "%",  0));
         addParam(mpc::boolParam  ("split",     "Split",       false));
-        addParam(mpc::logParam   ("low_x",     "Low Xover",   60.0f,  1000.0f, 200.0f, "", 0));     // text from formatValue
+        addParam(mpc::logParam   ("low_x",     "Low Xover",   60.0f,  1000.0f, 200.0f, "", 0));
         addParam(mpc::logParam   ("high_x",    "High Xover",  1000.0f, 10000.0f, 2500.0f, "", 0));
         addParam(mpc::floatParam ("low_size",  "Low Size",    0.0f,   100.0f,  0.0f,   "%",  0));
         addParam(mpc::floatParam ("mid_size",  "Mid Size",    0.0f,   100.0f,  100.0f, "%",  0));
         addParam(mpc::floatParam ("high_size", "High Size",   0.0f,   100.0f,  100.0f, "%",  0));
         addParam(mpc::floatParam ("mid_phase", "Mid Phase",   0.0f,   360.0f,  120.0f, "deg", 0));
         addParam(mpc::floatParam ("high_phase","High Phase",  0.0f,   360.0f,  240.0f, "deg", 0));
+        addParam(mpc::floatParam ("echo",      "Echo",        0.0f,   100.0f,  0.0f,   "%",  0));
+        addParam(mpc::logParam   ("echo_time", "Echo Time",   20.0f,  2000.0f, 375.0f, "",   0));
+        addParam(mpc::choiceParam("echo_sync", "Echo Sync",   {"Free", "Sync"}, 1));
+        addParam(mpc::choiceParam("echo_div",  "Echo Div",    echoDivNames(), kE8D));
+        addParam(mpc::floatParam ("feedback",  "Feedback",    0.0f,   95.0f,   50.0f,  "%",  0));
+        addParam(mpc::floatParam ("echo_step", "Echo Step",   -180.0f, 180.0f, 90.0f,  "",   0));
+        addParam(mpc::floatParam ("damping",   "Damping",     0.0f,   100.0f,  40.0f,  "%",  0));
+        addParam(mpc::floatParam ("echo_duck", "Echo Duck",   0.0f,   100.0f,  0.0f,   "%",  0));
         auto meter = [this](mpc::Param p) { p.automatable = false; p.saved = false; addParam(p); };
-        meter(mpc::floatParam("x_now", "X Now", -100.0f, 100.0f, 0.0f, "", 0));
-        meter(mpc::floatParam("y_now", "Y Now", 0.0f, 100.0f, 25.0f, "%", 0));
+        meter(mpc::floatParam("az_now", "Az Now", -180.0f, 180.0f, 0.0f, "", 0));
+        meter(mpc::logParam("dist_now", "Dist Now", kMinDist, kMaxDist, 1.0f, "", 2));
         for (int r = 0; r < kDotRows; ++r)
         {
             const std::string id = "dot" + std::to_string(r + 1), name = "Dot " + std::to_string(r + 1);
@@ -419,60 +716,92 @@ public:
             for (const auto& c : changes) v[(size_t)c.first] = c.second;
             addProgram(name, v);
         };
-        prog("Slow Orbit",    {});
-        prog("Centre Stage",  {{kPath, kFixed}, {kDistance, 15}, {kRoom, 10}});
-        prog("Halo",          {{kSizeX, 85}, {kSizeY, 60}, {kRate, syncPos(2)}, {kRoom, 30}, {kRoomSize, 55}, {kGlide, 120}});
-        prog("Hat Orbit",     {{kRate, syncPos(4)}, {kSizeX, 70}, {kSizeY, 15}, {kDepth, 40}, {kRoom, 8}, {kDistance, 20}});
-        prog("Pendulum Keys", {{kPath, kPendulum}, {kRate, syncPos(3)}, {kSizeX, 60}, {kSizeY, 25}, {kRoom, 15}});
-        prog("Ping-Pong",     {{kPath, kPingPong}, {kRate, syncPos(6)}, {kSizeX, 80}, {kSizeY, 0}, {kGlide, 20}, {kRoom, 12}});
-        prog("Drift Away",    {{kPath, kDrift}, {kSync, 0}, {kRate, freePos(0.08f)}, {kSizeX, 65}, {kSizeY, 55},
-                               {kDistance, 40}, {kRoom, 35}, {kRoomSize, 60}, {kGlide, 200}});
-        prog("Tide",          {{kPath, kTide}, {kRate, syncPos(3)}, {kSizeY, 95}, {kDistance, 50}, {kDepth, 80},
-                               {kRoom, 40}, {kRoomSize, 55}});
-        prog("Kick Push",     {{kPath, kFixed}, {kDistance, 10}, {kFolPush, 80}, {kFolAttack, 3}, {kFolRelease, 250},
-                               {kRoom, 30}, {kDepth, 75}});
-        prog("Step Around",   {{kPath, kStep}, {kStepAngle, 90}, {kSizeX, 80}, {kSizeY, 40}, {kGlide, 60}, {kRoom, 15}});
-        prog("Scatter Percs", {{kPath, kScatter}, {kSizeX, 90}, {kSizeY, 50}, {kGlide, 12}, {kRoom, 20}, {kDistance, 30}});
-        prog("Prism Pad",     {{kSplit, 1}, {kRate, syncPos(2)}, {kSizeX, 85}, {kSizeY, 50}, {kRoom, 30}, {kRoomSize, 60},
-                               {kDistance, 35}, {kGlide, 150}});
-        prog("Formation A",   {{kRate, syncPos(3)}, {kSizeX, 80}, {kSizeY, 40}, {kPhase, 0}});
-        prog("Formation B",   {{kRate, syncPos(3)}, {kSizeX, 80}, {kSizeY, 40}, {kPhase, 120}});
-        prog("Formation C",   {{kRate, syncPos(3)}, {kSizeX, 80}, {kSizeY, 40}, {kPhase, 240}});
-        prog("Far Away",      {{kPath, kFixed}, {kDistance, 85}, {kDepth, 80}, {kRoom, 50}, {kRoomSize, 65}});
-        prog("Up Close",      {{kPath, kFixed}, {kDistance, 0}, {kRoom, 5}, {kDoppler, 0}});
-        prog("Swell Orbit",   {{kRate, syncPos(3)}, {kSizeX, 35}, {kSizeY, 20}, {kFolSize, 90}, {kFolAttack, 60},
-                               {kFolRelease, 900}, {kRoom, 20}});
+        // Moving.
+        prog("Slow Orbit",     {});
+        prog("Halo",           {{kRate, syncPos(2)}, {kHeight, 30}, {kTilt, 15}, {kDistance, 1.8f}, {kRoom, 30},
+                                {kRoomSize, 55}, {kGlide, 120}});
+        prog("Hat Orbit",      {{kRate, syncPos(4)}, {kDistance, 0.8f}, {kReach, 10}, {kDepth, 40}, {kRoom, 8}, {kWidth, 10}});
+        prog("Pendulum Keys",  {{kPath, kPendulum}, {kSweep, 50}, {kReach, 25}, {kWidth, 50}, {kRoom, 15}});
+        prog("Ping-Pong",      {{kPath, kPingPong}, {kRate, syncPos(6)}, {kSweep, 50}, {kGlide, 20}, {kRoom, 12}});
+        prog("Drift Away",     {{kPath, kDrift}, {kSync, 0}, {kRate, freePos(0.08f)}, {kSweep, 100}, {kReach, 60},
+                                {kDistance, 2.5f}, {kRoom, 35}, {kRoomSize, 60}, {kGlide, 200}});
+        prog("Tide",           {{kPath, kTide}, {kReach, 90}, {kDistance, 2.0f}, {kDepth, 80}, {kRoom, 40}, {kRoomSize, 55}});
+        prog("Fly-by",         {{kPath, kFlyBy}, {kSweep, 60}, {kDistance, 1.5f}, {kDoppler, 70}, {kRoom, 25}});
+        prog("Kick Push",      {{kPath, kFixed}, {kDistance, 0.8f}, {kFolPush, 80}, {kFolAttack, 3}, {kFolRelease, 250},
+                                {kRoom, 30}, {kDepth, 75}, {kWidth, 0}});
+        prog("Step Around",    {{kPath, kStep}, {kStepAngle, 90}, {kReach, 20}, {kGlide, 60}, {kRoom, 15}});
+        prog("Scatter Percs",  {{kPath, kScatter}, {kSweep, 100}, {kReach, 50}, {kGlide, 12}, {kRoom, 20}, {kDistance, 1.2f},
+                                {kWidth, 0}});
+        prog("Prism Pad",      {{kSplit, 1}, {kRate, syncPos(2)}, {kWidth, 50}, {kRoom, 30}, {kRoomSize, 60},
+                                {kDistance, 1.5f}, {kGlide, 150}});
+        prog("Formation A",    {{kPhase, 0}});
+        prog("Formation B",    {{kPhase, 120}});
+        prog("Formation C",    {{kPhase, 240}});
+        prog("Swell Swing",    {{kPath, kPendulum}, {kRate, syncPos(4)}, {kSweep, 25}, {kReach, 10}, {kFolSize, 90},
+                                {kFolAttack, 60}, {kFolRelease, 900}, {kRoom, 20}});
+        // Still.
+        prog("Front & Centre", {{kPath, kFixed}, {kRoom, 10}});
+        prog("Behind You",     {{kPath, kFixed}, {kAzimuth, 180}, {kDistance, 1.2f}});
+        prog("Overhead",       {{kPath, kFixed}, {kHeight, 60}, {kDistance, 1.2f}});
+        prog("Whisper",        {{kPath, kFixed}, {kAzimuth, -70}, {kDistance, 0.3f}, {kRoom, 3}, {kWidth, 0},
+                                {kDoppler, 0}, {kOutput, -8}});
+        prog("Far Away",       {{kPath, kFixed}, {kDistance, 6.0f}, {kDepth, 80}, {kRoom, 50}, {kRoomSize, 65}});
+        // With echoes.
+        prog("Comet Trail",    {{kRate, syncPos(4)}, {kEcho, 45}, {kEchoDiv, kE16}, {kFeedback, 60}, {kEchoStep, 0},
+                                {kDamping, 45}});
+        prog("Echo Circle",    {{kPath, kFixed}, {kEcho, 50}, {kEchoDiv, kE4}, {kFeedback, 60}, {kEchoStep, 90},
+                                {kDamping, 35}});
+        prog("Front-Back",     {{kPath, kFixed}, {kEcho, 50}, {kEchoDiv, kE8D}, {kFeedback, 55}, {kEchoStep, 180}});
+        prog("Swirl Echo",     {{kRate, syncPos(4)}, {kEcho, 45}, {kEchoDiv, kE8}, {kFeedback, 60}, {kEchoStep, -45}});
+        prog("Slow Creep",     {{kPath, kFixed}, {kAzimuth, -30}, {kDistance, 1.5f}, {kEcho, 40}, {kEchoSync, 0},
+                                {kEchoTime, 450}, {kFeedback, 75}, {kEchoStep, 25}, {kDamping, 50}});
     }
 
     void prepare(double sampleRate, int) override
     {
         sr_ = (float)sampleRate;
-        const int maxTap = (int)std::ceil((kMaxPropSeconds + kPreNearSeconds + kItdSeconds + 0.002f) * sr_);
-        for (Emitter& e : em_) e.prepare(maxTap);
+        const int maxTap = (int)std::ceil((kMaxPropSeconds + kPreNearSeconds + kMaxItdSeconds + kMaxTapSeconds + 0.002f) * sr_);
+        for (Emitter& e : em_) for (Source& s : e.src) s.prepare(maxTap);
         room_.prepare(sampleRate);
+        echo_.prepare((int)(kEchoMaxSeconds * sr_));
         powCoef_ = onePoleCoeff(10.0f, sampleRate);
-        earW0_ = kTwoPi * std::fmin(20000.0f, 0.45f * sr_) / sr_;
-        earNorm_ = 1.0f / (1.0f - std::exp(-earW0_));
+        airW0_ = kTwoPi * std::fmin(20000.0f, 0.45f * sr_) / sr_;
+        airNorm_ = 1.0f / (1.0f - std::exp(-airW0_));
+        const float tk = (kHeadA / kSound) * sr_;
+        a1_ = (1.0f - tk) / (1.0f + tk);
+        rearC_ = 1.0f - std::exp(-kTwoPi * std::fmin(4000.0f, 0.45f * sr_) / sr_);
+        static constexpr float kSpkAz[kNumSpk] = { -45.0f, 45.0f, 135.0f, -135.0f };
+        for (int k = 0; k < kNumSpk; ++k)
+        {
+            const Vec3 d = dirFrom(kSpkAz[k], 0.0f);
+            spk_[k].sx = d.x; spk_[k].sf = d.f;
+        }
+        spkK_ = -1.0f;
         lastLowX_ = lastHighX_ = -1.0f;
         reset();
     }
 
     void reset() override
     {
-        for (Emitter& e : em_) e.clear();
-        for (Biquad& b : xo_) b.reset();
+        for (Emitter& e : em_) { for (Source& s : e.src) s.clear(); e.sAz = e.sLog = 0.0f; }
+        for (auto& side : xo_) for (Biquad& b : side) b.reset();
         room_.reset();
-        roomTail_ = 0.0f;
+        echo_.reset();
+        for (Speaker& s : spk_) s.reset();
+        roomTail_ = echoTail_ = 0.0f;
         power_ = peak_ = 0.0f; fol_ = 0.0f; fast_ = slow_ = 0.0f; holdoff_ = 0; hits_ = 0;
         stepCur_ = stepTarget_ = 0.0f; throw_ = get(kThrow) * 0.01f;
         cycles_ = 0.0; rateOffset_ = 0.0;
         ctrlCount_ = 0; snap_ = true;
-        meterWait_ = 0; lastX_ = lastY_ = -1000.0f;
+        meterWait_ = 0; lastAz_ = lastDist_ = -1000.0f;
         for (float& d : lastDot_) d = -1.0f;
         mix_.snap(get(kMix) * 0.01f);
         out_.snap(dbToGain(get(kOutput)));
         roomAmt_.snap(get(kRoom) * 0.01f);
+        echoAmt_ = get(kEcho) * 0.01f;
+        echoDelay_ = -1.0f;
         splitWas_ = getBool(kSplit);
+        stereo_ = stereoWas_ = get(kWidth) > 0.05f;
     }
 
     void process(mpc::ProcessContext& ctx) override
@@ -487,13 +816,15 @@ public:
         if (split != splitWas_)
         {
             // Bands on or off: start the newly used emitters (and the crossover) clean.
-            for (int b = 1; b < kMaxEmitters; ++b) em_[b].clear();
-            for (Biquad& q : xo_) q.reset();
-            em_[0].u = em_[0].v = 0.0f;
+            for (int b = 1; b < kMaxEmitters; ++b) for (Source& s : em_[b].src) s.clear();
+            for (auto& side : xo_) for (Biquad& q : side) q.reset();
             splitWas_ = split;
         }
         numEm_ = split ? 3 : 1;
         if (split) updateCrossover();
+        stereo_ = get(kWidth) > 0.05f;
+        if (stereo_ && !stereoWas_) for (Emitter& e : em_) e.src[1].clear();   // the second source starts clean
+        stereoWas_ = stereo_;
 
         mix_.setTarget(get(kMix) * 0.01f, n);
         out_.setTarget(dbToGain(get(kOutput)), n);
@@ -502,12 +833,21 @@ public:
         const bool roomOn = roomAmt_.target() > 0.0f || roomAmt_.value() > 0.0f || roomTail_ > 1.0e-5f;
 
         updateClock(ctx);
+        updateEcho(ctx);
+        const bool echoOn = echoT_ > 0.0f || echoAmt_ > 1.0e-4f || echoTail_ > 1.0e-5f;
+        if (!echoOn && echoWasOn_) for (Speaker& sp : spk_) sp.reset();   // the loop itself has died away to silence
+        echoWasOn_ = echoOn;
+        const float echoIn = echoT_ > 0.0f ? 1.0f : 0.0f;   // at Echo 0 the loop gets no input, so its tail dies
+        const float echoSmooth = 1.0f - std::exp(-1.0f / (0.012f * sr_));
+        const float delayGlide = 1.0f - std::exp(-1.0f / (0.080f * sr_));
+        const float c = std::cos(echoStepRad_), s = std::sin(echoStepRad_);
 
         const float* inL = haveIn ? ctx.inputs[0] : nullptr;
         const float* inR = haveIn ? ctx.inputs[ctx.numInputs > 1 ? 1 : 0] : nullptr;
         float* outL = ctx.outputs[0];
         float* outR = nch > 1 ? ctx.outputs[1] : nullptr;
-        float tail = 0.0f;
+        float tail = 0.0f, etail = 0.0f;
+        const int nsrc = stereo_ ? 2 : 1;
 
         for (int i = 0; i < n; ++i)
         {
@@ -523,18 +863,44 @@ public:
             const float pk = std::fabs(m);
             if (pk > peak_) peak_ = pk;
 
-            float band[kMaxEmitters] = { m, 0.0f, 0.0f };
+            // The sources' inputs: the mono sum, or each side at half level (so a centred sound keeps its level).
+            const float ch[2] = { stereo_ ? 0.5f * xl : m, 0.5f * xr };
+            float band[kMaxEmitters][2] = { { ch[0], ch[1] } };
             if (split)
-            {
-                const float low = xo_[4].process(xo_[1].process(xo_[0].process(m)));   // LR4 low, allpassed at f2
-                const float rest = xo_[3].process(xo_[2].process(m));
-                band[0] = low;
-                band[1] = xo_[6].process(xo_[5].process(rest));
-                band[2] = xo_[8].process(xo_[7].process(rest));
-            }
+                for (int k = 0; k < nsrc; ++k)
+                {
+                    Biquad* q = xo_[k];
+                    const float x = ch[k];
+                    band[0][k] = q[4].process(q[1].process(q[0].process(x)));   // LR4 low, allpassed at f2
+                    const float rest = q[3].process(q[2].process(x));
+                    band[1][k] = q[6].process(q[5].process(rest));
+                    band[2][k] = q[8].process(q[7].process(rest));
+                }
 
             float wl = 0.0f, wr = 0.0f, sl = 0.0f, sr = 0.0f;
-            for (int b = 0; b < numEm_; ++b) em_[b].process(band[b], roomOn, wl, wr, sl, sr);
+            float enc[3] = { 0.0f, 0.0f, 0.0f };
+            for (int b = 0; b < numEm_; ++b)
+                for (int k = 0; k < nsrc; ++k)
+                {
+                    Source& src = em_[b].src[k];
+                    const float e = src.process(band[b][k], a1_, rearC_, roomOn, wl, wr, sl, sr);
+                    enc[0] += e; enc[1] += e * src.encX; enc[2] += e * src.encF;
+                }
+
+            if (echoOn)
+            {
+                echoAmt_ += echoSmooth * (echoT_ * duckGain_ - echoAmt_);
+                echoDelay_ += delayGlide * (echoDelayT_ - echoDelay_);
+                float o[3];
+                for (float& v : enc) v *= echoIn;
+                echo_.process(enc, echoDelay_, c, s, echoFb_, echoDampC_, o);
+                etail = std::fmax(etail, std::fabs(o[0]) + std::fabs(o[1]) + std::fabs(o[2]));
+                float el = 0.0f, er = 0.0f;
+                for (Speaker& sp : spk_)
+                    sp.process(0.25f * echoAmt_ * (o[0] + 1.4142136f * (sp.sx * o[1] + sp.sf * o[2])), a1_, rearC_, el, er);
+                wl += el; wr += er;
+                sl += 0.5f * el; sr += 0.5f * er;   // the echoes are in the room too
+            }
 
             const float ra = roomAmt_.next();
             if (roomOn)
@@ -550,11 +916,17 @@ public:
             float yl = xl + (softKnee(wl) - xl) * mix;
             float yr = xr + (softKnee(wr) - xr) * mix;
             yl *= og; yr *= og;
-            if (!std::isfinite(yl) || !std::isfinite(yr)) { yl = yr = 0.0f; for (Emitter& e : em_) e.clear(); room_.reset(); }
+            if (!std::isfinite(yl) || !std::isfinite(yr))
+            {
+                yl = yr = 0.0f;
+                for (Emitter& em : em_) for (Source& so : em.src) so.clear();
+                room_.reset(); echo_.reset();
+            }
             if (outR != nullptr) { outL[i] = yl; outR[i] = yr; }
             else outL[i] = 0.5f * (yl + yr);
         }
         roomTail_ = roomOn ? tail : 0.0f;
+        echoTail_ = echoOn ? etail : 0.0f;
 
         // Meters, at most every ~30 ms and only when they have moved a step.
         meterWait_ -= n;
@@ -562,10 +934,11 @@ public:
         {
             meterWait_ = (int)(0.03f * sr_);
             const Emitter& e = em_[split ? 1 : 0];
-            sendMeter(kXNow, std::round(e.x * 64.0f) / 64.0f * 100.0f, lastX_);
-            sendMeter(kYNow, std::round(e.y * 64.0f) / 64.0f * 100.0f, lastY_);
-            const int row = mpc::clamp((int)(e.y * kDotRows), 0, kDotRows - 1);
-            const int col = mpc::clamp((int)std::lround((e.x + 1.0f) * 0.5f * (kDotCols - 1)), 0, kDotCols - 1);
+            const float az = std::atan2(e.dir.x, e.dir.f) * (180.0f / kPi);
+            sendMeter(kAzNow, std::round(az), lastAz_);
+            sendMeter(kDistNow, std::round(e.r * 50.0f) / 50.0f, lastDist_);
+            int row = 0, col = 0;
+            dotCell(e.dir, e.r, row, col);
             for (int r = 0; r < kDotRows; ++r)
                 sendMeter(kDot0 + r, r == row ? (float)(col + 1) / (float)kDotCols : 0.0f, lastDot_[r]);
         }
@@ -574,19 +947,30 @@ public:
     bool formatValue(int index, float v, std::string& out) override
     {
         char b[32];
+        auto turn = [&](const char* zero, const char* back, const char* neg, const char* pos)
+        {
+            const int d = (int)std::lround(v);
+            if (d == 0) out = zero;
+            else if (back != nullptr && (d >= 180 || d <= -180)) out = back;
+            else { std::snprintf(b, sizeof(b), "%s %d", d < 0 ? neg : pos, d < 0 ? -d : d); out = b; }
+            return true;
+        };
         switch (index)
         {
-            case kPan: case kXNow:
-                if (std::fabs(v) < 0.5f) out = "C";
-                else { std::snprintf(b, sizeof(b), "%s %.0f", v < 0.0f ? "L" : "R", (double)std::fabs(v)); out = b; }
-                return true;
+            case kAzimuth: case kAzNow: return turn("Front", "Back", "L", "R");
+            case kEchoStep:             return turn("None", "Back", "L", "R");
+            case kHeight:               return turn("Level", nullptr, "Down", "Up");
+            case kTilt:                 return turn("Level", nullptr, "L up", "R up");
+            case kDistance: case kDistNow:
+                std::snprintf(b, sizeof(b), v < 0.995f ? "%.2f m" : (v < 9.95f ? "%.1f m" : "%.0f m"), (double)v);
+                out = b; return true;
             case kRate:
                 if (getInt(kSync) == 1) out = kSyncDivs[syncIndex(v)].name;
                 else { const float hz = freeHz(v); std::snprintf(b, sizeof(b), hz < 1.0f ? "%.3f Hz" : "%.2f Hz", (double)hz); out = b; }
                 return true;
-            case kGlide:
+            case kGlide: case kEchoTime:
                 if (v >= 1000.0f) { std::snprintf(b, sizeof(b), "%.2f s", (double)(v * 0.001f)); out = b; }
-                else                 { std::snprintf(b, sizeof(b), "%.0f ms", (double)v); out = b; }
+                else              { std::snprintf(b, sizeof(b), "%.0f ms", (double)v); out = b; }
                 return true;
             case kLowXover: case kHighXover:
                 if (v >= 1000.0f) std::snprintf(b, sizeof(b), "%.2f kHz", (double)(v * 0.001f));
@@ -607,11 +991,11 @@ private:
         info.name         = "Bearings";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1000;           // 1.0.0.0
+        info.version      = 2000;           // 2.0.0.0
         info.isInstrument = false;
         info.numInputs    = 2;
         info.numOutputs   = 2;
-        info.tailSamples  = 4 * 48000;      // the room rings for up to ~3 s
+        info.tailSamples  = 10 * 48000;     // echoes at high feedback
         return info;
     }
     static constexpr char kUid[5] = "GDHt";
@@ -622,6 +1006,16 @@ private:
         last = plain;
         set(index, plain);
         notifyHostParameterChanged(index);
+    }
+
+    // The globe's grid cell for a position: the ring round the head seen from behind, front at the top.
+    static void dotCell(const Vec3& d, float r, int& row, int& col)
+    {
+        const float h = std::sqrt(d.x * d.x + d.f * d.f);
+        const float sx = h > 1.0e-4f ? d.x / h : 0.0f, sf = h > 1.0e-4f ? d.f / h : 1.0f;
+        const float rho = kRingInner + (1.0f - kRingInner) * distanceFar01(r);
+        row = mpc::clamp((int)((1.0f - rho * sf) * 0.5f * kDotRows), 0, kDotRows - 1);
+        col = mpc::clamp((int)std::lround((rho * sx + 1.0f) * 0.5f * (kDotCols - 1)), 0, kDotCols - 1);
     }
 
     // Linkwitz-Riley 4th order: two Butterworth sections per side. The low band also passes an allpass at the
@@ -635,11 +1029,15 @@ private:
         const double sr = sr_;
         const BiquadCoeffs lp1 = BiquadCoeffs::lowpass(sr, f1), hp1 = BiquadCoeffs::highpass(sr, f1);
         const BiquadCoeffs lp2 = BiquadCoeffs::lowpass(sr, f2), hp2 = BiquadCoeffs::highpass(sr, f2);
-        xo_[0].setCoeffs(lp1); xo_[1].setCoeffs(lp1);
-        xo_[2].setCoeffs(hp1); xo_[3].setCoeffs(hp1);
-        xo_[4].setCoeffs(BiquadCoeffs::allpass(sr, f2, 0.70710678f));
-        xo_[5].setCoeffs(lp2); xo_[6].setCoeffs(lp2);
-        xo_[7].setCoeffs(hp2); xo_[8].setCoeffs(hp2);
+        const BiquadCoeffs ap = BiquadCoeffs::allpass(sr, f2, 0.70710678f);
+        for (auto& q : xo_)
+        {
+            q[0].setCoeffs(lp1); q[1].setCoeffs(lp1);
+            q[2].setCoeffs(hp1); q[3].setCoeffs(hp1);
+            q[4].setCoeffs(ap);
+            q[5].setCoeffs(lp2); q[6].setCoeffs(lp2);
+            q[7].setCoeffs(hp2); q[8].setCoeffs(hp2);
+        }
     }
 
     // Where the path is: locked to the song position while synced and playing, free-running otherwise.
@@ -660,6 +1058,39 @@ private:
             inc_ = (double)freeHz(rate) / sr_;
     }
 
+    // The echo's settings for this block, and the virtual speakers' ears when Intensity or Mono Safe change.
+    void updateEcho(const mpc::ProcessContext& ctx)
+    {
+        echoT_ = get(kEcho) * 0.01f;
+        const float bpm = safeBpm(ctx.transport.tempoValid ? ctx.transport.bpm : 120.0);
+        float d = getInt(kEchoSync) == 1
+            ? kEchoDivs[mpc::clamp(getInt(kEchoDiv), 0, kNumEchoDivs - 1)].beats * 60.0f / bpm * sr_
+            : get(kEchoTime) * 0.001f * sr_;
+        echoDelayT_ = clamp(d, 1.0f, (float)echo_.maxDelay());
+        if (echoDelay_ < 0.0f) echoDelay_ = echoDelayT_;
+        echoFb_ = clamp(get(kFeedback) * 0.01f, 0.0f, 0.95f);
+        const float dmp = get(kDamping) * 0.01f;
+        const float fc = std::fmin(600.0f + 16000.0f * (1.0f - 0.9f * dmp) * (1.0f - 0.9f * dmp), 0.45f * sr_);
+        echoDampC_ = 1.0f - std::exp(-kTwoPi * fc / sr_);
+        echoStepRad_ = get(kEchoStep) * (kPi / 180.0f);
+        duckGain_ = 1.0f - get(kEchoDuck) * 0.01f * fol_;
+        const float k = get(kIntensity) * 0.01f;
+        const bool mono = getBool(kMonoSafe);
+        if (k != spkK_ || mono != spkMono_)
+        {
+            spkK_ = k; spkMono_ = mono;
+            for (Speaker& sp : spk_)
+            {
+                Vec3 v; v.x = sp.sx; v.y = 0.0f; v.f = sp.sf;
+                for (int e = 0; e < 2; ++e)
+                {
+                    headEar(sp.ear[e], v, e == 0 ? -1.0f : 1.0f, sr_, 0.0f, k, mono, false);
+                    sp.ear[e].gain *= kHeadNorm;
+                }
+            }
+        }
+    }
+
     // Everything that moves, once every kCtrl samples.
     void controlTick()
     {
@@ -672,6 +1103,7 @@ private:
         const float att = 1.0f - std::exp(-dt / (get(kFolAttack) * 0.001f * sr_));
         const float rel = 1.0f - std::exp(-dt / (get(kFolRelease) * 0.001f * sr_));
         fol_ += (target > fol_ ? att : rel) * (target - fol_);
+        duckGain_ = 1.0f - get(kEchoDuck) * 0.01f * fol_;
 
         // Hit detector (Step, Scatter): a fast peak follower jumping well above a slow one.
         const float pk = peak_; peak_ = 0.0f;
@@ -708,12 +1140,15 @@ private:
 
         const float mirror = getInt(kDirection) == 1 ? -1.0f : 1.0f;
         const float sizeMul = std::fmax(0.0f, 1.0f + get(kFolSize) * 0.01f * fol_) * (1.0f + throw_);
-        const float push = get(kFolPush) * 0.01f * fol_ * 0.6f + 0.5f * throw_;
-        const float sx = get(kSizeX) * 0.01f, sy = get(kSizeY) * 0.01f;
-        const float panC = get(kPan) * 0.01f, distC = get(kDistance) * 0.01f;
+        const float push = (get(kFolPush) * 0.01f * fol_ * 0.6f + 0.5f * throw_) * kPushLog;
+        const float sweep = get(kSweep) * 0.01f * sizeMul, reach = get(kReach) * 0.01f * sizeMul * kReachLog;
+        const float azC = get(kAzimuth), elC = get(kHeight), tilt = get(kTilt);
+        const float distC = clamp(get(kDistance), kMinDist, kMaxDist);
+        const float logC = std::log(distC) + push;
         const bool split = numEm_ > 1;
         const float bandSize[kMaxEmitters] = { get(kLowSize) * 0.01f, get(kMidSize) * 0.01f, get(kHighSize) * 0.01f };
         const float bandPhase[kMaxEmitters] = { 0.0f, get(kMidPhase) / 360.0f, get(kHighPhase) / 360.0f };
+        const Vec3 centreDir = dirFrom(azC, elC);
 
         for (int b = 0; b < numEm_; ++b)
         {
@@ -722,104 +1157,217 @@ private:
             const bool still = bs <= 0.0f;   // a band at Size 0 stays put (and needs no path maths)
             const float offset = get(kPhase) / 360.0f + (split ? bandPhase[b] : 0.0f);
             const double bc = cyc + (split ? (double)bandPhase[b] : 0.0);
-            float tu = 0.0f, tv = 0.0f;
+            float tAz = 0.0f, tLog = 0.0f;
+            bool turning = false;          // Orbit and Step go round and round: glide the short way
             if (!still)
             {
-                if (path == kStep)
+                if (path == kOrbit || path == kStep)
                 {
-                    const float a = kTwoPi * (stepCur_ + offset);   // Phase (and a band's phase) still offsets it
-                    tu = std::sin(a); tv = -std::cos(a);
+                    const double turns = path == kOrbit ? bc : (double)(stepCur_ + offset);
+                    const float p = (float)(turns - std::floor(turns));
+                    tAz = 360.0f * p;
+                    tLog = -reach * std::cos(2.0f * kTwoPi * p);   // nearer in front and behind, farther at the sides
+                    turning = true;
                 }
                 else if (path == kScatter)
                 {
                     const uint32_t seed = 0xA511E9B3u + 0x2F1Bu * (uint32_t)b;
-                    tu = hashBipolar(hits_, seed);
-                    tv = hashBipolar(hits_, seed ^ 0x5bd1e995u);
+                    tAz = sweep * 180.0f * hashBipolar(hits_, seed);
+                    tLog = reach * hashBipolar(hits_, seed ^ 0x5bd1e995u);
                 }
-                else pathAt(path, bc, tu, tv);
-                tu *= mirror;
+                else if (path == kFlyBy)
+                {
+                    // Along a straight line across the set direction, nearest at Distance: 1..10 m each way.
+                    const float p = (float)(bc - std::floor(bc));
+                    const float t = (1.0f + 9.0f * sweep) * -std::cos(kTwoPi * p);
+                    tAz = std::atan2(t, distC) * (180.0f / kPi);
+                    tLog = 0.5f * std::log(1.0f + (t * t) / (distC * distC));
+                }
+                else
+                {
+                    float u, v;
+                    pathAt(path, bc, u, v);
+                    tAz = sweep * 180.0f * u;
+                    tLog = reach * v;
+                }
+                tAz *= mirror;
             }
-            const float g = path == kStep ? 1.0f : glide;   // Step glides round the circle, not across it
-            e.u += g * (tu - e.u);
-            e.v += g * (tv - e.v);
+            if (snap_) { e.sAz = tAz; e.sLog = tLog; }
+            else if (turning)
+            {
+                const float g = path == kStep ? 1.0f : glide;   // Step glides round the circle, not across it
+                e.sAz = wrap180(e.sAz + g * wrap180(tAz - e.sAz));
+                e.sLog += g * (tLog - e.sLog);
+            }
+            else
+            {
+                e.sAz += glide * (tAz - e.sAz);
+                e.sLog += glide * (tLog - e.sLog);
+            }
 
-            e.x = clamp(panC + sx * sizeMul * bs * e.u, -1.0f, 1.0f);
-            e.y = clamp(distC + 0.5f * sy * sizeMul * bs * e.v + push, 0.0f, 1.0f);
+            const float az = azC + e.sAz;
+            const float el = clamp(elC + tilt * std::sin(e.sAz * (kPi / 180.0f)), -90.0f, 90.0f);
+            float r = clamp(std::exp(logC + e.sLog), kMinDist, kMaxDist);
+            Vec3 d = dirFrom(az, el);
+            if (split && bs < 1.0f)
+            {
+                // A smaller band Size draws the path in towards the set position.
+                const float rc = clamp(std::exp(logC), kMinDist, kMaxDist);
+                const float bsc = std::fmax(bs, 0.0f);
+                Vec3 p;
+                p.x = rc * centreDir.x + bsc * (r * d.x - rc * centreDir.x);
+                p.y = rc * centreDir.y + bsc * (r * d.y - rc * centreDir.y);
+                p.f = rc * centreDir.f + bsc * (r * d.f - rc * centreDir.f);
+                const float len = std::sqrt(p.x * p.x + p.y * p.y + p.f * p.f);
+                if (len > 1.0e-3f) { d.x = p.x / len; d.y = p.y / len; d.f = p.f / len; }
+                else d = centreDir;
+                r = clamp(len, kMinDist, kMaxDist);
+            }
+            e.dir = d;
+            e.r = r;
             aim(e);
         }
         snap_ = false;
     }
 
-    // Turn an emitter's (x, y) into ear gains, delays, filters and a room send, reached over the next kCtrl samples.
+    // Turn an emitter's position into its sources' targets, reached over the next kCtrl samples.
     void aim(Emitter& e)
     {
-        const float invN = 1.0f / (float)kCtrl;
+        const float r = e.r;
         const float depth = get(kDepth) * 0.01f;
         const float dop = get(kDoppler) * 0.01f;
+        const float k = get(kIntensity) * 0.01f;
         const bool monoSafe = getBool(kMonoSafe);
 
-        // Distance: level, air, propagation delay (slew-limited: at most 0.4..4.4 % pitch, so a jump glides).
-        const float distGain = dbToGain(-kFarDb * depth * e.y);
-        const float airOct = kAirOct * depth * e.y;
-        const float propT = dop * kMaxPropSeconds * sr_ * e.y;
-        const float preT = (kPreFarSeconds + (kPreNearSeconds - kPreFarSeconds) * (1.0f - e.y)) * sr_;
-        if (snap_) { e.prop = propT; e.pre = preT; }
+        // Distance: level, air, propagation delay, room send and pre-delay.
+        const float nearField = clamp((1.0f - r) / 0.8f, 0.0f, 1.0f);
+        const float distDb = r >= 1.0f ? -kFarDb * depth * std::log10(r) : kNearDb * depth * nearField;
+        const float distGain = dbToGain(distDb);
+        const float airOct = kAirOct * depth * clamp(std::log10(r), 0.0f, 1.0f);
+        const float airC = airOct < 1.0e-4f ? 1.0f : (1.0f - std::exp(-airW0_ * std::exp2(-airOct))) * airNorm_;
+        const float propT = dop * (r / kSound) * sr_;
+        const float far01 = distanceFar01(r);
+        const float preT = (kPreFarSeconds + (kPreNearSeconds - kPreFarSeconds) * (1.0f - far01)) * sr_;
+        const float roomScale = (0.7f + 0.3f * far01) * 2.0f;
+
+        const float spread = get(kWidth) * 0.01f * kMaxSpreadDeg * (kPi / 180.0f);
+        const int nsrc = stereo_ ? 2 : 1;
+        for (int si = 0; si < nsrc; ++si)
+        {
+            // The left input turned to the left of the position, the right input to the right.
+            Vec3 d = e.dir;
+            if (stereo_)
+            {
+                const float th = si == 0 ? -spread : spread, c = std::cos(th), s = std::sin(th);
+                d.x = e.dir.x * c + e.dir.f * s;
+                d.f = e.dir.f * c - e.dir.x * s;
+            }
+            aimSource(e.src[si], d, nearField, k, monoSafe, distGain, airC, propT, preT, roomScale, dop);
+        }
+    }
+
+    void aimSource(Source& s, const Vec3& d, float nearField, float k, bool monoSafe, float distGain, float airC,
+                   float propT, float preT, float roomScale, float dop)
+    {
+        const float invN = 1.0f / (float)kCtrl;
+        const bool snap = snap_ || s.fresh;
+        s.fresh = false;
+
+        // Direction colour: only re-designed when it has moved a noticeable step.
+        const float fDb = k * 6.0f * std::fmax(0.0f, d.f) * (1.0f - std::fabs(d.y));
+        const float hDb = k * (9.0f * std::fmax(0.0f, d.y) - 7.0f * std::fmax(0.0f, -d.y));
+        if (std::fabs(fDb - s.eqFDb) > 0.05f) { s.eqFDb = fDb; s.eqF.set(3200.0f, 0.9f, fDb, sr_); }
+        if (std::fabs(hDb - s.eqHDb) > 0.05f) { s.eqHDb = hDb; s.eqH.set(8000.0f, 1.0f, hDb, sr_); }
+
+        EarTarget t[2];
+        headEar(t[0], d, -1.0f, sr_, nearField, k, monoSafe, true);
+        headEar(t[1], d,  1.0f, sr_, nearField, k, monoSafe, true);
+
+        // Delays, slew-limited so a jump cannot click or chirp: propagation at most 0.4..4.4 % pitch, the
+        // interaural delay and the room pre-delay at most 5 %.
+        if (snap) { s.prop = propT; s.pre = preT; s.itd[0] = t[0].itd; s.itd[1] = t[1].itd; }
         else
         {
             const float maxStep = (float)kCtrl * (0.004f + 0.04f * dop);
-            e.prop += clamp(propT - e.prop, -maxStep, maxStep);
+            s.prop += clamp(propT - s.prop, -maxStep, maxStep);
             const float maxPre = (float)kCtrl * 0.05f;
-            e.pre += clamp(preT - e.pre, -maxPre, maxPre);
+            s.pre += clamp(preT - s.pre, -maxPre, maxPre);
+            for (int ear = 0; ear < 2; ++ear) s.itd[ear] += clamp(t[ear].itd - s.itd[ear], -maxPre, maxPre);
         }
 
-        float g[2], d[2], c[2], rg[2];
+        float base[2], gain[2], rg[2];
         for (int ear = 0; ear < 2; ++ear)
         {
-            const float p = ear == 0 ? -e.x : e.x;                    // 1 = the source is at this ear, -1 = the other
-            const float far = std::fmax(0.0f, -p);
-            const float cp = std::cos(0.78539816f * (1.0f - p));      // constant-power pan
-            g[ear] = (cp + kFarFloor * (1.0f - cp)) * kEarNorm * distGain;
-            const float oct = airOct + kShadowOct * far;
-            c[ear] = oct < 1.0e-4f ? 1.0f : (1.0f - std::exp(-earW0_ * std::exp2(-oct))) * earNorm_;
-            // Interaural delay, slew-limited like the propagation delay (5 % pitch at most), so a jump from one
-            // side to the other cannot click however short Glide is.
-            const float itdT = monoSafe ? 0.0f : kItdSeconds * sr_ * far;
-            if (snap_) e.itd[ear] = itdT;
-            else { const float maxItd = (float)kCtrl * 0.05f; e.itd[ear] += clamp(itdT - e.itd[ear], -maxItd, maxItd); }
-            d[ear] = 1.0f + e.prop + e.itd[ear];
-            rg[ear] = cp * (0.7f + 0.3f * e.y) * 2.0f;                 // room send rises with distance
+            base[ear] = 1.0f + s.prop + s.itd[ear];
+            gain[ear] = t[ear].gain * kHeadNorm * distGain;
+            const float p = ear == 0 ? -d.x : d.x;                     // 1 = the source is at this ear
+            rg[ear] = std::cos(0.78539816f * (1.0f - p)) * roomScale;  // room send rises with distance
         }
-        const float rt = 1.0f + e.prop + e.pre;
+        const float rt = 1.0f + s.prop + s.pre;
+        const float ex = d.x, ef = d.f;   // encoded horizontally (a raised sound is a little quieter in the echo)
 
-        if (snap_)
+        bool anyTap = false;
+        for (int ear = 0; ear < 2; ++ear)
+            for (int i = 0; i < kTaps; ++i)
+                anyTap = anyTap || t[ear].tapG[i] != 0.0f || s.tapG[ear][i] != 0.0f;
+        s.taps = anyTap;
+
+        if (snap)
         {
             for (int ear = 0; ear < 2; ++ear)
             {
-                e.gain[ear] = g[ear]; e.tap[ear] = d[ear]; e.coef[ear] = c[ear]; e.roomG[ear] = rg[ear];
-                e.gainInc[ear] = e.tapInc[ear] = e.coefInc[ear] = e.roomGInc[ear] = 0.0f;
+                s.base[ear] = base[ear]; s.gain[ear] = gain[ear]; s.b0[ear] = t[ear].b0; s.b1[ear] = t[ear].b1;
+                s.rear[ear] = t[ear].rear; s.roomG[ear] = rg[ear];
+                s.baseInc[ear] = s.gainInc[ear] = s.b0Inc[ear] = s.b1Inc[ear] = s.rearInc[ear] = s.roomGInc[ear] = 0.0f;
+                for (int i = 0; i < kTaps; ++i)
+                {
+                    s.tapD[ear][i] = t[ear].tapD[i]; s.tapG[ear][i] = t[ear].tapG[i];
+                    s.tapDInc[ear][i] = s.tapGInc[ear][i] = 0.0f;
+                }
             }
-            e.roomTap = rt; e.roomTapInc = 0.0f;
+            s.roomTap = rt; s.roomTapInc = 0.0f;
+            s.airC = airC; s.airCInc = 0.0f;
+            s.send = distGain; s.sendInc = 0.0f;
+            s.encX = ex; s.encF = ef; s.encXInc = s.encFInc = 0.0f;
             return;
         }
         for (int ear = 0; ear < 2; ++ear)
         {
-            e.gainInc[ear] = (g[ear] - e.gain[ear]) * invN;
-            e.tapInc[ear] = (d[ear] - e.tap[ear]) * invN;
-            e.coefInc[ear] = (c[ear] - e.coef[ear]) * invN;
-            e.roomGInc[ear] = (rg[ear] - e.roomG[ear]) * invN;
+            s.baseInc[ear] = (base[ear] - s.base[ear]) * invN;
+            s.gainInc[ear] = (gain[ear] - s.gain[ear]) * invN;
+            s.b0Inc[ear] = (t[ear].b0 - s.b0[ear]) * invN;
+            s.b1Inc[ear] = (t[ear].b1 - s.b1[ear]) * invN;
+            s.rearInc[ear] = (t[ear].rear - s.rear[ear]) * invN;
+            s.roomGInc[ear] = (rg[ear] - s.roomG[ear]) * invN;
+            for (int i = 0; i < kTaps; ++i)
+            {
+                s.tapDInc[ear][i] = (t[ear].tapD[i] - s.tapD[ear][i]) * invN;
+                s.tapGInc[ear][i] = (t[ear].tapG[i] - s.tapG[ear][i]) * invN;
+            }
         }
-        e.roomTapInc = (rt - e.roomTap) * invN;
+        s.roomTapInc = (rt - s.roomTap) * invN;
+        s.airCInc = (airC - s.airC) * invN;
+        s.sendInc = (distGain - s.send) * invN;
+        s.encXInc = (ex - s.encX) * invN;
+        s.encFInc = (ef - s.encF) * invN;
     }
 
     Emitter em_[kMaxEmitters];
     int numEm_ = 1;
-    Biquad xo_[9];
+    bool stereo_ = true, stereoWas_ = true;
+    Biquad xo_[2][9];
     float lastLowX_ = -1.0f, lastHighX_ = -1.0f;
     bool splitWas_ = false;
     Room room_;
     float roomTail_ = 0.0f;
+    EchoLoop echo_;
+    Speaker spk_[kNumSpk];
+    float spkK_ = -1.0f;
+    bool spkMono_ = false, echoWasOn_ = false;
+    float echoT_ = 0.0f, echoAmt_ = 0.0f, echoDelay_ = -1.0f, echoDelayT_ = 1.0f, echoFb_ = 0.5f, echoDampC_ = 0.5f;
+    float echoStepRad_ = 0.0f, duckGain_ = 1.0f, echoTail_ = 0.0f;
     float sr_ = 44100.0f;
-    float earW0_ = 1.0f, earNorm_ = 1.0f;
+    float airW0_ = 1.0f, airNorm_ = 1.0f, a1_ = 0.0f, rearC_ = 0.5f;
     float powCoef_ = 0.0f, power_ = 0.0f, peak_ = 0.0f;
     float fol_ = 0.0f, fast_ = 0.0f, slow_ = 0.0f;
     int holdoff_ = 0;
@@ -829,7 +1377,7 @@ private:
     int ctrlCount_ = 0;
     bool snap_ = true;
     int meterWait_ = 0;
-    float lastX_ = -1000.0f, lastY_ = -1000.0f, lastDot_[kDotRows] = {};
+    float lastAz_ = -1000.0f, lastDist_ = -1000.0f, lastDot_[kDotRows] = {};
     LinearRamp mix_, out_, roomAmt_;
 };
 

@@ -5,12 +5,86 @@
       "name": "PLACE",
       "controls": [
         {
-          "param": "Pan",
+          "param": "Azimuth",
           "widget": "knob",
           "polarity": "bipolar"
         },
         {
           "param": "Distance",
+          "widget": "knob"
+        },
+        {
+          "param": "Height",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Width",
+          "widget": "knob"
+        },
+        {
+          "param": "Path",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Rate",
+          "widget": "knob"
+        },
+        {
+          "param": "Sweep",
+          "widget": "knob"
+        },
+        {
+          "param": "Reach",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "MOTION",
+      "controls": [
+        {
+          "param": "Path",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sync",
+          "widget": "switch"
+        },
+        {
+          "param": "Rate",
+          "widget": "knob"
+        },
+        {
+          "param": "Direction",
+          "widget": "switch"
+        },
+        {
+          "param": "Tilt",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Phase",
+          "widget": "knob"
+        },
+        {
+          "param": "Glide",
+          "widget": "knob"
+        },
+        {
+          "param": "Step Angle",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "SPACE",
+      "controls": [
+        {
+          "param": "Intensity",
           "widget": "knob"
         },
         {
@@ -20,6 +94,10 @@
         {
           "param": "Doppler",
           "widget": "knob"
+        },
+        {
+          "param": "Mono Safe",
+          "widget": "switch"
         },
         {
           "param": "Room",
@@ -36,62 +114,46 @@
         {
           "param": "Output",
           "widget": "fader"
-        },
-        {
-          "param": "Mono Safe",
-          "widget": "switch"
-        },
-        "empty",
-        "empty",
-        "empty"
+        }
       ]
     },
     {
-      "name": "MOTION",
+      "name": "ECHO",
       "controls": [
         {
-          "param": "Path",
-          "widget": "slider",
+          "param": "Echo",
+          "widget": "knob"
+        },
+        {
+          "param": "Feedback",
+          "widget": "knob"
+        },
+        {
+          "param": "Damping",
+          "widget": "knob"
+        },
+        {
+          "param": "Echo Duck",
+          "widget": "knob"
+        },
+        {
+          "param": "Echo Time",
+          "widget": "knob"
+        },
+        {
+          "param": "Echo Sync",
+          "widget": "switch"
+        },
+        {
+          "param": "Echo Div",
+          "widget": "knob",
           "overlay": "menu"
         },
         {
-          "param": "Sync",
-          "widget": "switch"
-        },
-        {
-          "param": "Rate",
-          "widget": "knob"
-        },
-        {
-          "param": "Direction",
-          "widget": "switch"
-        },
-        {
-          "param": "Size X",
-          "widget": "knob"
-        },
-        {
-          "param": "Size Y",
-          "widget": "knob"
-        },
-        {
-          "param": "Phase",
-          "widget": "knob"
-        },
-        {
-          "param": "Glide",
-          "widget": "knob"
-        },
-        {
-          "param": "Step Angle",
-          "widget": "knob"
-        },
-        {
-          "param": "Hit Sens",
-          "widget": "knob"
-        },
-        "empty",
-        "empty"
+          "param": "Echo Step",
+          "widget": "knob",
+          "polarity": "bipolar"
+        }
       ]
     },
     {
@@ -110,7 +172,7 @@
           "widget": "knob"
         },
         {
-          "param": "Throw",
+          "param": "Hit Sens",
           "widget": "knob"
         },
         {
@@ -128,7 +190,10 @@
           "widget": "knob",
           "polarity": "bipolar"
         },
-        "empty"
+        {
+          "param": "Throw",
+          "widget": "knob"
+        }
       ]
     },
     {
@@ -138,15 +203,6 @@
           "param": "Split",
           "widget": "switch"
         },
-        {
-          "param": "Low Xover",
-          "widget": "knob"
-        },
-        {
-          "param": "High Xover",
-          "widget": "knob"
-        },
-        "empty",
         {
           "param": "Low Size",
           "widget": "knob"
@@ -159,8 +215,14 @@
           "param": "High Size",
           "widget": "knob"
         },
-        "empty",
-        "empty",
+        {
+          "param": "Low Xover",
+          "widget": "knob"
+        },
+        {
+          "param": "High Xover",
+          "widget": "knob"
+        },
         {
           "param": "Mid Phase",
           "widget": "knob"
@@ -168,8 +230,7 @@
         {
           "param": "High Phase",
           "widget": "knob"
-        },
-        "empty"
+        }
       ]
     }
   ]

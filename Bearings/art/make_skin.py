@@ -14,12 +14,14 @@ Source art:
 
 Layout: four boxes down each gutter, eight controls to a tab, the Q-Links on the outer columns.
 
-The globe is the point of the panel: a glowing dot shows where the sound is, live. We are behind the listener, so
-left and right are the screen's, and "in front of them" is up into the globe: near is just above their head, far
-is near the top, and the dot shrinks and turns from cyan to violet as it goes back. A film strip cannot hold a
-2-D position at this size (strips stay under ~11400 px tall, so a globe-sized frame allows ~30 frames), so the
-plane is cut into 8 rows, each its own strip of 32 columns driven by its own meter (Dot 1..8, parameters 36..43):
-the row the sound is in holds (column + 1) / 32, the others hold 0, which is a blank frame.
+The globe is the point of the panel: a glowing dot shows where the sound is, live. We are behind and a little
+above the listener, looking at the ring of places round their head at ear level: left and right are the screen's,
+in front of them is up into the globe, behind them is down over their shoulders, and the farther away the sound,
+the farther the dot from the head (log distance, 0.2 to 10 m). The dot shrinks and turns from cyan to violet as it
+moves away. Height is not shown. A film strip cannot hold a 2-D position at this size (strips stay under ~11400 px
+tall), so the ring is cut into 16 rows from in front to behind, each its own strip of 32 columns driven by its own
+meter (Dot 1..16, parameters 48..63): the row the sound is in holds (column + 1) / 32, the others hold 0, which is
+a blank frame. The C++ side (dotCell in src/Bearings.cpp) uses the same grid and kRingInner.
 
 The skin binds to parameter indices, so it must be regenerated if the parameter list changes. The drawing
 machinery is a copy of Fathom's generator (deliberately not a shared import: a plugin's artwork should not break
@@ -51,20 +53,26 @@ FONT_FILE = "/System/Library/Fonts/Avenir Next.ttc"   # build-time only: baked i
 FONT_DEMI, FONT_MEDIUM, FONT_REGULAR = 2, 5, 7        # face indices in Avenir Next.ttc
 
 # Parameter indices (must match src/Bearings.cpp).
-P = dict(out=0, mix=1, pan=2, distance=3, depth=4, doppler=5, room=6, roomsize=7, monosafe=8,
-         path=9, sync=10, rate=11, direction=12, sizex=13, sizey=14, phase=15, glide=16, step=17, hitsens=18,
-         folatt=19, folrel=20, folgain=21, folsize=22, folrate=23, folpush=24, throw=25,
-         split=26, lowx=27, highx=28, lowsize=29, midsize=30, highsize=31, midphase=32, highphase=33,
-         xnow=34, ynow=35, dot0=36)
-DOT_ROWS, DOT_COLS = 8, 32
+P = dict(out=0, mix=1, azimuth=2, distance=3, height=4, width=5, intensity=6, depth=7, doppler=8, room=9,
+         roomsize=10, monosafe=11,
+         path=12, sync=13, rate=14, direction=15, sweep=16, reach=17, tilt=18, phase=19, glide=20, step=21, hitsens=22,
+         folatt=23, folrel=24, folgain=25, folsize=26, folrate=27, folpush=28, throw=29,
+         split=30, lowx=31, highx=32, lowsize=33, midsize=34, highsize=35, midphase=36, highphase=37,
+         echo=38, echotime=39, echosync=40, echodiv=41, feedback=42, echostep=43, damping=44, echoduck=45,
+         aznow=46, distnow=47, dot0=48)
+DOT_ROWS, DOT_COLS = 16, 32
+RING_INNER = 0.28                 # kRingInner in src/Bearings.cpp
 
-PATHS = ["Fixed", "Circle", "Figure 8", "Pendulum", "Ping-Pong", "Drift", "Tide", "Step", "Scatter"]
-STEP, SCATTER = 7, 8
+PATHS = ["Fixed", "Orbit", "Figure 8", "Pendulum", "Ping-Pong", "Drift", "Tide", "Fly-by", "Step", "Scatter"]
+FIXED, ORBIT, FIGURE8, PENDULUM, PINGPONG, DRIFT, TIDE, FLYBY, STEP, SCATTER = range(10)
+ECHO_DIVS = ["1/32", "1/16T", "1/16", "1/16D", "1/8T", "1/8", "1/8D", "1/4T", "1/4", "1/4D", "1/2", "1 bar"]
 CHOICES = {P["path"]: PATHS,
            P["sync"]: ["Free", "Sync"],
            P["direction"]: ["Clockwise", "Counter"],
            P["monosafe"]: ["Off", "On"],
-           P["split"]: ["Off", "On"]}
+           P["split"]: ["Off", "On"],
+           P["echosync"]: ["Free", "Sync"],
+           P["echodiv"]: ECHO_DIVS}
 
 # Knob geometry: Fathom's, a 90 px box. Film strips stay under 11430 px tall.
 KNOB = dict(src="knob_small.webp", crop=300, knob=68, arc_r=40, arc_w=4, frame=88, frames=100, ticks=(47, 53))
@@ -224,9 +232,10 @@ def draw_path_icon(d, name, cx, cy, s, ink):
     if name == "Fixed":
         dot(0, 0, 3.2)
         dot(0, 0, 8, fill=False)
-    elif name == "Circle":
-        dot(0, 0, 8, fill=False)
-        dot(5.66, -5.66, 2.6)
+    elif name == "Orbit":
+        d.ellipse([*P_(-11, -6.5), *P_(11, 6.5)], outline=ink, width=lw)
+        dot(0, 0, 2.2)
+        dot(7.8, -4.6, 2.6)
     elif name == "Figure 8":
         poly([(11 * math.sin(t), 5.5 * math.sin(2 * t)) for t in [i * 2 * math.pi / 60 for i in range(61)]])
     elif name == "Pendulum":
@@ -243,6 +252,10 @@ def draw_path_icon(d, name, cx, cy, s, ink):
         poly([(0, -8), (0, 8)])
         arrow_head((0, -9), (0, 0))
         arrow_head((0, 9), (0, 0))
+    elif name == "Fly-by":
+        poly([(-11, -4), (9, -4)])
+        arrow_head((11, -4), (0, -4))
+        dot(0, 5, 2.2)
     elif name == "Step":
         d.arc([*P_(-8, -8), *P_(8, 8)], 0, 360, fill=ink[:3] + (110,), width=max(1, round(1.2 * s)))
         for k in range(4):
@@ -267,21 +280,26 @@ def icon_pill(state, name, width):
 # ------------------------------------------------------------------------------------------------
 # The globe: where the sound is (see the docstring)
 # ------------------------------------------------------------------------------------------------
-GLOBE_C = (640, 335)
-NEAR_Y, FAR_Y = 252, 168          # screen y of the nearest and farthest rows: just above the head .. near the top
-HW_NEAR, HW_FAR = 176, 100        # half-width of each row: the globe's chord at that height
+GLOBE_C = (640, 335)              # the listener's head, at ear level
+RING_RX, RING_RY = 182, 150       # the farthest ring (10 m): half-width and half-height on screen
 DOT_PAD = 44
 DOT_FRAMES = DOT_COLS + 1         # frame 0 = no dot
 
 
-def row_geometry(r):
-    t = r / (DOT_ROWS - 1)
-    return NEAR_Y + (FAR_Y - NEAR_Y) * t, HW_NEAR + (HW_FAR - HW_NEAR) * t, t
+def row_y(r):
+    """Screen y of row r's centre (row 0 = in front, at the top)."""
+    sf = 1.0 - 2.0 * (r + 0.5) / DOT_ROWS
+    return GLOBE_C[1] - RING_RY * sf, sf
+
+
+def col_x(c):
+    sx = 2.0 * c / (DOT_COLS - 1) - 1.0
+    return GLOBE_C[0] + RING_RX * sx, sx
 
 
 def dot_frame_bounds(r):
-    y, _, _ = row_geometry(r)
-    fw, fh = 2 * (HW_NEAR + DOT_PAD), 2 * DOT_PAD
+    y, _ = row_y(r)
+    fw, fh = 2 * (RING_RX + DOT_PAD), 2 * DOT_PAD
     return (GLOBE_C[0] - fw // 2, round(y) - DOT_PAD, fw, fh)
 
 
@@ -315,12 +333,14 @@ def orb(size, centre, t):
 
 
 def dot_strip(r):
-    _, hw, t = row_geometry(r)
+    y, sf = row_y(r)
     _, _, fw, fh = dot_frame_bounds(r)
     strip = Image.new("RGBA", (fw, fh * DOT_FRAMES), (0, 0, 0, 0))
     for c in range(DOT_COLS):
-        u = -1.0 + 2.0 * c / (DOT_COLS - 1)
-        strip.alpha_composite(orb((fw, fh), (fw / 2 + hw * u, fh / 2), t), (0, (c + 1) * fh))
+        x, sx = col_x(c)
+        rho = math.hypot(sx, sf)
+        t = min(1.0, max(0.0, (rho - RING_INNER) / (1.0 - RING_INNER)))   # 0 at 0.2 m .. 1 at 10 m
+        strip.alpha_composite(orb((fw, fh), (x - GLOBE_C[0] + fw / 2, fh / 2), t), (0, (c + 1) * fh))
     return strip
 
 
@@ -331,7 +351,7 @@ COL_X = (24, 856)                # left edge of the two control columns (the glo
 COL_W = 400
 ROW_Y = (146, 244, 342, 440)
 BOX_H = 90
-TAB_NAMES = ("PLACE", "MOTION", "SPACE", "REACT", "BANDS")
+TAB_NAMES = ("PLACE", "MOTION", "SPACE", "ECHO", "REACT", "BANDS")
 
 
 def box(col, row):
@@ -357,7 +377,7 @@ def pills_in(param, col, row, heading, captions=None):
 
 
 def path_grid(col, row):
-    """Path: nine icon pills in two rows, with the heading at the left of the box."""
+    """Path: ten icon pills in two rows of five, with the heading at the left of the box."""
     bx0, by0, bx1, by1 = box(col, row)
     gap, per_row, head_w = 6, 5, 70
     left, right = bx0 + 16 + head_w, bx1 - 10
@@ -366,8 +386,7 @@ def path_grid(col, row):
     items = []
     for i, nm in enumerate(PATHS):
         r, k = divmod(i, per_row)
-        offset = (pw + gap) / 2 if r == 1 else 0      # the second row of four sits between the first row's five
-        items.append((i, nm, left + k * (pw + gap) + offset, tops[r], pw))
+        items.append((i, nm, left + k * (pw + gap), tops[r], pw))
     return dict(kind="pills", param=P["path"], items=items, heading="PATH", heading_xy=(bx0 + 20, (by0 + by1) / 2),
                 icons=True)
 
@@ -404,42 +423,60 @@ def path_scrims(boxes, active):
 
 def page_place():
     # The performance page: where it is (left) and how it moves (right).
-    left = [knob_in(P["pan"], 0, 0, "PAN", bipolar=True),
+    left = [knob_in(P["azimuth"], 0, 0, "AZIMUTH", bipolar=True),
             knob_in(P["distance"], 0, 1, "DISTANCE"),
-            knob_in(P["depth"], 0, 2, "DEPTH"),
-            knob_in(P["mix"], 0, 3, "MIX")]
+            knob_in(P["height"], 0, 2, "HEIGHT", bipolar=True),
+            knob_in(P["width"], 0, 3, "WIDTH")]
     right = [path_grid(1, 0),
              knob_in(P["rate"], 1, 1, "RATE"),
-             knob_in(P["sizex"], 1, 2, "SIZE X"),
-             knob_in(P["sizey"], 1, 3, "SIZE Y")]
-    return page("PLACE", left, right)
+             knob_in(P["sweep"], 1, 2, "SWEEP"),
+             knob_in(P["reach"], 1, 3, "REACH")]
+    return page("PLACE", left, right,
+                path_scrims([box(1, 2)], [FIGURE8, PENDULUM, PINGPONG, DRIFT, FLYBY, SCATTER]) +
+                path_scrims([box(1, 3)], [ORBIT, FIGURE8, PENDULUM, DRIFT, TIDE, STEP, SCATTER]))
 
 
 def page_motion():
-    # Left: the path and its clock. Right: where on it, how smoothly, and the two settings for the hit paths.
+    # Left: the path and its clock. Right: how it tips, where on it, how smoothly, and the step for the Step path.
     left = [path_grid(0, 0),
             pills_in(P["sync"], 0, 1, "SYNC", captions=["FREE", "SYNC"]),
             knob_in(P["rate"], 0, 2, "RATE"),
             pills_in(P["direction"], 0, 3, "DIRECTION", captions=["CLOCKWISE", "COUNTER"])]
-    right = [knob_in(P["phase"], 1, 0, "PHASE"),
-             knob_in(P["glide"], 1, 1, "GLIDE"),
-             knob_in(P["step"], 1, 2, "STEP ANGLE"),
-             knob_in(P["hitsens"], 1, 3, "HIT SENS")]
+    right = [knob_in(P["tilt"], 1, 0, "TILT", bipolar=True),
+             knob_in(P["phase"], 1, 1, "PHASE"),
+             knob_in(P["glide"], 1, 2, "GLIDE"),
+             knob_in(P["step"], 1, 3, "STEP ANGLE")]
     return page("MOTION", left, right,
-                path_scrims([box(1, 2)], [STEP]) + path_scrims([box(1, 3)], [STEP, SCATTER]))
+                path_scrims([box(1, 0)], [ORBIT, FIGURE8, PENDULUM, PINGPONG, DRIFT, FLYBY, STEP, SCATTER]) +
+                path_scrims([box(1, 3)], [STEP]))
 
 
 def page_space():
-    # The room and the distance cues, and the levels.
-    left = [knob_in(P["room"], 0, 0, "ROOM"),
-            knob_in(P["roomsize"], 0, 1, "ROOM SIZE"),
+    # How strongly the head and distance cues work, the room, and the levels.
+    left = [knob_in(P["intensity"], 0, 0, "INTENSITY"),
+            knob_in(P["depth"], 0, 1, "DEPTH"),
             knob_in(P["doppler"], 0, 2, "DOPPLER"),
             pills_in(P["monosafe"], 0, 3, "MONO SAFE", captions=["OFF", "ON"])]
-    right = [knob_in(P["distance"], 1, 0, "DISTANCE"),
-             knob_in(P["depth"], 1, 1, "DEPTH"),
+    right = [knob_in(P["room"], 1, 0, "ROOM"),
+             knob_in(P["roomsize"], 1, 1, "ROOM SIZE"),
              knob_in(P["mix"], 1, 2, "MIX"),
              knob_in(P["out"], 1, 3, "OUTPUT", bipolar=True)]
     return page("SPACE", left, right)
+
+
+def page_echo():
+    # Left: how loud, how long, how dark, and the duck. Right: when the repeats come, and where they turn.
+    left = [knob_in(P["echo"], 0, 0, "ECHO"),
+            knob_in(P["feedback"], 0, 1, "FEEDBACK"),
+            knob_in(P["damping"], 0, 2, "DAMPING"),
+            knob_in(P["echoduck"], 0, 3, "ECHO DUCK")]
+    right = [knob_in(P["echotime"], 1, 0, "ECHO TIME"),
+             pills_in(P["echosync"], 1, 1, "ECHO SYNC", captions=["FREE", "SYNC"]),
+             knob_in(P["echodiv"], 1, 2, "ECHO DIV"),
+             knob_in(P["echostep"], 1, 3, "ECHO STEP", bipolar=True)]
+    timeOff = scrim([box(1, 0)], "IndexedEnabling/1/2/Parameter %d" % P["echosync"], (P["echosync"], {1}))
+    divOff = scrim([box(1, 2)], "IndexedEnabling/0/2/Parameter %d" % P["echosync"], (P["echosync"], {0}))
+    return page("ECHO", left, right, [timeOff, divOff])
 
 
 def page_react():
@@ -493,8 +530,27 @@ def scrim_image(boxes):
     return supersampled((int(w), int(h)), 3, paint), (ox, oy)
 
 
+def ring_guide():
+    """A faint ear-level ring at 10 m, with FRONT and BEHIND, so the dot reads as a place round the head."""
+    def paint(d, sc):
+        cx, cy = GLOBE_C
+        steps = 72
+        for k in range(steps):
+            if k % 2:
+                continue
+            a0, a1 = 2 * math.pi * k / steps, 2 * math.pi * (k + 1) / steps
+            d.line([((cx + RING_RX * math.sin(a)) * sc, (cy - RING_RY * math.cos(a)) * sc) for a in (a0, a1)],
+                   fill=(150, 240, 255, 150), width=max(1, int(1.8 * sc)))
+    im = supersampled((W, H), 3, paint)
+    d = ImageDraw.Draw(im)
+    f = font(10, FONT_DEMI)
+    draw_spaced(d, (GLOBE_C[0], GLOBE_C[1] - RING_RY - 11), "FRONT", f, GOLD + (150,), spacing=2.4)
+    draw_spaced(d, (GLOBE_C[0], GLOBE_C[1] + RING_RY + 11), "BEHIND", f, GOLD + (150,), spacing=2.4)
+    return im
+
+
 def draw_background(controls, boxes):
-    im = base_plate()
+    im = Image.alpha_composite(base_plate(), ring_guide())
 
     def paint(d, sc):
         for bx in boxes:
@@ -611,7 +667,7 @@ def build():
     tabs, qlink_entries, previews = [], [], []
     pill_files = {}
     for ti, (name, controls, qlinks, boxes, scrims) in enumerate(
-            (page_place(), page_motion(), page_space(), page_react(), page_bands())):
+            (page_place(), page_motion(), page_space(), page_echo(), page_react(), page_bands())):
         bg_file = "bg_%s.jpg" % name.lower()
         bg = draw_background(controls, boxes)
         bg.save(os.path.join(OUT, bg_file), quality=92)
@@ -692,7 +748,7 @@ def build():
 # Preview (approximate: Avenir Next stands in for the MPC's Nexa). Values come from the plugin's own
 # build/params.json when it exists (written by tools/build.py), so the preview shows real defaults.
 # ------------------------------------------------------------------------------------------------
-PREVIEW_DOTS = [(2, 17), (5, 27)]     # (row, column + 1) of the dot in odd / even previews, to show near and far
+PREVIEW_DOTS = [(3, 24), (12, 9)]     # (row, column + 1) of the dot in odd / even previews: in front right, behind left
 
 
 def preview_values():
