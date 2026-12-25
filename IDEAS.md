@@ -91,6 +91,15 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   glide; light chorus, ping-pong delay and reverb. 16 voices. Custom panel from the user's cuttlefish
   art. 1.1 added 25 programs (41: leads, pads, keys, basses, textures). Still to come: drawn or user
   tables, per-oscillator unison.
+- **Whirlpool**: a rotary speaker cabinet, done properly. Horn and drum rotors behind a crossover,
+  each with its own speeds and inertia (the horn spins up faster, so the changes overlap), Doppler
+  from modulated delays, beaming and a cabinet reflection, two mics with angle and distance, Brake
+  that parks at a chosen angle, and a valve drive. Twists: song-locked speeds with a phase lock and
+  Slow/Fast quantised to the beat or bar; Spiral (three bands at ratios like 3:5:7, a polyrhythm
+  when synced); Vortex (one Spin control from 0.05 to 80 rev/s, into ring-mod shimmer); Surge (input
+  level spins it up) and Auto; Submerge (underwater, with bubbles); Orbit (speaker-friendly circling,
+  simpler than Bearings). Momentary Fast/Brake on screen. Pairs with Driftwood's organ. Custom
+  panel from the user's cabinet art; MPC Sample Knob FX mapping.
 - **Jellyfish**: the all-in-one modulation box. Two slots, each any of twelve engines built
   properly (chorus 1-3 voices, four-button dimension, string-machine ensemble, jet, through-zero and
   barber-pole flangers, 4/6/8/12-stage and barber-pole phasers, vibrato, tremolo, auto-pan and a
@@ -100,6 +109,12 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   on its own), Pulse (tempo-locked depth shapes and step patterns), Follow, Vintage, Duck. Rotary
   left to Whirlpool. 14 programs; custom panel from the user's jellyfish art; MPC Sample
   Knob FX mapping.
+- **Fiddler**: an XY-pad scratch effect, and the prototype of Cutbox's scratch engine (its
+  `scratch_core.h` is written to move to the Daisy). It keeps recording the last 1/2, 1 or 2 bars;
+  Hold freezes them; X is a record under your hand (a servo turns the pad's UI-rate steps into a
+  smooth rate, the record spins back up on a motor when you let go) and Y is the crossfader cut,
+  from a long fade to a switch. Still to come: an on-screen pad in the FL editor, re-cue to the
+  grid after scratching, a hamster (reversed fader) switch, and hardware feel tests.
 - **Analog Drums**: the analogue drum machine, first of the drum family (below). Sixteen synthesized
   808/909-style voices, one per pad (kick, snare, clap, rim, hats, cymbal, cowbell, three toms,
   clave, two congas, maracas, a long 808 Boom), each with Tune, Decay, Tone and Level; 808/909
@@ -126,16 +141,32 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   plus MPE, 28 programs. 1.1 added Shift: the modulators step up the harmonics while the pitch holds, by knob,
   velocity, chance or a per-note cycle. Still to come: maybe DX/TX patch import, and a mod matrix.
 
+## Up next (the user's favourites)
+
+Nothing queued; pick from the sections below.
+
 ## Mixing and character effects
 
 - **Swell**: a volume shaper locked to tempo, with pumping, gating and trance-chop shapes. The
-  "ducked by the kick" sound without sidechain routing.
+  "ducked by the kick" sound without sidechain routing. (Needs a new name: Seaglass already has a
+  Swell control.)
+- **Octopus**: an octaver and harmonizer with up to eight arms. Sub-octaves for bass, an
+  octave-up shimmer, and fixed harmonies in a key you set (effects get no MIDI). Each arm can be
+  detuned, panned and delayed a little, for a huge chorus of voices.
+- **Snapper**: a transient shaper for drums, after the snapping shrimp. Attack and sustain, a snap
+  click enhancer and saturation on each hit. One knob makes a loop punchier or softer.
+- **Manta**: a stereo widener and imager. Mono below a cutoff so the bass stays centred, width
+  above it, a mid/side tilt and a Haas spread.
 
 ## Instruments
 
 - **Current**: a generative sequencer that plays its own synth. Play a note to set the key and it
   improvises patterns that change step by step. (Plugins can't send MIDI to the MPC, so a
   sequencer has to be an instrument that makes its own sound.)
+- **Siren**: a choir and vowel pad. Formant synthesis singing aah, ooh and mmm, with ensemble
+  width: a vocal pad with no samples.
+- **Coral**: a vintage string-ensemble machine. Divide-down strings through a thick ensemble chorus:
+  the warm 70s pad, cheap on CPU.
 - **The drum family** (decided 2026-12-20): separate drum plugins, one engine each, rather than one
   engine switching characters. grovr lists them as percussion voices with its own drum sequencer.
   Named generically (decided 2026-12-21): in-house and grovr plugins get plain names; ocean names
@@ -146,3 +177,12 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
      LXR-02's manual, never its GPL firmware, as grovr's `DESIGN-lxr.md` did.
   3. **FM Drums**: FM drums (started, above).
   4. **Sample Drums**: a sample player whose voices are one-shots or slices of a break (started, above).
+- **Moray**: a mono bass and acid synth with its own step sequencer. Largemouth's voice as a real
+  instrument that doesn't have to guess.
+
+## Utilities
+
+- **Lighthouse**: a tuner and meter suite on the MPC screen: tuner, LUFS, peak and RMS, stereo
+  correlation and a simple spectrum.
+- **Ballast**: low-end control: a sub enhancer, mono bass, saturation that helps bass speak on
+  small speakers, and a "what do phones hear" check.
