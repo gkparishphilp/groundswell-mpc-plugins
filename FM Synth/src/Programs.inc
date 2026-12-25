@@ -159,7 +159,7 @@ void addPrograms()
     p = base; p.algo(4, 0).fx(25, 0, 25);                                                        // soft is round, hard is glass
     p.o(1, 1, 98, 40, 1, 4000, 0, 400).o(2, 1, 46, 40, 1, 2400, 10, 400).o(3, 1, 30, 45, 1, 1600, 0, 300).o(4, 3, 12, 80, 1, 200, 0, 150);
     p.set(pShiftBy, kShiftVelocity).set(pShiftSteps, 6);
-    p.set(pMaster, -5.0f); add("Touch Keys", p);
+    p.set(pMaster, -3.0f); add("Touch Keys", p);
 
     p = base; p.algo(2, 10).fx(0, 25, 35).set(pDelayTime, 9);                                    // every note throws for its colour
     p.o(1, 1, 98, 30, 1, 2000, 0, 600).o(2, 1, 54, 35, 1, 1400, 0, 500).o(3, 2, 26, 45, 1, 500, 0, 250).o(4, 3.46f, 18, 65, 1, 160, 0, 120);

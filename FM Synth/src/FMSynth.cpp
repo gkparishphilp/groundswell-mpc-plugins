@@ -30,7 +30,9 @@
 // SHIFT moves every modulator up by whole multiples of its carrier's frequency. The pitch holds, because
 // the carriers stay where they are and the new sidebands still fall on the same grid; the tone steps through
 // related colours. "Shift By" adds movement on top, chosen as each note starts: how hard it is played, chance, or
-// a cycle that takes the next step with every note and starts again when the song does.
+// a cycle that takes the next step with every note and starts again when the song does. Few steps leap far, many steps
+// walk. A shifted modulator also gets a least depth that lasts as long as its carrier, so that the colour is heard on
+// gentle sounds and through the whole note, not only in the attack.
 //
 // MPE: per-note bend; Press adds FM (and a little level), Slide moves the FM amount and the cutoff.
 // Without MPE, channel aftertouch does what Press does.
@@ -318,7 +320,7 @@ private:
         info.name         = "FM Synth";
         info.vendor       = "Groundswell";                      // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC('G', 'Z', 'f', 'V');     // must match plugin.json "uid"
-        info.version      = 1100;
+        info.version      = 1200;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -372,7 +374,7 @@ private:
         uint32_t order = 0;
         float vel = 1.0f, pitch = 60.0f, target = 60.0f, glideStep = 0.0f, pitchEnv = 0.0f, lfoFade = 1.0f, fade = 1.0f;
         float press = 0.0f, slide = 0.0f;
-        int shiftPos = 0;                                     // what Shift By chose for this note, 0..Steps-1
+        int shiftPos = 0;                                     // harmonics Shift By added to this note
         Layer layer[kMaxLayers];
         Env env[4], fenv;
         Ramp gain[4], fb, amp;
@@ -522,10 +524,14 @@ private:
         lastPitch_ = (float)note; hasLast_ = true;
     }
 
-    // Where Shift By puts a new note. In a cycle, notes that start together (a chord) share one step.
+    // Where Shift By puts a new note: a step times the stride, which covers about 7 harmonics however few the steps. In a cycle, notes that start together (a chord) share one step.
     int nextShiftPos(float vel)
     {
-        const int n = s_.shiftSteps;
+        const int n = s_.shiftSteps, stride = n <= 3 ? 4 : n <= 5 ? 2 : 1;
+        return stride * nextShiftStep(vel, n);
+    }
+    int nextShiftStep(float vel, int n)
+    {
         switch (s_.shiftBy)
         {
             case kShiftVelocity: return clamp((int)(vel * (float)n), 0, n - 1);
@@ -697,32 +703,35 @@ private:
         const int carriers = kCarriers[s.algo];
         float freq[4];
         for (int o = 0; o < 4; ++o) freq[o] = clamp(s.opFixed[o] ? s.opHz[o] : hz * s.opRatio[o], 0.0f, sr_ * 0.45f);
-        // Shift: whole steps of the carrier's frequency. Higher modulators get a little less depth, so a step changes
-        // the colour more than the brightness.
-        float depth[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+        // Shift: whole steps of the carrier's frequency. hold = the least depth (cycles of phase) of a modulator that
+        // feeds a carrier directly; it follows the carrier's envelope. The note is turned down as it gets brighter.
+        float hold[4] = {}, env[4] = {}, shiftTrim = 1.0f;
         const int shift = s.shift + n.shiftPos;
         if (shift != 0)
+        {
+            shiftTrim = 1.0f / (1.0f + kShiftTrim * std::sqrt((float)shift));
             for (int o = 1; o < 4; ++o)
             {
                 if ((carriers & (1 << o)) || s.opFixed[o]) continue;
                 int c = kTarget[s.algo][o];
                 while (!(carriers & (1 << c))) c = kTarget[s.algo][c];
-                const float step = std::fmax(s.opFixed[c] ? hz : freq[c], 1.0f), was = freq[o];
-                freq[o] = std::fmin(was + (float)shift * step, sr_ * 0.45f);
-                depth[o] = std::fmax(std::sqrt(was / freq[o]), 0.35f);
+                const float step = std::fmax(s.opFixed[c] ? hz : freq[c], 1.0f);
+                freq[o] = std::fmin(freq[o] + (float)shift * step, sr_ * 0.45f);
+                if (kTarget[s.algo][o] == c) hold[o] = kShiftHold * std::fmin(1.0f, s.opLevel[o] * 20.0f);     // Level 0 stays silent
             }
+        }
         float fm = s.fmAmount * (1.0f + press + s.wheelFm * wheelS_ + s.lfoFm * lfo);
         if (slide != 0.0f) fm *= std::pow(2.0f, slide);
         fm = clamp(fm, 0.0f, 4.0f);
         bool alive = false;
         for (int o = 0; o < 4; ++o)
         {
-            const float e = n.env[o].tick(s.opEnv[o]);
+            const float e = env[o] = n.env[o].tick(s.opEnv[o]);
             float g = s.opLevel[o] * (1.0f - s.opVel[o] + s.opVel[o] * n.vel * n.vel);
             if (s.opKey[o] != 0.0f) g *= std::fmin(4.0f, std::pow(2.0f, keyOct * s.opKey[o]));
             if (carriers & (1 << o))
             {
-                g = std::fmin(g, 1.5f) * kAlgoTrim[s.algo];
+                g = std::fmin(g, 1.5f) * kAlgoTrim[s.algo] * shiftTrim * e;
                 alive = alive || !n.env[o].silent();
             }
             else
@@ -730,9 +739,10 @@ private:
                 const float room = std::fmax(0.0f, 0.45f * sr_ - freq[kTarget[s.algo][o]]);
                 // Sidebands reach about (index + 1.2) x the modulator's frequency; keep them inside the room there is.
                 const float cap = std::fmax(0.0f, room / std::fmax(freq[o], 1.0f) - 1.2f) * (1.0f / kTwoPi);
-                g = std::fmin(std::fmin(g * fm * depth[o] * kMaxIndex, cap), 12.0f);
+                g = std::fmin(std::fmin(g * fm * kMaxIndex, cap), 12.0f) * e;
+                if (hold[o] > 0.0f) g = std::fmax(g, std::fmin(hold[o] * env[kTarget[s.algo][o]] * fm, cap));
             }
-            n.gain[o].to(g * e, invN);
+            n.gain[o].to(g, invN);
             if (o == 3) n.fb.to(s.feedback * e, invN);
         }
 
@@ -916,6 +926,8 @@ private:
 #include "Programs.inc"
 
     static constexpr float kMaxIndex = 2.2f;      // a modulator at Level 100 %: cycles of phase (about 14 radians)
+    static constexpr float kShiftHold = 0.32f;    // a shifted modulator's least depth: cycles of phase (2 radians)
+    static constexpr float kShiftTrim = 0.35f;    // level taken off as Shift goes up: 2.6 dB at 1, 6 dB at 8
     static constexpr float kNoteGain = 0.42f;
     static constexpr int kMaxStack = 16;
 

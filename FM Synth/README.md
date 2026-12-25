@@ -33,8 +33,13 @@ tone steps through related colours, a little like vowels. **Shift By** adds move
 | Random | picks a step by chance |
 | Cycle | takes the next step, then goes back to the first. A chord counts as one note, and the cycle starts again when the song does |
 
-**Shift Steps** (2 to 8) is how many positions that movement covers. Three or five steps against a sixteen-step pattern
+**Shift Steps** (2 to 8) is how many positions that movement covers. The movement reaches 4 to 8 harmonics up whatever the
+number, so few steps leap (four harmonics at a time with 2 or 3, two with 4 or 5) and many steps walk (one at a time). For a
+gentler change, use more steps or turn FM Amount down. Three or five steps against a sixteen-step pattern
 keep changing where the accents of colour fall.
+
+From 1.2, a shifted modulator also keeps a least depth for as long as its carrier sounds, so the colour is clear on soft
+sounds and through the whole note. FM Amount still scales it, and a modulator at Level 0 stays silent.
 
 Shift moves only modulators that follow the keyboard, so it does nothing in 8 Organ, where every operator is heard, or
 to an operator set to Fixed.
