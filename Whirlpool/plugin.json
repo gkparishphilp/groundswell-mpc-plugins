@@ -1,0 +1,46 @@
+{
+  "name": "Whirlpool",
+  "manufacturer": "Groundswell",
+  "version": "1.0.0",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "GB7F",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "file32": "VST/whirlpool-arm32.so",
+  "file64": "VST/whirlpool-arm64.so",
+  "description": "Whirlpool: a rotary speaker cabinet with horn and drum rotors, real inertia, Brake with a chosen park angle, two mics and valve drive, plus song-locked speeds with quantised switching, a three-band Spiral mode, Vortex spin past mechanical speeds, Surge, Submerge and Orbit.",
+  "author": "Groundswell",
+  "url": "",
+  "license": "MIT",
+  "shortName": "Whirlpool",
+  "knobs": [
+    {
+      "parameter": 2,
+      "label": "Speed"
+    },
+    {
+      "parameter": 4,
+      "label": "Brake"
+    },
+    {
+      "parameter": 1,
+      "label": "Mix"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 18,
+      "label": "Drive"
+    },
+    {
+      "parameter": 29,
+      "label": "Surge"
+    },
+    {
+      "parameter": 32,
+      "label": "Submerge"
+    }
+  ]
+}

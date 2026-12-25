@@ -1,0 +1,181 @@
+{
+  "kit": {
+    "theme": "cyan",
+    "accent": "FF3FB8FF"
+  },
+  "pages": [
+    {
+      "name": "ROTOR",
+      "controls": [
+        {
+          "param": "Drive",
+          "widget": "knob"
+        },
+        {
+          "param": "Crossover",
+          "widget": "knob"
+        },
+        {
+          "param": "Balance",
+          "widget": "knob",
+          "polarity": "bipolar"
+        },
+        {
+          "param": "Mix",
+          "widget": "fader"
+        },
+        {
+          "param": "Speed",
+          "widget": "switch"
+        },
+        {
+          "param": "Fast Hold",
+          "widget": "switch"
+        },
+        {
+          "param": "Brake",
+          "widget": "switch"
+        },
+        {
+          "param": "Brake Hold",
+          "widget": "switch"
+        },
+        {
+          "param": "Horn Slow",
+          "widget": "knob"
+        },
+        {
+          "param": "Horn Fast",
+          "widget": "knob"
+        },
+        {
+          "param": "Horn Accel",
+          "widget": "knob"
+        },
+        {
+          "param": "Horn Decel",
+          "widget": "knob"
+        },
+        {
+          "param": "Drum Slow",
+          "widget": "knob"
+        },
+        {
+          "param": "Drum Fast",
+          "widget": "knob"
+        },
+        {
+          "param": "Drum Accel",
+          "widget": "knob"
+        },
+        {
+          "param": "Drum Decel",
+          "widget": "knob"
+        }
+      ]
+    },
+    {
+      "name": "TWIST",
+      "controls": [
+        {
+          "param": "Spin",
+          "widget": "knob"
+        },
+        {
+          "param": "Surge",
+          "widget": "knob"
+        },
+        {
+          "param": "Response",
+          "widget": "knob"
+        },
+        {
+          "param": "Submerge",
+          "widget": "knob"
+        },
+        {
+          "param": "Mode",
+          "widget": "switch"
+        },
+        {
+          "param": "Spiral",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Auto",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Quantise",
+          "widget": "switch"
+        },
+        {
+          "param": "Sync",
+          "widget": "switch"
+        },
+        {
+          "param": "Slow Div",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Fast Div",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Orbit Div",
+          "widget": "knob",
+          "overlay": "menu"
+        }
+      ]
+    },
+    {
+      "name": "SPACE",
+      "controls": [
+        {
+          "param": "Mic Angle",
+          "widget": "knob"
+        },
+        {
+          "param": "Distance",
+          "widget": "knob"
+        },
+        {
+          "param": "Doppler",
+          "widget": "knob"
+        },
+        {
+          "param": "AM Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "Orbit",
+          "widget": "knob"
+        },
+        {
+          "param": "Orbit Rate",
+          "widget": "knob"
+        },
+        {
+          "param": "Bubbles",
+          "widget": "knob"
+        },
+        {
+          "param": "Park",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        "empty",
+        {
+          "param": "Output",
+          "widget": "fader"
+        }
+      ]
+    }
+  ],
+  "qlinkGroups": "rows"
+}

@@ -1,0 +1,331 @@
+# Whirlpool
+
+A rotary speaker cabinet for the MPC, plus some things a real one can't do. A horn and a drum spin at their own
+speeds behind a crossover. Two mics pick them up in stereo, and the Slow/Fast switch speeds the rotors up and
+slows them down with real inertia. There is a Brake that parks the rotors where you choose and a valve drive in
+front. On top of that: speeds locked to the song, a three-band Spiral mode, a Vortex control that spins far past
+anything mechanical, Surge (play harder and it spins up), Submerge (the cabinet sinks underwater) and Orbit (the
+whole sound circles you).
+
+An effect, by Groundswell. MIT licence. Made for organ first, and just as useful on keys, guitar, pads, drums
+and loops.
+
+Pairs with Driftwood's organ voice (Driftwood has no rotary speaker of its own) and Breakwater's clean amp.
+
+## How it works
+
+```
+in L+R -> mono -> Valve drive -> crossover -+-> DRUM rotor (bass) ---+-> two mics -> room -> Orbit -> Submerge -> Mix -> Output
+                  (optional)    (LR4, 800 Hz)+-> [MID rotor: Spiral]+    (Mic Angle,
+                                             +-> HORN rotor (treble) +     Distance)
+```
+
+The cabinet takes a mono input, as a real one does: left and right are summed before the drive. The dry signal
+stays stereo for the Mix control.
+
+Each rotor is a short delay line. Each mic reads it with a delay and a gain worked out from the rotor's angle
+relative to that mic:
+
+- **Doppler.** As the horn mouth swings towards a mic and away again, the path gets shorter and longer
+  (0.16 m radius for the horn, 0.09 m for the drum). The pitch really bends, by about a third of a semitone at
+  tremolo, because it is a modulated delay line and not a chorus imitation.
+- **Beaming.** A horn pointed at the mic is loud and bright. Pointed away, it is quieter and darker. Gain and a
+  low-pass filter both follow the angle: the horn's filter sweeps about 2.6 octaves, the drum's beam is broader
+  and softer.
+- **Horn reflection.** The sound the horn throws away from the mic comes back off the cabinet and the room about
+  a millisecond later, with the opposite Doppler. This second path makes the classic swirl dense rather than a
+  plain vibrato.
+- **Two mics.** Mic Angle places them around the cabinet. At 0° both mics are at the front and the output is
+  mono. At 180° they are on opposite sides, so one hears the horn approach while the other hears it leave.
+  **Distance** pulls the mics back: the throb gets shallower, the direct sound a little quieter, and a small
+  room of early reflections comes up.
+
+**Inertia.** The horn is light and the drum is heavy. Each rotor approaches its target speed smoothly, and
+**Accel** and **Decel** set the time it takes to get 95 % of the way there. With the defaults (horn 0.9 s up and
+1.6 s down; drum 4.5 s and 5.5 s), the drum is still under halfway when the horn is already up to speed. That
+overlap is the sound of a real cabinet changing gear. Rotor motion is computed every 16 samples and every value
+is ramped sample by sample in between, so speed changes are phase-continuous, with no clicks or jumps.
+
+**Brake.** The rotors coast down, the horn in about 2–3 s from tremolo and the drum in 7–9 s. Near the end they
+glide to a stop exactly at the **Park** angle, never turning backwards. Park 0° stops the horn facing the mics
+(open and bright), 180° facing away (dark and boxy), and in between are different filtered colours. Move Park
+while the rotors are stopped and they turn slowly to the new angle, which works as a tone control. Release the
+Brake and they spin back up with their Accel times.
+
+**Valve drive.** A tightened low end, an asymmetric soft clip and an amp-like top roll-off. Low settings add
+warmth when you dig in, high settings growl. At 0 the drive stage is bypassed completely.
+
+## Modes
+
+| Mode | What spins |
+|---|---|
+| **Classic** | Horn and drum, as above. |
+| **Spiral** | Three bands, split at Crossover ÷ 2.5 and × 2.5 (320 Hz and 2 kHz by default). Each band spins at a ratio to the others, and the fastest band runs at the horn's current speed. Ratios: 2:3:4, 1:2:3, 3:4:5, 1:2:4, 2:3:5, 3:5:7, 4:3:2 (the bass fastest) and 2:-3:4 (the mid band turns the other way). Slow/Fast, inertia, Brake, Surge and Sync all still apply. Good on pads, drums and loops. |
+| **Vortex** | One **Spin** control from 0.05 Hz (a 20-second seasick lurch) through chorale (about 38 %) and tremolo (about 67 %) up to 80 rev/s. Above about 20 rev/s, the throb and Doppler stop sounding like movement and turn into sidebands: a ring-mod growl and a metallic shimmer. Spin moves on a log curve with the rotors' inertia, so sweeping it on a Q-Link pulls the sound into the whirlpool and back out. Doppler depth is eased off above 20 rev/s so that 80 stays musical. Slow/Fast and Sync do nothing in Vortex; Brake still works. |
+
+## Sync and Quantise
+
+**Sync** turns the speeds into note values: one revolution per **Slow Div** at Slow and per **Fast Div** at
+Fast (2 bars, 1 bar, 1/2, 1/4, 1/8T, 1/8, 1/16T, 1/16, 1/32). The default half note and 1/16 give 1 and
+8 rev/s at 120 BPM. Once a rotor is at speed, a gentle phase lock lines it up with the song, so the horn faces
+the front on every division. The lock trims the speed by at most 30 % and stays off during a speed change, so
+it never fights the inertia. The drum locks at 7/8 of the horn's rate, so the two keep drifting apart and
+coming back together, repeating every 8 horn turns.
+
+In **Spiral** with Sync on, each band turns a whole number of times per cycle. For example, 3:5:7 at 1 Bar
+gives 3, 5 and 7 turns every 7 bars: a polyrhythm against the beat that always comes back round.
+
+**Quantise** (Off, Beat, Bar) holds a Slow↔Fast change until the next beat or bar line, accurate to the sample.
+Hit Fast anywhere in the bar and the speed-up starts on the downbeat. Quantise applies to the Speed switch, Fast
+Hold and Auto. The Brake always acts at once.
+
+With the transport stopped, Sync runs free at the song tempo (120 BPM if the MPC gives none) and Quantise
+switches at once.
+
+**Orbit** also follows Sync: Orbit Div (8 bars to 1/4) replaces Orbit Rate.
+
+## Surge and Auto
+
+**Surge** makes the speed follow how hard you play. The input level is followed over the **Response** time
+(faster going up than coming down). A level of about −45 dBFS (rectified average) means Slow, and about
+−15 dBFS means Fast, scaled by Surge. The rotors then follow that speed with their own inertia, so swells spin
+the rotors up and quiet passages let them coast down. Surge works on top of Slow. When the switch is at Fast,
+the cabinet stays fast.
+
+**Auto** decides Slow and Fast for you, at bar lines:
+
+- **Wander:** a 35 % chance of changing at each bar.
+- **1 Bar**, **2 Bars**, **4 Bars:** alternates, that many bars Slow, then that many Fast.
+
+Auto replaces the Speed switch, but Fast Hold and the Brake still work on top of it. With the transport stopped,
+Auto runs on its own clock at the song tempo.
+
+## Submerge and Orbit
+
+**Submerge** sinks the whole cabinet underwater, gradually:
+
+- a low-pass that falls from 18 kHz to about 380 Hz, a little resonant, and breathes with the wobble;
+- a slow, chaotic pitch wobble (a smoothed random delay swing, up to about ±4 ms);
+- softened transients (the attack is held down to the body of the sound, with the wobble delay as look-ahead);
+- loudness makeup of up to 5 dB, so it sinks rather than just getting quieter.
+
+**Bubbles** adds a faint texture inside Submerge: little rising chirps (the sound a real bubble makes) and
+random level dips. The bubbles follow the input level, so silence stays silent, and they do nothing while
+Submerge is at 0.
+
+**Orbit** sends the whole sound round the listener in a circle, by level and arrival-time panning. It is darker
+behind you and slightly off-centre, so it comes a little nearer as it passes in front, which gives a slight
+Doppler bend. Orbit sets how much of the sound circles; at 100 % it replaces the mic image. Orbit is the
+speaker-friendly version. **Bearings** does real binaural placement and orbits for headphones (head shadow,
+ear timing and outer-ear cues), so use Bearings when you want the sound truly behind you on headphones.
+Orbit works on speakers.
+
+## The panel
+
+Your cabinet artwork: the Whirlpool title and the painted whirlpool stay in view in the middle, and the controls
+sit in four darkened columns, two over each grille. Each column is one Q-Link column (bank direction Column), so
+the Q-Link focus rectangle wraps one set of four.
+
+| Tab | Column 1 | Column 2 | Column 3 | Column 4 |
+|---|---|---|---|---|
+| ROTOR | **PLAY**: Speed (FAST pill), Fast Hold (HOLD), Brake (BRAKE pill), Brake Hold (HOLD) | **CABINET**: Drive, Crossover, Balance, Mix | **HORN**: Slow, Fast, Accel, Decel | **DRUM**: Slow, Fast, Accel, Decel |
+| TWIST | **MODE**: Mode, Spiral, Spin | **SWITCHING**: Surge, Response, Auto, Quantise | **SYNC**: Sync (pill), Slow Div, Fast Div, Orbit Div | **SUBMERGE**: Submerge, Bubbles |
+| SPACE | **MICS**: Mic Angle, Distance, Doppler, AM Depth | **ORBIT**: Orbit, Rate | **PARK & LEVEL**: Park, Output | (the right horn left in view) |
+
+- Choice parameters are rotary selectors, with a dot for each choice and a pop-up list on a double tap. Balance has
+  a copper arc that grows from 12 o'clock. Everything else has a teal arc.
+- **Fast Hold** and **Brake Hold** are momentary on the touch screen: hold the button and the cabinet goes fast
+  (or brakes), lift your finger and it goes back. They use the skin format's `ResetOnGestureEnd` binding, the same
+  one Plankton's HOLD uses, which **has not been tried on hardware yet**. If it latches on your MPC, tap it again
+  to release; Speed and Brake are ordinary toggles anyway.
+- **On a Q-Link**, every switch flips at the halfway point: turn up for Fast (or Brake), back down to release.
+  That is the hands-on way to play the speed change.
+- **Pads cannot reach it.** Effects get no MIDI on the MPC, so a pad can't press Fast or Brake. Use the touch
+  buttons or a Q-Link.
+- **Program-mode Q-Links** (when the screen is not on the plugin): Speed, Brake, Drive, Mix; Spin, Surge,
+  Submerge, Orbit; Horn Slow/Fast, Drum Slow/Fast; Mic Angle, Distance, Balance, Output.
+- `art/make_skin.py` draws the panel into `skins/` from `art/plate-src.webp`. build.py copies `skins/` as it
+  is, so after changing the layout or the parameters, run `python3 plugins/Whirlpool/art/make_skin.py`
+  **before** `python3 tools/build.py plugins/Whirlpool`. It checks its parameter table against
+  `build/params.json` and writes previews to `build/skin-preview-1..3.png`.
+- `ui.json` is the fallback: delete `skins/` and rebuild to get the plain UI-kit layout (rows of four, cyan),
+  for example if the custom panel shows no tabs on your MPC.
+
+## MPC Sample (Knob FX)
+
+Whirlpool also runs on the MPC Sample as a Knob FX (firmware 1.4.0 or later). There, six parameters are the
+whole interface:
+
+| | Knob 1 | Knob 2 | Knob 3 |
+|---|---|---|---|
+| Normal | Speed (Slow/Fast) | Brake | Mix |
+| SHIFT | Drive | Surge | Submerge |
+
+Everything else stays at the first program's settings (Classic Chorale), so Spin, which needs Vortex mode, is
+not on a knob. Turn on **MIDI Config → Dev Enhancements (Beta) → Dev Enhancements** and then **Custom Plug-In
+Support**. Copy the plugin folder to `VST2 Plugins` on the microSD card in **SD Card Access** mode, eject the
+card on the computer, then leave SD Card Access. Whirlpool appears at the bottom of the FX Select list. This has
+**not been tried on an MPC Sample yet**.
+
+## Parameters
+
+| # | Name | Range (default) | What it does |
+|---|---|---|---|
+| 0 | Output | −24..+12 dB (0) | Final level |
+| 1 | Mix | 0–100 % (100) | Dry/wet. At 0 the output is the input, bit for bit |
+| 2 | Speed | Slow / Fast (Slow) | The chorale/tremolo switch |
+| 3 | Fast Hold | Off / On | Fast while held (momentary on screen) |
+| 4 | Brake | Off / On | Rotors coast to a stop at Park |
+| 5 | Brake Hold | Off / On | Brake while held (momentary on screen) |
+| 6 | Park | 0–360° (0) | Where the rotors stop: 0 = horn facing the mics, 180 = facing away |
+| 7 | Mode | Classic / Spiral / Vortex | See Modes |
+| 8–11 | Horn Slow / Fast / Accel / Decel | 0.1–3 Hz (0.80), 2–12 Hz (6.8), 0.1–10 s (0.9), 0.1–10 s (1.6) | Horn speeds and time to 95 % |
+| 12–15 | Drum Slow / Fast / Accel / Decel | 0.1–3 Hz (0.67), 2–12 Hz (5.8), 0.2–20 s (4.5), 0.2–20 s (5.5) | Drum speeds and time to 95 % |
+| 16 | Crossover | 200–3000 Hz (800) | Horn/drum split (Spiral: ÷2.5 and ×2.5) |
+| 17 | Balance | Drum 100 .. Horn 100 (Even) | Horn against drum |
+| 18 | Drive | 0–100 % (0) | Valve drive before the speaker |
+| 19 | Doppler | 0–200 % (100) | Pitch movement; 100 = the real radius |
+| 20 | AM Depth | 0–150 % (100) | Throb and beaming filter depth |
+| 21 | Mic Angle | 0–180° (120) | Angle between the two mics |
+| 22 | Distance | 0–100 % (25) | Mics farther back: less throb, more room |
+| 23 | Sync | Off / On | Speeds (and Orbit) lock to the song |
+| 24 | Slow Div | 2 Bars .. 1/32 (1/2) | One revolution per this, at Slow |
+| 25 | Fast Div | 2 Bars .. 1/32 (1/16) | One revolution per this, at Fast |
+| 26 | Quantise | Off / Beat / Bar (Off) | When a Slow/Fast change lands |
+| 27 | Spiral | 2:3:4 .. 2:-3:4 (2:3:4) | Spiral band ratio |
+| 28 | Spin | 0.05–80 Hz (2 Hz) | Vortex speed |
+| 29 | Surge | 0–100 % (0) | Playing harder spins it up |
+| 30 | Response | 20–2000 ms (300) | Surge follower time |
+| 31 | Auto | Off / Wander / 1 / 2 / 4 Bars | Automatic Slow/Fast |
+| 32 | Submerge | 0–100 % (0) | Underwater macro |
+| 33 | Bubbles | 0–100 % (30) | Bubble texture inside Submerge |
+| 34 | Orbit | 0–100 % (0) | How much of the sound circles the listener |
+| 35 | Orbit Rate | 0.05–4 Hz (0.25) | Circles per second (Sync off) |
+| 36 | Orbit Div | 8 Bars .. 1/4 (1 Bar) | One circle per this (Sync on) |
+
+## Programs
+
+| Program | Sound |
+|---|---|
+| Classic Chorale | The defaults: slow, 120° mics, a little room |
+| Classic Tremolo | The same at Fast |
+| Gospel Swell | Surge 85 % with a little drive: swells spin it up, soft passages coast down |
+| Synced Spin | Sync, half note / 1/16, Quantise to the bar |
+| Spiral Pad | Spiral 3:5:7 locked to the bar, wide mics, more room, a quarter of Orbit over 4 bars |
+| Vortex Shimmer | Vortex at about 33 rev/s with extra Doppler, 70 % wet: metallic shimmer |
+| Seasick | Vortex at 0.12 rev/s, Doppler 200 %, a touch of Submerge: a slow, queasy lurch |
+| Submerged Organ | Submerge 70 % with bubbles |
+| Orbiting Loop | One circle per bar round the listener, gentle synced rotor underneath |
+| Brake Stop | Loads with the Brake on, parked at 150°: a static, filtered cabinet tone |
+| Growl Cabinet | Drive 62 %, tremolo, a little more horn, close mics |
+| Wandering Rotor | Auto Wander on the beat grid, a little drive |
+
+## Demo
+
+`build/whirlpool-demo.wav` (193 s, normalised to −1 dBFS), rendered by the test from a synthesised drawbar
+organ (nine sine footages, key click), a drum loop and a pad:
+
+| Time | Section |
+|---|---|
+| 0:00 | Classic: chorale, Fast at 6 s, Slow at 15 s, Brake from 20 s (parks), released at 26 s |
+| 0:31 | Growl Cabinet: Drive 62 %, tremolo |
+| 0:43 | Synced Spin: drums and organ at 110 BPM, Fast pressed mid-bar lands on the bar, every 2 bars |
+| 1:01 | Spiral Pad: 3:5:7 locked to the bar at 90 BPM, a little Orbit |
+| 1:24 | Spiral on drums: 2:3:4 at a quarter note, then an eighth |
+| 1:44 | Vortex: Spin from a 0.1 Hz wobble up through tremolo to about 70 rev/s shimmer and back |
+| 2:08 | Gospel Swell (Surge): the swells spin the rotors up, the soft parts let them coast |
+| 2:31 | Submerge: the organ sinks to 85 %, surfaces, then drums go under with bubbles |
+| 2:54 | Orbiting Loop: drums and pad, one circle per bar |
+
+## Testing
+
+`tests/whirlpooltest.cpp` includes the plugin source directly and checks it (70 checks; the log is
+`build/whirlpooltest.log`):
+
+```
+cd plugins/Whirlpool && mkdir -p tests/build
+clang++ -std=c++17 -O2 -I../../framework tests/whirlpooltest.cpp -o tests/build/whirlpooltest
+tests/build/whirlpooltest
+```
+
+- **Rates:** Slow and Fast speeds exact, and the horn and drum rates heard in the audio (6.80 and 5.7 Hz).
+- **Inertia:** time to 95 % matches Accel and Decel within 10 % (0.90, 4.49, 1.60 and 5.48 s for the defaults);
+  the drum is at 45 % when the horn arrives.
+- **Brake:** every rotor parks within 0.1° of Park (90°, 0° and 237° tried) without turning backwards; moving
+  Park while parked glides there; Brake Hold works too. Parked facing the mics is 10 dB brighter at 5 kHz than
+  facing away.
+- **Sync:** exact rates at 120 and 93 BPM, phase lock within a fraction of a degree, free when stopped.
+- **Quantise:** a press at beat 1.3 switches at beat 4.000000 (0 samples off); Beat and stopped behaviour; Auto
+  1 Bar alternates; Wander changes 17 times in 40 bars.
+- **Spiral:** 2:3:4 ratios exact, counter-rotation, 3:5:7 phase-locked polyrhythm.
+- **Vortex:** 80 rev/s stable (peak 1.1, level within 2 dB of dry), a 0–100–0 sweep with Doppler 200 % and AM 150 %
+  stays finite and bounded.
+- **Surge:** −50 dBFS stays at chorale, −6 dBFS reaches tremolo, it coasts back down smoothly.
+- **No clicks:** a two-tone signal through 26 changes (speed, hold, brake, park, sync, quantise, mode, Spiral,
+  Vortex, mics, Orbit, Submerge). The worst energy above 6 kHz is −64 dBFS, at the Classic-to-Spiral switch.
+- **Finite and denormal-free:** 1e-30 noise, impulses and silence through every stage at once; exact silence
+  from bubbles on silence; 300 random settings with random block sizes, playing and stopped.
+- **Levels:** every program within 3 dB of dry on organ chords (Classic exactly 0 dB); Mix 0 is bit-exact; Mic
+  Angle 0 is mono; Submerge takes 54 dB off above 4 kHz; Orbit swings ±33 dB left to right.
+
+The SDK host simulator passes too (`host_sim test`, 20 passed, 0 warnings, at 44.1, 48 and 96 kHz and with
+blocks of 32 and 512 while playing).
+
+## CPU
+
+Measured on a desktop (Apple silicon), 44.1 kHz, blocks of 128:
+
+| Setting | Desktop |
+|---|---|
+| Classic | 0.12 % of a core |
+| Spiral | 0.13 % |
+| Vortex at 80 rev/s | 0.11 % |
+| Everything (Spiral, drive, room, Orbit, Submerge, bubbles, Sync) | 0.17 % |
+
+The siblings' measurements put the MPC's cores at roughly ten times slower than the desktop, so expect about
+1–2 % of one MPC core. This has **not been measured on hardware**. All sin/cos comes from a table, all exp/pow
+runs at control rate (every 16 samples), and Orbit and Submerge cost nothing while they are at 0.
+
+## What is not modelled
+
+- **No cabinet resonance or speaker cone.** The drum's woofer and the cabinet's box sound are not modelled,
+  only the rotors, mics and a small room. Put Breakwater's cab or an EQ after it if you want more box.
+- **The valve drive is not oversampled.** Very high Drive on bright material aliases a little.
+- **Mono input.** Left and right are summed into the cabinet, as with the real thing; only the dry path keeps
+  its stereo.
+- **One horn.** A real horn assembly has a dummy horn on the back for balance. Here the cabinet reflection
+  stands in for everything the horn sends away from the mics.
+- **The rotors' acceleration is a smooth exponential curve**, not a motor-and-belt model. There is no slipping
+  belt and no motor noise.
+- **The synced drum ratio (7/8) is fixed.** Changing modes (Classic/Spiral/Vortex) dips the wet signal for
+  about 12 ms to hide the restructure.
+- **Momentary buttons are untested on hardware**, and pads can't reach an effect: see The panel. The
+  MPC Sample mapping is untested on the device too.
+
+## Installing
+
+Copy `build/Groundswell - VST - Whirlpool/` into a `VST2 Plugins` folder on an MPC drive. The MPC needs **MPC
+OS 3.10.1 or later**, with **Preferences → Enhancements (Beta) → Enable Enhancements and External Plugin
+Support** switched on. Whirlpool then appears among the External Plugins in an insert slot.
+
+## Build
+
+```
+python3 plugins/Whirlpool/art/make_skin.py        # only after changing the layout or parameters
+python3 tools/build.py plugins/Whirlpool
+python3 tools/package.py plugins/Whirlpool
+```
+
+## Project layout
+
+- `plugin.json`: the manifest (name, manufacturer, uid `GB7F`, which matches the C++ `MPC_FOURCC`).
+- `src/Whirlpool.cpp`: the parameters and DSP, in one file, with the signal flow described at the top.
+- `art/`: the panel art (`plate-src.webp`, from your cabinet painting), the shared knob and pill images,
+  and `make_skin.py`, which renders `skins/`.
+- `ui.json`: the fallback UI-kit layout, used only if `skins/` is deleted.
+- `tests/whirlpooltest.cpp`: the render test and demo.
+- `build/`: build output, the log and the demo. `dist/`: zips from `package.py`.
+
+## Licence
+
+MIT. All DSP is original; nothing is borrowed.
