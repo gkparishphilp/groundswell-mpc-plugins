@@ -261,6 +261,25 @@ cut off the last. That re-arming relaxes over about 400 ms.
 **If you want none of this**, set Listen to **Off**: there is then no detector, no waiting and no decay, and
 Tidepools granulates the last few seconds continuously the way an ordinary pedal does.
 
+## On the MPC Sample (Knob FX)
+
+From 1.2, Tidepools runs on the MPC Sample (firmware 1.4 or later) as a Knob FX, listed as
+**Tidepools** at the bottom of FX Select. The MPC Sample has no plugin screen, so six parameters
+sit on its three knobs:
+
+| | Knob 1 | Knob 2 | Knob 3 |
+|---|---|---|---|
+| **Knobs** | Mode | Activity | Mix |
+| **SHIFT held** | Repeats | Interval | Space |
+
+Mode picks the engine that answers (Cloud, Blocks, Glide, Bubbles, Chord, Roll, Ebb), Activity sets
+its density, and Mix the balance. On SHIFT, Repeats sets how many times the phrase comes back,
+Interval transposes the answer in semitones, and Space adds the reverb. Everything else stays at the
+first program, Call and Answer: Listen Auto with a 220 ms Gap, answering on the beat, Trade 50%.
+
+To install, copy the plugin folder into `VST2 Plugins` on the MPC Sample's microSD card in SD
+Card Access mode, and turn on MIDI Config → Dev Enhancements (Beta) → Custom Plug-In Support.
+
 ## CPU
 
 About 0.06% of one core per instance on a desktop machine at default settings, measured by the host simulator —

@@ -55,7 +55,8 @@
       "controls": [
         {
           "param": "Mode",
-          "widget": "switch"
+          "widget": "knob",
+          "overlay": "menu"
         },
         {
           "param": "Activity",
@@ -109,12 +110,12 @@
         },
         {
           "param": "Scale",
-          "widget": "slider",
+          "widget": "knob",
           "overlay": "menu"
         },
         {
           "param": "Root",
-          "widget": "slider",
+          "widget": "knob",
           "overlay": "menu"
         },
         {
@@ -123,7 +124,7 @@
         },
         {
           "param": "Heard",
-          "widget": "slider",
+          "widget": "knob",
           "overlay": "menu"
         }
       ]

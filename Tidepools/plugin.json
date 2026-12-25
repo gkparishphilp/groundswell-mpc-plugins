@@ -1,7 +1,8 @@
 {
   "name": "Tidepools",
+  "shortName": "Tidepools",
   "manufacturer": "Groundswell",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "format": "vst2",
   "kind": "effect",
   "uid": "GjgQ",
@@ -13,5 +14,33 @@
   "description": "Tidepools: a gain / tone / mix effect for the MPC. Describe your plugin here.",
   "author": "Groundswell",
   "url": "",
-  "license": "MIT"
+  "license": "MIT",
+  "knobs": [
+    {
+      "parameter": 2,
+      "label": "Mode"
+    },
+    {
+      "parameter": 3,
+      "label": "Activity"
+    },
+    {
+      "parameter": 1,
+      "label": "Mix"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 9,
+      "label": "Repeats"
+    },
+    {
+      "parameter": 17,
+      "label": "Interval"
+    },
+    {
+      "parameter": 11,
+      "label": "Space"
+    }
+  ]
 }

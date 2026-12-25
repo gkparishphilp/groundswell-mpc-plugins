@@ -1662,7 +1662,7 @@ private:
         info.name         = "Tidepools";
         info.vendor       = "Groundswell";
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);
-        info.version      = 1100;            // 1.1.0.0
+        info.version      = 1200;            // 1.2.0.0
         info.isInstrument = false;
         info.numInputs    = 2;
         info.numOutputs   = 2;
