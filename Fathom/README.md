@@ -180,6 +180,26 @@ rebuild, quit FL completely before trying the new version; a running host keeps 
 - The display's curves are drawn at each filter's default resonance: their position is live, but their
   shape doesn't follow the Reso knob or Fol>Reso. In Series mode it shows A and B separately, not their combined response.
 
+## On the MPC Sample (Knob FX)
+
+From 1.4, Fathom runs on the MPC Sample (firmware 1.4 or later) as a Knob FX, listed as
+**Fathom** at the bottom of FX Select. The MPC Sample has no plugin screen, so six parameters
+sit on its three knobs:
+
+| | Knob 1 | Knob 2 | Knob 3 |
+|---|---|---|---|
+| **Knobs** | Freq | Reso | Mix |
+| **SHIFT held** | Type | Follow | LFO Rate |
+
+Freq is the filter's resting point and Reso its peak; Mix blends it with the dry sound. On SHIFT,
+Type picks the filter (Wah, Lowpass, Bandpass, Highpass, Notch, Vowel), Follow sets how far your
+playing opens it (Fol>A, ±4 oct), and LFO Rate sets how fast the sway moves in note values (LFO>A
+stays at +0.6 oct, synced). Everything else stays at the first program, Breathing Wah: filter B off,
+Drive 15%, Breathe 40%, the slow follower (150 ms up, 1.5 s down).
+
+To install, copy the plugin folder into `VST2 Plugins` on the MPC Sample's microSD card in SD
+Card Access mode, and turn on MIDI Config → Dev Enhancements (Beta) → Custom Plug-In Support.
+
 ## CPU
 
 Four state-variable filters per sample (two per channel), plus one `tan()` / `exp2()` / `log10()` per filter every 16 samples.
