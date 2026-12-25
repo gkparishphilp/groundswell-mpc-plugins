@@ -23,12 +23,12 @@
       { "name": "Envelope", "controls": ["D3 Attack", "D3 Decay", "D3 Slope", "D3 Pitch"] },
       { "name": "Colour", "controls": ["D3 Click", "D3 Filter", "D3 Drive", "D3 Crush"] }
     ]},
-    { "name": "SNARE", "banks": [
+    { "name": "SNARES", "banks": [
       { "name": "Oscillator", "controls": ["SN Tune", "SN Wave", "SN Noise", "SN Noise Frq"] },
       { "name": "Envelope", "controls": ["SN Attack", "SN Decay", "SN Slope", "SN Repeat"] },
       { "name": "Colour", "controls": ["SN Click", "SN Filter", "SN Drive", "SN Crush"] }
     ]},
-    { "name": "CLAP", "banks": [
+    { "name": "CLAPS", "banks": [
       { "name": "FM", "controls": ["CP M1 Ratio", "CP M1 Depth", "CP M2 Ratio", "CP M2 Depth"] },
       { "name": "Carrier", "controls": ["CP Tune", "CP Wave", "CP Filter", "CP Crush"] },
       { "name": "Envelope", "controls": ["CP Attack", "CP Decay", "CP Slope", "CP Repeat"] }

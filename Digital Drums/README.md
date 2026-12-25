@@ -49,7 +49,7 @@ Parameter order and ids are permanent: new parameters go at the end.
 
 ## Pages
 
-Banks layout (`docs/ui-banks.md`), 8 pages, the most the MPC allows: KIT, DRUM 1, DRUM 2, DRUM 3, SNARE, CLAP,
+Banks layout (`docs/ui-banks.md`), 8 pages, the most the MPC allows: KIT, DRUM 1, DRUM 2, DRUM 3, SNARES, CLAPS,
 HATS, PAN. Each voice is one page of three Q-Link banks.
 
 ## Programs
