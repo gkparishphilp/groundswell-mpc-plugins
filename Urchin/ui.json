@@ -9,7 +9,7 @@
         { "param": "Tone",     "widget": "knob", "polarity": "bipolar" },
         { "param": "Level",    "widget": "fader", "polarity": "bipolar" },
 
-        { "param": "Spine",    "widget": "slider", "overlay": "menu" },
+        { "param": "Spine",    "widget": "knob", "overlay": "menu" },
         { "param": "Bias",     "widget": "knob" },
         { "param": "Bloom",    "widget": "knob" },
         { "param": "Focus",    "widget": "switch" },

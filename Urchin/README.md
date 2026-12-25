@@ -117,6 +117,25 @@ finds it. It also writes `build/skin-preview-1.png` and `-2.png`. `ui.json` is o
 | **Twin Amps** | A mono guitar or bass, made wide | Split: Overdrive left, Gated Fuzz right, Drive 55, Focus Mids |
 | **Split Spit** | Wide and wrong | Split: Octave Fuzz left, Torn Speaker right, Drive 55, Width 80 |
 
+## On the MPC Sample (Knob FX)
+
+From 1.2, Urchin runs on the MPC Sample (firmware 1.4 or later) as a Knob FX, listed as
+**Urchin** at the bottom of FX Select. The MPC Sample has no plugin screen, so six parameters
+sit on its three knobs:
+
+| | Knob 1 | Knob 2 | Knob 3 |
+|---|---|---|---|
+| **Knobs** | Drive | Tone | Blend |
+| **SHIFT held** | Spine | Spike | Bias |
+
+Drive, Tone and Blend (dry to all fuzz) are on the knobs. On SHIFT, Spine picks the circuit, Spike
+is the performance macro, and Bias is the Spine's own character control (its value names it: Starve,
+Octave, Tear and so on). Everything else stays at the first program, Drum Smasher: Focus Mids, Bloom
+50%, Gate and Low Keep off, Stereo.
+
+To install, copy the plugin folder into `VST2 Plugins` on the MPC Sample's microSD card in SD
+Card Access mode, and turn on MIDI Config → Dev Enhancements (Beta) → Custom Plug-In Support.
+
 ## CPU
 
 Measured with everything on (Low Keep, Focus, Gate, Blend, Tone, Bloom), on a desktop core: 0.19–0.39 % in Stereo
