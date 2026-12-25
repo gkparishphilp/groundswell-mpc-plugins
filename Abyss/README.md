@@ -11,6 +11,18 @@ opened it keeps moving. Every partial wanders slowly in level and pitch (**Drift
 free-running or locked to the song, sweeps the bloom, the brightness and the stereo image, and with **Orbit** the
 two halves of every note circle each other in the stereo field. No two notes sound quite the same.
 
+## New in 1.2
+
+- **Less hiss.** **Air** (the breathy noise behind the voices, on the PLAY page) was a steady band of white noise
+  around 5.5 kHz, and every program had some. Over the darker programs it read as hiss. It is now pink noise centred
+  around 2.6 kHz that gusts slowly, and the knob is squared, so the low settings the programs use are a faint
+  breath: about 20 dB quieter, and 20–25 dB less above 5 kHz. Air at 100 % is about as loud as before, only darker.
+  Trench Wind's Air went from 55 to 70 % to keep its wind. Projects saved earlier will have less air; turn it up if
+  you miss it.
+- **Smoother knob jumps.** Bright, Bloom, Sub, Int Level, Shimmer and Space now glide over about 25–30 ms, and
+  Volume over two 10 ms stages, so a program change, a fast Q-Link turn or automation cannot click. (The old Air
+  noise was masking a small click when Bright jumped from 0 to 100 in one step.)
+
 ## New in 1.1
 
 - **Orbit**: each note's two stereo halves (the odd and the even partials) circle each other, swapping sides and
@@ -56,8 +68,9 @@ and B (even partials). **Width** pans A and B apart; **Orbit** sends them round 
 The main, twin and interval partials are normalised to a steady loudness, so opening the brightness or the bloom
 changes the colour of the sound, not its level. On top of the voices:
 
-- **Air**: two band-passed noises (one per side) whose level follows how many voices are sounding and how far
-  they have evolved.
+- **Air**: two band-passed pink noises (one per side, around 2.6 kHz) that gust slowly and whose level follows how
+  many voices are sounding and how far they have evolved. The knob is squared: below about 30 % it is a faint
+  breath, above 60 % a wind.
 - **Space**: an 8-line feedback-delay-network reverb, high-passed at 150 Hz at its input so the sub stays
   clean. **Size** is the decay time; **Space Tone** darkens or brightens the tail. The input is scaled so a held
   pad sounds about as loud at any size.
@@ -94,7 +107,7 @@ Parameter IDs and their order are permanent: new parameters are only ever added 
 | 6 | Sub | 0–100 % | 70 % | Sine one octave down. |
 | 7 | Int Level | 0–100 % | 50 % | The interval layer, fading in as the note evolves ("Fifth" in 1.0). |
 | 8 | Shimmer | 0–100 % | 25 % | High glinting partials, fading in late. |
-| 9 | Air | 0–100 % | 15 % | Breathy band-passed noise behind the voices. |
+| 9 | Air | 0–100 % | 15 % | Breathy band-passed noise behind the voices (the only noise source; 0 turns it off). |
 | 10 | Motion | 0–100 % | 50 % | How far the slow cycle moves the bloom, brightness and stereo sway. |
 | 11 | Sync | Free / Sync | Free | Cycle in seconds, or in bars at the project tempo. |
 | 12 | Cycle | 2–120 s | 20 s | Length of the motion cycle when Sync is Free. |
@@ -225,6 +238,8 @@ tests/build/listentest build/abyss-demo.wav
 - voice stealing, staccato notes, retriggers, the sustain pedal, pitch bend, fast knob moves and program
   changes under a held chord make no clicks and leave no stuck voices;
 - the fully wet reverb is within 4 dB of the dry sound;
+- **Air** above 5 kHz stays at least 45 dB under the sound in every program but Trench Wind, and Air at 100 % is
+  still clearly audible (about 24 dB under);
 - the click detector itself catches a 0.01 step (−40 dBFS) in a sparse passage, 0.03 (−30 dBFS) inside the full
   chord, and 0.002 (−54 dBFS) in a release tail.
 

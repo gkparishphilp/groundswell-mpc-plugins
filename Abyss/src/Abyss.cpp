@@ -23,7 +23,8 @@
 //   "Width" and sway with the motion cycle. "Orbit" sends A and B round each other instead: the
 //   half behind is quieter, darker (a one-pole low-pass per bus) and its bloom lower.
 //
-// OUTPUT: voices + Air (two band-passed noises whose level follows the voices) -> dry
+// OUTPUT: voices + Air (two band-passed pink noises, low in the mids, that gust slowly and follow the
+//         voices; the knob is squared so low settings stay a faint breath) -> dry
 //         dry -> high-pass 150 Hz -> 8-line feedback delay network reverb ("Space", "Size",
 //         "Space Tone") -> dry/wet mix -> Volume -> soft clip with a -0.3 dBFS ceiling.
 //
@@ -175,7 +176,7 @@ public:
         i.name = "Abyss";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'O', 'l', 'A');   // == "uid" in plugin.json. Never change.
-        i.version = 1100;
+        i.version = 1200;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -273,7 +274,7 @@ public:
         program("Siphonophore", {{kSub, 35}, {kFifth, 45}, {kOrbit, 100}, {kOrbitSpeed, 2}, {kBloom, 70}, {kBright, 55}, {kInterval, 3},
                                  {kDrift, 35}, {kMotion, 55}, {kCycle, 16}, {kShimmer, 20},
                                  {kWidth, 80}, {kSpace, 45}, {kSize, 10}});
-        program("Trench Wind", {{kSub, 25}, {kFifth, 0}, {kHollow, 85}, {kAir, 55}, {kDrift, 60}, {kMotionShape, kShapeDrift}, {kBright, 45},
+        program("Trench Wind", {{kSub, 25}, {kFifth, 0}, {kHollow, 85}, {kAir, 70}, {kDrift, 60}, {kMotionShape, kShapeDrift}, {kBright, 45},
                                 {kBloom, 50}, {kShimmer, 0}, {kDetune, 12}, {kEvolve, 20}, {kAttack, 4},
                                 {kRelease, 10}, {kOrbit, 30}, {kOrbitSpeed, 1}, {kSpace, 55}, {kSize, 16},
                                 {kSpaceTone, 3000}});
@@ -316,7 +317,8 @@ public:
         }
         airL_.setSampleRate(sampleRate);
         airR_.setSampleRate(sampleRate);
-        volume_.setTime(20.0f, sampleRate);
+        volume_.setTime(10.0f, sampleRate);    // two 10 ms one-poles in a row: no kink when Volume jumps
+        volume2_.setTime(10.0f, sampleRate);
         for (int v = 0; v < kNumVoices; ++v)
         {
             voices_[v].rng.reseed(0xAB155u + 104729u * (uint32_t)(v + 1));
@@ -337,7 +339,9 @@ public:
         fdnPos_ = 0;
         hpL_ = hpR_ = 0.0f;
         airL_.reset(); airR_.reset();
+        airNoiseL_.reset(); airNoiseR_.reset();
         airEnv_ = 0.0f;
+        gustPhase1_ = 0.0f; gustPhase2_ = 0.61f;
         modPhase1_ = 0.0f; modPhase2_ = 0.37f;
         motionPhase_ = 0.0f;
         orbitPhase_ = 0.0f;
@@ -346,6 +350,9 @@ public:
         sustain_ = false;
         bend_ = 0.0f; modWheel_ = 0.0f;
         volume_.snap(dbToGain(get(kVolume)));
+        volume2_.snap(dbToGain(get(kVolume)));
+        spaceSm_ = get(kSpace) * 0.01f;
+        smSnap_ = true;
         dryRamp_.snap(dryGain(get(kSpace) * 0.01f));
         wetRamp_.snap(wetGain(get(kSpace) * 0.01f));
         airRamp_.snap(0.0f);
@@ -375,9 +382,16 @@ public:
         while (e < ctx.numMidiEvents) handleMidi(ctx.midi[e++]);
 
         // Air, reverb and output stage.
-        dryRamp_.setTarget(dryGain(s_.space), n);
-        wetRamp_.setTarget(wetGain(s_.space), n);
-        airRamp_.setTarget(s_.air * 0.05f * std::min(airEnv_, 1.5f), n);
+        // Space glides too (~30 ms), whatever the block size.
+        spaceSm_ += (1.0f - std::exp(-(float)n / (0.03f * sr_))) * (s_.space - spaceSm_);
+        dryRamp_.setTarget(dryGain(spaceSm_), n);
+        wetRamp_.setTarget(wetGain(spaceSm_), n);
+        // Air: squared taper (1.2) so the low settings the programs use are a faint breath, not hiss;
+        // two slow, unrelated sines make it gust instead of sitting there as a steady noise floor.
+        const float gust = 0.5f * (fastSin01(gustPhase1_) + fastSin01(gustPhase2_));   // -1..1
+        gustPhase1_ = wrapPhase(gustPhase1_ + 0.071f * (float)n / sr_);
+        gustPhase2_ = wrapPhase(gustPhase2_ + 0.173f * (float)n / sr_);
+        airRamp_.setTarget(kAirGain * s_.air * s_.air * (0.6f + 0.4f * gust) * std::min(airEnv_, 1.5f), n);
         volume_.setTarget(s_.volume);
         const float d = s_.fdnDamp;
         const float hpC = s_.hpCoef;
@@ -446,7 +460,8 @@ public:
             ++fdnPos_;
 
             const float dg = dryRamp_.next(), wg = wetRamp_.next();
-            const float vol = volume_.process();
+            volume2_.setTarget(volume_.process());
+            const float vol = volume2_.process();
             const float outL = 0.97f * softClip((dl * dg + wl * wg) * vol);
             const float outR = 0.97f * softClip((dr * dg + wr * wg) * vol);
             L[i] = outL;
@@ -662,9 +677,10 @@ private:
         s_.hpCoef = 1.0f - std::exp(-kTwoPi * 150.0f / sr_);
 
         // Air filters follow the motion cycle a little.
-        const float airHz = 5500.0f * (1.0f + 0.3f * s_.motion * fastSin01(motionPhase_ + 0.5f));
-        airL_.set(clamp(airHz, 1000.0f, 0.45f * sr_), 0.35f);
-        airR_.set(clamp(airHz * 1.18f, 1000.0f, 0.45f * sr_), 0.35f);
+        // 1.2: centred in the upper mids (was 5.5 kHz, white): a breath rather than a hiss.
+        const float airHz = kAirHz * (1.0f + 0.3f * s_.motion * fastSin01(motionPhase_ + 0.5f));
+        airL_.set(clamp(airHz, 500.0f, 0.45f * sr_), 0.6f);
+        airR_.set(clamp(airHz * 1.18f, 500.0f, 0.45f * sr_), 0.6f);
     }
 
     // ----- MIDI -----------------------------------------------------------------------------------
@@ -780,6 +796,15 @@ private:
         motionPhase_ = wrapPhase(motionPhase_ + 1.0f / s_.cycleTicks);
         orbitPhase_ = wrapPhase(orbitPhase_ + s_.orbitRatio / s_.cycleTicks);
         const float ticksPerSec = sr_ / (float)kCtrl;
+        // 1.2: glide the knobs that set partial levels (~25 ms), so a jump (a program change, a fast
+        // Q-Link turn, automation) cannot switch partials on within one 1.45 ms tick and click.
+        if (smSnap_) { sm_ = {s_.brightH, s_.bloom, s_.sub, s_.fifth, s_.shimmer}; smSnap_ = false; }
+        const float ks = 1.0f - std::exp(-1.0f / (0.025f * ticksPerSec));
+        sm_.brightH += ks * (s_.brightH - sm_.brightH);
+        sm_.bloom   += ks * (s_.bloom   - sm_.bloom);
+        sm_.sub     += ks * (s_.sub     - sm_.sub);
+        sm_.fifth   += ks * (s_.fifth   - sm_.fifth);
+        sm_.shimmer += ks * (s_.shimmer - sm_.shimmer);
         float envSum = 0.0f;
         for (Voice& v : voices_)
         {
@@ -857,7 +882,7 @@ private:
 
         // Brightness: number of open harmonics.
         // Rise opens from dark to bright; Sink starts bright and closes to near-dark.
-        float h = 1.0f + (s_.brightH - 1.0f) * (s_.sink ? 1.0f - 0.85f * u : u);
+        float h = 1.0f + (sm_.brightH - 1.0f) * (s_.sink ? 1.0f - 0.85f * u : u);
         h *= (1.0f + 0.3f * s_.motion * m + 0.35f * drift * v.bright.value);
         h *= 1.0f - 0.4f * s_.velSens * (1.0f - v.vel01);
         h = std::max(h, 0.8f);
@@ -884,13 +909,13 @@ private:
         busDop[kBusC] = 0.0f;
         busDop[kBusA] = 4.0f * o * ox;
         busDop[kBusB] = -busDop[kBusA];
-        const float bloomAmt = 3.0f * s_.bloom * (0.3f + 0.7f * u);
+        const float bloomAmt = 3.0f * sm_.bloom * (0.3f + 0.7f * u);
         constexpr float kInvW2 = 1.0f / (1.4f * 1.4f);
         const float driftA = drift * (0.3f + 0.7f * u);
         const float centsToLin = 0.000577623f;   // ln(2) / 1200
         const float driftCents = drift * 7.0f * (0.4f + 0.6f * u);
-        const float fifthIn = s_.fifth * smoothstep(0.15f, 0.6f, u);
-        const float shimIn = s_.shimmer * (s_.sink ? 1.0f - smoothstep(0.3f, 0.85f, u) : smoothstep(0.35f, 0.9f, u));
+        const float fifthIn = sm_.fifth * smoothstep(0.15f, 0.6f, u);
+        const float shimIn = sm_.shimmer * (s_.sink ? 1.0f - smoothstep(0.3f, 0.85f, u) : smoothstep(0.35f, 0.9f, u));
 
         const float noteHz = midiToHz((float)(v.note + 12 * s_.octave) + bend_ + v.pitch.value * drift * 0.05f);
 
@@ -914,7 +939,7 @@ private:
             switch (sl.layer)
             {
                 case kLayerSub:
-                    w = 0.22f * s_.sub * clamp((f - 15.0f) * 0.05f, 0.0f, 1.0f);
+                    w = 0.22f * sm_.sub * clamp((f - 15.0f) * 0.05f, 0.0f, 1.0f);
                     break;
                 case kLayerShim:
                 {
@@ -1034,7 +1059,14 @@ private:
     float motionPhase_ = 0.0f;
     float orbitPhase_ = 0.0f;
     float airEnv_ = 0.0f;
-    WhiteNoise airNoiseL_{0x1A2B3C4Du}, airNoiseR_{0x5E6F7081u};
+    PinkNoise airNoiseL_{0x1A2B3C4Du}, airNoiseR_{0x5E6F7081u};
+    float gustPhase1_ = 0.0f, gustPhase2_ = 0.61f;
+    struct Smoothed { float brightH, bloom, sub, fifth, shimmer; };
+    Smoothed sm_ = {6.0f, 0.5f, 0.0f, 0.0f, 0.0f};
+    bool smSnap_ = true;
+    float spaceSm_ = 0.0f;
+    static constexpr float kAirGain = 0.19f;   // Air at 100 %: about as loud as 1.1, but darker
+    static constexpr float kAirHz = 2600.0f;
     SVF airL_, airR_;
     float hpL_ = 0.0f, hpR_ = 0.0f;
     std::vector<float> fdnBuf_[8];
@@ -1046,7 +1078,7 @@ private:
     float lastSize_ = -1.0f;
     int fdnPos_ = 0;
     float modPhase1_ = 0.0f, modPhase2_ = 0.37f;
-    Smoother volume_;
+    Smoother volume_, volume2_;
     LinearRamp dryRamp_, wetRamp_, airRamp_;
 };
 

@@ -538,6 +538,41 @@ int main(int argc, char** argv)
         check(same && defaults, "a 1.0 project loads: its 22 values restored, the %d new parameters at their defaults", dst.numParams() - 22);
     }
 
+    // ---- 4b. 1.2: Air is a faint breath at the programs' settings, not a hiss -----------------------
+    std::printf("\n== 1.2: Air level (noise rendered against the same note with Air at 0) ==\n");
+    {
+        auto airPart = [&](int prog, float air, double& noiseDb, double& hissDb, double& totalDb)
+        {
+            std::vector<float> L1, R1, L0, R0;
+            auto p = make(prog); if (air >= 0.0f) p->set(Abyss::kAir, air);
+            render(*p, {on(0.0, 36), off(10.0, 36)}, 10.0, L1, R1);
+            auto q = make(prog); q->set(Abyss::kAir, 0.0f);
+            render(*q, {on(0.0, 36), off(10.0, 36)}, 10.0, L0, R0);
+            const size_t a = (size_t)(4.0 * SR), b = L1.size();
+            const float c = 1.0f - std::exp(-6.2831853f * 5000.0f / (float)SR);
+            float lp = 0.0f; double qn = 0.0, qh = 0.0, qt = 0.0;
+            for (size_t i = 0; i < b; ++i)
+            {
+                const float d = L1[i] - L0[i];
+                lp += c * (d - lp);
+                if (i >= a) { qn += d * d; qh += (d - lp) * (d - lp); qt += L1[i] * L1[i]; }
+            }
+            noiseDb = 10.0 * std::log10(qn / (b - a) + 1e-24); hissDb = 10.0 * std::log10(qh / (b - a) + 1e-24);
+            totalDb = 10.0 * std::log10(qt / (b - a) + 1e-24);
+        };
+        double worstRel = -1e9; const char* worstName = "";
+        for (int prog = 0; prog < numPrograms; ++prog)
+        {
+            if (prog == 10) continue;   // Trench Wind is meant to be windy
+            double n, h, t; airPart(prog, -1.0f, n, h, t);
+            if (h - t > worstRel) { worstRel = h - t; worstName = probe.programs_[(size_t)prog].name.c_str(); }
+        }
+        check(worstRel < -45.0, "Air above 5 kHz is at least 45 dB under the sound in every program but Trench Wind (worst %.1f dB, %s)",
+              worstRel, worstName);
+        double n, h, t; airPart(0, 100.0f, n, h, t);
+        check(n - t > -30.0 && n - t < -18.0, "Air at 100 %% is still clearly there: %.1f dB under the sound", n - t);
+    }
+
     // ---- 5. CPU, roughly: the worst case (6 voices, every layer on) ----------------------------
     {
         auto p = make(0);
