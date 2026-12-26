@@ -1,7 +1,7 @@
 {
   "name": "Bass Synth",
   "manufacturer": "Groundswell",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "sdk-version": "1.2",
   "format": "vst2",
   "kind": "instrument",
@@ -11,7 +11,7 @@
   "category": "Synth",
   "file32": "VST/bass-synth-arm32.so",
   "file64": "VST/bass-synth-arm64.so",
-  "description": "Bass Synth: an acid bass with a separate clean sub. A saw-to-pulse top layer through a diode-ladder, transistor-ladder or clean filter, accents that build up, constant-time slide and four kinds of drive, over a mono sub with its own envelope and punch.",
+  "description": "Bass Synth: an acid bass with a separate clean sub. A saw-to-pulse top layer through a diode-ladder, transistor-ladder or clean filter, accents that build up, constant-time slide and four kinds of drive, over a mono sub with its own envelope and punch, with two LFOs and four mod slots.",
   "author": "Groundswell",
   "url": "",
   "license": "MIT"

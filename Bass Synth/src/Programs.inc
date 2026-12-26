@@ -43,4 +43,48 @@ void addPrograms()
     add("Fuzz Bass", {{pFilter, clean}, {pCutoff, 900}, {pReso, 10}, {pEnvMod, 25}, {pDecay, 350}, {pDrive, 70}, {pDriveType, fuzz}, {pTone, 60}, {pSplit, 140}, {pTopLevel, 60}, {pAS, 80}, {pAR, 40}, {pSubLevel, 75}});
     add("Crushed", {{pShape, 100}, {pFilter, clean}, {pCutoff, 1200}, {pReso, 25}, {pEnvMod, 35}, {pDecay, 180}, {pDrive, 72}, {pDriveType, bits}, {pTopLevel, 58}, {pSplit, 120}, {pAS, 60}, {pSubWave, 1}});
     add("Rolling Offbeat", {{pFilter, ladder}, {pShape, 0}, {pFat, 35}, {pDetune, 8}, {pCutoff, 240}, {pReso, 30}, {pEnvMod, 52}, {pDecay, 110}, {pDrive, 25}, {pDriveType, warm}, {pAD, 260}, {pAS, 0}, {pAR, 25}, {pSD, 300}, {pSS, 0}, {pSR, 30}, {pPunch, 12}, {pPunchTime, 20}, {pSubLevel, 78}});
+    // Modulated (1.1): what the slots are for
+    const auto route = [](int slot, int src, int dst, float amount)
+    {
+        return std::vector<Change>{{pSrc1 + 3 * (slot - 1), (float)src}, {pDst1 + 3 * (slot - 1), (float)dst}, {pAmt1 + 3 * (slot - 1), amount}};
+    };
+    auto addMod = [&](const char* name, std::vector<Change> c, std::initializer_list<std::vector<Change>> routes)
+    {
+        for (const auto& r : routes) c.insert(c.end(), r.begin(), r.end());
+        std::vector<float> v;
+        for (int k = 0; k < kNumParams; ++k) v.push_back(param(k).def);
+        for (const Change& x : c) v[(size_t)x.first] = x.second;
+        addProgram(name, v);
+    };
+    const float triangle = 1, sawDown = 2, square = 3, random = 4;
+    // Accents throw an echo; the plain notes stay dry.
+    addMod("Echo Throws", {{pCutoff, 250}, {pReso, 80}, {pEnvMod, 50}, {pDecay, 260}, {pAccent, 85}, {pDrive, 30}, {pDelayFb, 62}},
+           {route(1, sAccent, dDelay, 85), route(2, sAccent, dReverb, 30)});
+    // Every note a little different: its decay, its shape, and a slow drift underneath.
+    addMod("Living Acid", {{pCutoff, 260}, {pReso, 78}, {pEnvMod, 48}, {pDecay, 280}, {pAccent, 75}, {pDrive, 28}, {pShape, 40}, {pLfo2Rate, rate(16)}},
+           {route(1, sRandom, dDecay, 45), route(2, sRandom, dShape, 45), route(3, sLfo2, dCutoff, 22), route(4, sLfo2, dReso, 12)});
+    // The mod wheel speeds the wobble up in steps, always in time.
+    addMod("Wheel Wobble", {{pFat, 80}, {pDetune, 15}, {pFilter, ladder}, {pCutoff, 380}, {pReso, 45}, {pEnvMod, 0}, {pDrive, 50}, {pAccent, 25}, {pAS, 100}, {pAR, 60}, {pSS, 100},
+                            {pSplit, 120}, {pTopLevel, 68}, {pLfoRate, rate(10)}, {pLfoCut, 58}, {pWheelCut, 0}, {pLfo2Rate, rate(15)}},
+           {route(1, sWheel, dLfo1Rate, 45), route(2, sLfo1, dDrive, 25), route(3, sLfo2, dDetune, 30)});
+    // Two LFOs at different speeds make vowels out of Cutoff and Resonance.
+    addMod("Talk Box", {{pShape, 80}, {pWidth, 35}, {pCutoff, 480}, {pReso, 68}, {pEnvMod, 0}, {pDrive, 45}, {pDriveType, fold}, {pAccent, 20}, {pAS, 100}, {pAR, 60}, {pSS, 100}, {pSplit, 140},
+                        {pTopLevel, 60}, {pTone, 85}, {pLfoRate, rate(9)}, {pLfoShape, triangle}, {pLfoCut, 40}, {pLfo2Rate, rate(13)}, {pLfo2Shape, 0}},
+           {route(1, sLfo2, dCutoff, 28), route(2, sLfo1, dReso, -30), route(3, sLfo2, dWidth, 35)});
+    // Ducks on every beat, as if the kick were pushing it down.
+    addMod("Pumping Reese", {{pFat, 100}, {pDetune, 20}, {pFilter, ladder}, {pCutoff, 850}, {pReso, 15}, {pEnvMod, 0}, {pDrive, 35}, {pAccent, 15}, {pAS, 100}, {pAR, 150}, {pSS, 100}, {pSR, 150},
+                             {pSplit, 120}, {pTopLevel, 42}, {pSubLevel, 38}, {pChorus, 40}, {pSlide, 120}, {pLfoRate, rate(10)}, {pLfoShape, sawDown}, {pLfo2Rate, rate(16)}},
+           {route(1, sLfo1, dTopLevel, -40), route(2, sLfo1, dSubLevel, -36), route(3, sLfo2, dCutoff, 20)});
+    // A slow pulse-width sweep over a held sub.
+    addMod("Moving Pulse", {{pShape, 100}, {pWidth, 45}, {pFat, 45}, {pDetune, 9}, {pFilter, ladder}, {pCutoff, 420}, {pReso, 18}, {pEnvMod, 32}, {pDecay, 600}, {pDrive, 18}, {pAccent, 30}, {pAS, 80},
+                            {pAR, 90}, {pSS, 95}, {pChorus, 20}, {pLfoSync, 0}, {pLfoRate, 31}},
+           {route(1, sLfo1, dWidth, 40), route(2, sVelocity, dEnvMod, 35), route(3, sWheel, dDrive, 60)});
+    // A square LFO chops the top in sixteenths while the sub holds.
+    addMod("Trance Gate", {{pFat, 90}, {pDetune, 14}, {pFilter, ladder}, {pCutoff, 700}, {pReso, 25}, {pEnvMod, 10}, {pDrive, 35}, {pAccent, 20}, {pAS, 100}, {pAR, 40}, {pSS, 100}, {pSplit, 130},
+                           {pTopLevel, 40}, {pLfoRate, rate(4)}, {pLfoShape, square}, {pLfo2Rate, rate(16)}, {pDelay, 12}},
+           {route(1, sLfo1, dTopLevel, 40), route(2, sLfo2, dCutoff, 30)});
+    // Stepped random cutoff in time with the song, more of it the harder you play.
+    addMod("Robot Steps", {{pShape, 100}, {pWidth, 40}, {pCutoff, 420}, {pReso, 74}, {pEnvMod, 0}, {pDrive, 40}, {pDriveType, bits}, {pAccent, 30}, {pAS, 100}, {pAR, 40}, {pSS, 100}, {pSplit, 130},
+                           {pTopLevel, 60}, {pLfoRate, rate(4)}, {pLfoShape, random}, {pLfoCut, 40}, {pLfo2Rate, rate(7)}, {pLfo2Shape, random}},
+           {route(1, sLfo2, dShape, -60), route(2, sLfo1, dReso, 20), route(3, sBuild, dDrive, 40)});
 }

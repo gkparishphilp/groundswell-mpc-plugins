@@ -99,8 +99,8 @@ public:
         l_.assign((size_t)size_, 0.0f); r_.assign((size_t)size_, 0.0f);
     }
     void reset() { std::fill(l_.begin(), l_.end(), 0.0f); std::fill(r_.begin(), r_.end(), 0.0f); w_ = 0; lpL_ = lpR_ = hpL_ = hpR_ = 0.0f; d_ = -1.0f; }
-    // timeSec: delay time; fb 0..1; tone 0..1 (dark..bright); mix 0..1
-    void process(float* L, float* R, int n, float mix, float timeSec, float fb, float tone)
+    // timeSec: delay time; fb 0..1; tone 0..1 (dark..bright); mix 0..1; send: how much goes in
+    void process(float* L, float* R, int n, float mix, float timeSec, float fb, float tone, float send = 1.0f)
     {
         const float target = mpc::dsp::clamp(timeSec * sr_, 16.0f, (float)(size_ - 4));
         if (d_ < 0.0f) d_ = target;
@@ -116,7 +116,7 @@ public:
             lpL_ += lpC * (yl - lpL_); lpR_ += lpC * (yr - lpR_);
             hpL_ += hpC * (lpL_ - hpL_); hpR_ += hpC * (lpR_ - hpR_);
             const float fl = lpL_ - hpL_, fr = lpR_ - hpR_;
-            const float in = 0.5f * (L[i] + R[i]);
+            const float in = 0.5f * (L[i] + R[i]) * send;
             l_[(size_t)w_] = in + fb * fr;
             r_[(size_t)w_] = fb * fl;
             w_ = (w_ + 1) & mask_;
@@ -153,8 +153,8 @@ public:
         for (int i = 0; i < 4; ++i) { pos_[i] = 0; damp_[i] = 0.0f; }
         apPos_[0] = apPos_[1] = 0; prePos_ = 0;
     }
-    // size, tone 0..1; preMs 0..100; mix 0..1
-    void process(float* L, float* R, int n, float mix, float size, float tone, float preMs)
+    // size, tone 0..1; preMs 0..100; mix 0..1; send: how much goes in
+    void process(float* L, float* R, int n, float mix, float size, float tone, float preMs, float send = 1.0f)
     {
         if (size != lastSize_)
         {
@@ -171,7 +171,7 @@ public:
         const int pm = preSize_ - 1;
         for (int i = 0; i < n; ++i)
         {
-            pre_[(size_t)prePos_] = 0.5f * (L[i] + R[i]);
+            pre_[(size_t)prePos_] = 0.5f * (L[i] + R[i]) * send;
             float x = pre_[(size_t)((prePos_ - pd) & pm)];
             prePos_ = (prePos_ + 1) & pm;
             for (int a = 0; a < 2; ++a)
@@ -200,8 +200,8 @@ public:
             }
             const float wl = o[0] + 0.6f * o[2] - 0.3f * o[1];
             const float wr = o[1] + 0.6f * o[3] - 0.3f * o[0];
-            L[i] = L[i] * (1.0f - 0.25f * mix) + 0.6f * mix * wl;
-            R[i] = R[i] * (1.0f - 0.25f * mix) + 0.6f * mix * wr;
+            L[i] = L[i] * (1.0f - 0.25f * mix * send) + 0.6f * mix * wl;
+            R[i] = R[i] * (1.0f - 0.25f * mix * send) + 0.6f * mix * wr;
         }
     }
 private:

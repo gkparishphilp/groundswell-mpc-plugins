@@ -24,13 +24,33 @@ effects, and it is always mono, so the low end holds still however wild the top 
 | MAIN | Filter: Cutoff, Resonance, Env Mod, Decay. Feel: Accent, Slide, Drive, Drive Type. Layers: Top Level, Sub Level, Split, Master |
 | TOP | Oscillator: Shape (saw to pulse), Pulse Width, Fat (adds two detuned oscillators), Detune. Filter Response: Filter, Key Track, Vel>Cutoff, Filt Attack. Amp Envelope: ADSR |
 | SUB | Sub: Sub Wave, Sub Octave, Warmth. Sub Envelope: ADSR. Punch: Punch (starts this many semitones above), Punch Time |
-| PLAY | Accent: Accent Build, Accent>Drive, Accent At. Keys: Slide When, Top Octave, Bend Range, Wheel>Cutoff. LFO: LFO Rate, LFO Sync, LFO Shape, LFO>Cutoff |
+| PLAY | Accent: Accent Build, Accent>Drive, Accent At. Keys: Slide When, Top Octave, Bend Range |
+| LFO | LFO 1 and LFO 2, each: Rate, Sync, Shape, Retrig. To Cutoff: LFO>Cutoff, Wheel>Cutoff |
+| MOD | Four slots, one per column: Source, Destination, Amount |
 | FX | Top Effects: Tone, Chorus, Reverb. Delay: Delay, Delay Time, Delay Fdbk. These touch only the top layer |
 
 **Filter:** Acid is a diode ladder (squelchy, darker at the same Cutoff), Ladder a transistor ladder (round, can whistle),
 Clean a 12 dB filter (brighter, polite).
 
 **Drive Type:** Warm (tube-like), Fuzz (hard clipping), Fold (wavefolding), Bits (fewer steps as it goes up).
+
+## Modulation
+
+Each of the four slots takes a source, sends it to a destination and scales it by an amount from -100 to 100 %. A slot adds
+to the knob without moving it, and several slots can share a destination.
+
+**Sources:** LFO 1, LFO 2, Filt Env, Accent (the short bite of an accented note), Acc Build (climbs while accents keep
+coming), Velocity, Key (C2 is neutral), Random (one draw per note), Mod Wheel, Aftertouch.
+
+**Destinations:** Pitch, Cutoff, Resonance, Env Mod, Decay, Drive, Shape, Pulse Width, Fat, Detune, Top Level, Sub Level,
+Warmth, Tone, Chorus, Delay, Reverb, LFO 1 Rate, LFO 2 Rate. At 100 % a source moves the knob its full travel, except Pitch
+(12 semitones), Cutoff (4 octaves) and Decay (3 octaves of time).
+
+- **Delay and Reverb work as sends** when a slot points at them. Accent to Delay gives echoes on the accents only, and they
+  keep ringing afterwards.
+- **LFO Rate** on a synced LFO moves in note divisions, so the wobble changes speed and stays in time.
+- **Retrig** restarts an LFO on each new attack. Slides don't restart it. Off, a synced LFO follows the song position.
+- Only Pitch, Sub Level and Warmth reach the sub.
 
 ## Tips
 
@@ -44,6 +64,9 @@ Clean a 12 dB filter (brighter, polite).
 Init Acid, Silver Box, Square Acid, Screamer, Climbing Acid, Folded Acid, Deep Sub, Warm Sub, Long 808, Dirty 808,
 House Organ, Round Pluck, Model Bass, Funk Squelch, Rubber Band, Reese, Wide Reese, Wobble, Triplet Growl, Fuzz Bass,
 Crushed, Rolling Offbeat.
+
+Using the slots: Echo Throws, Living Acid, Wheel Wobble (turn the mod wheel), Talk Box, Pumping Reese, Moving Pulse, Trance
+Gate, Robot Steps.
 
 ## Good to know
 

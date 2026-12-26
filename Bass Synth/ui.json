@@ -128,21 +128,92 @@
               "widget": "knob"
             },
             "Bend Range",
-            {
-              "param": "Wheel>Cutoff",
-              "polarity": "bipolar",
-              "widget": "knob"
-            }
+            "empty"
           ]
-        },
+        }
+      ]
+    },
+    {
+      "name": "LFO",
+      "banks": [
         {
-          "name": "LFO",
+          "name": "LFO 1",
           "controls": [
             "LFO Rate",
             "LFO Sync",
             "LFO Shape",
+            "LFO Retrig"
+          ]
+        },
+        {
+          "name": "LFO 2",
+          "controls": [
+            "LFO2 Rate",
+            "LFO2 Sync",
+            "LFO2 Shape",
+            "LFO2 Retrig"
+          ]
+        },
+        {
+          "name": "To Cutoff",
+          "controls": [
             {
               "param": "LFO>Cutoff",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Wheel>Cutoff",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "empty",
+            "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MOD",
+      "banks": [
+        {
+          "name": "Source",
+          "controls": [
+            "Src 1",
+            "Src 2",
+            "Src 3",
+            "Src 4"
+          ]
+        },
+        {
+          "name": "Destination",
+          "controls": [
+            "Dst 1",
+            "Dst 2",
+            "Dst 3",
+            "Dst 4"
+          ]
+        },
+        {
+          "name": "Amount",
+          "controls": [
+            {
+              "param": "Amt 1",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amt 2",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amt 3",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amt 4",
               "polarity": "bipolar",
               "widget": "knob"
             }
