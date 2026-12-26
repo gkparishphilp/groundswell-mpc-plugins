@@ -1,7 +1,7 @@
 {
   "name": "Manta",
   "manufacturer": "Groundswell",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "format": "vst2",
   "kind": "instrument",
   "uid": "GV3d",
@@ -10,7 +10,7 @@
   "category": "Synth",
   "file32": "VST/manta-arm32.so",
   "file64": "VST/manta-arm64.so",
-  "description": "Manta: a 4-voice synth for the MPC. Describe your plugin here.",
+  "description": "Manta: an eight-voice, two-oscillator subtractive synth with a sub, noise, FM and ring modulation, four filter characters, two LFOs and a four-slot mod matrix.",
   "author": "Groundswell",
   "url": "",
   "license": "MIT"

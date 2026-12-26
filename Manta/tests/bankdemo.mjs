@@ -14,8 +14,10 @@
 // builds for you.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 const BIN = "plugins/Manta/tests/build/render", SR = 48000;
-const SCR = "/private/tmp/claude-501/-Users-gk-Projects-lobebo/0bfac2a8-aa20-4248-9eca-25d5ec97d948/scratchpad";
+const SCR = fs.mkdtempSync(path.join(os.tmpdir(), "manta-bank-"));
 const s = (sec) => Math.round(sec * SR);
 
 // A phrase per program, chosen to show what the patch is for.
@@ -36,6 +38,32 @@ const PHRASES = {
   "Wind":        chord([48], 0.1, 4.2, 100),
   "Sync Stab":   [...chord([40, 47, 52], 0.1, 1.9, 115), ...chord([38, 45, 50], 2.1, 1.9, 115)],
   "Sweep Drone": [...chord([36, 48, 55], 0.1, 3.9, 105)],
+  "Sub Bass":    seq([33, 33, 36, 31], 0.1, 0.54, 0.5, 105),
+  "Reese Bass":  seq([33, 36, 31, 33], 0.1, 0.8, 0.85, 105),
+  "FM Bass":     seq([33, 45, 33, 36, 40, 33, 43, 45], 0.1, 0.268, 0.2, 112),
+  "Wobble Bass": seq([33, 36], 0.1, 1.6, 1.5, 110),
+  "Saw Lead":    seq([69, 72, 76, 74, 72, 67, 69], 0.1, 0.4, 0.42, 108),
+  "Robot Lead":  seq([57, 60, 57, 64, 62, 60], 0.1, 0.27, 0.25, 112),
+  "Hoover":      seq([57, 60, 55, 57], 0.1, 0.7, 0.72, 112),
+  "Breathy Flute": seq([72, 74, 76, 79, 76, 74], 0.1, 0.42, 0.4, 96),
+  "Tine Keys":   [...chord([53, 60, 64, 69], 0.1, 1.2, 92), ...chord([52, 59, 62, 67], 1.5, 1.6, 100)],
+  "Clav":        seq([45, 57, 45, 48, 57, 45, 50, 52, 45, 57], 0.1, 0.2, 0.13, 112),
+  "Drawbar Organ": [...chord([57, 60, 64], 0.1, 0.9, 100), ...chord([55, 59, 62], 1.15, 0.9, 100), ...chord([57, 60, 65], 2.2, 1.0, 100)],
+  "Soft Pluck":  seq([57, 64, 69, 72, 76, 72, 69, 64], 0.1, 0.268, 0.2, 100),
+  "Kalimba":     seq([72, 76, 79, 84, 79, 81, 76, 72], 0.1, 0.268, 0.2, 100),
+  "Glass Bell":  seq([72, 79, 83], 0.1, 0.8, 0.5, 95),
+  "String Machine": [...chord([57, 64, 69, 72], 0.1, 1.9, 95), ...chord([53, 60, 69, 72], 2.1, 1.9, 95)],
+  "Soft Brass":  [...chord([53, 57, 60, 65], 0.1, 0.45, 112), ...chord([55, 59, 62, 67], 0.75, 0.45, 100), ...chord([57, 60, 64, 69], 1.4, 1.5, 116)],
+  "Breath Choir": [...chord([57, 60, 64, 69], 0.1, 2.0, 95), ...chord([55, 59, 62, 67], 2.2, 2.0, 95)],
+  "Night Pad":   chord([45, 57, 60, 64], 0.1, 4.0, 95),
+  "Shimmer Pad": chord([57, 60, 64, 71], 0.1, 4.2, 95),
+  "Closing Pad": chord([48, 55, 60, 64], 0.1, 3.6, 95),
+  "Gated Strings": [...chord([57, 60, 64, 69], 0.1, 2.0, 105), ...chord([53, 57, 60, 65], 2.2, 2.0, 105)],
+  "Dotted Pulse": [...chord([45, 57, 64], 0.1, 3.8, 105)],
+  "Octave Bounce": seq([57, 60, 64, 62], 0.1, 0.8, 0.7, 108),
+  "Rave Stab":   seq([57, 57, 60, 55, 57], 0.1, 0.402, 0.2, 118),
+  "Zap":         seq([48, 60, 43, 55], 0.1, 0.5, 0.2, 115),
+  "Computer Talk": seq([60, 67], 0.1, 1.3, 1.1, 105),
 };
 const BANK = Object.keys(PHRASES);
 // EACH PROGRAM'S LENGTH IS ITS OWN. Fixed lengths left up to a second of dead
@@ -55,12 +83,14 @@ for (let p = 0; p < BANK.length; p++) {
   const out = `${SCR}/demo${p}.f32`;
   const argv = ["--out", out, "--sr", String(SR), "--frames", String(s(secs)),
                 "--prog", String(p), "--bpm", "112", "--playing"];
+  if (process.env.TRIM) argv.push("--set", `0=${process.env.TRIM}`);   // peaks with the clipper out of the way
   for (const [n, v, on, off] of PHRASES[name]) argv.push("--ev", `${n},${v},${s(on)},${s(off)}`);
   execFileSync(BIN, argv, { stdio: "pipe" });
   const b = fs.readFileSync(out);
-  parts.push(new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4));
+  const x = new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4);
+  parts.push(x);
   fs.rmSync(out);
-  console.log(`${String(p).padStart(2)} ${name.padEnd(13)} ${secs.toFixed(2)}s  (release ${(release*1000).toFixed(0)} ms)`);
+  console.log(`${String(p).padStart(2)} ${name.padEnd(13)} ${secs.toFixed(2)}s  (release ${(release*1000).toFixed(0)} ms)  peak ${x.reduce((m, v) => Math.max(m, Math.abs(v)), 0).toFixed(3)}  rms ${Math.sqrt(x.reduce((a, v) => a + v * v, 0) / x.length).toFixed(3)}`);
 }
 
 const GAP = s(0.25) * 2;   // 0.25 s between programs
@@ -85,3 +115,4 @@ for (let i = 0; i < all.length; i++) {
 }
 fs.writeFileSync("plugins/Manta/build/manta-bank.wav", buf);
 console.log(`\n${(frames / SR).toFixed(1)}s, peak ${peak.toFixed(3)} -> plugins/Manta/build/manta-bank.wav`);
+fs.rmSync(SCR, { recursive: true, force: true });

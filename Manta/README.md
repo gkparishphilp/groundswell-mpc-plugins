@@ -151,6 +151,21 @@ is 0.99999994, which moves every sample of every patch that exists by about
 **Random is one draw per note.** A per-note source, not noise — which is why
 `S&H` lives on the LFO, where it has a clock.
 
+## The factory bank
+
+36 programs. The first ten are 1.0's and keep their numbers; 1.1 added the rest.
+
+| | programs |
+|---|---|
+| The first ten | Init, Fat Bass, Acid Line, Warm Pad, Hollow Lead, Rubber Keys, Ring Bell, Wind, Sync Stab, Sweep Drone |
+| Basses | Sub Bass, Reese Bass, FM Bass, Wobble Bass |
+| Leads | Saw Lead, Robot Lead, Hoover, Breathy Flute |
+| Keys | Tine Keys, Clav, Drawbar Organ |
+| Plucks and bells | Soft Pluck, Kalimba, Glass Bell |
+| Strings, brass, pads | String Machine, Soft Brass, Breath Choir, Night Pad, Shimmer Pad, Closing Pad |
+| In time with the song | Gated Strings, Dotted Pulse, Octave Bounce |
+| Stabs and effects | Rave Stab, Zap, Computer Talk |
+
 ## Building and testing
 
 ```

@@ -1280,7 +1280,14 @@ test("8j: RANDOM is drawn once a note, and differs between notes", () => {
 // looks like DSP.
 // ---------------------------------------------------------------------------
 const BANK = ["Init", "Fat Bass", "Acid Line", "Warm Pad", "Hollow Lead",
-              "Rubber Keys", "Ring Bell", "Wind", "Sync Stab", "Sweep Drone"];
+              "Rubber Keys", "Ring Bell", "Wind", "Sync Stab", "Sweep Drone",
+              // 1.1
+              "Sub Bass", "Reese Bass", "FM Bass", "Wobble Bass", "Saw Lead",
+              "Robot Lead", "Hoover", "Breathy Flute", "Tine Keys", "Clav",
+              "Drawbar Organ", "Soft Pluck", "Kalimba", "Glass Bell", "String Machine",
+              "Soft Brass", "Breath Choir", "Night Pad", "Shimmer Pad", "Closing Pad",
+              "Gated Strings", "Dotted Pulse", "Octave Bounce", "Rave Stab", "Zap",
+              "Computer Talk"];
 // How many live routes each program carries. ⚠️ A LITERAL, and it has to be.
 // Test 8l reads each program's routes FROM THE PLUGIN, which is right — a
 // second copy of the bank here would go stale the first time somebody voices a
@@ -1292,6 +1299,13 @@ const BANK = ["Init", "Fat Bass", "Acid Line", "Warm Pad", "Hollow Lead",
 const ROUTE_COUNT = {
   Init: 0, "Fat Bass": 1, "Acid Line": 1, "Warm Pad": 2, "Hollow Lead": 2,
   "Rubber Keys": 2, "Ring Bell": 2, Wind: 3, "Sync Stab": 1, "Sweep Drone": 2,
+  "Sub Bass": 2, "Reese Bass": 2, "FM Bass": 2, "Wobble Bass": 2,
+  "Saw Lead": 2, "Robot Lead": 2, "Hoover": 3, "Breathy Flute": 3,
+  "Tine Keys": 3, "Clav": 2, "Drawbar Organ": 3, "Soft Pluck": 3,
+  "Kalimba": 3, "Glass Bell": 3, "String Machine": 2, "Soft Brass": 3,
+  "Breath Choir": 3, "Night Pad": 3, "Shimmer Pad": 3, "Closing Pad": 2,
+  "Gated Strings": 3, "Dotted Pulse": 3, "Octave Bounce": 2, "Rave Stab": 2,
+  "Zap": 4, "Computer Talk": 3,
 };
 // Init is deliberately the only empty one, so that it is the neutral starting
 // point a first-time patch is built from.
@@ -1307,9 +1321,18 @@ function peakiness(m, lo = 100, hi = 5000) {
   return band[band.length - 1] / (med + 1e-12);
 }
 
-// A program's sound in six numbers: how fast it arrives, whether it is still
+// The spread of the spectral centroid over the held part of the note, as a
+// fraction of its mean, from short windows.
+function movement(l) {
+  const c = [];
+  for (let at = 6000; at + 2048 <= 34000; at += 1024) c.push(centroidHz(spectrum(l, at, 2048)));
+  const mean = c.reduce((a, v) => a + v, 0) / c.length;
+  return Math.sqrt(c.reduce((a, v) => a + (v - mean) ** 2, 0) / c.length) / mean;
+}
+
+// A program's sound in seven numbers: how fast it arrives, whether it is still
 // there half a second later, how bright it is, how loud it peaks, how far off
-// centre it sits, and whether it is a tone or a noise.
+// centre it sits, whether it is a tone or a noise, and how much it moves.
 //
 // ⚠️ TWO OF THESE FIELDS ARE HERE BECAUSE THE FINGERPRINT WITHOUT THEM CALLED
 // REAL PAIRS DUPLICATES. Attack came first: without it a one-millisecond bass
@@ -1334,6 +1357,11 @@ function fingerprint(prog) {
     peakAbs(l),
     Math.abs(rms(l, 4000, 34000) - rms(r, 4000, 34000)) * 10,
     Math.log10(peakiness(m) + 1) / 5,
+    // HOW MUCH IT MOVES while the note is held: how far its brightness swings,
+    // against its own average. Came with 1.1's bank — without it a Reese and a
+    // tempo-synced wobble with the same average brightness and level are one
+    // sound (0.115), and the wobble is the entire point of the second one.
+    movement(l),
   ];
 }
 

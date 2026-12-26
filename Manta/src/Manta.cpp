@@ -972,7 +972,7 @@ private:
         // PINNED BY DESIGN-mpc-synth.md and by plugin.json's "uid". The host
         // identifies a plugin by this; it must not change for Manta's life.
         i.uniqueId = MPC_FOURCC('G', 'V', '3', 'd');
-        i.version = 1000;
+        i.version = 1100;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1153,6 +1153,181 @@ private:
             {kL1Shape, 2.0f}, {kL1Div, 2.0f}, {kL1Mode, (float)kLfoSyncRetrig}, // 1 bar
             {kSrc1, (float)kSrcLfo1}, {kDst1, (float)kDstCutoff}, {kAmt1, 50.0f},
             {kSrc2, (float)kSrcLfo1}, {kDst2, (float)kDstReso}, {kAmt2, 25.0f} });
+
+        // ---- 1.1: twenty-six more, appended so the first ten keep their
+        // numbers. Same rule as above — a line says what is unusual about the
+        // patch and nothing else — with the routes given as source,
+        // destination, amount and filled into the slots in order.
+        struct Route { int src, dst; float amt; };
+        auto voiced = [&](const char* name,
+                          std::initializer_list<std::pair<int, float>> edits,
+                          std::initializer_list<Route> routes)
+        {
+            std::vector<float> v = base;
+            for (const auto& e : edits) v[(size_t)e.first] = e.second;
+            int at = kSrc1;
+            for (const Route& r : routes)
+            {
+                v[(size_t)at++] = (float)r.src;
+                v[(size_t)at++] = (float)r.dst;
+                v[(size_t)at++] = r.amt;
+            }
+            addProgram(name, std::move(v));
+        };
+        // LEVEL is set per patch, from its peak on a phrase that suits it with the
+        // clipper out of the way: a four-note pad reaches the clipper long
+        // before a mono bass does, and the bank should not jump in loudness.
+        const float ladder = kFLadder, acid = kFAcid, growl = kFGrowl;
+        const float retrig = kLfoRetrig, sync = kLfoSync, syncRtg = kLfoSyncRetrig;
+
+        // Basses
+        voiced("Sub Bass", {
+            {kLevel, 6}, {kOsc1Shape, 18}, {kOsc1Level, 55}, {kSubLevel, 100}, {kSubWave, 2},
+            {kFilter, ladder}, {kCutoff, 24}, {kReso, 5}, {kFilterEnv, 12},
+            {kAmpA, 3}, {kAmpD, 900}, {kAmpS, 85}, {kAmpR, 90}, {kFiltD, 200},
+            {kVoices, 1}, {kGlide, 45} },
+            { {kSrcVel, kDstCutoff, 18}, {kSrcWheel, kDstOsc1Lvl, 45} });
+        voiced("Reese Bass", {
+            {kLevel, 2}, {kOsc1Level, 85}, {kOsc2Level, 85}, {kOsc2Fine, 24}, {kSubLevel, 40}, {kSubWave, 2},
+            {kFilter, ladder}, {kCutoff, 33}, {kReso, 18}, {kDrive, 30}, {kFilterEnv, 0},
+            {kAmpA, 4}, {kAmpS, 95}, {kAmpR, 130}, {kVoices, 1}, {kGlide, 80}, {kChorus, 18},
+            {kL2Shape, 0}, {kL2Rate, 0.17f} },
+            { {kSrcLfo2, kDstCutoff, 14}, {kSrcWheel, kDstCutoff, 50} });
+        voiced("FM Bass", {
+            {kLevel, 3}, {kOsc1Shape, 0}, {kOsc1Level, 100}, {kOsc2Shape, 0}, {kFM, 16},
+            {kCutoff, 75}, {kReso, 0}, {kFilterEnv, 0},
+            {kAmpA, 1}, {kAmpD, 520}, {kAmpS, 35}, {kAmpR, 110}, {kFiltA, 1}, {kFiltD, 170}, {kFiltS, 0},
+            {kSubLevel, 30}, {kSubWave, 2}, {kVoices, 1} },
+            { {kSrcFiltEnv, kDstFM, 48}, {kSrcVel, kDstFM, 16} });
+        voiced("Wobble Bass", {
+            {kLevel, 2}, {kOsc1Shape, 78}, {kOsc1Level, 85}, {kOsc2Level, 50}, {kOsc2Fine, 14}, {kSubLevel, 60}, {kSubWave, 2},
+            {kFilter, growl}, {kCutoff, 27}, {kReso, 42}, {kDrive, 30}, {kFilterEnv, 0},
+            {kAmpA, 2}, {kAmpS, 100}, {kAmpR, 90}, {kVoices, 1}, {kGlide, 50},
+            {kL1Shape, 0}, {kL1Div, 8}, {kL1Mode, sync}, {kL2Shape, 1}, {kL2Div, 2}, {kL2Mode, sync} },
+            { {kSrcLfo1, kDstCutoff, 34}, {kSrcLfo2, kDstReso, 30} });
+
+        // Leads
+        voiced("Saw Lead", {
+            {kLevel, 1}, {kOsc1Level, 85}, {kOsc2Level, 70}, {kOsc2Fine, 9}, {kFilter, ladder}, {kCutoff, 76}, {kReso, 12},
+            {kFilterEnv, 15}, {kFiltD, 350}, {kFiltS, 40}, {kAmpA, 4}, {kAmpS, 90}, {kAmpR, 180},
+            {kVoices, 1}, {kGlide, 60}, {kChorus, 22}, {kL1Shape, 0}, {kL1Rate, 5.6f} },
+            { {kSrcLfo1, kDstPitch, 1.6f}, {kSrcAfter, kDstCutoff, 25} });
+        voiced("Robot Lead", {
+            {kLevel, 3}, {kOsc1Shape, 100}, {kOsc1PW, 38}, {kOsc1Level, 90}, {kOsc2Shape, 0}, {kOsc2Fixed, 1}, {kOsc2Semi, -9}, {kRing, 62},
+            {kFilter, acid}, {kCutoff, 46}, {kReso, 58}, {kDrive, 35}, {kFilterEnv, 28}, {kFiltD, 260}, {kFiltS, 30},
+            {kAmpA, 2}, {kAmpS, 85}, {kAmpR, 120}, {kVoices, 1}, {kGlide, 30} },
+            { {kSrcWheel, kDstRing, 45}, {kSrcVel, kDstCutoff, 22} });
+        voiced("Hoover", {
+            {kLevel, -5}, {kOsc1Shape, 88}, {kOsc1PW, 40}, {kOsc1Level, 85}, {kOsc2Shape, 100}, {kOsc2PW, 35}, {kOsc2Level, 80}, {kOsc2Semi, -12},
+            {kSubLevel, 35}, {kCutoff, 82}, {kReso, 10}, {kFilterEnv, 0}, {kFiltA, 1}, {kFiltD, 190}, {kFiltS, 0},
+            {kAmpA, 6}, {kAmpS, 95}, {kAmpR, 260}, {kVoices, 1}, {kGlide, 110}, {kChorus, 85},
+            {kL1Shape, 1}, {kL1Rate, 4.2f} },
+            { {kSrcLfo1, kDstPW2, 60}, {kSrcLfo1, kDstPW1, -45}, {kSrcFiltEnv, kDstPitch, -45} });
+        voiced("Breathy Flute", {
+            {kLevel, 6}, {kOsc1Shape, 14}, {kOsc1Level, 85}, {kNoiseLevel, 5}, {kNoiseColour, 80},
+            {kCutoff, 52}, {kReso, 22}, {kKeyTrack, 60}, {kFilterEnv, 0}, {kFiltA, 1}, {kFiltD, 130}, {kFiltS, 15},
+            {kAmpA, 65}, {kAmpS, 88}, {kAmpR, 200}, {kVoices, 1}, {kGlide, 25},
+            {kL1Shape, 0}, {kL1Rate, 4.9f} },
+            { {kSrcFiltEnv, kDstNoise, 30}, {kSrcLfo1, kDstPitch, 1.2f}, {kSrcLfo1, kDstLevel, 22} });
+
+        // Keys
+        voiced("Tine Keys", {
+            {kLevel, -5}, {kOsc1Shape, 0}, {kOsc1Level, 100}, {kOsc2Shape, 0}, {kOsc2Semi, 24}, {kFM, 6},
+            {kCutoff, 80}, {kReso, 0}, {kFilterEnv, 0}, {kAmpA, 1}, {kAmpD, 1500}, {kAmpS, 22}, {kAmpR, 320},
+            {kFiltA, 1}, {kFiltD, 320}, {kFiltS, 0}, {kChorus, 22}, {kL1Shape, 0}, {kL1Rate, 4.4f} },
+            { {kSrcFiltEnv, kDstFM, 15}, {kSrcVel, kDstFM, 12}, {kSrcLfo1, kDstPan, 45} });
+        voiced("Clav", {
+            {kLevel, 3}, {kOsc1Shape, 100}, {kOsc1PW, 14}, {kOsc1Level, 100}, {kOsc2Shape, 100}, {kOsc2PW, 24}, {kOsc2Level, 45}, {kOsc2Semi, 12},
+            {kFilter, acid}, {kCutoff, 45}, {kReso, 28}, {kDrive, 20}, {kFilterEnv, 45}, {kKeyTrack, 35},
+            {kAmpA, 1}, {kAmpD, 420}, {kAmpS, 12}, {kAmpR, 60}, {kFiltA, 1}, {kFiltD, 140}, {kFiltS, 0} },
+            { {kSrcVel, kDstCutoff, 38}, {kSrcWheel, kDstReso, 90} });
+        voiced("Drawbar Organ", {
+            {kLevel, -8}, {kOsc1Shape, 0}, {kOsc1Level, 80}, {kOsc2Shape, 6}, {kOsc2Level, 50}, {kOsc2Semi, 19}, {kSubLevel, 85}, {kSubWave, 2},
+            {kCutoff, 78}, {kReso, 0}, {kDrive, 14}, {kFilterEnv, 0}, {kAmpA, 2}, {kAmpD, 100}, {kAmpS, 100}, {kAmpR, 40},
+            {kFiltA, 1}, {kFiltD, 70}, {kFiltS, 0}, {kChorus, 48}, {kL1Shape, 0}, {kL1Rate, 6.4f} },
+            { {kSrcLfo1, kDstPan, 32}, {kSrcLfo1, kDstLevel, 25}, {kSrcFiltEnv, kDstOsc2Lvl, 70} });
+
+        // Plucks and bells
+        voiced("Soft Pluck", {
+            {kLevel, 2}, {kOsc1Shape, 45}, {kOsc1Level, 85}, {kOsc2Shape, 60}, {kOsc2Level, 45}, {kOsc2Fine, -8},
+            {kCutoff, 30}, {kReso, 14}, {kFilterEnv, 48}, {kAmpA, 1}, {kAmpD, 480}, {kAmpS, 0}, {kAmpR, 380},
+            {kFiltA, 1}, {kFiltD, 130}, {kFiltS, 0}, {kFiltR, 130}, {kChorus, 32} },
+            { {kSrcRandom, kDstPan, 60}, {kSrcVel, kDstCutoff, 28}, {kSrcRandom, kDstCutoff, 10} });
+        voiced("Kalimba", {
+            {kLevel, 2}, {kOsc1Shape, 0}, {kOsc1Level, 100}, {kOsc2Shape, 0}, {kOsc2Semi, 24}, {kOsc2Fine, 50}, {kFM, 0}, {kNoiseColour, 60},
+            {kCutoff, 70}, {kReso, 0}, {kFilterEnv, 0}, {kAmpA, 1}, {kAmpD, 650}, {kAmpS, 0}, {kAmpR, 500},
+            {kFiltA, 1}, {kFiltD, 45}, {kFiltS, 0} },
+            { {kSrcFiltEnv, kDstFM, 70}, {kSrcFiltEnv, kDstNoise, 65}, {kSrcRandom, kDstPan, 30} });
+        voiced("Glass Bell", {
+            {kLevel, 4}, {kOsc1Shape, 0}, {kOsc1Level, 90}, {kOsc2Shape, 0}, {kOsc2Semi, 22}, {kOsc2Fine, 30}, {kFM, 18},
+            {kCutoff, 95}, {kReso, 0}, {kFilterEnv, 0}, {kAmpA, 1}, {kAmpD, 3200}, {kAmpS, 0}, {kAmpR, 2600},
+            {kFiltA, 1}, {kFiltD, 1600}, {kFiltS, 0}, {kFiltR, 1600}, {kChorus, 30} },
+            { {kSrcFiltEnv, kDstFM, 30}, {kSrcKey, kDstFM, -20}, {kSrcRandom, kDstPan, 50} });
+
+        // Strings, brass, pads
+        voiced("String Machine", {
+            {kLevel, -6}, {kOsc1Level, 65}, {kOsc2Level, 50}, {kOsc2Semi, 12}, {kOsc2Fine, 6}, {kCutoff, 66}, {kReso, 4}, {kFilterEnv, 0},
+            {kAmpA, 220}, {kAmpS, 95}, {kAmpR, 700}, {kChorus, 90}, {kL1Shape, 0}, {kL1Rate, 5.2f} },
+            { {kSrcLfo1, kDstPitch, 0.8f}, {kSrcWheel, kDstOsc2Lvl, 50} });
+        voiced("Soft Brass", {
+            {kLevel, -7}, {kOsc1Level, 85}, {kOsc2Level, 65}, {kOsc2Fine, -11}, {kFilter, ladder}, {kCutoff, 28}, {kReso, 10}, {kFilterEnv, 36},
+            {kAmpA, 28}, {kAmpS, 88}, {kAmpR, 190}, {kFiltA, 75}, {kFiltD, 420}, {kFiltS, 55}, {kFiltR, 180}, {kKeyTrack, 25} },
+            { {kSrcVel, kDstCutoff, 24}, {kSrcAfter, kDstCutoff, 25}, {kSrcRandom, kDstPitch, 0.6f} });
+        voiced("Breath Choir", {
+            {kLevel, -4}, {kOsc1Shape, 100}, {kOsc1PW, 30}, {kOsc1Level, 55}, {kOsc2Shape, 85}, {kOsc2PW, 60}, {kOsc2Level, 40}, {kOsc2Fine, 13},
+            {kNoiseLevel, 7}, {kNoiseColour, 70}, {kFilter, ladder}, {kCutoff, 37}, {kReso, 70}, {kFilterEnv, 0},
+            {kAmpA, 480}, {kAmpS, 90}, {kAmpR, 1100}, {kChorus, 60}, {kL1Shape, 0}, {kL1Rate, 0.21f}, {kL2Shape, 0}, {kL2Rate, 4.7f} },
+            { {kSrcLfo1, kDstCutoff, 9}, {kSrcLfo2, kDstPitch, 1}, {kSrcLfo1, kDstPW1, 35} });
+        voiced("Night Pad", {
+            {kLevel, -4}, {kOsc1Shape, 28}, {kOsc1Level, 75}, {kOsc2Shape, 50}, {kOsc2Level, 40}, {kOsc2Semi, -12}, {kOsc2Fine, 9}, {kSubLevel, 35}, {kSubWave, 2},
+            {kFilter, ladder}, {kCutoff, 26}, {kReso, 25}, {kFilterEnv, 14}, {kAmpA, 1500}, {kAmpS, 90}, {kAmpR, 2600},
+            {kFiltA, 2500}, {kFiltD, 3000}, {kFiltS, 60}, {kFiltR, 2400}, {kChorus, 50},
+            {kL1Shape, 0}, {kL1Rate, 0.11f}, {kL1Mode, retrig}, {kL2Shape, 1}, {kL2Rate, 0.07f} },
+            { {kSrcLfo1, kDstPan, 60}, {kSrcLfo2, kDstCutoff, 18}, {kSrcWheel, kDstCutoff, 40} });
+        voiced("Shimmer Pad", {
+            {kLevel, -7}, {kOsc1Shape, 60}, {kOsc1Level, 60}, {kOsc2Shape, 0}, {kOsc2Level, 45}, {kOsc2Semi, 24}, {kOsc2Fine, 5},
+            {kCutoff, 50}, {kReso, 40}, {kFilterEnv, 0}, {kAmpA, 600}, {kAmpS, 90}, {kAmpR, 1500}, {kChorus, 65},
+            {kL1Shape, 4}, {kL1Div, 10}, {kL1Mode, sync}, {kL2Shape, 0}, {kL2Rate, 0.23f} },
+            { {kSrcLfo1, kDstCutoff, 22}, {kSrcLfo1, kDstOsc2Lvl, 40}, {kSrcLfo2, kDstPan, 45} });
+        voiced("Closing Pad", {
+            // The filter envelope the other way round: it starts open and folds in.
+            {kLevel, -1}, {kOsc1Shape, 80}, {kOsc1Level, 60}, {kOsc2Level, 60}, {kOsc2Semi, 7}, {kOsc2Fine, 7}, {kCutoff, 74}, {kReso, 30}, {kFilterEnv, -52},
+            {kAmpA, 120}, {kAmpS, 85}, {kAmpR, 1200}, {kFiltA, 1900}, {kFiltD, 3000}, {kFiltS, 80}, {kFiltR, 1200}, {kChorus, 40},
+            {kL2Shape, 0}, {kL2Rate, 0.19f} },
+            { {kSrcLfo2, kDstPW1, 50}, {kSrcRandom, kDstPan, 40} });
+
+        // In time with the song
+        voiced("Gated Strings", {
+            {kLevel, -8}, {kOsc1Level, 46}, {kOsc2Level, 42}, {kOsc2Fine, 16}, {kCutoff, 70}, {kReso, 8}, {kFilterEnv, 0},
+            {kAmpA, 15}, {kAmpS, 95}, {kAmpR, 300}, {kChorus, 45}, {kL1Shape, 3}, {kL1Div, 10}, {kL1Mode, sync},
+            {kL2Shape, 1}, {kL2Div, 1}, {kL2Mode, sync} },
+            { {kSrcLfo1, kDstOsc1Lvl, 58}, {kSrcLfo1, kDstOsc2Lvl, 53}, {kSrcLfo2, kDstCutoff, 30} });
+        voiced("Dotted Pulse", {
+            {kLevel, -7}, {kOsc1Shape, 100}, {kOsc1PW, 35}, {kOsc1Level, 80}, {kOsc2Shape, 66.7f}, {kOsc2Level, 35}, {kOsc2Semi, 12},
+            {kFilter, ladder}, {kCutoff, 38}, {kReso, 48}, {kFilterEnv, 0}, {kAmpA, 3}, {kAmpS, 90}, {kAmpR, 350}, {kChorus, 25},
+            {kL1Shape, 2}, {kL1Div, 7}, {kL1Mode, sync}, {kL2Shape, 0}, {kL2Div, 4}, {kL2Mode, sync} },
+            { {kSrcLfo1, kDstCutoff, 38}, {kSrcLfo1, kDstLevel, 75}, {kSrcLfo2, kDstPan, 70} });
+        voiced("Octave Bounce", {
+            {kLevel, 3}, {kOsc1Shape, 100}, {kOsc1PW, 25}, {kOsc1Level, 85}, {kCutoff, 72}, {kReso, 6}, {kFilterEnv, 20},
+            {kAmpA, 1}, {kAmpD, 700}, {kAmpS, 45}, {kAmpR, 90}, {kFiltD, 200},
+            {kL1Shape, 3}, {kL1Div, 10}, {kL1Mode, syncRtg}, {kL2Shape, 0}, {kL2Rate, 0.8f} },
+            { {kSrcLfo1, kDstPitch, 50}, {kSrcLfo2, kDstPW1, 35} });
+
+        // Stabs and effects
+        voiced("Rave Stab", {
+            {kLevel, 3}, {kOsc1Level, 85}, {kOsc2Level, 75}, {kOsc2Semi, 7}, {kSubLevel, 45}, {kNoiseLevel, 4},
+            {kFilter, growl}, {kCutoff, 42}, {kReso, 28}, {kDrive, 45}, {kFilterEnv, 45},
+            {kAmpA, 1}, {kAmpD, 360}, {kAmpS, 0}, {kAmpR, 160}, {kFiltA, 1}, {kFiltD, 240}, {kFiltS, 0}, {kChorus, 20} },
+            { {kSrcVel, kDstCutoff, 28}, {kSrcRandom, kDstPan, 18} });
+        voiced("Zap", {
+            {kLevel, 3}, {kOsc1Shape, 30}, {kOsc1Level, 100}, {kFilter, acid}, {kCutoff, 50}, {kReso, 62}, {kDrive, 25}, {kFilterEnv, 50},
+            {kAmpA, 1}, {kAmpD, 420}, {kAmpS, 0}, {kAmpR, 200}, {kFiltA, 1}, {kFiltD, 110}, {kFiltS, 0}, {kFiltR, 110} },
+            { {kSrcFiltEnv, kDstPitch, 100}, {kSrcFiltEnv, kDstPitch, 100}, {kSrcFiltEnv, kDstFM, 40}, {kSrcRandom, kDstPan, 50} });
+        voiced("Computer Talk", {
+            {kLevel, 5}, {kOsc1Shape, 10}, {kOsc1Level, 85}, {kOsc2Shape, 0}, {kOsc2Fixed, 1}, {kOsc2Semi, 7}, {kRing, 25},
+            {kCutoff, 65}, {kReso, 15}, {kFilterEnv, 0}, {kAmpA, 2}, {kAmpS, 90}, {kAmpR, 120},
+            {kL1Shape, 4}, {kL1Div, 10}, {kL1Mode, sync}, {kL2Shape, 4}, {kL2Div, 8}, {kL2Mode, sync} },
+            { {kSrcLfo1, kDstPitch, 100}, {kSrcLfo2, kDstRing, 60}, {kSrcLfo2, kDstPan, 60} });
     }
 
     void handleMidi(const mpc::MidiEvent& e)
