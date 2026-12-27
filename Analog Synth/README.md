@@ -1,29 +1,48 @@
-# Manta
+# Analog Synth
 
 A two-oscillator subtractive synth for the Akai MPC — the instrument grovr's
 native synth voice becomes once it lives on the hardware.
 
-`DESIGN-mpc-synth.md` in the grovr repo is the design record: what Manta is, why
+`DESIGN-mpc-synth.md` in the grovr repo is the design record (under the old name, Manta): what Analog Synth is, why
 the sound is allowed to drift from grovr's own synth, and what each phase builds.
 This file says what the code in front of you actually does today.
 
-* **uid `GV3d`** — pinned in `plugin.json` and in `src/Manta.cpp`'s `makeInfo()`.
-  The host identifies a plugin by it; it must not change for Manta's life.
+* **uid `GV3d`** — pinned in `plugin.json` and in `src/AnalogSynth.cpp`'s `makeInfo()`.
+  The host identifies a plugin by it; it must not change for Analog Synth's life.
 * **54 parameters, and the INDEX IS THE IDENTITY.** A saved MPC project stores
   parameter *numbers*, so the order in `ParamIndex` is permanent — append only,
-  never reorder. `plugins/Manta/tests/manta.test.mjs` asserts every name against
+  never reorder. `plugins/Analog Synth/tests/analog-synth.test.mjs` asserts every name against
   its index so a reorder is a test failure rather than a silent rewrite of
   everybody's patches.
 * **Parameter 0 is Level**, because the MPC nudges parameter 0 from 0 to 1 and
   back on every load. Anything with a side effect there fires on load.
 
+## New in 1.2
+
+**A new name and a new panel.** This plugin was called **Manta** until 1.2. The sound, the 36 programs, the
+parameters, their order and the uid are unchanged. The panel is now the standard Groundswell one: rows of four
+controls under tabs. The custom panel it replaced is in the git history.
+
+| Page | Rows |
+|---|---|
+| OSC | Oscillator 1 / Oscillator 2 / Oscillator 2 Tuning |
+| MIX | Sub / Noise / Osc 2 Into Osc 1 (FM, Ring) |
+| FILTER | Filter / Movement (Filter Env, Key Track) / Filter Envelope |
+| AMP | Amp Envelope / Voice (Voices, Glide, Chorus) / Output |
+| LFO | LFO 1 / LFO 2 |
+| MOD | Source / Destination / Amount, one column for each of the four slots |
+
+`art/make_art.py` draws the backdrop and the side picture in code (`assets/`). Run it before `tools/build.py`. The
+Sounds mode tile and Track Edit icon come from the side picture:
+`tools/make_tile.py "plugins/Analog Synth" --background "plugins/Analog Synth/assets/side.png"`.
+
 ## What is built, and what is declared but inert
 
-Every parameter is **declared** — so the panel, the skin and a saved patch are
+Every parameter is **declared** — so the panel and a saved patch are
 complete from the first release and nothing has to be appended later — but they
 are **wired** a phase at a time. N1 was "it makes a sound"; N2 added the rest of
 the signal path; N3 added the modulation and the factory bank. **All 54 are now
-wired**, and what remains is the grovr side (N4) and the plate (N5).
+wired**, and what remains is the grovr side (N4).
 
 | | parameters | state |
 |---|---|---|
@@ -110,7 +129,7 @@ hertz or in note divisions, and does the phase restart on each note. `Free` and
 `Sync` use **one shared LFO** for the whole instrument; `Retrig` and `Sync Rtg`
 give **every voice its own**. A pad should breathe as a chord and a pluck should
 breathe per note, and no amount of one-object-with-a-flag gets both. Two
-consequences the code carries ⚠️ comments about, because Reef shipped the first
+consequences the code carries ⚠️ comments about, because Macro Synth shipped the first
 of them wrong:
 
 * **Both sets are configured every block.** The per-voice LFOs are separate
@@ -136,7 +155,7 @@ Audio delay time; and FM is in the knob's units, which are quadratic.
 
 **A ring route is stronger here than in grovr, deliberately.** grovr modulated
 the wet gain only, because its graph had two gain nodes and one of them was
-reachable. Manta's ring is one crossfade value and a route moves all of it, so a
+reachable. Analog Synth's ring is one crossfade value and a route moves all of it, so a
 migrated ring route will be more ring-modulated than it was. That is the one
 place N4 should expect to re-voice.
 
@@ -169,13 +188,13 @@ is 0.99999994, which moves every sample of every patch that exists by about
 ## Building and testing
 
 ```
-python3 tools/build.py plugins/Manta
-.sdk-tools/host_sim "plugins/Manta/build/native/manta.dylib" test --wav plugins/Manta/build/test.wav
-node --test plugins/Manta/tests/manta.test.mjs
-node plugins/Manta/tests/bankdemo.mjs
+python3 tools/build.py "plugins/Analog Synth"
+.sdk-tools/host_sim "plugins/Analog Synth/build/native/analog-synth.dylib" test --wav "plugins/Analog Synth/build/test.wav"
+node --test "plugins/Analog Synth/tests/analog-synth.test.mjs"
+node "plugins/Analog Synth/tests/bankdemo.mjs"
 ```
 
-The last renders the whole factory bank to `build/manta-bank.wav` — each program
+The last renders the whole factory bank to `build/analog-synth-bank.wav` — each program
 playing a phrase chosen to show what it is for, so the bank can be judged by ear
 before anybody installs the plugin. It asserts nothing and decides nothing; it
 exists so that "here is what it sounds like" is a command rather than a session
@@ -183,7 +202,7 @@ that has scrolled away. Each program's length is its own, taken from that
 patch's Amp Release, because fixed lengths left a second of dead air in front of
 every gap and that reads as the patch having stopped working.
 
-The third is Manta's own suite — 40 tests, covering the whole of the design
+The third is Analog Synth's own suite — 40 tests, covering the whole of the design
 doc's acceptance list except 9, which is what `host_sim` checks on every build.
 **Every test measures**: it renders audio and looks at it, because an assertion
 about the parameter list passes with the whole engine disconnected.

@@ -1,4 +1,4 @@
-// A dumb offline renderer for Manta, so manta.test.mjs can MEASURE.
+// A dumb offline renderer for Analog Synth, so analog-synth.test.mjs can MEASURE.
 //
 // It is deliberately stupid: it sets parameters, plays notes, and writes
 // interleaved stereo float32 to a file. Every judgement — spectra, centroids,
@@ -7,9 +7,9 @@
 // correct would be a second place for the rules to live.
 //
 // Build (the test does this for you):
-//   mkdir -p plugins/Manta/tests/build
+//   mkdir -p plugins/Analog Synth/tests/build
 //   c++ -std=c++17 -O2 -I framework \
-//       -o plugins/Manta/tests/build/render plugins/Manta/tests/render.cpp
+//       -o plugins/Analog Synth/tests/build/render plugins/Analog Synth/tests/render.cpp
 //
 // -I framework ONLY. Adding -I framework/dsp makes libc++'s own
 // `#include <math.h>` resolve to the SDK's dsp/math.h, and the build dies
@@ -28,7 +28,7 @@
 // that is stopped. A renderer that always claimed to be playing could not test
 // the difference, and the difference is a whole mode.
 
-#include "../src/Manta.cpp"
+#include "../src/AnalogSynth.cpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -126,7 +126,7 @@ int main(int argc, char** argv)
     if (out == nullptr && !dump) { std::fprintf(stderr, "render: --out is required\n"); return 2; }
     if (block < 1 || frames < 1) { std::fprintf(stderr, "render: bad sizes\n"); return 2; }
 
-    Manta m;
+    AnalogSynth m;
     // A program first, then explicit --set, so a test can start from a factory
     // sound and override one knob.
     //

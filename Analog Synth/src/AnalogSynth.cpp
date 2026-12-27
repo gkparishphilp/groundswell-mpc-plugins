@@ -1,4 +1,4 @@
-// Manta — a two-oscillator subtractive synth for the MPC, by Groundswell
+// Analog Synth (called Analog Synth before 1.2) — a two-oscillator subtractive synth for the MPC, by Groundswell
 //
 // DESIGN-mpc-synth.md in the grovr repo is the design record, and
 // DESIGN-synth.md — grovr's own synth — stays the source of truth for what
@@ -143,7 +143,7 @@ inline bool lfoSynced(int mode)   { return mode == kLfoSync || mode == kLfoSyncR
 inline bool lfoPerVoice(int mode) { return mode == kLfoRetrig || mode == kLfoSyncRetrig; }
 
 // Beats per cycle for the sync divisions, slowest first so the knob reads
-// left-to-right as "faster" — Reef's own table, and the same order as the
+// left-to-right as "faster" — Macro Synth's own table, and the same order as the
 // division names the constructor declares.
 constexpr float kDivBeats[] = { 16.0f, 8.0f, 4.0f, 3.0f, 2.0f, 1.5f, 1.0f,
                                 0.75f, 0.5f, 0.375f, 0.25f, 0.125f };
@@ -211,7 +211,7 @@ private:
 
 // One voice. The filter is two SVF stages; how many are used, where the
 // resonance sits and how hard the input is driven is what separates the four.
-struct MantaVoice
+struct AnalogVoice
 {
     ShapedOsc osc1, osc2;
     mpc::dsp::PolyBlepOsc sub;          // one wave, no blend: the sub is a choice
@@ -295,10 +295,10 @@ struct MantaVoice
 
 } // namespace
 
-class Manta : public mpc::Plugin
+class AnalogSynth : public mpc::Plugin
 {
 public:
-    Manta() : mpc::Plugin(makeInfo())
+    AnalogSynth() : mpc::Plugin(makeInfo())
     {
         using namespace mpc;
 
@@ -361,7 +361,7 @@ public:
         addParam(logParam  ("fr",   "Filt Release", 1.0f, 10000.0f, 200.0f, "ms", 0));
 
         // ---- N3: the LFOs, declared, inert --------------------------------
-        // Reef's own vocabulary, so two Groundswell plugins read the same way.
+        // Macro Synth's own vocabulary, so two Groundswell plugins read the same way.
         const std::vector<std::string> shapes = mpc::dsp::LFO::shapeNames();
         const std::vector<std::string> divs = {
             "4 bars", "2 bars", "1 bar", "1/2.", "1/2", "1/4.",
@@ -409,7 +409,7 @@ public:
     {
         (void)maxBlockSize;
         sampleRate_ = (float)sampleRate;
-        for (MantaVoice& v : voices_) v.setSampleRate(sampleRate);
+        for (AnalogVoice& v : voices_) v.setSampleRate(sampleRate);
         // WITHOUT THIS the blocker runs on its built-in coefficient, which is
         // tuned for 44.1 kHz — a corner that moves with the sample rate, and a
         // bug that works by luck rather than failing.
@@ -432,7 +432,7 @@ public:
 
     void reset() override
     {
-        for (MantaVoice& v : voices_) v.reset();
+        for (AnalogVoice& v : voices_) v.reset();
         alloc_.reset();
         dcL_.reset(); dcR_.reset();
         ch1L_.reset(); ch2L_.reset();
@@ -540,7 +540,7 @@ public:
         // because there was no difference for a test to see. Configured
         // unconditionally rather than per mode, so switching modes mid-note
         // cannot land on a stale object either.
-        for (MantaVoice& v : voices_)
+        for (AnalogVoice& v : voices_)
             for (int i = 0; i < 2; ++i) setupLfo(v.lfo[i], i);
         for (int i = 0; i < 2; ++i)
         {
@@ -585,7 +585,7 @@ public:
         // the glide itself is set up once per note, in handleMidi.
         glideMs_ = get(kGlide);
 
-        for (MantaVoice& v : voices_)
+        for (AnalogVoice& v : voices_)
         {
             v.amp.set(get(kAmpA), get(kAmpD), get(kAmpS) * 0.01f, get(kAmpR));
             v.fenv.set(get(kFiltA), get(kFiltD), get(kFiltS) * 0.01f, get(kFiltR));
@@ -624,7 +624,7 @@ public:
 
                 for (int vi = 0; vi < kMaxVoices; ++vi)
                 {
-                    MantaVoice& v = voices_[vi];
+                    AnalogVoice& v = voices_[vi];
                     if (!v.amp.isActive()) continue;
                     ++sounding;
 
@@ -651,7 +651,7 @@ public:
                     // The scales are WHAT 100 % MEANS for each destination,
                     // and they are grovr's own JS numbers (`modTarget` in
                     // v3_audio.js) wherever grovr had one, so a patch that
-                    // moves from a grovr track to a Manta track feels the
+                    // moves from a grovr track to an Analog Synth track feels the
                     // same. Where it could not have had one — PW, whose JS
                     // number was a Web Audio delay time, and Cutoff, whose
                     // was absolute hertz against a knob that is a position —
@@ -700,7 +700,7 @@ public:
                                 // Half the 0.05..0.95 span. grovr's JS number
                                 // was 1/f, the delay time of a Web Audio
                                 // phase-shift trick that built its pulse out
-                                // of two saws; Manta's PW is the pulse's own
+                                // of two saws; Analog Synth's PW is the pulse's own
                                 // width and that number means nothing here.
                                 case kDstPW1:     mPw1 += a * 0.45f; break;
                                 case kDstPW2:     mPw2 += a * 0.45f; break;
@@ -708,7 +708,7 @@ public:
                                 // The knob is quadratic, so 0.63 squared times
                                 // ten is that same 4 * f.
                                 case kDstFM:      mFM   += a * 0.63f; break;
-                                // ⚠️ MANTA'S RING ROUTE MOVES THE WHOLE
+                                // ⚠️ ANALOG SYNTH'S RING ROUTE MOVES THE WHOLE
                                 // CROSSFADE, where grovr's moved the wet gain
                                 // only and left the dry at the knob's value.
                                 // That was a limitation of the graph rather
@@ -919,7 +919,7 @@ private:
     //   Ladder "4-pole, 24 dB/oct — creamy, resonance spread across the stages"
     //   Acid   "4-pole with the resonance piled on one stage, then driven"
     //   Growl  "driven INTO the resonance — dirt that grows with RESO"
-    static float runFilter(MantaVoice& v, int kind, float x,
+    static float runFilter(AnalogVoice& v, int kind, float x,
                            float hz, float reso, float drive01)
     {
         using Mode = mpc::dsp::SVF::Mode;
@@ -967,12 +967,12 @@ private:
     static mpc::PluginInfo makeInfo()
     {
         mpc::PluginInfo i;
-        i.name = "Manta";
+        i.name = "Analog Synth";
         i.vendor = "Groundswell";
         // PINNED BY DESIGN-mpc-synth.md and by plugin.json's "uid". The host
-        // identifies a plugin by this; it must not change for Manta's life.
+        // identifies a plugin by this; it must not change for Analog Synth's life.
         i.uniqueId = MPC_FOURCC('G', 'V', '3', 'd');
-        i.version = 1100;
+        i.version = 1200;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -985,7 +985,7 @@ private:
         // literal vector. setProgram applies `plainValues[k]` only while
         // `k < plainValues.size()`, so a SHORT vector leaves the tail at
         // whatever the last patch left there — a program that sounds different
-        // depending on what you played before it. That is a real bug Reef's
+        // depending on what you played before it. That is a real bug Macro Synth's
         // tests catch by name, and here it cannot be written: `base` is
         // numParams() long by construction because it is read back from the
         // parameters themselves, which also means it can never drift from the
@@ -1357,7 +1357,7 @@ private:
             }
 
             const int vi = alloc_.noteOn(e.note(), e.velocity());
-            MantaVoice& v = voices_[vi];
+            AnalogVoice& v = voices_[vi];
             v.note = e.note();
             v.velocity = 0.2f + 0.8f * ((float)e.velocity() / 127.0f);
             v.noteHz = mpc::noteToHz((float)e.note());
@@ -1442,7 +1442,7 @@ private:
         return best;
     }
 
-    MantaVoice voices_[kMaxVoices];
+    AnalogVoice voices_[kMaxVoices];
     mpc::dsp::VoiceAllocator<kMaxVoices> alloc_;
     float sampleRate_ = 44100.0f;
     float gain_ = 0.5f;
@@ -1470,4 +1470,4 @@ private:
     uint32_t rndState_ = 0x9E3779B9u;   // the per-note Random source
 };
 
-MPC_PLUGIN_ENTRY(Manta)
+MPC_PLUGIN_ENTRY(AnalogSynth)

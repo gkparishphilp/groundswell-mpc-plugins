@@ -1,0 +1,18 @@
+{
+  "name": "Analog Synth",
+  "manufacturer": "Groundswell",
+  "version": "1.2.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "GV3d",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/analog-synth-arm32.so",
+  "file64": "VST/analog-synth-arm64.so",
+  "description": "Analog Synth: an eight-voice, two-oscillator subtractive synth with a sub, noise, FM and ring modulation, four filter characters, two LFOs and a four-slot mod matrix.",
+  "author": "Groundswell",
+  "url": "",
+  "license": "MIT"
+}

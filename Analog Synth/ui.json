@@ -1,0 +1,229 @@
+{
+  "layout": "banks",
+  "kit": {
+    "theme": "cyan",
+    "accent": "ff5cb8f0"
+  },
+  "header": {
+    "title": "Analog Synth"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "pages": [
+    {
+      "name": "OSC",
+      "banks": [
+        {
+          "name": "Oscillator 1",
+          "controls": [
+            "Osc1 Shape",
+            "Osc1 PW",
+            "Osc1 Level",
+            "empty"
+          ]
+        },
+        {
+          "name": "Oscillator 2",
+          "controls": [
+            "Osc2 Shape",
+            "Osc2 PW",
+            "Osc2 Level",
+            "empty"
+          ]
+        },
+        {
+          "name": "Oscillator 2 Tuning",
+          "controls": [
+            {
+              "param": "Osc2 Semi",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Osc2 Fine",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Osc2 Fixed",
+            "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MIX",
+      "banks": [
+        {
+          "name": "Sub",
+          "controls": [
+            "Sub Level",
+            "Sub Wave",
+            "empty",
+            "empty"
+          ]
+        },
+        {
+          "name": "Noise",
+          "controls": [
+            "Noise Level",
+            "Noise Colour",
+            "empty",
+            "empty"
+          ]
+        },
+        {
+          "name": "Osc 2 Into Osc 1",
+          "controls": [
+            "FM",
+            "Ring",
+            "empty",
+            "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "FILTER",
+      "banks": [
+        {
+          "name": "Filter",
+          "controls": [
+            "Cutoff",
+            "Reso",
+            "Drive",
+            "Filter"
+          ]
+        },
+        {
+          "name": "Movement",
+          "controls": [
+            {
+              "param": "Filter Env",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Key Track",
+            "empty",
+            "empty"
+          ]
+        },
+        {
+          "name": "Filter Envelope",
+          "controls": [
+            "Filt Attack",
+            "Filt Decay",
+            "Filt Sustain",
+            "Filt Release"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AMP",
+      "banks": [
+        {
+          "name": "Amp Envelope",
+          "controls": [
+            "Amp Attack",
+            "Amp Decay",
+            "Amp Sustain",
+            "Amp Release"
+          ]
+        },
+        {
+          "name": "Voice",
+          "controls": [
+            "Voices",
+            "Glide",
+            "Chorus",
+            "empty"
+          ]
+        },
+        {
+          "name": "Output",
+          "controls": [
+            "Level",
+            {
+              "param": "Pan",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "empty",
+            "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LFO",
+      "banks": [
+        {
+          "name": "LFO 1",
+          "controls": [
+            "LFO1 Shape",
+            "LFO1 Mode",
+            "LFO1 Rate",
+            "LFO1 Div"
+          ]
+        },
+        {
+          "name": "LFO 2",
+          "controls": [
+            "LFO2 Shape",
+            "LFO2 Mode",
+            "LFO2 Rate",
+            "LFO2 Div"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MOD",
+      "banks": [
+        {
+          "name": "Source",
+          "controls": [
+            "Src 1",
+            "Src 2",
+            "Src 3",
+            "Src 4"
+          ]
+        },
+        {
+          "name": "Destination",
+          "controls": [
+            "Dst 1",
+            "Dst 2",
+            "Dst 3",
+            "Dst 4"
+          ]
+        },
+        {
+          "name": "Amount",
+          "controls": [
+            {
+              "param": "Amt 1",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amt 2",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amt 3",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amt 4",
+              "polarity": "bipolar",
+              "widget": "knob"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

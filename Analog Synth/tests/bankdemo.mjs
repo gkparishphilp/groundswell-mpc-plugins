@@ -7,17 +7,17 @@
 // that has scrolled away. Each program plays a phrase chosen to show what the
 // patch is for.
 //
-//   node plugins/Manta/tests/bankdemo.mjs        (from the SDK root)
-//   -> plugins/Manta/build/manta-bank.wav
+//   node plugins/Analog Synth/tests/bankdemo.mjs        (from the SDK root)
+//   -> plugins/Analog Synth/build/analog-synth-bank.wav
 //
-// It needs tests/build/render, which `node --test plugins/Manta/tests/manta.test.mjs`
+// It needs tests/build/render, which `node --test plugins/Analog Synth/tests/analog-synth.test.mjs`
 // builds for you.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-const BIN = "plugins/Manta/tests/build/render", SR = 48000;
-const SCR = fs.mkdtempSync(path.join(os.tmpdir(), "manta-bank-"));
+const BIN = "plugins/Analog Synth/tests/build/render", SR = 48000;
+const SCR = fs.mkdtempSync(path.join(os.tmpdir(), "analog-synth-bank-"));
 const s = (sec) => Math.round(sec * SR);
 
 // A phrase per program, chosen to show what the patch is for.
@@ -113,6 +113,6 @@ for (let i = 0; i < all.length; i++) {
   const v = Math.max(-1, Math.min(1, all[i]));
   buf.writeInt16LE(Math.round(v * 32767), 44 + i * 2);
 }
-fs.writeFileSync("plugins/Manta/build/manta-bank.wav", buf);
-console.log(`\n${(frames / SR).toFixed(1)}s, peak ${peak.toFixed(3)} -> plugins/Manta/build/manta-bank.wav`);
+fs.writeFileSync("plugins/Analog Synth/build/analog-synth-bank.wav", buf);
+console.log(`\n${(frames / SR).toFixed(1)}s, peak ${peak.toFixed(3)} -> plugins/Analog Synth/build/analog-synth-bank.wav`);
 fs.rmSync(SCR, { recursive: true, force: true });

@@ -1,4 +1,4 @@
-// Manta's engine, N1 — DESIGN-mpc-synth.md, "How we decide it is right",
+// Analog Synth's engine, N1 — DESIGN-mpc-synth.md, "How we decide it is right",
 // tests 1-5 and 7. Tests 6, 8 and 9 belong to later phases; 9 is also what
 // host_sim's own suite checks on every build.
 //
@@ -13,7 +13,7 @@
 // it was written down, and the measured value is in the comment beside it, so a
 // later change that moves a number says how far it moved.
 //
-//   node --test plugins/Manta/tests/manta.test.mjs     (from the SDK root)
+//   node --test plugins/Analog Synth/tests/analog-synth.test.mjs     (from the SDK root)
 //
 // It compiles the renderer itself if the binary is missing or older than the
 // source, so there is no build step to forget.
@@ -27,12 +27,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PLUGIN = path.dirname(HERE);                  // plugins/Manta
+const PLUGIN = path.dirname(HERE);                  // plugins/Analog Synth
 const ROOT = path.dirname(path.dirname(PLUGIN));    // the SDK root
 const SRC = path.join(HERE, "render.cpp");
 const BIN = path.join(HERE, "build", "render");
 const PARAMS = path.join(PLUGIN, "build", "params.json");
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "manta-"));
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "analog-synth-"));
 
 const SR = 48000;
 
@@ -70,7 +70,7 @@ const SHAPE = { sine: 0, triangle: 100 / 3, saw: 200 / 3, pulse: 100 };
 
 function ensureBin() {
   const srcAge = fs.statSync(SRC).mtimeMs;
-  const cppAge = fs.statSync(path.join(PLUGIN, "src", "Manta.cpp")).mtimeMs;
+  const cppAge = fs.statSync(path.join(PLUGIN, "src", "AnalogSynth.cpp")).mtimeMs;
   let binAge = -1;
   try { binAge = fs.statSync(BIN).mtimeMs; } catch { /* not built yet */ }
   if (binAge >= srcAge && binAge >= cppAge) return;
@@ -250,9 +250,9 @@ const cutoffHz = (kind, pct) =>
 
 test("the parameter indexes are where every saved patch expects them", () => {
   assert.ok(fs.existsSync(PARAMS),
-    `${PARAMS} is missing — run: python3 tools/build.py plugins/Manta`);
+    `${PARAMS} is missing — run: python3 tools/build.py plugins/Analog Synth`);
   const built = JSON.parse(fs.readFileSync(PARAMS, "utf8"));
-  assert.equal(built.params.length, 54, "Manta declares 54 parameters");
+  assert.equal(built.params.length, 54, "Analog Synth declares 54 parameters");
   assert.equal(Object.keys(INDEX).length, 54);
   for (const [name, i] of Object.entries(INDEX))
     assert.equal(built.params[i].name, name,
@@ -1194,7 +1194,7 @@ test("8g2: Sync Rtg is synced in RATE and started by its NOTE, not by the bar", 
 });
 
 test("8h: a SYNCED LFO follows the tempo, in both of the synced modes", () => {
-  // ⚠️ BOTH MODES, and that is the test that would have caught Reef's bug.
+  // ⚠️ BOTH MODES, and that is the test that would have caught Macro Synth's bug.
   // The per-voice LFOs are separate objects from the shared pair, so an LFO
   // configured in only one place runs at the CLASS's default rate under the
   // other two modes — one hertz, whatever the tempo and whatever the knob.
@@ -1225,7 +1225,7 @@ test("8h: a SYNCED LFO follows the tempo, in both of the synced modes", () => {
 test("8i: PAN is per voice, so a chord does not pan as one thing", () => {
   // grovr's own note is the reason: "the strip's panner is ONE node shared by
   // every voice of the track, so a route there would stack — a six-note chord
-  // would pan six times as far". Manta's answer is a per-voice pan, which is
+  // would pan six times as far". Analog Synth's answer is a per-voice pan, which is
   // why the whole output chain after the voices is a stereo pair.
   //
   // KEY -> PAN: below middle C goes one way, above goes the other. Two notes
@@ -1400,7 +1400,7 @@ test("8k: every factory program sounds, every time, and no two are the same soun
 });
 
 test("8k2: every program sounds on its SECOND note, and its third", () => {
-  // Reef's lesson, and the shape of a real bug: a gate that is PULSED rather
+  // Macro Synth's lesson, and the shape of a real bug: a gate that is PULSED rather
   // than held, or an allocator that never frees, sounds perfect once and then
   // goes quiet. The first note is the one every careless test plays.
   for (let p = 0; p < BANK.length; p++) {
