@@ -1,4 +1,4 @@
-// Fx.h - Cuttlefish's light built-in effects: chorus, ping-pong delay, small reverb.
+// Fx.h - Wavetable Synth's light built-in effects: chorus, ping-pong delay, small reverb.
 //
 // SPDX-License-Identifier: MIT
 //
@@ -13,8 +13,8 @@
 //   Reverb   pre-delay, two input allpass diffusers, then a 4-line feedback delay network with a
 //            Householder mix and a one-pole damping filter per line. Size sets the decay (0.3-6 s).
 
-#ifndef CUTTLEFISH_FX_H
-#define CUTTLEFISH_FX_H
+#ifndef WTSYNTH_FX_H
+#define WTSYNTH_FX_H
 
 #include <algorithm>
 #include <cmath>
@@ -23,7 +23,7 @@
 
 #include "dsp/math.h"
 
-namespace cuttlefish {
+namespace wtsynth {
 
 inline int pow2AtLeast(int n) { int s = 1; while (s < n) s <<= 1; return s; }
 
@@ -209,6 +209,6 @@ private:
     float g_[4] = {}, damp_[4] = {}, dampC_ = 0.5f, sr_ = 44100.0f, lastSize_ = -1.0f, lastTone_ = -1.0f;
 };
 
-} // namespace cuttlefish
+} // namespace wtsynth
 
 #endif

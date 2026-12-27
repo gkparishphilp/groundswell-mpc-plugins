@@ -1,4 +1,4 @@
-// Wavetables.h - Cuttlefish's wavetables, generated in code on first use.
+// Wavetables.h - Wavetable Synth's wavetables, generated in code on first use.
 //
 // SPDX-License-Identifier: MIT
 //
@@ -25,15 +25,15 @@
 // The bank is built once per process (a function-local static, ~15 MB) and shared by every instance.
 // It never allocates or computes anything after construction.
 
-#ifndef CUTTLEFISH_WAVETABLES_H
-#define CUTTLEFISH_WAVETABLES_H
+#ifndef WTSYNTH_WAVETABLES_H
+#define WTSYNTH_WAVETABLES_H
 
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
-namespace cuttlefish {
+namespace wtsynth {
 
 constexpr int kNumFrames = 32;
 constexpr int kNumLevels = 9;
@@ -402,6 +402,6 @@ private:
     }
 };
 
-} // namespace cuttlefish
+} // namespace wtsynth
 
 #endif

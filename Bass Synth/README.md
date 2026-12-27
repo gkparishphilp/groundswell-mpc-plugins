@@ -74,7 +74,7 @@ Gate, Robot Steps.
 - The top layer runs at twice the sample rate up to the drive. Heavy Fuzz on very high notes still aliases a little.
 - No sequencer of its own: use the MPC's or grovr's. No MPE.
 - CPU: about 0.3 % of one core on a recent Mac. Not yet measured on an MPC.
-- The filters are written from the circuit equations. The effects are Cuttlefish's, simplified.
+- The filters are written from the circuit equations. The effects are Wavetable Synth's, simplified.
 
 ## Build
 

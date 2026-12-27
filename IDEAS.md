@@ -82,14 +82,14 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   Keep for bass and kicks. 2x oversampled with anti-aliased (ADAA) shapers and an automatic level
   match; Mono core option. Custom panel from the user's urchin art. 1.1 added Split (a different
   Spine on each side, like two amps panned apart) with Width, and made Starve properly audible.
-- **Cuttlefish**: changes colour, so it changes timbre. The family's everyday wavetable synth: two
+- **Wavetable Synth** (was Cuttlefish, renamed 2026-12-27): the everyday wavetable synth: two
   oscillators morphing through 17 generated, band-limited tables (analog shapes, PWM, sync, resonant
   sweep, vowels, formant, organ drawbars, EP tine, glass, metal, FM, fold, digital, hollow, brass,
   random spectra, comb), each warped by Bend, Squash (phase distortion), Sync or FM; unison, sub and
   noise; a morph envelope, two LFOs (free or locked to the song, smooth random), a 4-slot matrix,
   Drift and one Colour macro for the Q-Links; multimode filter with drive; poly, mono and legato
-  glide; light chorus, ping-pong delay and reverb. 16 voices. Custom panel from the user's cuttlefish
-  art. 1.1 added 25 programs (41: leads, pads, keys, basses, textures). Still to come: drawn or user
+  glide; light chorus, ping-pong delay and reverb. 16 voices. Banks layout.
+  1.1 added 25 programs (41: leads, pads, keys, basses, textures). Still to come: drawn or user
   tables, per-oscillator unison.
 - **Whirlpool**: a rotary speaker cabinet, done properly. Horn and drum rotors behind a crossover,
   each with its own speeds and inertia (the horn spins up faster, so the changes overlap), Doppler
@@ -175,7 +175,7 @@ Nothing queued; pick from the sections below.
   Named generically (decided 2026-12-21): in-house and grovr plugins get plain names; ocean names
   are kept for plugins meant for distribution. Renamed from Triggerfish, Pistol Shrimp and Pufferfish.
   1. **Analog Drums**: analogue 808/909 (started, above). The kit Morph between two kits from the
-     old "Reef drum machine" idea could come to it later (the Reef name went to the Plaits wrapper).
+     old "Reef drum machine" idea could come to it later (the Plaits wrapper took the Reef name, and is now Macro Synth).
   2. **Digital Drums**: the digital, LXR-style drum synth (started, above). Rebuilt from the
      LXR-02's manual, never its GPL firmware, as grovr's `DESIGN-lxr.md` did.
   3. **FM Drums**: FM drums (started, above).

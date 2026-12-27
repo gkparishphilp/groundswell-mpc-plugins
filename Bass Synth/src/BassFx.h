@@ -1,5 +1,5 @@
 // BassFx.h - Bass Synth's light built-in effects: chorus, ping-pong delay, small reverb.
-// Taken from Cuttlefish (same author, MIT), with a shorter delay buffer.
+// Taken from Wavetable Synth (same author, MIT), with a shorter delay buffer.
 //
 // SPDX-License-Identifier: MIT
 //

@@ -1,8 +1,8 @@
-// Cuttlefish - a morphing wavetable polysynth for the MPC, by Groundswell.
+// Wavetable Synth (called Wavetable Synth before 1.3) - a morphing wavetable polysynth for the MPC, by Groundswell.
 //
 // SPDX-License-Identifier: MIT
 //
-// A cuttlefish changes colour; this synth changes timbre. Two wavetable oscillators sweep through
+// Two wavetable oscillators sweep through
 // sets of drawn, additive, vocal, metallic and digital waveforms with Morph, warped by bend, squash,
 // sync or FM, and kept moving by a morph envelope, two LFOs (free or locked to the song), a small
 // mod matrix, Drift and one Colour macro made for a Q-Link. Meant as the family's everyday synth.
@@ -49,11 +49,11 @@
 #include <vector>
 
 // Test hook: tests/rendertest.cpp switches per-sample morph ramping off to prove the zipper check works.
-#ifndef CUTTLEFISH_NORAMP
-#define CUTTLEFISH_NORAMP false
+#ifndef WTSYNTH_NORAMP
+#define WTSYNTH_NORAMP false
 #endif
 
-namespace cuttlefish {
+namespace wtsynth {
 
 constexpr int kMaxVoices = 16;         // live voices
 constexpr int kNumSlots  = 20;         // + 4 spare slots so a stolen voice fades out in its own slot
@@ -248,7 +248,7 @@ struct Voice
     float mpeBend = 0.0f, press = 0.0f, slide = 0.0f;
 };
 
-class Cuttlefish : public mpc::Plugin
+class WavetableSynth : public mpc::Plugin
 {
 public:
     enum Params
@@ -276,17 +276,17 @@ public:
     static mpc::PluginInfo makeInfo()
     {
         mpc::PluginInfo i;
-        i.name = "Cuttlefish";
+        i.name = "Wavetable Synth";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'q', 'J', '3');   // == "uid" in plugin.json. Never change.
-        i.version = 1200;
+        i.version = 1300;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
         return i;
     }
 
-    Cuttlefish() : mpc::Plugin(makeInfo())
+    WavetableSynth() : mpc::Plugin(makeInfo())
     {
         using namespace mpc;
         bank_ = &WavetableBank::get();
@@ -411,7 +411,7 @@ public:
         addParam(floatParam ("revtone",   "Rev Tone", 0.0f, 100.0f, 50.0f, "%", 0));
         addParam(floatParam ("revpre",    "Rev Pre", 0.0f, 100.0f, 10.0f, "ms", 0));
 
-        if (numParams() != kNumParams) mpc::log("Cuttlefish: parameter count mismatch (%d vs %d)", numParams(), (int)kNumParams);
+        if (numParams() != kNumParams) mpc::log("Wavetable Synth: parameter count mismatch (%d vs %d)", numParams(), (int)kNumParams);
         // The programs hold values for the 88 parameters above only, so loading one never touches the
         // MPE settings appended next.
         addPrograms();
@@ -795,7 +795,7 @@ private:
         const float mb = d[kDstMorphBoth] + s.envMorph * v.mEnv + 0.05f * dr[2] + 0.5f * v.slide;   // + MPE Slide
         const float t1 = mpc::dsp::clamp(g_.morph1 + col * s.colM1 + mb + d[kDstMorph1], 0.0f, 1.0f) * (float)(kNumFrames - 1);
         const float t2 = mpc::dsp::clamp(g_.morph2 + col * s.colM2 + mb + d[kDstMorph2], 0.0f, 1.0f) * (float)(kNumFrames - 1);
-        if (!v.started || CUTTLEFISH_NORAMP) { v.m1 = t1; v.m2 = t2; v.dm1 = v.dm2 = 0.0f; }
+        if (!v.started || WTSYNTH_NORAMP) { v.m1 = t1; v.m2 = t2; v.dm1 = v.dm2 = 0.0f; }
         else { v.dm1 = (t1 - v.m1) / (float)n; v.dm2 = (t2 - v.m2) / (float)n; }
 
         // levels and stereo
@@ -1236,6 +1236,6 @@ private:
 
 #include "Programs.h"
 
-} // namespace cuttlefish
+} // namespace wtsynth
 
-MPC_PLUGIN_ENTRY(cuttlefish::Cuttlefish)
+MPC_PLUGIN_ENTRY(wtsynth::WavetableSynth)

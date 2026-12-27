@@ -1,11 +1,11 @@
-// Programs.h - Cuttlefish's built-in programs (included inside namespace cuttlefish by Cuttlefish.cpp).
+// Programs.h - Wavetable Synth's built-in programs (included inside namespace wtsynth by WavetableSynth.cpp).
 //
 // SPDX-License-Identifier: MIT
 //
 // Each program starts from every parameter's default and overrides a few. Values are plain values:
 // percentages, milliseconds, Hz, or the index of a choice.
 
-inline void Cuttlefish::addPrograms()
+inline void WavetableSynth::addPrograms()
 {
     auto program = [this](const char* name, std::initializer_list<std::pair<int, float>> o)
     {

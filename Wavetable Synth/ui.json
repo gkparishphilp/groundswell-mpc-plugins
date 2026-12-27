@@ -1,0 +1,330 @@
+{
+  "layout": "banks",
+  "kit": {
+    "theme": "cyan",
+    "accent": "ff40e0d0"
+  },
+  "header": {
+    "title": "Wavetable Synth"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "pages": [
+    {
+      "name": "OSC",
+      "banks": [
+        {
+          "name": "Oscillator 1",
+          "controls": [
+            "Table 1",
+            "Morph 1",
+            "Warp Mode 1",
+            "Warp 1"
+          ]
+        },
+        {
+          "name": "Oscillator 2",
+          "controls": [
+            "Table 2",
+            "Morph 2",
+            "Warp Mode 2",
+            "Warp 2"
+          ]
+        },
+        {
+          "name": "Sub and Noise",
+          "controls": [
+            "Sub",
+            "Sub Type",
+            "Noise",
+            "Noise Tone"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TUNE",
+      "banks": [
+        {
+          "name": "Oscillator 1",
+          "controls": [
+            {
+              "param": "Oct 1",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Semi 1",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Fine 1",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Level 1"
+          ]
+        },
+        {
+          "name": "Oscillator 2",
+          "controls": [
+            {
+              "param": "Oct 2",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Semi 2",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Fine 2",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Level 2"
+          ]
+        },
+        {
+          "name": "Unison",
+          "controls": [
+            "Unison",
+            "Detune",
+            "Width",
+            "Drift"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PLAY",
+      "banks": [
+        {
+          "name": "Colour",
+          "controls": [
+            "Colour",
+            {
+              "param": "Col>Morph 1",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Col>Morph 2",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Col>Filter",
+              "polarity": "bipolar",
+              "widget": "knob"
+            }
+          ]
+        },
+        {
+          "name": "Keys",
+          "controls": [
+            "Play Mode",
+            "Glide",
+            "Bend Range",
+            "Voices"
+          ]
+        },
+        {
+          "name": "Output",
+          "controls": [
+            "Output",
+            "Phase",
+            "empty",
+            "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "FILTER",
+      "banks": [
+        {
+          "name": "Filter",
+          "controls": [
+            "Cutoff",
+            "Reso",
+            "Drive",
+            "Filter"
+          ]
+        },
+        {
+          "name": "Response",
+          "controls": [
+            {
+              "param": "Env Amt",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Key Track",
+            "Vel>Filter",
+            "Vel>Level"
+          ]
+        },
+        {
+          "name": "Filter Envelope",
+          "controls": [
+            "F Attack",
+            "F Decay",
+            "F Sustain",
+            "F Release"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ENV",
+      "banks": [
+        {
+          "name": "Amp Envelope",
+          "controls": [
+            "Attack",
+            "Decay",
+            "Sustain",
+            "Release"
+          ]
+        },
+        {
+          "name": "Morph Envelope",
+          "controls": [
+            "M Attack",
+            "M Decay",
+            "M Sustain",
+            "M Release"
+          ]
+        },
+        {
+          "name": "Morph Depth",
+          "controls": [
+            {
+              "param": "Env>Morph",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "empty",
+            "empty",
+            "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LFO",
+      "banks": [
+        {
+          "name": "LFO 1",
+          "controls": [
+            "LFO1 Shape",
+            "LFO1 Mode",
+            "LFO1 Rate",
+            "LFO1 Div"
+          ]
+        },
+        {
+          "name": "LFO 2",
+          "controls": [
+            "LFO2 Shape",
+            "LFO2 Mode",
+            "LFO2 Rate",
+            "LFO2 Div"
+          ]
+        },
+        {
+          "name": "LFO 1 Fade In",
+          "controls": [
+            "LFO1 Fade",
+            "empty",
+            "empty",
+            "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MOD",
+      "banks": [
+        {
+          "name": "Source",
+          "controls": [
+            "Src 1",
+            "Src 2",
+            "Src 3",
+            "Src 4"
+          ]
+        },
+        {
+          "name": "Destination",
+          "controls": [
+            "Dst 1",
+            "Dst 2",
+            "Dst 3",
+            "Dst 4"
+          ]
+        },
+        {
+          "name": "Amount",
+          "controls": [
+            {
+              "param": "Amt 1",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amt 2",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amt 3",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amt 4",
+              "polarity": "bipolar",
+              "widget": "knob"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "FX",
+      "banks": [
+        {
+          "name": "Chorus",
+          "controls": [
+            "Chorus",
+            "Ch Rate",
+            "Ch Depth",
+            "Ch Mode"
+          ]
+        },
+        {
+          "name": "Delay",
+          "controls": [
+            "Delay",
+            "Dly Time",
+            "Dly Fdbk",
+            "Dly Tone"
+          ]
+        },
+        {
+          "name": "Reverb",
+          "controls": [
+            "Reverb",
+            "Rev Size",
+            "Rev Tone",
+            "Rev Pre"
+          ]
+        }
+      ]
+    }
+  ]
+}

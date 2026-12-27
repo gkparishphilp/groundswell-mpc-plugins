@@ -82,7 +82,7 @@ Pluck Stab, Circuit Talk. With Shift: Vowel Bass and Five Colours (Cycle), Touch
 - CPU: under 1 % of one core on a recent Mac with 12 notes held, or with Unison 4 and all effects on. Not yet measured on
   an MPC.
 - The algorithms are the ones common to four-operator synths. It does not load DX or TX patches.
-- The effects are Cuttlefish's, simplified.
+- The effects are Wavetable Synth's, simplified.
 
 ## Build
 

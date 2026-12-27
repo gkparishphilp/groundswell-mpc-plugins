@@ -1,4 +1,4 @@
-// Does Cuttlefish morph smoothly, stay alias-free, lock to the song, steal voices without clicks, glide,
+// Does Wavetable Synth morph smoothly, stay alias-free, lock to the song, steal voices without clicks, glide,
 // stay finite and fit the CPU? Renders the plugin directly (as the MPC would call process()) and checks:
 //   tables      built once, finite, equal loudness, mip levels band-limited, build time
 //   morph       a slow sweep moves the spectrum smoothly and adds no zipper noise (self-test: the same
@@ -13,13 +13,13 @@
 //   CPU         full polyphony at unison 1 and 4, both oscillators, every effect
 //   MPE         per-note bend, Slide -> Morph, Press -> level and filter, note-offs by channel, master
 //               channel bend, MPE off = ordinary MIDI, programs leave the MPE settings alone
-// Then renders build/cuttlefish-demo.wav (the 1.0 programs, then a slow Colour sweep),
-// build/cuttlefish-demo-1.1.wav (the programs added in 1.1) and build/cuttlefish-mpe-demo.wav (MPE
+// Then renders build/wavetable-synth-demo.wav (the 1.0 programs, then a slow Colour sweep),
+// build/wavetable-synth-demo-1.1.wav (the programs added in 1.1) and build/wavetable-synth-mpe-demo.wav (MPE
 // chords and leads: each note on its own channel with its own bend, Slide and Press).
 //
 //   mkdir -p tests/build
 //   clang++ -std=c++17 -O2 -I../../framework tests/rendertest.cpp -o tests/build/rendertest
-//   tests/build/rendertest build/cuttlefish-demo.wav build/cuttlefish-demo-1.1.wav build/cuttlefish-mpe-demo.wav
+//   tests/build/rendertest build/wavetable-synth-demo.wav build/wavetable-synth-demo-1.1.wav build/wavetable-synth-mpe-demo.wav
 #include <vector>
 #include <cstdio>
 #include <cstdarg>
@@ -34,16 +34,16 @@
 #include <atomic>
 
 static bool g_noRamp = false;
-#define CUTTLEFISH_NORAMP g_noRamp
+#define WTSYNTH_NORAMP g_noRamp
 
 #define private public
 #define protected public
-#include "../src/Cuttlefish.cpp"
+#include "../src/WavetableSynth.cpp"
 #undef private
 #undef protected
 
-using namespace cuttlefish;
-using P = Cuttlefish;
+using namespace wtsynth;
+using P = WavetableSynth;
 
 static double SR = 44100.0;
 static int failures = 0, passes = 0;
@@ -98,7 +98,7 @@ struct Auto { double t; int param; float value; };
 
 struct Session
 {
-    std::unique_ptr<Cuttlefish> p;
+    std::unique_ptr<WavetableSynth> p;
     std::vector<float> L, R;
     long long pos = 0;
     bool playing = false;
@@ -114,7 +114,7 @@ struct Session
 
     explicit Session(int prog = 0, std::initializer_list<std::pair<int, float>> overrides = {}, bool clean = false)
     {
-        p = std::make_unique<Cuttlefish>();
+        p = std::make_unique<WavetableSynth>();
         p->prepare(SR, 512);
         const mpc::Program& pr = p->programs_[(size_t)prog];
         for (int i = 0; i < p->numParams() && i < (int)pr.plainValues.size(); ++i) p->set(i, pr.plainValues[(size_t)i]);
@@ -443,7 +443,7 @@ int realMain(int argc, char** argv)
         Session sb(0, {{P::pTable1, (float)kTabBasic}, {P::pMorph1, 50}}, true);
         sb.run(0.7, {on(0.05, 100)});
         const double saw = inharmonicDb(sb.L, S(0.3), f0);
-        check(nv > saw + 30.0, "self-test: a naive saw at E7 aliases at %.0f dB, Cuttlefish's saw at %.0f dB", nv, saw);
+        check(nv > saw + 30.0, "self-test: a naive saw at E7 aliases at %.0f dB, Wavetable Synth's saw at %.0f dB", nv, saw);
         const char* wn2[4] = {"Bend", "Squash", "Sync", "FM"};
         for (int w = 0; w < 4; ++w)
         {
@@ -624,7 +624,7 @@ int realMain(int argc, char** argv)
             m.set(q.on, 1); m.set(q.bendRange, (float)range);
         };
         {
-            Cuttlefish probe;
+            WavetableSynth probe;
             const mpc::MpeParams& q = probe.mpeParams();
             check(q.lock == P::kNumParams && probe.numParams() == P::kNumParams + 8,
                   "the 8 MPE parameters come after the 88 existing ones (MPE Parameter Lock is parameter %d)", q.lock);
@@ -708,7 +708,7 @@ int realMain(int argc, char** argv)
     std::printf("\n== Safety: NaN, denormals, every program ==\n");
     int numPrograms = 0;
     {
-        Cuttlefish probe; numPrograms = (int)probe.programs_.size();
+        WavetableSynth probe; numPrograms = (int)probe.programs_.size();
         bool allFinite = true; int subs = 0;
         for (int pr = 0; pr < numPrograms; ++pr)
         {
