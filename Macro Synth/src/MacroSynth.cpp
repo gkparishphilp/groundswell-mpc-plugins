@@ -1,4 +1,4 @@
-// Reef — a 24-engine macro oscillator for the MPC, and grovr's `macro` track.
+// Macro Synth (called Macro Synth before 1.1) — a 24-engine macro oscillator for the MPC, and grovr's `macro` track.
 //
 // The DSP is Émilie Gillet's Plaits (MIT), vendored under src/plaits and
 // src/stmlib and compiled as 39 separate translation units by the generated
@@ -51,7 +51,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace reef {
+namespace macrosynth {
 
 // ---------------------------------------------------------------------------
 // Identity, and the one invariant that is already load-bearing
@@ -123,7 +123,7 @@ static const int kSlotStride = kSrc2 - kSrc1;   // src, dst, amt
 // The matrix's sources. `Off` is index 0 so an unused slot says so, and so
 // that EVERY ONE OF THESE PARAMETERS IS INERT AT ITS DEFAULT -- a patch saved
 // before R3b has no value for any of them, takes the defaults, and must sound
-// exactly as it did. That is the whole reason the defaults are not Cuttlefish's
+// exactly as it did. That is the whole reason the defaults are not Wavetable Synth's
 // (which ships slot 1 as LFO1 -> Pitch at 15%).
 enum ModSource {
     kSrcOff = 0, kSrcLfo1, kSrcLfo2, kSrcEnv, kSrcVel, kSrcKey, kSrcRandom,
@@ -139,7 +139,7 @@ enum ModDest {
 };
 // Free: one shared LFO, absolute time. Retrig: one per voice, from the note.
 // Sync: shared, locked to the song position. Sync Rtg: per voice, at the
-// division. Cuttlefish's four, verbatim rather than a fifth idea -- and the two
+// division. Wavetable Synth's four, verbatim rather than a fifth idea -- and the two
 // synced ones only mean anything because R3a made the song clock reach here.
 enum LfoMode { kLfoFree = 0, kLfoRetrig, kLfoSync, kLfoSyncRetrig };
 
@@ -154,7 +154,7 @@ static const int kNumDivs = (int)(sizeof(kDivBeats) / sizeof(kDivBeats[0]));
 // care!"). Phase increments are computed against that constant, so playing its
 // samples out at any other rate transposes everything: +4.6 cents at 48 kHz,
 // which is inaudible, but 142 cents at 44.1 kHz, which is not. So the note is
-// compensated to the host's real rate. Reef is therefore in tune where the
+// compensated to the host's real rate. Macro Synth is therefore in tune where the
 // hardware module is 4.6 cents sharp, which is the right way round for a plugin.
 static float rateCompensation(double sampleRate)
 {
@@ -291,10 +291,10 @@ struct Slot
     }
 };
 
-class Reef : public mpc::Plugin
+class MacroSynth : public mpc::Plugin
 {
 public:
-    Reef() : mpc::Plugin(makeInfo())
+    MacroSynth() : mpc::Plugin(makeInfo())
     {
         using namespace mpc;
 
@@ -379,7 +379,7 @@ public:
         addParam(logParam   ("mrelease", "M Release", 1.0f, 10000.0f, 200.0f, "", 0));
 
         // Four slots, and EVERY ONE INERT BY DEFAULT (Src = Off, Amt = 0).
-        // Reef has shipped without modulation, so a patch from before this
+        // Macro Synth has shipped without modulation, so a patch from before this
         // has to sound identical -- an absent parameter takes its default.
         static const char* const ids[kModSlots][3] = {
             {"src1", "dst1", "amt1"}, {"src2", "dst2", "amt2"},
@@ -522,7 +522,7 @@ public:
 
         // Scales: WHAT 100% MEANS for each destination, and these are grovr's
         // JS numbers rather than new ones (v3w_macro.js's macroMsg), so a
-        // patch that moved from a macro track to a Reef track feels the same.
+        // patch that moved from a macro track to a Macro Synth track feels the same.
         // Decay, Colour and Pan are new -- they had no JS equivalent because
         // the matrix was outside the plugin and could not reach them.
         auto applyDest = [](int dst, float v, float& harm, float& timbre, float& morph,
@@ -632,7 +632,7 @@ public:
                 // timbre_modulation_amount, but only when the trigger is
                 // patched and TIMBRE is not (voice.cc:182, which also zeroes
                 // the internal timbre envelope so the field is free to reuse).
-                // Reef always patches the trigger, so chiptune always reports
+                // Macro Synth always patches the trigger, so chiptune always reports
                 // already_enveloped and this is its ONLY envelope. Left at zero
                 // its per-sample decay works out to exactly 1.0 and the note
                 // never ends — which is what a held chiptune note did. Higher
@@ -700,10 +700,10 @@ private:
     static mpc::PluginInfo makeInfo()
     {
         mpc::PluginInfo i;
-        i.name = "Reef";
+        i.name = "Macro Synth";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'm', 'Z', 'D');
-        i.version = 1000;
+        i.version = 1100;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -872,7 +872,7 @@ private:
 // ---------------------------------------------------------------------------
 // Programs
 // ---------------------------------------------------------------------------
-// DEFAULTS FIRST, THEN NAMED OVERRIDES -- Cuttlefish's pattern (Programs.h),
+// DEFAULTS FIRST, THEN NAMED OVERRIDES -- Wavetable Synth's pattern (Programs.h),
 // adopted here in R4 because the first version of this function was eight bare
 // vectors of eleven floats and both of its problems were silent.
 //
@@ -911,7 +911,7 @@ private:
 //     -41 twice. ⚠️ R1's port of this program used the corner the grovr
 //     comment exists to warn against, which is how a measured finding gets
 //     thrown away: by being written down somewhere the port did not read.
-void Reef::addPrograms()
+void MacroSynth::addPrograms()
 {
     // ⚠️ `voices` IS OVERRIDDEN ONLY WHERE THE PATCH IS MONOPHONIC BY DESIGN
     // -- Chord Organ makes the chord itself, Wind is a bed, a glide needs
@@ -985,7 +985,7 @@ void Reef::addPrograms()
     program("Wavetable Lead", {{kEngine, 13}, {kHarmonics, 55}, {kTimbre, 50}, {kMorph, 65},
         {kDecay, 35}, {kVoices, 1}, {kGlide, 200}});
 
-    // Physical modelling, struck: Reef's own, not a grovr port.
+    // Physical modelling, struck: Macro Synth's own, not a grovr port.
     program("Modal Bell", {{kEngine, 20}, {kHarmonics, 55}, {kTimbre, 50}, {kMorph, 45},
         {kDecay, 40}, {kHold, 0}});
 
@@ -996,6 +996,6 @@ void Reef::addPrograms()
         {kDecay, 25}, {kVoices, 1}, {kHold, 0}});
 }
 
-}  // namespace reef
+}  // namespace macrosynth
 
-MPC_PLUGIN_ENTRY(reef::Reef)
+MPC_PLUGIN_ENTRY(macrosynth::MacroSynth)

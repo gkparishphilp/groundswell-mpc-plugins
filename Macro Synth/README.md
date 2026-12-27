@@ -1,4 +1,4 @@
-# Reef
+# Macro Synth
 
 A 24-engine macro oscillator for Akai MPC standalone hardware, by Groundswell.
 One voice, twenty-four ways of making it: virtual analog, phase distortion,
@@ -6,18 +6,34 @@ six-operator FM, wave terrain, a string machine, chiptune, a wavefolder,
 granular, additive, wavetable, chords, speech, swarm, noise, particle, plucked
 string, modal resonator, and three drum engines.
 
-## ⚠️ Reef is not an original design, and that is the point
+## ⚠️ Macro Synth is not an original design, and that is the point
 
-Unlike every other plugin in this repository, **Reef's DSP is not ours.** It is
+Unlike every other plugin in this repository, **Macro Synth's DSP is not ours.** It is
 [Plaits](https://github.com/pichenettes/eurorack), by **Émilie Gillet**, MIT
 licensed, vendored into `src/plaits/` and `src/stmlib/` and wrapped in the
-Groundswell plugin framework. Reef is the wrapper: the parameter surface, the
+Groundswell plugin framework. Macro Synth is the wrapper: the parameter surface, the
 voice pool, the gate and glide behaviour, the programs and the panel.
 
 Every vendored file keeps its original copyright and MIT notice. See
 `src/VENDORED.md` for exactly what was taken, from where, and how to refresh it.
 
 This project is not affiliated with or endorsed by Mutable Instruments.
+
+## New in 1.1
+
+**A new name and a new panel.** This plugin was called **Reef** until 1.1. The sound, the programs, the parameters,
+their order and the uid are unchanged. The panel is now the standard Groundswell one: rows of four controls under
+tabs. The custom panel it replaced is in the git history.
+
+| Page | Rows |
+|---|---|
+| MAIN | Engine (Engine, Harmonics, Timbre, Morph) / Gate (Decay, LPG Colour, Hold) / Voice (Voices, Glide, Pan, Level) |
+| MOTION | Mod Envelope / LFO 1 / LFO 2 |
+| MOD | Source / Destination / Amount, one column for each of the four slots |
+
+`art/make_art.py` draws the backdrop and the side picture in code (`assets/`). Run it before `tools/build.py`. The
+Sounds mode tile and Track Edit icon come from the side picture:
+`tools/make_tile.py "plugins/Macro Synth" --background "plugins/Macro Synth/assets/side.png"`.
 
 ## The parameters
 
@@ -62,11 +78,11 @@ binary, two sensible settings.
 ## Build
 
 ```
-python tools/build.py plugins/Reef
-python tools/package.py plugins/Reef
+python tools/build.py "plugins/Macro Synth"
+python tools/package.py "plugins/Macro Synth"
 ```
 
-**⚠️ Reef is the first plugin here that is not one translation unit.** Plaits
+**⚠️ Macro Synth is the first plugin here that is not one translation unit.** Plaits
 does not unity-build — `six_op_engine.cc` carries `using namespace fm;` while
 both `plaits::Voice` and `plaits::fm::Voice` exist, and `registrations[]` is
 file-scope in two different engines — so the vendored tree is compiled as 39
@@ -80,7 +96,7 @@ error) and `<cstdio>`, which `plaits/user_data.h` needs and does not include.
 ## Project layout
 
 - `plugin.json` — manifest (name, manufacturer, uid). The `uid` must match the C++ `uniqueId`.
-- `src/Reef.cpp` — the wrapper: parameters, voice pool, MIDI, programs.
+- `src/MacroSynth.cpp` — the wrapper: parameters, voice pool, MIDI, programs.
 - `src/plaits/`, `src/stmlib/` — vendored upstream DSP, unmodified. See `src/VENDORED.md`.
 - `src/vendor_*.cpp` — generated shims, one per upstream source. Do not edit.
 - `ui.json` — which parameters appear on the MPC screen, in which order.
