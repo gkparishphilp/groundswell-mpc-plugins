@@ -45,6 +45,12 @@ constexpr size_t kMaxSamples = 12000000;     // per instance, all channels: abou
 constexpr size_t kMaxSamples = 24000000;     // about 90 MB
 #endif
 
+// The folders in Content/Sounds, in order from 1. The web build can't list them, so the Sound knob reads its names here and
+// the host hands over the recordings (README, "For a host that hands over samples").
+constexpr const char* kStarterNames[] = {"Tine Keys", "Vibes", "Marimba", "Kalimba", "Nylon Pluck", "Music Box", "Drawbar Organ",
+                                         "String Machine", "Breath Choir", "Soft Brass", "Cello", "Minor Stab"};
+constexpr int kNumStarters = 12;
+
 constexpr double kAutoFade = 0.04;          // s: the longest crossfade in an Auto loop, inside the stretch that was compared
 constexpr float kMatchGuess = 0.6f;          // for loop points somebody else chose
 

@@ -305,6 +305,8 @@ public:
             names_[n] = std::to_string(n) + (i < f.size() ? " " + f.substr(i) : "");
         }
         worker_ = std::thread([this] { workerLoop(); });
+#else
+        for (int n = 1; n <= kNumStarters; ++n) names_[n] = std::to_string(n) + " " + kStarterNames[n - 1];
 #endif
     }
 
@@ -386,7 +388,9 @@ public:
         if (mods_.formatValue(*this, index, plain, out)) return true;
         if (index == pSound)
         {
-            if (hostMode_.load()) { out = "Host"; return true; }
+#if !defined(CSP_NO_FILES)
+            if (hostMode_.load()) { out = "Host"; return true; }            // on the web the host reads Sound to know what to hand over
+#endif
             const int n = clamp((int)std::lround(plain), 1, kNumSounds);
             out = names_[n].empty() ? std::to_string(n) + " (empty)" : names_[n];
             return true;

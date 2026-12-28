@@ -96,8 +96,10 @@ A program picks its Sound by number, so replacing folder 3 changes the programs 
 | 0 to 127 | The recording whose root is that MIDI note. `numFrames` 0 removes it |
 | 128 to 255 | Loop points for root (slot - 128): one channel of two values, start and end as fractions 0..1 of the recording; two zeros mean it doesn't loop. `numFrames` 0 goes back to the loop found automatically. Can come before its audio |
 
-- After the first call only the host's recordings play, and Sound reads "Host". A call for one note leaves notes playing on
-  the others alone.
+- After the first call only the host's recordings play. A call for one note leaves notes playing on the others alone.
+- The web build can't read `Content/Sounds`, so Sound changes only its own name there: 1 to 12 read as the starter sounds, 13
+  to 32 as empty. For the choice to be heard, the host hands over that folder's files: clear the old roots, then send each
+  WAV to the slot of the note in its name, and leave the loop slots clear. It then sounds as it does on the MPC.
 - A zone's own start and end are the host's to cut before handing it over; the loop fractions are then of the cut audio.
 - Loop has to be on Auto for the host's loops to play.
 - Up to 12 million samples per instance in a web build (about 4.5 minutes of mono at 44.1 kHz), inside grovr's 64 MB. More

@@ -151,6 +151,34 @@ int main()
         const SamplerChunk c = readSamplerChunk(w); check(c.note == 64 && c.start == 100 && c.end == 513, "root and loop from a WAV's smpl chunk");
         Rig r; std::string text;
         r.p.formatValue(pSound, 1, text); check(text == "1 Tine Keys", "the Sound knob shows the folder's name");
+        {   // The web build has the names built in: they have to be the folders' own
+            bool same = true; int folders = 0;
+            for (const std::string& f : listFolder(soundsFolder(), true)) { const int n = std::atoi(f.c_str()); ++folders; same = same && n >= 1 && n <= kNumStarters && f.substr(3) == kStarterNames[n - 1]; }
+            check(same && folders == kNumStarters, "the names built into the web version are the folders' names", folders);
+        }
+        {   // A host that hands over a starter sound's files gets what the folder gives, after switching from another sound
+            Rig host; int worst = 0; std::vector<int> had;
+            for (int n : {1, 8, 3, 12, 5})
+            {
+                for (int root : had) { host.clear(root); host.clear(128 + root); }
+                had.clear();
+                for (const std::string& f : listFolder(soundsFolder(), true))
+                {
+                    if (!startsWithNumber(f, n)) continue;
+                    for (const std::string& wv : listFolder(soundsFolder() + "/" + f, false))
+                    {
+                        std::vector<uint8_t> bytes; ::dsp::WavData wav; mpc::readFile(soundsFolder() + "/" + f + "/" + wv, bytes); ::dsp::parseWav(bytes, wav);
+                        const int root = noteInName(wv.substr(0, wv.size() - 4)); had.push_back(root);
+                        host.give(root, wav.channels[0], wav.numChannels() > 1 ? &wav.channels[1] : nullptr, wav.sampleRate); host.clear(128 + root);
+                    }
+                }
+                r.set(pSound, (float)n); r.p.prepare(SR, 256); host.p.prepare(SR, 256);
+                const std::vector<Ev> ev = {{0, 0x90, 45, 100}, {0.5, 0x90, 64, 100}, {1.0, 0x90, 79, 100}};
+                const Buf a = r.play(ev, 4.0), b = host.play(ev, 4.0); float d = 0; for (size_t i = 0; i < a.size(); ++i) d = std::max(d, std::fabs(a[i] - b[i]));
+                std::printf("      %2d: %d files, difference %.3g\n", n, (int)had.size(), d); worst += d > 1e-4f || had.empty() || peak(a, 0, 4) < 0.05f;
+            }
+            check(worst == 0, "a starter sound from the host sounds as it does from its folder", worst);
+        }
         int looped = 0, zones = 0, steady = 0;
         for (int n = 1; n <= 12; ++n)
         {
