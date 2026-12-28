@@ -1,0 +1,229 @@
+{
+  "layout": "banks",
+  "kit": {
+    "theme": "violet",
+    "accent": "ffff7aa8"
+  },
+  "header": {
+    "title": "Sample Player"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "pages": [
+    {
+      "name": "SAMPLE",
+      "banks": [
+        {
+          "name": "Recording",
+          "controls": [
+            "Sound",
+            "Start",
+            "End",
+            "Reverse"
+          ]
+        },
+        {
+          "name": "Loop",
+          "controls": [
+            "Loop",
+            "Loop Start",
+            "Loop End",
+            "Loop Fade"
+          ]
+        },
+        {
+          "name": "Pitch and Level",
+          "controls": [
+            {
+              "param": "Tune",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Fine",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Drift",
+            "Master"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PLAY",
+      "banks": [
+        {
+          "name": "Keys",
+          "controls": [
+            "Trigger",
+            "Voices",
+            "Glide",
+            "Bend Range"
+          ]
+        },
+        {
+          "name": "Touch",
+          "controls": [
+            "Velocity",
+            "Vel>Start",
+            "Wheel Vibr",
+            "empty"
+          ]
+        },
+        {
+          "name": "Amp Envelope",
+          "controls": [
+            "Amp Attack",
+            "Amp Decay",
+            "Amp Sustain",
+            "Amp Release"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "FILTER",
+      "banks": [
+        {
+          "name": "Filter",
+          "controls": [
+            "Filter",
+            "Cutoff",
+            "Resonance",
+            "Drive"
+          ]
+        },
+        {
+          "name": "Movement",
+          "controls": [
+            {
+              "param": "Env Amount",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Key Track",
+            "Vel>Cutoff",
+            "empty"
+          ]
+        },
+        {
+          "name": "Filter Envelope",
+          "controls": [
+            "Filt Attack",
+            "Filt Decay",
+            "Filt Sustain",
+            "Filt Release"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LFO",
+      "banks": [
+        {
+          "name": "LFO 1",
+          "controls": [
+            "LFO Rate",
+            "LFO Sync",
+            "LFO Shape",
+            "LFO Retrig"
+          ]
+        },
+        {
+          "name": "LFO 2",
+          "controls": [
+            "LFO2 Rate",
+            "LFO2 Sync",
+            "LFO2 Shape",
+            "LFO2 Retrig"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MOD",
+      "banks": [
+        {
+          "name": "Source",
+          "controls": [
+            "Src 1",
+            "Src 2",
+            "Src 3",
+            "Src 4"
+          ]
+        },
+        {
+          "name": "Destination",
+          "controls": [
+            "Dst 1",
+            "Dst 2",
+            "Dst 3",
+            "Dst 4"
+          ]
+        },
+        {
+          "name": "Amount",
+          "controls": [
+            {
+              "param": "Amt 1",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amt 2",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amt 3",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amt 4",
+              "polarity": "bipolar",
+              "widget": "knob"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "FX",
+      "banks": [
+        {
+          "name": "Colour and Space",
+          "controls": [
+            "Lo-Fi",
+            "Chorus",
+            "Reverb",
+            "Reverb Size"
+          ]
+        },
+        {
+          "name": "Delay",
+          "controls": [
+            "Delay",
+            "Delay Time",
+            "Delay Fdbk",
+            "empty"
+          ]
+        },
+        {
+          "name": "Stereo",
+          "controls": [
+            {
+              "param": "Pan",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Spread",
+            "empty",
+            "empty"
+          ]
+        }
+      ]
+    }
+  ]
+}

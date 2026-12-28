@@ -143,6 +143,9 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
 - **Bass Synth** (was "Moray"): the bass voice, made for grovr. Two layers: an acid top (saw to pulse, a detuned pair,
   three filters, accents that build, constant-time slide, four drives at 2x oversampling) over a clean mono sub with its
   own envelope, Punch and Warmth. 5 pages, 22 programs, no MPE. The step sequencer was left out: grovr and the MPC have one.
+- **Chromatic Sample Player** (grovr's "Abalone"): the keygroup sampler. Folders of WAVs in Content/Sounds, nearest root plays,
+  loops found by itself, four filters, mod slots, light effects. grovr hands it zones through loadSample (slot = root note,
+  128 + root = loop points). 6 pages, 24 programs, 12 starter sounds, no MPE. Still to come: maybe velocity layers.
 
 ## Up next (the user's favourites)
 
