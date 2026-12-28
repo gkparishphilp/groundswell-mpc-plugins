@@ -4,7 +4,17 @@ Plays recordings up and down the keyboard, by Groundswell, for Akai MPC standalo
 version of grovr's Abalone.
 
 Give it one recording and it plays it at any pitch. Give it several, each named with its note, and every key plays the
-nearest one. Sixteen voices, with loops, a filter, two envelopes, two LFOs, four mod slots and effects.
+nearest one. Sixteen voices, with loops, a filter, three envelopes, two LFOs, four mod slots and effects.
+
+## New in 1.1
+
+**The same MODS, MATRIX and FX tabs as every Groundswell synth.** The last three tabs now have the same controls in the
+same places on Analog, Wavetable, Macro, FM and Bass Synth and on Chromatic Sample Player. New here: a modulation envelope, more LFO shapes and modes with a fade, and full effect controls.
+
+The built-in programs were converted to sound as before. The random LFO shapes draw different values than they did.
+
+**Projects saved with an earlier version:** the synth's own controls load as they were, but the LFOs, the mod envelope,
+the mod slots and the effects start from their defaults, because their controls changed. Set those again, or start from the program.
 
 ## Your own sounds on the MPC
 
@@ -32,12 +42,13 @@ recording every 6 to 9 semitones sounds natural; a single one stretched further 
 
 | Page | Rows |
 | --- | --- |
-| SAMPLE | Recording: Sound, Start, End, Reverse. Loop: Loop, Loop Start, Loop End, Loop Fade. Pitch and Level: Tune, Fine, Drift, Master |
-| PLAY | Keys: Trigger, Voices, Glide, Bend Range. Touch: Velocity, Vel>Start, Wheel Vibr. Amp Envelope: ADSR |
-| FILTER | Filter: Filter, Cutoff, Resonance, Drive. Movement: Env Amount, Key Track, Vel>Cutoff. Filter Envelope: ADSR |
-| LFO | LFO 1 and LFO 2, each: Rate, Sync, Shape, Retrig |
-| MOD | Four slots, one per column: Source, Destination, Amount |
-| FX | Colour and Space: Lo-Fi, Chorus, Reverb, Reverb Size. Delay: Delay, Delay Time, Delay Fdbk. Stereo: Pan, Spread |
+| SAMPLE | Recording: Sound, Start, End, Reverse. Loop: Loop, Loop Start, Loop End, Loop Fade. Pitch: Tune, Fine, Drift, Bend Range |
+| PLAY | Keys: Trigger, Voices, Glide, Wheel Vibr. Touch: Velocity, Vel>Start, Vel>Cutoff. Output: Pan, Spread, Lo-Fi, Master |
+| FILTER | Filter: Filter, Cutoff, Resonance, Drive. Movement: Env Amount, Key Track |
+| ENV | Amp Envelope: Amp Attack, Amp Decay, Amp Sustain, Amp Release. Filter Envelope: Filt Attack, Filt Decay, Filt Sustain, Filt Release |
+| MODS | LFO 1 / LFO 2 (Shape, Rate, Mode, Fade) / Mod Envelope (ADSR) |
+| MATRIX | Source / Destination / Amount, one column for each of the four slots |
+| FX | Chorus (Amount, Rate, Depth, Type) / Delay (Amount, Time, Feedback, Tone) / Reverb (Amount, Size, Tone, Pre-delay) |
 
 - **Loop:** Off plays to the end. Auto uses the loop points stored in the file, or a stretch it found by itself when the
   sound loaded. Set uses Loop Start and Loop End. Loop Fade crossfades the join (in Auto by 40 ms at most).
@@ -52,16 +63,19 @@ recording every 6 to 9 semitones sounds natural; a single one stretched further 
   resonance). The same four as Analog Synth.
 - **Lo-Fi:** an old sampler: fewer bits and a slower clock.
 
-## Modulation
+## Modulation and effects
 
-A slot adds to its knob without moving it, and several can share a destination.
-
-**Sources:** LFO 1, LFO 2, Filt Env, Amp Env, Velocity, Key (C3 is neutral), Random (one draw per note), Mod Wheel, Aftertouch.
-
-**Destinations:** Pitch, Cutoff, Resonance, Drive, Env Amount, Level, Pan, Start (read when the note starts), Lo-Fi, Chorus,
-Delay, Reverb, LFO 1 Rate, LFO 2 Rate. At 100 % a source moves the knob its full travel, except Pitch (12 semitones) and
-Cutoff (4 octaves). Lo-Fi, the effects and the LFO rates are shared by all voices, so there the newest note counts. Delay and
-Reverb work as sends when a slot points at them.
+- **LFO Rate** shows Hz in the Free and Retrig modes and note lengths in the synced ones.
+- **LFO Mode:** Free is one LFO for all the notes. Retrig gives each note its own, from the start. Sync follows the song
+  position. Sync Rtg gives each note its own, at the song's tempo. **Fade** brings an LFO in after the note starts.
+- **The matrix** has four slots. Each takes a source, sends it to a destination and scales it by an amount from -100 to
+  100 %. A slot adds to the knob without moving it, and several slots can share a destination.
+- **Sources:** LFO 1, LFO 2, Mod Env, Filt Env, Amp Env, Velocity, Key (C3 is neutral), Random (one draw per note), Mod Wheel, Aftertouch.
+- **Destinations:** Pitch, Cutoff, Resonance, Level, Pan, Chorus, Delay, Reverb, LFO 1 Rate, LFO 2 Rate, Drive, Env Amount, Start (read when the note starts), Lo-Fi.
+- At 100 % Pitch moves an octave. The amount is curved for fine vibrato: 10 % is 0.12 semitone, 50 % is 3. Cutoff moves 4 octaves, and the rest the knob's full travel. Lo-Fi is shared by all the notes.
+- **Delay and Reverb work as sends** when a slot points at them, so what a note throws into the echo keeps ringing. The
+  effects and the LFO rates are shared by all the notes, so there the newest note counts.
+- **Chorus Type:** Chorus, Ensemble, Flange or Dual (two slow voices swept against each other).
 
 ## Programs
 

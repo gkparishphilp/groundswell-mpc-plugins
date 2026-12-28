@@ -53,13 +53,17 @@ const INDEX = {
   Filter: 17, Cutoff: 18, Reso: 19, Drive: 20, "Filter Env": 21, "Key Track": 22,
   "Amp Attack": 23, "Amp Decay": 24, "Amp Sustain": 25, "Amp Release": 26,
   "Filt Attack": 27, "Filt Decay": 28, "Filt Sustain": 29, "Filt Release": 30,
-  "LFO1 Shape": 31, "LFO1 Rate": 32, "LFO1 Div": 33, "LFO1 Mode": 34,
-  "LFO2 Shape": 35, "LFO2 Rate": 36, "LFO2 Div": 37, "LFO2 Mode": 38,
-  Voices: 39, Glide: 40, Chorus: 41,
-  "Src 1": 42, "Dst 1": 43, "Amt 1": 44,
-  "Src 2": 45, "Dst 2": 46, "Amt 2": 47,
-  "Src 3": 48, "Dst 3": 49, "Amt 3": 50,
-  "Src 4": 51, "Dst 4": 52, "Amt 4": 53,
+  Voices: 31, Glide: 32,
+  // The standard MODS, MATRIX and FX tabs (framework/mpc_modfx.h), since 1.3.
+  "LFO 1 Shape": 33, "LFO 1 Rate": 34, "LFO 1 Mode": 35, "LFO 1 Fade": 36,
+  "LFO 2 Shape": 37, "LFO 2 Rate": 38, "LFO 2 Mode": 39, "LFO 2 Fade": 40,
+  "Mod Attack": 41, "Mod Decay": 42, "Mod Sustain": 43, "Mod Release": 44,
+  "Source 1": 45, "Source 2": 46, "Source 3": 47, "Source 4": 48,
+  "Dest 1": 49, "Dest 2": 50, "Dest 3": 51, "Dest 4": 52,
+  "Amount 1": 53, "Amount 2": 54, "Amount 3": 55, "Amount 4": 56,
+  Chorus: 57, "Chorus Rate": 58, "Chorus Depth": 59, "Chorus Type": 60,
+  Delay: 61, "Delay Time": 62, "Delay Fdbk": 63, "Delay Tone": 64,
+  Reverb: 65, "Reverb Size": 66, "Reverb Tone": 67, "Pre-delay": 68,
 };
 const FILTER = { "12 dB": 0, Ladder: 1, Acid: 2, Growl: 3 };
 const KINDS = Object.keys(FILTER);
@@ -126,13 +130,13 @@ function dumpProgram(prog) {
   const out = execFileSync(BIN, ["--dump", "--prog", String(prog)],
                            { cwd: ROOT, encoding: "utf8" });
   const v = JSON.parse(out);
-  assert.equal(v.length, 54, `program ${prog} dumped ${v.length} values`);
+  assert.equal(v.length, 69, `program ${prog} dumped ${v.length} values`);
   return v;
 }
 // The live routes in a dumped program, as [slot, src, dst, amt].
 const liveRoutes = (v) => [1, 2, 3, 4]
-  .map((k) => [k, Math.round(v[INDEX[`Src ${k}`]]), Math.round(v[INDEX[`Dst ${k}`]]),
-               v[INDEX[`Amt ${k}`]]])
+  .map((k) => [k, Math.round(v[INDEX[`Source ${k}`]]), Math.round(v[INDEX[`Dest ${k}`]]),
+               v[INDEX[`Amount ${k}`]]])
   .filter(([, src, dst, amt]) => src !== MOD_SRC.Off && dst !== MOD_DST.Off && amt !== 0);
 
 // ---------------------------------------------------------------------------
@@ -143,24 +147,31 @@ const liveRoutes = (v) => [1, 2, 3, 4]
 // them up would keep passing through a reorder that rewrote every saved patch.
 // ---------------------------------------------------------------------------
 const MOD_SRC = {
-  Off: 0, "LFO 1": 1, "LFO 2": 2, "Filt Env": 3, Velocity: 4, Key: 5,
-  Random: 6, "Mod Wheel": 7, Aftertouch: 8,
+  Off: 0, "LFO 1": 1, "LFO 2": 2, "Mod Env": 3, "Filt Env": 4, "Amp Env": 5,
+  Velocity: 6, Key: 7, Random: 8, "Mod Wheel": 9, Aftertouch: 10,
 };
 const MOD_DST = {
-  Off: 0, Pitch: 1, Cutoff: 2, Reso: 3, Level: 4, "Osc1 PW": 5, "Osc2 PW": 6,
-  FM: 7, Ring: 8, "Osc1 Level": 9, "Osc2 Level": 10, Sub: 11, Noise: 12, Pan: 13,
+  Off: 0, Pitch: 1, Cutoff: 2, Reso: 3, Level: 4, Pan: 5, Chorus: 6, Delay: 7,
+  Reverb: 8, "LFO 1 Rate": 9, "LFO 2 Rate": 10, FM: 11, Ring: 12, "Osc1 PW": 13,
+  "Osc2 PW": 14, "Osc1 Level": 15, "Osc2 Level": 16, Sub: 17, Noise: 18,
 };
 const MODE = { Free: 0, Retrig: 1, Sync: 2, "Sync Rtg": 3 };
-const LSHAPE = { Sine: 0, Triangle: 1, Saw: 2, Square: 3, "S&H": 4 };
-// The sync divisions, slowest first — the plugin's own kDivBeats, repeated so
-// a test cannot ask the plugin what its own tempo means.
-const DIV_BEATS = [16, 8, 4, 3, 2, 1.5, 1, 0.75, 0.5, 0.375, 0.25, 0.125];
-const DIV = { "1 bar": 2, "1/2": 4, "1/4": 6, "1/8": 8 };
+// "Saw" is the falling one, which is what these tests were written around.
+const LSHAPE = { Sine: 0, Triangle: 1, Saw: 3, Square: 4, "S&H": 5 };
+// One Rate knob, 0..100: 0.02..30 Hz running free, and when synced the
+// divisions, slowest first. The list is repeated so a test cannot ask the
+// plugin what its own tempo means.
+const hz = (f) => 100 * Math.log(f / 0.02) / Math.log(1500);
+const DIV_BEATS = [32, 16, 8, 4, 3, 2, 1.5, 1.33333333, 1, 0.75, 0.66666667, 0.5, 0.375, 0.33333333, 0.25, 0.16666667, 0.125, 0.08333333, 0.0625];
+const beats = (b) => 100 * DIV_BEATS.indexOf(b) / (DIV_BEATS.length - 1);
+const DIV = { "1 bar": beats(4), "1/2": beats(2), "1/4": beats(1), "1/8": beats(0.5) };
+// The chorus this synth had before 1.3, and which its programs still use.
+const DUAL = { "Chorus Type": 3 };
 
 // One route, as a `sets` fragment. Slot 1 unless asked, so most tests read as
 // "this source, to that destination, this far".
 const route = (src, dst, amt, slot = 1) => ({
-  [`Src ${slot}`]: MOD_SRC[src], [`Dst ${slot}`]: MOD_DST[dst], [`Amt ${slot}`]: amt,
+  [`Source ${slot}`]: MOD_SRC[src], [`Dest ${slot}`]: MOD_DST[dst], [`Amount ${slot}`]: amt,
 });
 
 // A patch with nothing in the way: one saw, the filter wide, no envelope
@@ -252,8 +263,8 @@ test("the parameter indexes are where every saved patch expects them", () => {
   assert.ok(fs.existsSync(PARAMS),
     `${PARAMS} is missing — run: python3 tools/build.py plugins/Analog Synth`);
   const built = JSON.parse(fs.readFileSync(PARAMS, "utf8"));
-  assert.equal(built.params.length, 54, "Analog Synth declares 54 parameters");
-  assert.equal(Object.keys(INDEX).length, 54);
+  assert.equal(built.params.length, 69, "Analog Synth declares 69 parameters");
+  assert.equal(Object.keys(INDEX).length, 69);
   for (const [name, i] of Object.entries(INDEX))
     assert.equal(built.params[i].name, name,
       `parameter ${i} is "${built.params[i].name}", not "${name}" — reordering ` +
@@ -791,7 +802,7 @@ test("6h: CHORUS moves the sound, and its tail is not cut off", () => {
   // is the simplest honest measurement of a chorus. Spread of short-window rms
   // across 1.4 s, measured: off 0.0016, 25 % 0.085, 50 % 0.138, 100 % 0.160.
   const spread = (depth) => {
-    const x = render({ sets: flat({ Chorus: depth }), frames: 96000 });
+    const x = render({ sets: flat({ ...DUAL, Chorus: depth }), frames: 96000 });
     const w = [];
     for (let o = 24000; o < 90000; o += 4000) w.push(rms(x, o, o + 4000));
     return Math.max(...w) - Math.min(...w);
@@ -806,7 +817,7 @@ test("6h: CHORUS moves the sound, and its tail is not cut off", () => {
   // them — then it cut the chorus off mid-tail, a click at the end of every
   // note at exactly the setting meant to smooth the sound. Measured: the tail
   // now runs 34.1 ms past the note and ends at exact zero.
-  const x = render({ sets: flat({ Chorus: 100, "Amp Release": 5 }),
+  const x = render({ sets: flat({ ...DUAL, Chorus: 100, "Amp Release": 5 }),
                      events: [[60, 110, 0, 12000]], frames: 48000 });
   let last = 0;
   for (let i = 12000; i < 48000; i++) if (x[i] !== 0) last = i;
@@ -838,8 +849,8 @@ test("6i: at CHORUS 0 the delay lines cannot colour what comes after", () => {
 
   // And with it up, it plainly does — so the test above is measuring something
   // that was there to find.
-  const onAlone = render({ sets: flat({ Chorus: 60 }), frames: 8000, events: [[67, 110, 2000, -1]] });
-  const onAfter = render({ sets: flat({ Chorus: 60 }), frames: 8000,
+  const onAlone = render({ sets: flat({ ...DUAL, Chorus: 60 }), frames: 8000, events: [[67, 110, 2000, -1]] });
+  const onAfter = render({ sets: flat({ ...DUAL, Chorus: 60 }), frames: 8000,
                            events: [[48, 110, 0, 1500], [67, 110, 2000, -1]] });
   let on = 0;
   for (let i = 2000; i < 6000; i++) on = Math.max(on, Math.abs(onAlone[i] - onAfter[i]));
@@ -853,7 +864,7 @@ test("6j: the chorus taps are COUNTER-swept, which is the whole trick", () => {
   // they periodically cancel — which is what makes a chorus shimmer rather
   // than warble. Measured min/max of short-window rms on a pure sine at full:
   //   counter-swept 0.026 · both taps the same way 0.655
-  const x = render({ sets: flat({ "Osc1 Shape": SHAPE.sine, Chorus: 100 }), frames: 96000 });
+  const x = render({ sets: flat({ "Osc1 Shape": SHAPE.sine, ...DUAL, Chorus: 100 }), frames: 96000 });
   const w = [];
   for (let o = 24000; o < 90000; o += 2000) w.push(rms(x, o, o + 2000));
   const ratio = Math.min(...w) / Math.max(...w);
@@ -926,15 +937,15 @@ test("8: every N3 parameter is INERT until a slot routes it", () => {
   // Changing shape, rate, division and mode must therefore be unobservable.
   const base = render({ sets: flat() });
   const cases = [
-    ["LFO1's shape, with no slot routing it", { "LFO1 Shape": LSHAPE.Square, "LFO1 Rate": 20 }],
-    ["LFO1's mode and division", { "LFO1 Mode": MODE["Sync Rtg"], "LFO1 Div": DIV["1/8"] }],
-    ["LFO2, all of it", { "LFO2 Shape": LSHAPE["S&H"], "LFO2 Rate": 15,
-                          "LFO2 Div": DIV["1/8"], "LFO2 Mode": MODE.Retrig }],
+    ["LFO1's shape, with no slot routing it", { "LFO 1 Shape": LSHAPE.Square, "LFO 1 Rate": hz(20) }],
+    ["LFO1's mode and division", { "LFO 1 Mode": MODE["Sync Rtg"], "LFO 1 Rate": DIV["1/8"] }],
+    ["LFO2, all of it", { "LFO 2 Shape": LSHAPE["S&H"], "LFO 2 Rate": hz(15),
+                          "LFO 2 Mode": MODE.Retrig }],
     // A source with no destination, and a destination with no source: BOTH
     // halves have to be Off-checked, or one of them is a half-wired route
     // whose amount silently applies to parameter zero.
-    ["a source with no destination", { "Src 1": MOD_SRC["LFO 1"], "Amt 1": 100 }],
-    ["a destination with no source", { "Dst 1": MOD_DST.Cutoff, "Amt 1": 100 }],
+    ["a source with no destination", { "Source 1": MOD_SRC["LFO 1"], "Amount 1": 100 }],
+    ["a destination with no source", { "Dest 1": MOD_DST.Cutoff, "Amount 1": 100 }],
     ["a whole route at amount zero", { ...route("LFO 1", "Cutoff", 0) }],
   ];
   for (const [what, sets] of cases) {
@@ -945,7 +956,7 @@ test("8: every N3 parameter is INERT until a slot routes it", () => {
   // chain in two — two chorus pairs, two DC blockers — because a Pan route is
   // per voice. Fed the same samples the two sides must answer the same
   // numbers, or every patch that exists moved when N3 landed. Measured: 0.
-  const { l, r } = render({ sets: flat({ Chorus: 40 }), stereo: true });
+  const { l, r } = render({ sets: flat({ ...DUAL, Chorus: 40 }), stereo: true });
   let worst = 0;
   for (let i = 0; i < l.length; i++) worst = Math.max(worst, Math.abs(l[i] - r[i]));
   assert.equal(worst, 0,
@@ -953,7 +964,7 @@ test("8: every N3 parameter is INERT until a slot routes it", () => {
 });
 
 test("8b: every SOURCE reaches the sound, including the two gestures", () => {
-  // Nine sources, eight of them live. A source that computed into a local and
+  // Eleven sources, ten of them live. A source that computed into a local and
   // never reached a destination is how grovr's own mod envelope shipped inert,
   // so each is asked for audible proof rather than for a parameter readback.
   //
@@ -962,13 +973,14 @@ test("8b: every SOURCE reaches the sound, including the two gestures", () => {
   // at one value) do not make the sound MOVE — they place it somewhere else —
   // so the measurement is a difference against the unrouted render, not a
   // trace. The LFOs and the filter envelope are asked for movement too.
-  const sets = flat({ Cutoff: 45, "LFO1 Rate": 3, "LFO2 Rate": 4,
-                      "Filt Attack": 400, "Filt Decay": 400, "Filt Sustain": 30 });
+  const sets = flat({ Cutoff: 45, "LFO 1 Rate": hz(3), "LFO 2 Rate": hz(4),
+                      "Filt Attack": 400, "Filt Decay": 400, "Filt Sustain": 30,
+                      "Mod Attack": 400, "Mod Decay": 400 });
   const base = render({ sets, frames: 48000 });
   const held = [[60, 110, 0, -1]];
   const cases = {
     "LFO 1": {}, "LFO 2": {},
-    "Filt Env": {},
+    "Mod Env": {}, "Filt Env": {}, "Amp Env": {},
     Velocity: {},
     Key: { events: [[72, 110, 0, -1]] },     // 60 is the neutral key
     Random: {},
@@ -1001,7 +1013,7 @@ test("8b: every SOURCE reaches the sound, including the two gestures", () => {
 });
 
 test("8c: every DESTINATION reaches the sound, each on a patch that can show it", () => {
-  // Thirteen destinations, and each needs a patch where it has something to
+  // Eighteen destinations, and each needs a patch where it has something to
   // act ON. grovr's own `modWarn` is the reason this is not one loop over one
   // patch: "WIDTH needs a pulse to be the width OF. No route can conjure one
   // onto a sawtooth." A PW route on a saw is correctly silent, and a test that
@@ -1029,6 +1041,10 @@ test("8c: every DESTINATION reaches the sound, each on a patch that can show it"
     Sub:          { "Sub Level": 0 },
     Noise:        { "Noise Level": 0 },
     Pan:          {},
+    Chorus:       {}, Delay: {}, Reverb: {},
+    // a rate needs an LFO that is doing something
+    "LFO 1 Rate": { ...route("LFO 1", "Cutoff", 60, 2), Cutoff: 45 },
+    "LFO 2 Rate": { ...route("LFO 2", "Cutoff", 60, 2), Cutoff: 45 },
   };
   assert.equal(Object.keys(patches).length, Object.keys(MOD_DST).length - 1,
     "every destination in the choice list needs a case here");
@@ -1087,7 +1103,7 @@ test("8e: the SHARED LFO is shared, and the per-voice one is not", () => {
   // ANTIPHASE under Retrig and in lockstep under Free. On Level, lockstep
   // swings the sum fully and antiphase largely cancels.
   // Measured 2026-12-07: Free 2.39, Retrig 1.20.
-  const sets = (mode) => flat({ "LFO1 Rate": 2, "LFO1 Mode": mode, Voices: 8,
+  const sets = (mode) => flat({ "LFO 1 Rate": hz(2), "LFO 1 Mode": mode, Voices: 8,
                                 ...route("LFO 1", "Level", 100) });
   const events = [[60, 110, 0, -1], [67, 110, 12000, -1]];
   const swing = (mode) => traceSpread(
@@ -1112,7 +1128,7 @@ test("8f: the shared LFO advances ONCE a sample, not once a voice", () => {
   // DFT's bin grid is what the 0.047 is, and it is the same grid every time —
   // which is why the test compares the counts and not the absolute value).
   const period = (nv) => tracePeriod(centroidTrace(render({
-    sets: flat({ Cutoff: 40, "LFO1 Rate": 2, "LFO1 Mode": MODE.Free, Voices: 8,
+    sets: flat({ Cutoff: 40, "LFO 1 Rate": hz(2), "LFO 1 Mode": MODE.Free, Voices: 8,
                  ...route("LFO 1", "Cutoff", 100) }),
     events: chord(nv), frames: 96000 }), 1024, 8000, 96000), 1024);
   const one = period(1);
@@ -1128,8 +1144,8 @@ test("8g: Retrig restarts the LFO on each note and Free does not", () => {
   // restarted saw is bright and falling, and one landing 1.5 cycles into a
   // free-running saw is near the bottom.
   // Measured 2026-12-07: Free 0.350 of the first note, Retrig 1.000.
-  const sets = (mode) => flat({ Cutoff: 50, "LFO1 Shape": LSHAPE.Saw,
-                                "LFO1 Rate": 2, "LFO1 Mode": mode, Voices: 8,
+  const sets = (mode) => flat({ Cutoff: 50, "LFO 1 Shape": LSHAPE.Saw,
+                                "LFO 1 Rate": hz(2), "LFO 1 Mode": mode, Voices: 8,
                                 ...route("LFO 1", "Cutoff", 100) });
   const events = [[60, 110, 0, 8000], [60, 110, 18000, 26000]];
   const ratio = (mode) => {
@@ -1173,11 +1189,9 @@ test("8g2: Sync Rtg is synced in RATE and started by its NOTE, not by the bar", 
   // filter nearly shut and a retriggered one has it wide open.
   // Measured 2026-12-07: Sync 0.146, Sync Rtg 1.000.
   const OFF = 43200;      // 0.9 of a 48000-frame cycle
-  const sets = (mode) => flat({ Cutoff: 50, "LFO1 Shape": LSHAPE.Saw,
-                                "LFO1 Div": DIV["1/2"], "LFO1 Mode": MODE[mode],
-                                // left somewhere else entirely, so a synced
-                                // LFO reading the free rate would be obvious
-                                "LFO1 Rate": 0.1, Voices: 8,
+  const sets = (mode) => flat({ Cutoff: 50, "LFO 1 Shape": LSHAPE.Saw,
+                                "LFO 1 Rate": DIV["1/2"], "LFO 1 Mode": MODE[mode],
+                                Voices: 8,
                                 ...route("LFO 1", "Cutoff", 100) });
   const events = [[60, 110, 0, 8000], [60, 110, OFF, OFF + 8000]];
   const ratio = (mode) => {
@@ -1206,10 +1220,8 @@ test("8h: a SYNCED LFO follows the tempo, in both of the synced modes", () => {
   // Sync Rtg 0.491 / 0.981 — a ratio of 1.998 in both.
   for (const mode of ["Sync", "Sync Rtg"]) {
     const at = (bpm) => tracePeriod(centroidTrace(render({
-      sets: flat({ Cutoff: 40, "LFO1 Div": DIV["1/4"], "LFO1 Mode": MODE[mode],
-                   // the free-running rate is left somewhere ELSE entirely, so
-                   // a synced LFO reading it would be obvious
-                   "LFO1 Rate": 0.1, ...route("LFO 1", "Cutoff", 100) }),
+      sets: flat({ Cutoff: 40, "LFO 1 Rate": DIV["1/4"], "LFO 1 Mode": MODE[mode],
+                   ...route("LFO 1", "Cutoff", 100) }),
       frames: 96000, bpm, playing: true }), 1024, 8000, 96000), 1024);
     const fast = at(120), slow = at(60);
     assert.ok(Math.abs(fast / SR - 0.5) < 0.08,
@@ -1217,9 +1229,11 @@ test("8h: a SYNCED LFO follows the tempo, in both of the synced modes", () => {
     assert.ok(Math.abs(slow / fast - 2) < 0.15,
       `${mode}: halving the tempo changed the period by ${(slow / fast).toFixed(3)}x, not 2x`);
   }
-  // And the division means what it says: 1/8 is half of 1/4.
-  assert.equal(DIV_BEATS[DIV["1/8"]] * 2, DIV_BEATS[DIV["1/4"]]);
-  assert.equal(DIV_BEATS[DIV["1 bar"]], 4);
+  // And the division means what it says: 1/2 is twice 1/4.
+  const half = tracePeriod(centroidTrace(render({
+    sets: flat({ Cutoff: 40, "LFO 1 Rate": DIV["1/2"], "LFO 1 Mode": MODE.Sync, ...route("LFO 1", "Cutoff", 100) }),
+    frames: 192000, bpm: 120, playing: true }), 1024, 8000, 192000), 1024);
+  assert.ok(Math.abs(half / SR - 1) < 0.08, `1/2 at 120 bpm gave ${(half / SR).toFixed(3)} s, not ~1`);
 });
 
 test("8i: PAN is per voice, so a chord does not pan as one thing", () => {
@@ -1440,7 +1454,7 @@ test("8l: every route in every program reaches the sound — ONE SLOT AT A TIME"
                    ccs: [[1, 100, 3000]], ats: [[100, 3000]] };
     const live = render(args);
     for (const [slot, , , amt] of routes) {
-      const d = diff(live, render({ ...args, sets: { [`Src ${slot}`]: MOD_SRC.Off } }));
+      const d = diff(live, render({ ...args, sets: { [`Source ${slot}`]: MOD_SRC.Off } }));
       assert.ok(d.mean > 0.0002,
         `"${name}" slot ${slot} (amount ${amt}) changes its sound by only ` +
         `${d.mean.toFixed(6)} on average — that route does not reach the sound`);
@@ -1457,8 +1471,8 @@ test("8l: every route in every program reaches the sound — ONE SLOT AT A TIME"
     "Init has a live route in it — it is meant to be the blank one");
   const args = { prog: BANK.indexOf("Init"), frames: 48000 };
   const d = diff(render(args), render({ ...args,
-    sets: { "Src 1": MOD_SRC.Off, "Src 2": MOD_SRC.Off,
-            "Src 3": MOD_SRC.Off, "Src 4": MOD_SRC.Off } }));
+    sets: { "Source 1": MOD_SRC.Off, "Source 2": MOD_SRC.Off,
+            "Source 3": MOD_SRC.Off, "Source 4": MOD_SRC.Off } }));
   assert.equal(d.max, 0, "turning Init's empty slots off changed its sound");
 });
 
@@ -1469,14 +1483,14 @@ test("8l2: LFO 1 and LFO 2 are two different LFOs", () => {
   // separates them is the RATE — so they are set to rates a factor of four
   // apart and each route's measured period has to match its own LFO.
   const rates = { "LFO 1": 4, "LFO 2": 1 };
-  for (const [src, hz] of Object.entries(rates)) {
+  for (const [src, rate] of Object.entries(rates)) {
     const period = tracePeriod(centroidTrace(render({
-      sets: flat({ Cutoff: 40, "LFO1 Rate": rates["LFO 1"], "LFO2 Rate": rates["LFO 2"],
-                   "LFO1 Mode": MODE.Free, "LFO2 Mode": MODE.Free,
+      sets: flat({ Cutoff: 40, "LFO 1 Rate": hz(rates["LFO 1"]), "LFO 2 Rate": hz(rates["LFO 2"]),
+                   "LFO 1 Mode": MODE.Free, "LFO 2 Mode": MODE.Free,
                    ...route(src, "Cutoff", 100) }),
       frames: 96000 }), 1024, 8000, 96000), 1024) / SR;
-    assert.ok(Math.abs(period - 1 / hz) < 0.25 / hz,
-      `a ${src} route modulated at ${(1 / period).toFixed(2)} Hz, not the ${hz} Hz on its own knob`);
+    assert.ok(Math.abs(period - 1 / rate) < 0.25 / rate,
+      `a ${src} route modulated at ${(1 / period).toFixed(2)} Hz, not the ${rate} Hz on its own knob`);
   }
 });
 

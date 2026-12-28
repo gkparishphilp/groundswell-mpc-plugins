@@ -17,9 +17,15 @@ struct Patch
     Patch& set(int index, float x) { v[(size_t)index] = x; return *this; }
     Patch& opx(int n, int slot, float x) { return set(pOp0 + (n - 1) * kOpSlots + slot, x); }
     Patch& algo(int number, float feedback) { return set(pAlgo, (float)(number - 1)).set(pFeedback, feedback); }
-    Patch& fx(float chorus, float delay, float reverb) { return set(pChorus, chorus).set(pDelay, delay).set(pReverb, reverb); }
+    Patch& fx(float chorus, float delay, float reverb)
+    {
+        set(pChorus, chorus).set(pDelay, delay).set(pReverb, reverb);
+        return set(pDlyTone, 60).set(pRevSize, 62).set(pRevTone, 55).set(pRevPre, 12);
+    }
     Patch& unison(int choice, float cents, float width) { return set(pUnison, (float)choice).set(pDetune, cents).set(pWidth, width); }
-    Patch& vib(float rate, float st, float fadeMs) { return set(pLfoRate, rate).set(pLfoPitch, st).set(pLfoFade, fadeMs); }
+    Patch& lfo(float hz) { return set(pL1Rate, lfoKnobForHz(hz)); }
+    Patch& route(int slot, int src, int dst, float amount) { return set(pSrc1 + slot - 1, (float)src).set(pDst1 + slot - 1, (float)dst).set(pAmt1 + slot - 1, amount); }
+    Patch& vib(float hz, float semitones, float fadeMs) { return lfo(hz).set(pL1Fade, fadeMs).route(1, sLfo1, dPitch, modPitchPercent(semitones)); }
 };
 
 void addPrograms()
@@ -35,13 +41,13 @@ void addPrograms()
     p = base; p.algo(5, 0).fx(35, 0, 22);
     p.o(1, 1, 95, 35, 1, 3500, 0, 350).o(2, 1, 34, 70, 1, 1600, 10, 350);
     p.o(3, 1, 62, 45, 1, 2200, 0, 300).o(4, 14, 24, 90, 1, 180, 0, 150);
-    p.opx(3, oFine, 4).opx(4, oKey, -40).set(pLfoRate, 62).set(pLfoLevel, 12);
-    p.set(pMaster, -4.0f); add("Tine Keys", p);
+    p.opx(3, oFine, 4).opx(4, oKey, -40).lfo(2.64f).route(1, sLfo1, dLevel, 6.38f);
+    p.set(pMaster, -4.5f); add("Tine Keys", p);
 
     p = base; p.algo(4, 12).fx(12, 0, 15).set(pDrive, 18);
     p.o(1, 1, 100, 45, 1, 1500, 15, 180).o(2, 2, 34, 85, 1, 700, 20, 180).o(3, 1, 34, 80, 1, 900, 25, 180).o(4, 5, 14, 90, 1, 90, 0, 90);
-    p.set(pLfoRate, 74).set(pLfoLevel, 22);
-    p.set(pMaster, -5.0f); add("Reed Keys", p);
+    p.lfo(5.69f).route(1, sLfo1, dLevel, 12.4f);
+    p.set(pMaster, -6.0f); add("Reed Keys", p);
 
     p = base; p.algo(3, 30).set(pFilterType, kFiltHP).set(pCutoff, 120);
     p.o(1, 1, 100, 45, 1, 900, 0, 60).o(2, 3, 42, 70, 1, 500, 10, 60).o(3, 4, 30, 80, 1, 160, 0, 60).o(4, 7, 26, 90, 1, 60, 0, 60);
@@ -50,7 +56,7 @@ void addPrograms()
 
     p = base; p.algo(8, 6).fx(28, 0, 18).unison(0, 12, 30);
     p.o(1, 0.5f, 78, 0, 2, 1000, 100, 40).o(2, 1, 82, 0, 2, 1000, 100, 40).o(3, 3, 52, 0, 2, 1000, 100, 40).o(4, 4, 44, 30, 1, 180, 25, 40);
-    p.vib(75, 0.06f, 0);
+    p.vib(6.06f, 0.06f, 0);
     p.set(pMaster, -5.0f); add("Drawbars", p);
 
     p = base; p.algo(5, 0).fx(20, 0, 20);
@@ -78,8 +84,8 @@ void addPrograms()
 
     p = base; p.algo(5, 0).fx(0, 0, 25);
     p.o(1, 1, 95, 45, 1, 4000, 0, 900).o(2, 4, 20, 80, 1, 200, 0, 150).o(3, 4, 32, 50, 1, 1800, 0, 600).o(4, 10, 16, 90, 1, 50, 0, 50);
-    p.set(pLfoRate, 72).set(pLfoLevel, 45);
-    p.set(pMaster, -4.0f); add("Vibes", p);
+    p.lfo(5).route(1, sLfo1, dLevel, 29);
+    p.set(pMaster, -6.2f); add("Vibes", p);
 
     // ---- basses ----
     p = base; p.algo(3, 22).set(pPlayMode, kMono);
@@ -88,7 +94,7 @@ void addPrograms()
 
     p = base; p.algo(1, 35).set(pPlayMode, kLegato).set(pGlide, 70).set(pDrive, 20);
     p.o(1, 0.5f, 100, 20, 1, 2000, 85, 90).o(2, 0.5f, 50, 50, 1, 600, 35, 90).o(3, 1, 30, 50, 1, 350, 30, 90).o(4, 1, 38, 50, 1, 300, 40, 90);
-    p.set(pLfoRate, 58).set(pLfoFm, 0).set(pWheelFm, 100);
+    p.lfo(2.04f).set(pWheelFm, 100);
     p.set(pMaster, -9.0f); add("Growl Bass", p);
 
     p = base; p.algo(4, 0).set(pPlayMode, kMono);
@@ -102,46 +108,46 @@ void addPrograms()
     p.set(pMaster, -9.0f); add("Acid FM", p);
 
     // ---- leads ----
-    p = base; p.algo(2, 60).set(pPlayMode, kLegato).set(pGlide, 60).unison(1, 9, 45).fx(0, 28, 15).set(pDelayTime, 9);
+    p = base; p.algo(2, 60).set(pPlayMode, kLegato).set(pGlide, 60).unison(1, 9, 45).fx(0, 28, 15).set(pDlyTime, 9);
     p.o(1, 1, 90, 15, 3, 1000, 100, 160).o(2, 1, 48, 40, 5, 900, 65, 160).o(3, 2, 26, 40, 2, 500, 40, 160).o(4, 1, 34, 40, 2, 900, 60, 160);
-    p.vib(73, 0.18f, 700);
+    p.vib(5.33f, 0.18f, 700);
     add("Saw Lead", p);
 
     p = base; p.algo(1, 0).set(pPlayMode, kLegato).set(pGlide, 90).fx(0, 25, 25);
     p.o(1, 2, 90, 15, 15, 1000, 100, 200).o(2, 2, 14, 40, 30, 900, 70, 200).o(3, 1, 0, 0, 1, 500, 0, 100).o(4, 1, 0, 0, 1, 500, 0, 100);
-    p.vib(72, 0.22f, 500);
+    p.vib(5, 0.22f, 500);
     p.set(pMaster, -8.0f); add("Whistle", p);
 
     p = base; p.algo(4, 70).fx(15, 0, 18);
     p.o(1, 1, 95, 30, 35, 1200, 88, 180).o(2, 1, 52, 45, 70, 700, 62, 200).o(3, 1, 22, 50, 50, 500, 40, 200).o(4, 1, 26, 60, 20, 300, 20, 200);
-    p.set(pPitchAmt, -0.4f).set(pPitchTime, 90).vib(71, 0.05f, 900);
+    p.set(pPitchAmt, -0.4f).set(pPitchTime, 90).vib(4.69f, 0.05f, 900);
     p.set(pMaster, -6.5f); add("Brass", p);
 
     p = base; p.algo(3, 65).fx(0, 0, 28);
     p.o(1, 1, 92, 20, 60, 900, 90, 150).o(2, 2, 24, 40, 80, 600, 70, 150).o(3, 1, 12, 20, 40, 400, 60, 100).o(4, 9, 12, 60, 10, 110, 25, 80);
-    p.vib(70, 0.12f, 800).set(pLfoLevel, 10);
-    p.set(pMaster, -7.5f); add("Flute", p);
+    p.vib(4.4f, 0.12f, 800).route(2, sLfo1, dLevel, 5.26f);
+    p.set(pMaster, -7.9f); add("Flute", p);
 
     // ---- pads and textures ----
     p = base; p.algo(5, 20).unison(1, 14, 90).fx(45, 0, 45);
     p.o(1, 1, 85, 15, 700, 4000, 85, 1800).o(2, 1, 32, 20, 1800, 5000, 55, 1800).o(3, 2, 48, 15, 1200, 4000, 70, 1800).o(4, 1, 34, 20, 2500, 5000, 50, 1800);
-    p.set(pLfoRate, 18).set(pLfoFm, 30);
+    p.lfo(0.158f).route(1, sLfo1, dFm, 30);
     p.set(pMaster, -4.5f); add("Glass Pad", p);
 
     p = base; p.algo(2, 72).unison(2, 16, 100).fx(40, 0, 40).set(pCutoff, 3200).set(pFiltEnv, 15).set(pFA, 1500).set(pFS, 70);
     p.o(1, 1, 80, 10, 350, 3000, 95, 900).o(2, 1, 44, 15, 600, 3000, 75, 900).o(3, 2, 20, 15, 900, 3000, 60, 900).o(4, 1, 26, 15, 500, 3000, 70, 900);
     add("Ensemble", p);
 
-    p = base; p.algo(7, 40).unison(1, 20, 100).fx(20, 30, 60).set(pDelayTime, 13);
+    p = base; p.algo(7, 40).unison(1, 20, 100).fx(20, 30, 60).set(pDlyTime, 13);
     p.o(1, 1, 75, 10, 2500, 8000, 80, 4000).o(2, 1.5f, 45, 10, 3500, 8000, 70, 4000).o(3, 4, 36, 10, 4000, 9000, 60, 4000).o(4, 3.46f, 40, 10, 5000, 9000, 60, 4000);
-    p.set(pLfoRate, 8).set(pLfoFm, 60).set(pLfoLevel, 15);
-    p.set(pMaster, -5.0f); add("Deep Drift", p);
+    p.lfo(0.0834f).route(1, sLfo1, dFm, 60).route(2, sLfo1, dLevel, 8.11f);
+    p.set(pMaster, -5.7f); add("Deep Drift", p);
 
-    p = base; p.algo(5, 25).unison(1, 10, 70).fx(0, 35, 25).set(pDelayTime, 9);
+    p = base; p.algo(5, 25).unison(1, 10, 70).fx(0, 35, 25).set(pDlyTime, 9);
     p.o(1, 1, 90, 40, 1, 380, 0, 200).o(2, 2, 52, 70, 1, 180, 0, 150).o(3, 0.5f, 60, 30, 1, 300, 0, 200).o(4, 3, 44, 70, 1, 120, 0, 120);
     add("Pluck Stab", p);
 
-    p = base; p.algo(1, 80).fx(0, 35, 40).set(pLfoShape, 4).set(pLfoSync, 1).set(pLfoRate, 75).set(pLfoFm, 90).set(pLfoPitch, 0);
+    p = base; p.algo(1, 80).fx(0, 35, 40).set(pL1Shape, kLfoSteps).set(pL1Mode, kLfoSync).set(pL1Rate, lfoKnobForBeats(0.25f)).route(1, sLfo1, dFm, 90);
     p.o(1, 1, 80, 20, 5, 3000, 70, 900).o(2, 2.45f, 50, 30, 5, 3000, 60, 900).o(3, 5.19f, 30, 30, 5, 2000, 50, 900).o(4, 0.5f, 34, 30, 5, 2000, 50, 900);
     add("Circuit Talk", p);
 
@@ -151,7 +157,7 @@ void addPrograms()
     p.set(pShiftBy, kShiftCycle).set(pShiftSteps, 3);
     p.set(pMaster, -6.0f); add("Vowel Bass", p);
 
-    p = base; p.algo(5, 0).fx(10, 30, 28).set(pDelayTime, 9);                                    // five colours against the bar
+    p = base; p.algo(5, 0).fx(10, 30, 28).set(pDlyTime, 9);                                    // five colours against the bar
     p.o(1, 1, 100, 30, 1, 1500, 0, 350).o(2, 1, 58, 35, 1, 1100, 0, 300).o(3, 2, 48, 30, 1, 1100, 0, 300).o(4, 1, 46, 45, 1, 700, 0, 200);
     p.set(pShiftBy, kShiftCycle).set(pShiftSteps, 5);
     p.set(pMaster, -3.0f); add("Five Colours", p);
@@ -161,7 +167,7 @@ void addPrograms()
     p.set(pShiftBy, kShiftVelocity).set(pShiftSteps, 6);
     p.set(pMaster, -3.0f); add("Touch Keys", p);
 
-    p = base; p.algo(2, 10).fx(0, 25, 35).set(pDelayTime, 9);                                    // every note throws for its colour
+    p = base; p.algo(2, 10).fx(0, 25, 35).set(pDlyTime, 9);                                    // every note throws for its colour
     p.o(1, 1, 98, 30, 1, 2000, 0, 600).o(2, 1, 54, 35, 1, 1400, 0, 500).o(3, 2, 26, 45, 1, 500, 0, 250).o(4, 3.46f, 18, 65, 1, 160, 0, 120);
     p.set(pShiftBy, kShiftRandom).set(pShiftSteps, 7);
     p.set(pMaster, -6.0f); add("Dice Mallet", p);

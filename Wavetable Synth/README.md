@@ -10,6 +10,16 @@ song), a small mod matrix and **Drift** keep it moving. One **Colour** knob move
 together, so a single Q-Link sweeps the whole sound. It is meant to be an everyday synth: leads,
 pads, plucks, basses, keys and evolving textures.
 
+## New in 1.4
+
+**The same MODS, MATRIX and FX tabs as every Groundswell synth.** The last three tabs now have the same controls in the
+same places on Analog, Wavetable, Macro, FM and Bass Synth and on Chromatic Sample Player. New here: a fade on LFO 2, the effects and LFO rates as destinations, and the Dual chorus. The morph envelope is now the Mod Envelope.
+
+The built-in programs were converted to sound as before. The random LFO shapes draw different values than they did.
+
+**Projects saved with an earlier version:** the synth's own controls load as they were, but the LFOs, the mod envelope,
+the mod slots and the effects start from their defaults, because their controls changed. Set those again, or start from the program.
+
 ## New in 1.3
 
 **A new name and a new panel.** This plugin was called **Cuttlefish** until 1.3. The sound, the 41 programs, the
@@ -140,37 +150,37 @@ Output, Phase (Free: random start each note; Reset: fixed start for tight attack
 **FILTER**: Cutoff, Reso, Drive, Filter (mode) / Env Amt (±5 octaves), Key Track, Vel>Filter, Vel>Level /
 F Attack, F Decay, F Sustain, F Release.
 
-**ENV**: the amp envelope (Attack, Decay, Sustain, Release) / the morph envelope (M Attack, M Decay, M Sustain,
-M Release) / Env>Morph (the morph envelope's depth on both morphs).
+**ENV**: the amp envelope (Attack, Decay, Sustain, Release) / Env>Morph (the Mod Envelope's depth on both morphs).
 
-**LFO**: LFO1 Shape, Mode, Rate, Div / the same for LFO 2 / LFO1 Fade (LFO 1 fades in over this time after each
-note: delayed vibrato).
-- **Shapes**: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Rnd.
-- **Modes**:
-  - **Free**: one LFO for all voices, at Rate.
-  - **Retrig**: each note has its own, starting with the note.
-  - **Sync**: one LFO at Div, locked to the song position while the MPC plays, so it lands on the same
-    beat every time. The random shapes repeat with the song too. When stopped it runs at the tempo.
-  - **Sync Rtg**: each note has its own at Div, starting with the note.
-- Bar divisions assume 4/4.
+**MODS**: LFO 1 and LFO 2 (Shape, Rate, Mode, Fade) / Mod Envelope (Attack, Decay, Sustain, Release).
+- **Shapes**: Sine, Triangle, Saw Up, Saw Down, Square, S&H, Smooth Rnd. In Sync the random ones repeat with the song.
+- Bar lengths assume 4/4.
 
-**MOD**: Src 1–4, Dst 1–4, Amt 1–4 (bipolar).
-- **Sources**: LFO 1, LFO 2, Mod Env, Filt Env, Amp Env, Velocity, Mod Wheel, Aftertouch (channel or poly),
-  Key, LFO1 x MW (vibrato on the wheel), Random (per note), Colour.
-- **Destinations**: Morph 1, Morph 2, Morph 1+2, Warp 1, Warp 2, Cutoff (±5 octaves), Reso, Pitch, Pitch 2
-  (oscillator 2 only), Osc Mix, Pan, Level, Detune, Noise.
-- Pitch amounts are curved for fine vibrato: 10 % = 0.12 semitone, 50 % = 3 semitones, 100 % = an octave.
-- The default slot 1 is LFO1 x MW → Pitch at 15 %, so the mod wheel gives vibrato.
+**MATRIX**: Source 1–4 / Dest 1–4 / Amount 1–4. Slot 1 starts as LFO1 x MW → Pitch at 15 %, so the mod wheel gives
+vibrato.
 
-**FX**: Chorus, Ch Rate, Ch Depth, Ch Mode (Chorus, Ensemble, Flange) / Delay, Dly Time (1/32 to 1/2, dotted
-and triplet, at the song tempo), Dly Fdbk, Dly Tone / Reverb, Rev Size, Rev Tone, Rev Pre. These are
-deliberately light. Seaglass, Undertow and Whirlpool are the real ones.
+**FX**: Chorus, Chorus Rate, Chorus Depth, Chorus Type / Delay, Delay Time, Delay Fdbk, Delay Tone / Reverb, Reverb Size,
+Reverb Tone, Pre-delay. These are deliberately light. Seaglass, Undertow and Whirlpool are the real ones.
 
 Mod wheel (CC1), sustain pedal (CC64), pitch bend, channel and poly aftertouch, and all-notes-off are
 handled.
 
 **MPE** (the second function key): MIDI Settings (MPE On, Zone, Channels, Bend
 Range +/-, Param Lock) and MPE Performance (Press, Slide, Param Lock). See below.
+
+## Modulation and effects
+
+- **LFO Rate** shows Hz in the Free and Retrig modes and note lengths in the synced ones.
+- **LFO Mode:** Free is one LFO for all the notes. Retrig gives each note its own, from the start. Sync follows the song
+  position. Sync Rtg gives each note its own, at the song's tempo. **Fade** brings an LFO in after the note starts.
+- **The matrix** has four slots. Each takes a source, sends it to a destination and scales it by an amount from -100 to
+  100 %. A slot adds to the knob without moving it, and several slots can share a destination.
+- **Sources:** LFO 1, LFO 2, Mod Env, Filt Env, Amp Env, Velocity, Key, Random (one draw per note), Mod Wheel, Aftertouch, LFO1 x MW (vibrato on the wheel), Colour.
+- **Destinations:** Pitch, Cutoff, Resonance, Level, Pan, Chorus, Delay, Reverb, LFO 1 Rate, LFO 2 Rate, Pitch 2 (oscillator 2 only), Morph 1, Morph 2, Morph 1+2, Warp 1, Warp 2, Osc Mix, Detune, Noise.
+- At 100 % Pitch moves an octave. The amount is curved for fine vibrato: 10 % is 0.12 semitone, 50 % is 3. Cutoff moves 5 octaves.
+- **Delay and Reverb work as sends** when a slot points at them, so what a note throws into the echo keeps ringing. The
+  effects and the LFO rates are shared by all the notes, so there the newest note counts.
+- **Chorus Type:** Chorus, Ensemble, Flange or Dual (two slow voices swept against each other).
 
 ## MPE
 
@@ -300,7 +310,6 @@ blocks).
 
 - You can't draw or load your own wavetables. The 17 tables are fixed (generated in code).
 - Unison applies to both oscillators together, and the sub and noise are never unisoned.
-- The LFOs can't modulate each other's rate. There is no LFO delay for LFO 2 (only LFO1 Fade).
 - **Aliasing limits:**
   - FM with a bright modulator (oscillator 2 on a saw) at high depth aliases audibly on high notes, like any
     digital FM. Use a sine-like table on oscillator 2 for clean FM.
@@ -316,8 +325,8 @@ blocks).
 - `plugin.json`: manifest (uid GqJ3; must match the code).
 - `src/WavetableSynth.cpp`: parameters, voices, modulation, filter, rendering.
 - `src/Wavetables.h`: table generation (FFT, band-limited mip levels).
-- `src/Fx.h`: chorus, delay, reverb.
 - `src/Programs.h`: the built-in programs.
+- The LFOs, mod envelope, matrix and effects are the SDK's `framework/mpc_modfx.h`.
 - `art/make_art.py`: draws `assets/` (the page backdrop and the side picture).
 - `browser_images/`: the Sounds mode tile (270 × 110) and Track Edit icon (64 × 64).
 - `ui.json`: the pages (banks layout).

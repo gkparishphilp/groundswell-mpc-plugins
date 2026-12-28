@@ -1,4 +1,4 @@
-// Wavetable Synth (called Wavetable Synth before 1.3) - a morphing wavetable polysynth for the MPC, by Groundswell.
+// Wavetable Synth (called Cuttlefish before 1.3) - a morphing wavetable polysynth for the MPC, by Groundswell.
 //
 // SPDX-License-Identifier: MIT
 //
@@ -18,9 +18,9 @@
 //          ─> AMP     ADSR x velocity x matrix Level, pan
 //   all voices ─> CHORUS ─> PING-PONG DELAY ─> REVERB ─> Output ─> soft limiter
 //
-//   Motion: Mod Env (ADSR, Env>Morph to both morphs), LFO 1 / LFO 2 (7 shapes incl. smooth random;
-//   Free, Retrig, Sync = locked to the transport, Sync Rtg = tempo rate restarted per note), LFO 1
-//   fade-in, 4 matrix slots, Drift (slow random wander of pitch per oscillator, morph and cutoff),
+//   Motion: the standard MODS, MATRIX and FX tabs of every Groundswell synth (framework/mpc_modfx.h,
+//   since 1.4): two LFOs, a mod envelope (Env>Morph sends it to both morphs), four matrix slots.
+//   Drift (slow random wander of pitch per oscillator, morph and cutoff),
 //   Colour (moves Morph 1, Morph 2 and cutoff by the Col> amounts; also a matrix source).
 //
 //   MPE (1.2; off until the MPC or the MPE page turns it on): each note on its own channel gets its
@@ -36,11 +36,11 @@
 // table lookups. See README.md for measured numbers.
 
 #include "mpc_plugin.h"
+#include "mpc_modfx.h"
 #include "dsp/math.h"
 #include "dsp/mpe.h"
 
 #include "Wavetables.h"
-#include "Fx.h"
 
 #include <algorithm>
 #include <cmath>
@@ -64,30 +64,13 @@ constexpr float kVoiceGain = 0.90f;    // calibrated with tests/rendertest.cpp
 
 enum PlayMode  { kPoly = 0, kMono, kLegato };
 enum WarpMode  { kWBend = 0, kWSquash, kWSync, kWFM };
-enum LfoShape  { kShSine = 0, kShTri, kShSawUp, kShSawDown, kShSquare, kShSH, kShSmooth, kNumShapes };
-enum LfoMode   { kLfoFree = 0, kLfoRetrig, kLfoSync, kLfoSyncRtg };
-enum Source    { kSrcOff = 0, kSrcLfo1, kSrcLfo2, kSrcModEnv, kSrcFiltEnv, kSrcAmpEnv, kSrcVel, kSrcWheel,
-                 kSrcAT, kSrcKey, kSrcLfo1MW, kSrcRandom, kSrcColour, kNumSrc };
-enum Dest      { kDstMorph1 = 0, kDstMorph2, kDstMorphBoth, kDstWarp1, kDstWarp2, kDstCutoff, kDstReso,
-                 kDstPitch, kDstPitch2, kDstOscMix, kDstPan, kDstLevel, kDstDetune, kDstNoise, kNumDst };
+enum Source    { kSrcOff = 0, kSrcLfo1, kSrcLfo2, kSrcModEnv, kSrcFiltEnv, kSrcAmpEnv, kSrcVel, kSrcKey, kSrcRandom,
+                 kSrcWheel, kSrcAT, kSrcLfo1MW, kSrcColour, kNumSrc };
+enum Dest      { kDstOff = 0, kDstPitch, kDstCutoff, kDstReso, kDstLevel, kDstPan, kDstChorus, kDstDelay, kDstReverb,
+                 kDstL1Rate, kDstL2Rate, kDstPitch2, kDstMorph1, kDstMorph2, kDstMorphBoth, kDstWarp1, kDstWarp2,
+                 kDstOscMix, kDstDetune, kDstNoise, kNumDst };
 enum FiltMode  { kLP12 = 0, kLP24, kBP, kHP, kNotch };
 enum EnvStage  { kEnvOff = 0, kEnvAttack, kEnvDecay, kEnvRelease };
-
-static const char* const kShapeNames[kNumShapes] = {"Sine", "Triangle", "Saw Up", "Saw Down", "Square", "S&H", "Smooth Rnd"};
-static const char* const kSrcNames[kNumSrc] = {"Off", "LFO 1", "LFO 2", "Mod Env", "Filt Env", "Amp Env", "Velocity",
-                                               "Mod Wheel", "Aftertouch", "Key", "LFO1 x MW", "Random", "Colour"};
-static const char* const kDstNames[kNumDst] = {"Morph 1", "Morph 2", "Morph 1+2", "Warp 1", "Warp 2", "Cutoff", "Reso",
-                                               "Pitch", "Pitch 2", "Osc Mix", "Pan", "Level", "Detune", "Noise"};
-// LFO divisions (quarter-note beats; bars assume 4/4)
-static const char* const kLfoDivNames[] = {"8 Bars", "4 Bars", "2 Bars", "1 Bar", "1/2", "1/2T", "1/4D", "1/4", "1/4T",
-                                           "1/8D", "1/8", "1/8T", "1/16", "1/16T", "1/32"};
-static const double kLfoDivBeats[] = {32.0, 16.0, 8.0, 4.0, 2.0, 4.0 / 3.0, 1.5, 1.0, 2.0 / 3.0, 0.75, 0.5, 1.0 / 3.0,
-                                      0.25, 1.0 / 6.0, 0.125};
-constexpr int kNumLfoDivs = 15;
-static const char* const kDlyDivNames[] = {"1/32", "1/16T", "1/16", "1/8T", "1/16D", "1/8", "1/4T", "1/8D", "1/4",
-                                           "1/2T", "1/4D", "1/2"};
-static const double kDlyDivBeats[] = {0.125, 1.0 / 6.0, 0.25, 1.0 / 3.0, 0.375, 0.5, 2.0 / 3.0, 0.75, 1.0, 4.0 / 3.0, 1.5, 2.0};
-constexpr int kNumDlyDivs = 12;
 
 // unison layouts: detune offsets and pan positions for 1..4 copies
 static const float kUniOff[5][4] = {{0, 0, 0, 0}, {0, 0, 0, 0}, {-1, 1, 0, 0}, {-1, 0, 1, 0}, {-1, -0.33f, 0.33f, 1}};
@@ -134,22 +117,6 @@ struct Wander
         return a + (b - a) * smoothstep(ph);
     }
 };
-
-// LFO waveform at phase p in [0,1); r0 -> r1 are this cycle's random endpoints.
-inline float lfoShape(int shape, float p, float r0, float r1)
-{
-    switch (shape)
-    {
-        case kShSine:    return mpc::dsp::fastSin01(p);
-        case kShTri:     { const float q = wrap01(p + 0.25f); return 1.0f - 4.0f * std::fabs(q - 0.5f); }
-        case kShSawUp:   return 2.0f * p - 1.0f;
-        case kShSawDown: return 1.0f - 2.0f * p;
-        case kShSquare:  return p < 0.5f ? 1.0f : -1.0f;
-        case kShSH:      return r1;
-        case kShSmooth:  return r0 + (r1 - r0) * smoothstep(p);
-        default:         return 0.0f;
-    }
-}
 
 constexpr float kSqDelta = 0.04f;     // half-width of Squash's rounded corners (in cycles)
 
@@ -220,10 +187,10 @@ struct Voice
     float fade = 1.0f, fadeStep = 0.0f;
     int note = 60; float vel = 0.0f; uint32_t order = 0;
     float pitch = 60.0f, target = 60.0f, glideStep = 0.0f;
-    float rnd = 0.0f, at = 0.0f, age = 0.0f;
+    float rnd = 0.0f, at = 0.0f;
     int ampStage = kEnvOff; float amp = 0.0f;
     int fStage = kEnvOff; float fEnv = 0.0f;
-    int mStage = kEnvOff; float mEnv = 0.0f;
+    mpc::ModVoice mod;                    // this note's LFOs and mod envelope
     float ph1[kMaxUni] = {}, ph2[kMaxUni] = {}, phSub = 0.0f;
     float inc1[kMaxUni] = {}, inc2[kMaxUni] = {}, incSub = 0.0f;
     float m1 = 0.0f, m2 = 0.0f, dm1 = 0.0f, dm2 = 0.0f;
@@ -239,8 +206,6 @@ struct Voice
     bool stereo = false;
     float nz = 0.0f;
     Rng rng;
-    // per-voice LFOs (Retrig modes)
-    float lph[2] = {}, lr0[2] = {}, lr1[2] = {}, lout[2] = {};
     Wander drift[4];                      // pitch 1, pitch 2, morph, cutoff
     // MPE: the note's channel (-1 = none) and its smoothed per-note bend (semitones), Press (0..1)
     // and Slide (-1..1, centred)
@@ -260,16 +225,11 @@ public:
         pUnison, pDetune, pWidth, pDrift, pPhase,
         pPlayMode, pGlide, pBendRange, pVoices,
         pColour, pColMorph1, pColMorph2, pColFilter,
-        pMAttack, pMDecay, pMSustain, pMRelease, pEnvMorph,
-        pL1Rate, pL1Div, pL1Shape, pL1Mode, pL1Fade,
-        pL2Rate, pL2Div, pL2Shape, pL2Mode,
-        pSrc1, pDst1, pAmt1, pSrc2, pDst2, pAmt2, pSrc3, pDst3, pAmt3, pSrc4, pDst4, pAmt4,
+        pEnvMorph,
         pFilterMode, pCutoff, pReso, pDrive, pEnvAmt, pKeyTrack, pVelFilter, pVelLevel,
         pFAttack, pFDecay, pFSustain, pFRelease,
         pAttack, pDecay, pSustain, pRelease,
-        pChorus, pChRate, pChDepth, pChMode,
-        pDelay, pDlyTime, pDlyFdbk, pDlyTone,
-        pReverb, pRevSize, pRevTone, pRevPre,
+        MPC_MODFX_PARAMS(p),              // the standard MODS, MATRIX and FX tabs, since 1.4
         kNumParams
     };
 
@@ -279,7 +239,7 @@ public:
         i.name = "Wavetable Synth";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'q', 'J', '3');   // == "uid" in plugin.json. Never change.
-        i.version = 1300;
+        i.version = 1400;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -290,15 +250,9 @@ public:
     {
         using namespace mpc;
         bank_ = &WavetableBank::get();
-        std::vector<std::string> tabs, shapes, srcs, dsts, ldivs, ddivs;
+        std::vector<std::string> tabs;
         for (const char* t : kTableNames) tabs.push_back(t);
-        for (const char* s : kShapeNames) shapes.push_back(s);
-        for (const char* s : kSrcNames) srcs.push_back(s);
-        for (const char* d : kDstNames) dsts.push_back(d);
-        for (const char* d : kLfoDivNames) ldivs.push_back(d);
-        for (const char* d : kDlyDivNames) ddivs.push_back(d);
         const std::vector<std::string> warps = {"Bend", "Squash", "Sync", "FM"};
-        const std::vector<std::string> lmodes = {"Free", "Retrig", "Sync", "Sync Rtg"};
 
         // Output level (parameter 0: the host nudges it on load, so it only sets a gain).
         addParam(floatParam ("out",       "Output", -40.0f, 6.0f, -3.0f, "dB", 1));
@@ -346,37 +300,8 @@ public:
         addParam(floatParam ("colmorph1", "Col>Morph 1", -100.0f, 100.0f, 50.0f, "%", 0));
         addParam(floatParam ("colmorph2", "Col>Morph 2", -100.0f, 100.0f, 50.0f, "%", 0));
         addParam(floatParam ("colfilter", "Col>Filter", -100.0f, 100.0f, 30.0f, "%", 0));
-        // ---- morph (mod) envelope ----
-        addParam(logParam   ("mattack",   "M Attack", 1.0f, 10000.0f, 1.0f, "", 0));     // text from formatValue
-        addParam(logParam   ("mdecay",    "M Decay", 1.0f, 10000.0f, 800.0f, "", 0));
-        addParam(floatParam ("msustain",  "M Sustain", 0.0f, 100.0f, 0.0f, "%", 0));
-        addParam(logParam   ("mrelease",  "M Release", 1.0f, 10000.0f, 400.0f, "", 0));
+        // ---- the mod envelope's own way to both morphs ----
         addParam(floatParam ("envmorph",  "Env>Morph", -100.0f, 100.0f, 0.0f, "%", 0));
-        // ---- LFO 1 ----
-        addParam(logParam   ("l1rate",    "LFO1 Rate", 0.02f, 30.0f, 5.0f, "Hz", 2));
-        addParam(choiceParam("l1div",     "LFO1 Div", ldivs, 10));
-        addParam(choiceParam("l1shape",   "LFO1 Shape", shapes, kShSine));
-        // Free: one shared LFO at Rate. Retrig: each note its own, from the start. Sync: shared, at Div
-        // and locked to the song position. Sync Rtg: each note its own at Div.
-        addParam(choiceParam("l1mode",    "LFO1 Mode", lmodes, kLfoFree));
-        addParam(floatParam ("l1fade",    "LFO1 Fade", 0.0f, 5000.0f, 0.0f, "", 0, 0.4f)); // text from formatValue
-        // ---- LFO 2 ----
-        addParam(logParam   ("l2rate",    "LFO2 Rate", 0.02f, 30.0f, 0.3f, "Hz", 2));
-        addParam(choiceParam("l2div",     "LFO2 Div", ldivs, 3));
-        addParam(choiceParam("l2shape",   "LFO2 Shape", shapes, kShTri));
-        addParam(choiceParam("l2mode",    "LFO2 Mode", lmodes, kLfoFree));
-        // ---- mod matrix (4 slots). Pitch amounts are curved: 10 % = 0.12 st, 100 % = 12 st. ----
-        const int defSrc[4] = {kSrcLfo1MW, kSrcLfo2, kSrcAT, kSrcVel};
-        const int defDst[4] = {kDstPitch, kDstMorphBoth, kDstCutoff, kDstMorph1};
-        const float defAmt[4] = {15.0f, 0.0f, 0.0f, 0.0f};
-        static const char* const ids[4][3] = {{"src1", "dst1", "amt1"}, {"src2", "dst2", "amt2"}, {"src3", "dst3", "amt3"}, {"src4", "dst4", "amt4"}};
-        static const char* const names[4][3] = {{"Src 1", "Dst 1", "Amt 1"}, {"Src 2", "Dst 2", "Amt 2"}, {"Src 3", "Dst 3", "Amt 3"}, {"Src 4", "Dst 4", "Amt 4"}};
-        for (int s = 0; s < 4; ++s)
-        {
-            addParam(choiceParam(ids[s][0], names[s][0], srcs, defSrc[s]));
-            addParam(choiceParam(ids[s][1], names[s][1], dsts, defDst[s]));
-            addParam(floatParam (ids[s][2], names[s][2], -100.0f, 100.0f, defAmt[s], "%", 0));
-        }
         // ---- filter ----
         addParam(choiceParam("filtmode",  "Filter", {"LP12", "LP24", "BP", "HP", "Notch"}, kLP24));
         addParam(logParam   ("cutoff",    "Cutoff", 20.0f, 20000.0f, 20000.0f, "", 0));   // text from formatValue
@@ -397,22 +322,20 @@ public:
         addParam(logParam   ("decay",     "Decay", 1.0f, 10000.0f, 600.0f, "", 0));
         addParam(floatParam ("sustain",   "Sustain", 0.0f, 100.0f, 80.0f, "%", 0));
         addParam(logParam   ("release",   "Release", 1.0f, 10000.0f, 250.0f, "", 0));
-        // ---- effects ----
-        addParam(floatParam ("chorus",    "Chorus", 0.0f, 100.0f, 0.0f, "%", 0));
-        addParam(logParam   ("chrate",    "Ch Rate", 0.05f, 5.0f, 0.6f, "Hz", 2));
-        addParam(floatParam ("chdepth",   "Ch Depth", 0.0f, 100.0f, 50.0f, "%", 0));
-        addParam(choiceParam("chmode",    "Ch Mode", {"Chorus", "Ensemble", "Flange"}, 0));
-        addParam(floatParam ("delay",     "Delay", 0.0f, 100.0f, 0.0f, "%", 0));
-        addParam(choiceParam("dlytime",   "Dly Time", ddivs, 7));
-        addParam(floatParam ("dlyfdbk",   "Dly Fdbk", 0.0f, 100.0f, 35.0f, "%", 0));
-        addParam(floatParam ("dlytone",   "Dly Tone", 0.0f, 100.0f, 50.0f, "%", 0));
-        addParam(floatParam ("reverb",    "Reverb", 0.0f, 100.0f, 0.0f, "%", 0));
-        addParam(floatParam ("revsize",   "Rev Size", 0.0f, 100.0f, 50.0f, "%", 0));
-        addParam(floatParam ("revtone",   "Rev Tone", 0.0f, 100.0f, 50.0f, "%", 0));
-        addParam(floatParam ("revpre",    "Rev Pre", 0.0f, 100.0f, 10.0f, "ms", 0));
+        // ---- MODS, MATRIX, FX ----
+        mods_.addParams(*this,
+            {"Off", "LFO 1", "LFO 2", "Mod Env", "Filt Env", "Amp Env", "Velocity", "Key", "Random", "Mod Wheel", "Aftertouch",
+             "LFO1 x MW", "Colour"},
+            {"Off", "Pitch", "Cutoff", "Resonance", "Level", "Pan", "Chorus", "Delay", "Reverb", "LFO 1 Rate", "LFO 2 Rate",
+             "Pitch 2", "Morph 1", "Morph 2", "Morph 1+2", "Warp 1", "Warp 2", "Osc Mix", "Detune", "Noise"},
+            // Slot 1 is vibrato on the mod wheel; the others are set up and wait for an amount.
+            {{pSrc1, kSrcLfo1MW}, {pDst1, kDstPitch}, {pAmt1, 15}, {pSrc2, kSrcLfo2}, {pDst2, kDstMorphBoth},
+             {pSrc3, kSrcAT}, {pDst3, kDstCutoff}, {pSrc4, kSrcVel}, {pDst4, kDstMorph1},
+             {pL2Rate, mpc::dsp::lfoKnobForHz(0.3f)}, {pMDecay, 800}, {pMRelease, 400},
+             {pChRate, 0.6f}, {pChDepth, 50}, {pDlyFdbk, 35}, {pDlyTone, 50}});
 
         if (numParams() != kNumParams) mpc::log("Wavetable Synth: parameter count mismatch (%d vs %d)", numParams(), (int)kNumParams);
-        // The programs hold values for the 88 parameters above only, so loading one never touches the
+        // The programs hold values for the parameters above only, so loading one never touches the
         // MPE settings appended next.
         addPrograms();
         // LAST: the standard MPE parameters (MPE off by default), appended after every parameter above
@@ -424,7 +347,7 @@ public:
     void prepare(double sampleRate, int /*maxBlockSize*/) override
     {
         sr_ = (float)sampleRate;
-        chorus_.prepare(sr_); delay_.prepare(sr_); reverb_.prepare(sr_);
+        mods_.prepare(sampleRate, kCtrl);
         mipLimit_ = mpc::dsp::clamp((sr_ - 19000.0f) / sr_, 0.45f, 0.85f);
         mpeBendC_ = 1.0f - std::exp(-(float)kCtrl / (0.004f * sr_));     // per-note bend: ~4 ms
         mpeExprC_ = 1.0f - std::exp(-(float)kCtrl / (0.010f * sr_));     // Press / Slide: ~10 ms
@@ -438,11 +361,9 @@ public:
         mpeIn_.reset();
         hasLast_ = false; lastPitch_ = 60.0f;
         ctrlLeft_ = 0; orderCounter_ = 0;
-        for (int l = 0; l < 2; ++l) { gph_[l] = 0.0f; gcycle_[l] = 0; gr0_[l] = 0.0f; gr1_[l] = 0.0f; gout_[l] = 0.0f; }
         rng_.s = 0x9E3779B9u;
-        chorus_.reset(); delay_.reset(); reverb_.reset();
-        fxOn_[0] = fxOn_[1] = fxOn_[2] = false;
-        readSettings(nullptr);
+        mods_.reset();
+        readSettings();
         snapGlobals();
         outGain_ = targetOut_;
         playModeWas_ = (int)set_.playMode;
@@ -455,12 +376,13 @@ public:
         auto timeText = [&](float ms) {
             if (ms < 1000.0f) std::snprintf(b, sizeof(b), "%.0f ms", ms); else std::snprintf(b, sizeof(b), "%.2f s", ms * 0.001f);
             out = b; };
+        if (mods_.formatValue(*this, index, v, out)) return true;
         switch (index)
         {
-            case pMAttack: case pMDecay: case pMRelease: case pFAttack: case pFDecay: case pFRelease:
+            case pFAttack: case pFDecay: case pFRelease:
             case pAttack: case pDecay: case pRelease:
                 timeText(v); return true;
-            case pGlide: case pL1Fade:
+            case pGlide:
                 if (v < 0.5f) out = "Off"; else timeText(v);
                 return true;
             case pCutoff:
@@ -488,7 +410,8 @@ public:
     // ----- audio ----------------------------------------------------------------------------------
     void process(mpc::ProcessContext& ctx) override
     {
-        readSettings(&ctx);
+        readSettings();
+        mods_.readBlock(*this, ctx);
         {
             const mpc::MpeSettings m = mpe();
             const mpc::MpePerformance perf = mpePerformance();
@@ -505,27 +428,18 @@ public:
         if (R == nullptr && n > (int)(sizeof(monoScratch_) / sizeof(float))) return;
         for (int i = 0; i < n; ++i) { L[i] = 0.0f; rTmp[i] = 0.0f; }
 
-        // transport for the synced LFOs
-        bpm_ = (ctx.transport.valid && ctx.transport.tempoValid && ctx.transport.bpm > 1.0) ? ctx.transport.bpm : 120.0;
-        locked_ = ctx.transport.valid && ctx.transport.playing && ctx.transport.ppqValid;
-        blockPpq_ = ctx.transport.ppqPos;
-
         int pos = 0, ev = 0;
         while (pos < n)
         {
-            if (ctrlLeft_ <= 0) { tick(pos); ctrlLeft_ = kCtrl; }
+            if (ctrlLeft_ <= 0) { tick(); ctrlLeft_ = kCtrl; }
             while (ev < ctx.numMidiEvents && ctx.midi[ev].sampleOffset <= pos) handleMidi(ctx.midi[ev++]);
             int len = std::min(ctrlLeft_, n - pos);
             if (ev < ctx.numMidiEvents) len = std::min(len, ctx.midi[ev].sampleOffset - pos);
             if (len <= 0) len = 1;
             for (Voice& v : voices_) if (v.active) renderVoice(v, L + pos, rTmp + pos, len);
+            mods_.effects(L + pos, rTmp + pos, len);
             pos += len; ctrlLeft_ -= len;
         }
-
-        // effects
-        runFx(0, set_.chorus, L, rTmp, n);
-        runFx(1, set_.delay, L, rTmp, n);
-        runFx(2, set_.reverb, L, rTmp, n);
 
         // output gain + soft limiter
         const float g0 = outGain_, dg = (targetOut_ - outGain_) / (float)n;
@@ -545,23 +459,18 @@ private:
     struct Settings
     {
         int table1, table2, warpMode1, warpMode2, subType, unison, phaseReset, playMode, voices, filtMode;
-        int l1shape, l2shape, l1mode, l2mode, chMode;
-        int src[4], dst[4];
-        float amt[4];
         float semi1, semi2;                  // oct*12 + semi + fine/100
         float morph1, morph2, warp1, warp2, level1, level2, sub, noise, noiseC, detune, width, drift;
         float glideMs, bendRange, colour, colM1, colM2, colF, envMorph;
-        float l1rate, l2rate, l1beats, l2beats, l1fade;
         float cutoffSt, reso, drive, envAmt, keyTrack, velFilter, velLevel;
-        // envelopes: amp per sample, filter/mod per control tick
+        // envelopes: amp per sample, filter per control tick
         float aAtt, aDec, aSus, aRel;
-        float fAtt, fDec, fSus, fRel, mAtt, mDec, mSus, mRel;
-        float chorus, chRate, chDepth, delay, dlyBeats, dlyFdbk, dlyTone, reverb, revSize, revTone, revPre;
+        float fAtt, fDec, fSus, fRel;
     };
 
     static float hzToSt(float hz) { return 69.0f + 12.0f * std::log2(std::max(hz, 1.0f) / 440.0f); }
 
-    void readSettings(const mpc::ProcessContext* /*ctx*/)
+    void readSettings()
     {
         Settings& s = set_;
         const float sr = sr_;
@@ -570,14 +479,6 @@ private:
         s.subType = getInt(pSubType); s.unison = mpc::dsp::clamp(getInt(pUnison), 1, kMaxUni);
         s.phaseReset = getInt(pPhase); s.playMode = getInt(pPlayMode); s.voices = mpc::dsp::clamp(getInt(pVoices), 1, kMaxVoices);
         s.filtMode = getInt(pFilterMode);
-        s.l1shape = getInt(pL1Shape); s.l2shape = getInt(pL2Shape); s.l1mode = getInt(pL1Mode); s.l2mode = getInt(pL2Mode);
-        s.chMode = getInt(pChMode);
-        for (int k = 0; k < 4; ++k)
-        {
-            s.src[k] = getInt(pSrc1 + 3 * k); s.dst[k] = getInt(pDst1 + 3 * k);
-            const float a = get(pAmt1 + 3 * k) * 0.01f;
-            s.amt[k] = (s.dst[k] == kDstPitch || s.dst[k] == kDstPitch2) ? 12.0f * a * std::fabs(a) : a;
-        }
         s.semi1 = 12.0f * (float)getInt(pOct1) + (float)getInt(pSemi1) + 0.01f * get(pFine1);
         s.semi2 = 12.0f * (float)getInt(pOct2) + (float)getInt(pSemi2) + 0.01f * get(pFine2);
         s.morph1 = get(pMorph1) * 0.01f; s.morph2 = get(pMorph2) * 0.01f;
@@ -591,10 +492,6 @@ private:
         s.colour = get(pColour) * 0.01f;
         s.colM1 = get(pColMorph1) * 0.01f; s.colM2 = get(pColMorph2) * 0.01f; s.colF = get(pColFilter) * 0.01f;
         s.envMorph = get(pEnvMorph) * 0.01f;
-        s.l1rate = get(pL1Rate); s.l2rate = get(pL2Rate);
-        s.l1beats = (float)kLfoDivBeats[mpc::dsp::clamp(getInt(pL1Div), 0, kNumLfoDivs - 1)];
-        s.l2beats = (float)kLfoDivBeats[mpc::dsp::clamp(getInt(pL2Div), 0, kNumLfoDivs - 1)];
-        s.l1fade = get(pL1Fade) * 0.001f;
         s.cutoffSt = hzToSt(get(pCutoff)); s.reso = get(pReso) * 0.01f; s.drive = get(pDrive) * 0.01f;
         s.envAmt = get(pEnvAmt) * 0.01f; s.keyTrack = get(pKeyTrack) * 0.01f;
         s.velFilter = get(pVelFilter) * 0.01f; s.velLevel = get(pVelLevel) * 0.01f;
@@ -608,17 +505,6 @@ private:
         s.fDec = std::exp(-4.6f * ct / std::max(1.0f, get(pFDecay) * 0.001f * sr));
         s.fSus = get(pFSustain) * 0.01f;
         s.fRel = std::exp(-6.9f * ct / std::max(1.0f, get(pFRelease) * 0.001f * sr));
-        s.mAtt = std::min(1.0f, ct / std::max(1.0f, get(pMAttack) * 0.001f * sr));
-        s.mDec = std::exp(-4.6f * ct / std::max(1.0f, get(pMDecay) * 0.001f * sr));
-        s.mSus = get(pMSustain) * 0.01f;
-        s.mRel = std::exp(-6.9f * ct / std::max(1.0f, get(pMRelease) * 0.001f * sr));
-
-        s.chorus = get(pChorus) * 0.01f; s.chRate = get(pChRate); s.chDepth = get(pChDepth) * 0.01f;
-        s.delay = get(pDelay) * 0.01f;
-        s.dlyBeats = (float)kDlyDivBeats[mpc::dsp::clamp(getInt(pDlyTime), 0, kNumDlyDivs - 1)];
-        s.dlyFdbk = get(pDlyFdbk) * 0.01f; s.dlyTone = get(pDlyTone) * 0.01f;
-        s.reverb = get(pReverb) * 0.01f; s.revSize = get(pRevSize) * 0.01f; s.revTone = get(pRevTone) * 0.01f;
-        s.revPre = get(pRevPre);
         targetOut_ = mpc::dsp::dbToGain(get(pOutput));
     }
 
@@ -643,38 +529,14 @@ private:
     }
 
     // ----- control tick ------------------------------------------------------------------------------
-    void tick(int blockPos)
+    void tick()
     {
         smoothGlobals();
-        const float dt = (float)kCtrl / sr_;
-        const double ppq = blockPpq_ + (double)blockPos / (double)sr_ * bpm_ / 60.0;
-        for (int l = 0; l < 2; ++l)
-        {
-            const int mode = l == 0 ? set_.l1mode : set_.l2mode;
-            const int shape = l == 0 ? set_.l1shape : set_.l2shape;
-            const float rate = l == 0 ? set_.l1rate : set_.l2rate;
-            const float beats = l == 0 ? set_.l1beats : set_.l2beats;
-            if (mode == kLfoSync && locked_)
-            {
-                const double c = ppq / (double)beats;
-                const double fl = std::floor(c);
-                gph_[l] = (float)(c - fl);
-                gcycle_[l] = (int64_t)fl;
-            }
-            else
-            {
-                const float hz = (mode == kLfoSync || mode == kLfoSyncRtg) ? (float)(bpm_ / 60.0) / beats : rate;
-                gph_[l] += hz * dt;
-                if (gph_[l] >= 1.0f) { const int w = (int)gph_[l]; gph_[l] -= (float)w; gcycle_[l] += w; }
-            }
-            gr0_[l] = hashBi((uint32_t)(gcycle_[l] - 1) * 2654435761u + (uint32_t)l * 977u);
-            gr1_[l] = hashBi((uint32_t)gcycle_[l] * 2654435761u + (uint32_t)l * 977u);
-            const float raw = lfoShape(shape, gph_[l], gr0_[l], gr1_[l]);
-            gout_[l] += lfoSmoothC() * (raw - gout_[l]);
-        }
-        for (Voice& v : voices_) if (v.active) voiceControl(v, kCtrl, true);
+        mods_.tick();
+        const Voice* newest = nullptr;                    // the effects and LFO rates follow the newest note
+        for (const Voice& v : voices_) if (v.active && !v.fading && (newest == nullptr || v.order > newest->order)) newest = &v;
+        for (Voice& v : voices_) if (v.active) voiceControl(v, kCtrl, true, &v == newest);
     }
-    float lfoSmoothC() const { return 1.0f - std::exp(-(float)kCtrl / (0.002f * sr_)); }
 
     static void envStep(int& stage, float& e, float att, float dec, float sus, float rel)
     {
@@ -695,39 +557,20 @@ private:
     }
 
     // Recompute one voice's per-tick values. n = samples until the next tick (ramp length).
-    void voiceControl(Voice& v, int n, bool advance)
+    void voiceControl(Voice& v, int n, bool advance, bool newest)
     {
         const Settings& s = set_;
         const float dt = (float)n / sr_;
         if (advance)
         {
             envStep(v.fStage, v.fEnv, s.fAtt, s.fDec, s.fSus, s.fRel);
-            envStep(v.mStage, v.mEnv, s.mAtt, s.mDec, s.mSus, s.mRel);
-            v.age += dt;
+            v.mod.tick(mods_);
             if (v.pitch != v.target)
             {
                 if (std::fabs(v.target - v.pitch) <= v.glideStep || v.glideStep <= 0.0f) v.pitch = v.target;
                 else v.pitch += v.target > v.pitch ? v.glideStep : -v.glideStep;
             }
         }
-        // per-voice LFOs
-        for (int l = 0; l < 2; ++l)
-        {
-            const int mode = l == 0 ? s.l1mode : s.l2mode;
-            if (mode != kLfoRetrig && mode != kLfoSyncRtg) continue;
-            if (advance)
-            {
-                const float hz = mode == kLfoSyncRtg ? (float)(bpm_ / 60.0) / (l == 0 ? s.l1beats : s.l2beats) : (l == 0 ? s.l1rate : s.l2rate);
-                v.lph[l] += hz * dt;
-                if (v.lph[l] >= 1.0f) { v.lph[l] -= (float)(int)v.lph[l]; v.lr0[l] = v.lr1[l]; v.lr1[l] = v.rng.bi(); }
-            }
-            const float raw = lfoShape(l == 0 ? s.l1shape : s.l2shape, v.lph[l], v.lr0[l], v.lr1[l]);
-            if (advance) v.lout[l] += lfoSmoothC() * (raw - v.lout[l]); else v.lout[l] = raw;
-        }
-        auto lfoVal = [&](int l) {
-            const int mode = l == 0 ? s.l1mode : s.l2mode;
-            return (mode == kLfoRetrig || mode == kLfoSyncRtg) ? v.lout[l] : gout_[l];
-        };
         // MPE per-note expression (all zero / centred while MPE is off)
         {
             const int ch = v.channel;
@@ -738,14 +581,11 @@ private:
             if (advance) { v.mpeBend += mpeBendC_ * (tb - v.mpeBend); v.press += mpeExprC_ * (tp - v.press); v.slide += mpeExprC_ * (ts - v.slide); }
             else { v.mpeBend = tb; v.press = tp; v.slide = ts; }
         }
-        float fade = 1.0f;
-        if (s.l1fade > 0.0005f) fade = std::min(1.0f, v.age / s.l1fade);
-
         float src[kNumSrc];
         src[kSrcOff] = 0.0f;
-        src[kSrcLfo1] = lfoVal(0) * fade;
-        src[kSrcLfo2] = lfoVal(1);
-        src[kSrcModEnv] = v.mEnv;
+        src[kSrcLfo1] = v.mod.lfo[0];
+        src[kSrcLfo2] = v.mod.lfo[1];
+        src[kSrcModEnv] = v.mod.env.value;
         src[kSrcFiltEnv] = v.fEnv;
         src[kSrcAmpEnv] = v.amp;
         src[kSrcVel] = v.vel;
@@ -755,8 +595,9 @@ private:
         src[kSrcLfo1MW] = src[kSrcLfo1] * wheel_;
         src[kSrcRandom] = v.rnd;
         src[kSrcColour] = g_.colour;
-        float d[kNumDst] = {};
-        for (int k = 0; k < 4; ++k) if (s.src[k] != kSrcOff) d[mpc::dsp::clamp(s.dst[k], 0, kNumDst - 1)] += s.amt[k] * src[mpc::dsp::clamp(s.src[k], 0, kNumSrc - 1)];
+        float d[kNumDst];                                 // d[kDstPitch] and d[kDstPitch2] are in semitones
+        mods_.matrix.apply(src, d, kNumDst);
+        if (newest) mods_.setShared(d);
 
         // drift
         float dr[4] = {0, 0, 0, 0};
@@ -792,7 +633,7 @@ private:
 
         // morph targets (in frames)
         const float col = g_.colour;
-        const float mb = d[kDstMorphBoth] + s.envMorph * v.mEnv + 0.05f * dr[2] + 0.5f * v.slide;   // + MPE Slide
+        const float mb = d[kDstMorphBoth] + s.envMorph * v.mod.env.value + 0.05f * dr[2] + 0.5f * v.slide;   // + MPE Slide
         const float t1 = mpc::dsp::clamp(g_.morph1 + col * s.colM1 + mb + d[kDstMorph1], 0.0f, 1.0f) * (float)(kNumFrames - 1);
         const float t2 = mpc::dsp::clamp(g_.morph2 + col * s.colM2 + mb + d[kDstMorph2], 0.0f, 1.0f) * (float)(kNumFrames - 1);
         if (!v.started || WTSYNTH_NORAMP) { v.m1 = t1; v.m2 = t2; v.dm1 = v.dm2 = 0.0f; }
@@ -1026,10 +867,10 @@ private:
         v.pitch = glide ? fromPitch : (float)note;
         setGlide(v);
         v.rng.s = hashU(orderCounter_ * 747796405u + (uint32_t)note) | 1u;
-        v.rnd = v.rng.bi(); v.at = 0.0f; v.age = 0.0f;
+        v.rnd = v.rng.bi(); v.at = 0.0f;
         v.amp = 0.0f; v.ampStage = kEnvAttack;
         v.fEnv = 0.0f; v.fStage = kEnvAttack;
-        v.mEnv = 0.0f; v.mStage = kEnvAttack;
+        v.mod.noteOn(mods_, true);
         for (int u = 0; u < kMaxUni; ++u)
         {
             if (s.phaseReset) { v.ph1[u] = 0.37f * (float)u; v.ph2[u] = 0.37f * (float)u + 0.11f * (u > 0); }
@@ -1037,12 +878,11 @@ private:
             v.ph1[u] -= (float)(int)v.ph1[u]; v.ph2[u] -= (float)(int)v.ph2[u];
         }
         v.phSub = s.phaseReset ? 0.0f : v.rng.uni();
-        for (int l = 0; l < 2; ++l) { v.lph[l] = 0.0f; v.lr0[l] = v.rng.bi(); v.lr1[l] = v.rng.bi(); v.lout[l] = 0.0f; }
         for (int k = 0; k < 4; ++k) v.drift[k].init(v.rng);
         for (int k = 0; k < 4; ++k) { v.sL[k] = 0.0f; v.sR[k] = 0.0f; }
         v.nz = 0.0f; v.stereo = false;
         v.started = false;
-        voiceControl(v, std::max(1, ctrlLeft_), false);
+        voiceControl(v, std::max(1, ctrlLeft_), false, true);
     }
     void setGlide(Voice& v)
     {
@@ -1052,16 +892,15 @@ private:
     }
     void retrigger(Voice& v)
     {
-        v.ampStage = kEnvAttack; v.fStage = kEnvAttack; v.mStage = kEnvAttack;
-        v.age = 0.0f;
-        for (int l = 0; l < 2; ++l) v.lph[l] = 0.0f;
+        v.ampStage = kEnvAttack; v.fStage = kEnvAttack;
+        v.mod.noteOn(mods_, false);
     }
     void releaseVoice(Voice& v)
     {
         v.held = false; v.sustained = false;
         if (v.ampStage != kEnvOff) v.ampStage = kEnvRelease;
         if (v.fStage != kEnvOff) v.fStage = kEnvRelease;
-        if (v.mStage != kEnvOff) v.mStage = kEnvRelease;
+        v.mod.noteOff();
     }
 
     // With MPE on, a note is (note, channel): the same key on two channels is two notes.
@@ -1179,26 +1018,6 @@ private:
             for (Voice& v : voices_) if (v.active && v.note == e.data[1]) v.at = (float)e.data[2] / 127.0f;
     }
 
-    // ----- effects -----------------------------------------------------------------------------------
-    void runFx(int which, float mix, float* L, float* R, int n)
-    {
-        if (mix <= 0.001f)
-        {
-            if (fxOn_[which]) { fxIdle_[which] += n; if (fxIdle_[which] > (int)(sr_ * 0.25f)) fxOn_[which] = false; }
-            if (!fxOn_[which]) return;
-            mix = 0.0f;
-        }
-        else
-        {
-            if (!fxOn_[which]) { if (which == 0) chorus_.reset(); else if (which == 1) delay_.reset(); else reverb_.reset(); }
-            fxOn_[which] = true; fxIdle_[which] = 0;
-        }
-        const Settings& s = set_;
-        if (which == 0) chorus_.process(L, R, n, mix, s.chRate, s.chDepth, s.chMode);
-        else if (which == 1) delay_.process(L, R, n, mix, (float)(s.dlyBeats * 60.0 / std::max(40.0, bpm_)), s.dlyFdbk, s.dlyTone);
-        else reverb_.process(L, R, n, mix, s.revSize, s.revTone, s.revPre);
-    }
-
     static inline float limit(float x)
     {
         const float a = std::fabs(x);
@@ -1221,11 +1040,8 @@ private:
     float lastPitch_ = 60.0f;
     float wheel_ = 0, wheelT_ = 0, at_ = 0, atT_ = 0, bend_ = 0, bendT_ = 0;
     int ctrlLeft_ = 0; uint32_t orderCounter_ = 0;
-    double bpm_ = 120.0, blockPpq_ = 0.0; bool locked_ = false;
-    float gph_[2] = {}, gr0_[2] = {}, gr1_[2] = {}, gout_[2] = {}; int64_t gcycle_[2] = {};
+    mpc::ModFx mods_;                     // LFOs, mod envelope, matrix, chorus, delay, reverb
     Rng rng_;
-    Chorus chorus_; PingPongDelay delay_; SmallReverb reverb_;
-    bool fxOn_[3] = {}; int fxIdle_[3] = {};
     float outGain_ = 1.0f, targetOut_ = 1.0f;
     float monoScratch_[4096];
     // MPE

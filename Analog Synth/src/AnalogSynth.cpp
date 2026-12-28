@@ -1,11 +1,12 @@
-// Analog Synth (called Analog Synth before 1.2) — a two-oscillator subtractive synth for the MPC, by Groundswell
+// Analog Synth (called Manta before 1.2) — a two-oscillator subtractive synth for the MPC, by Groundswell
 //
 // DESIGN-mpc-synth.md in the grovr repo is the design record, and
 // DESIGN-synth.md — grovr's own synth — stays the source of truth for what
 // each parameter MEANS. N1 wired the oscillators, the filter, the envelopes,
-// voices, glide, level and pan. N2 adds the rest of the signal path: the sub,
-// the noise and its colour, FM, ring and the chorus. The two LFOs and the
-// four-slot mod matrix are declared and INERT AT THEIR DEFAULTS until N3.
+// voices, glide, level and pan. N2 added the rest of the signal path: the sub,
+// the noise and its colour, FM and ring. The LFOs, mod envelope, matrix and
+// effects are Groundswell's standard MODS, MATRIX and FX tabs
+// (framework/mpc_modfx.h) since 1.3, INERT AT THEIR DEFAULTS.
 //
 // SIGNAL FLOW, per voice:
 //
@@ -18,7 +19,7 @@
 //                                                |
 //              cutoff <- Filt ADSR * Filter Env (BIPOLAR) + Key Track
 //
-//   then: sum of voices -> CHORUS -> Level -> DC -> soft clip -> Pan -> L/R
+//   then: sum of voices -> CHORUS, DELAY, REVERB -> Level -> DC -> soft clip -> Pan -> L/R
 //
 // EVERY N2 PART IS BIT-EXACT ABSENT AT ZERO, with no branch to make it so:
 // `y + 0.0f * anything` is `y`, and `y*(1-0) + (y*z)*0` is `y`. A patch saved
@@ -41,12 +42,11 @@
 //   * The block size given to prepare() is a MAXIMUM; real blocks are 32..512.
 
 #include "mpc_plugin.h"
+#include "mpc_modfx.h"
 
 #include "dsp/adsr.h"
-#include "dsp/delay_line.h"
 #include "dsp/noise.h"
 #include "dsp/onepole.h"
-#include "dsp/lfo.h"
 #include "dsp/math.h"
 #include "dsp/oscillator.h"
 #include "dsp/svf.h"
@@ -91,20 +91,14 @@ enum ParamIndex
     kKeyTrack,      // %
     kAmpA, kAmpD, kAmpS, kAmpR,
     kFiltA, kFiltD, kFiltS, kFiltR,
-    kL1Shape, kL1Rate, kL1Div, kL1Mode,   // N3
-    kL2Shape, kL2Rate, kL2Div, kL2Mode,   // N3
     kVoices,        // int 1..8 — 1 is mono, and mono is what glide is for
     kGlide,         // ms
-    kChorus,        // %    two counter-swept delays, on the way out
-    kSrc1, kDst1, kAmt1,                  // N3, inert by default
-    kSrc2, kDst2, kAmt2,
-    kSrc3, kDst3, kAmt3,
-    kSrc4, kDst4, kAmt4,
+    MPC_MODFX_PARAMS(k),   // the standard MODS, MATRIX and FX tabs, since 1.3
     kNumParams
 };
 
 constexpr int kMaxVoices = 8;
-constexpr int kModSlots  = 4;
+constexpr int kTick      = 8;   // samples per step of the modulation
 
 // The sub's three waves, in the order the choice parameter lists them, as
 // indexes into mpc::dsp::Wave. Square first because that is grovr's default
@@ -127,27 +121,29 @@ enum FilterKind { kF12db = 0, kFLadder, kFAcid, kFGrowl };
 // its meaning. Append only, exactly like ParamIndex.
 // ---------------------------------------------------------------------------
 enum ModSource {
-    kSrcOff = 0, kSrcLfo1, kSrcLfo2, kSrcFiltEnv, kSrcVel, kSrcKey,
-    kSrcRandom, kSrcWheel, kSrcAfter
+    kSrcOff = 0, kSrcLfo1, kSrcLfo2, kSrcModEnv, kSrcFiltEnv, kSrcAmpEnv, kSrcVel, kSrcKey,
+    kSrcRandom, kSrcWheel, kSrcAfter, kNumSources
 };
 enum ModDest {
-    kDstOff = 0, kDstPitch, kDstCutoff, kDstReso, kDstLevel, kDstPW1,
-    kDstPW2, kDstFM, kDstRing, kDstOsc1Lvl, kDstOsc2Lvl, kDstSub,
-    kDstNoise, kDstPan
+    kDstOff = 0, kDstPitch, kDstCutoff, kDstReso, kDstLevel, kDstPan,
+    kDstChorus, kDstDelay, kDstReverb, kDstL1Rate, kDstL2Rate,
+    kDstFM, kDstRing, kDstPW1, kDstPW2, kDstOsc1Lvl, kDstOsc2Lvl, kDstSub, kDstNoise, kNumDests
 };
-// An LFO's four modes are two independent questions — is the rate a number of
-// hertz or a note division, and does the shape restart on each note — which is
-// why there are four and not two parameters' worth.
-enum LfoMode { kLfoFree = 0, kLfoRetrig, kLfoSync, kLfoSyncRetrig };
-inline bool lfoSynced(int mode)   { return mode == kLfoSync || mode == kLfoSyncRetrig; }
-inline bool lfoPerVoice(int mode) { return mode == kLfoRetrig || mode == kLfoSyncRetrig; }
 
-// Beats per cycle for the sync divisions, slowest first so the knob reads
-// left-to-right as "faster" — Macro Synth's own table, and the same order as the
-// division names the constructor declares.
-constexpr float kDivBeats[] = { 16.0f, 8.0f, 4.0f, 3.0f, 2.0f, 1.5f, 1.0f,
-                                0.75f, 0.5f, 0.375f, 0.25f, 0.125f };
-constexpr int kNumDivs = (int)(sizeof(kDivBeats) / sizeof(kDivBeats[0]));
+// WHAT 100 % MEANS for each destination. These are grovr's own JS numbers
+// (`modTarget` in v3_audio.js) wherever grovr had one.
+//   Cutoff      a POSITION on the knob, not hertz, so a sweep sounds like the
+//               same sweep wherever it starts. dHz/dc is 2c * 7000, so at a mid
+//               knob +-0.57 of position is grovr's +-4000 Hz.
+//   PW          half the 0.05..0.95 span.
+//   FM          the knob is quadratic: 0.63 squared times ten is grovr's 4 * f.
+//   Ring        moves the whole crossfade, dry included.
+// Pitch arrives from the matrix already in semitones, and the effects and LFO
+// rates are handled by mpc::ModFx.
+constexpr float kDestScale[kNumDests] = {
+    0.0f, 1.0f, 0.6f, 0.5f, 0.4f, 1.0f,
+    1.0f, 1.0f, 1.0f, 1.0f, 1.0f,
+    0.63f, 0.8f, 0.45f, 0.45f, 0.8f, 0.8f, 0.8f, 0.8f };
 
 // THE CUTOFF LAW BELONGS TO THE TYPE, and it carries over from grovr unchanged
 // even though the timbre is allowed to drift. "12 dB" keeps 120 + c^2 * 7000
@@ -219,11 +215,12 @@ struct AnalogVoice
     mpc::dsp::OnePoleLP colour;         // the noise's one pole, dark -> bright
     mpc::dsp::SVF f1, f2;
     mpc::dsp::ADSR amp, fenv;
-    // N3. These run ONLY in the retriggering modes; the shared pair above the
-    // voice loop serves Free and Sync, so a one-LFO-per-chord patch and a
-    // one-LFO-per-note patch are different objects rather than one object with
-    // a flag. Both sets are configured every block — see the ⚠️ in process().
-    mpc::dsp::LFO lfo[2];
+    mpc::ModVoice mod;                  // this note's LFOs and mod envelope
+    // The matrix's offsets, worked out every kTick samples and moved in a
+    // straight line between, so a fast envelope on Pitch or FM has no steps.
+    // Pitch is held as a frequency RATIO: 1 when nothing is routed to it.
+    float m[kNumDests] = {}, mStep[kNumDests] = {};
+    bool  mMoving = false, mFresh = true;
     float rnd = 0.0f;           // one draw per note (see handleMidi)
     float velocity = 0.0f;
     float noteHz = 440.0f;      // the note's own pitch — the glide TARGET
@@ -268,7 +265,6 @@ struct AnalogVoice
     {
         osc1.setSampleRate(sr); osc2.setSampleRate(sr);
         sub.setSampleRate(sr);
-        lfo[0].setSampleRate(sr); lfo[1].setSampleRate(sr);
         f1.setSampleRate(sr);   f2.setSampleRate(sr);
         amp.setSampleRate(sr);  fenv.setSampleRate(sr);
     }
@@ -278,18 +274,14 @@ struct AnalogVoice
         amp.reset(); fenv.reset();
         osc1.resetPhase(); osc2.resetPhase(); sub.resetPhase();
         colour.reset();
-        // ⚠️ THE PER-VOICE LFOs ARE DELIBERATELY NOT RESET HERE. A voice's LFO
-        // phase belongs to the LFO's MODE, not to the voice lifecycle, and
-        // resetting it here made `Retrig` work by accident: every freed slot
-        // goes through this function, and VoiceAllocator::findFree only ever
-        // hands back an inactive one, so the explicit retrigger at note-on was
-        // unreachable-as-behaviour and a mutation deleting it changed nothing.
-        // Found by the N3 mutation round, which is the only way a redundancy
-        // like this shows: both the code and the test were right, and the
-        // behaviour did not depend on either. Moving it makes note-on the one
-        // place that decides, which is also where the mode is known.
+        mod.reset(); clearMod();
         rnd = 0.0f;
         velocity = 0.0f;
+    }
+    void clearMod()
+    {
+        for (int d = 0; d < kNumDests; ++d) m[d] = mStep[d] = 0.0f;
+        m[kDstPitch] = 1.0f; mMoving = false; mFresh = true;
     }
 };
 
@@ -360,50 +352,21 @@ public:
         addParam(floatParam("fs",   "Filt Sustain", 0.0f, 100.0f,   0.0f,   "%",  0));
         addParam(logParam  ("fr",   "Filt Release", 1.0f, 10000.0f, 200.0f, "ms", 0));
 
-        // ---- N3: the LFOs, declared, inert --------------------------------
-        // Macro Synth's own vocabulary, so two Groundswell plugins read the same way.
-        const std::vector<std::string> shapes = mpc::dsp::LFO::shapeNames();
-        const std::vector<std::string> divs = {
-            "4 bars", "2 bars", "1 bar", "1/2.", "1/2", "1/4.",
-            "1/4", "1/8.", "1/8", "1/16.", "1/16", "1/32" };
-        const std::vector<std::string> modes = { "Free", "Retrig", "Sync", "Sync Rtg" };
-        addParam(choiceParam("l1shape", "LFO1 Shape", shapes, 0));
-        addParam(logParam   ("l1rate",  "LFO1 Rate", 0.02f, 30.0f, 2.0f, "Hz", 2));
-        addParam(choiceParam("l1div",   "LFO1 Div", divs, 6));      // 1/4
-        addParam(choiceParam("l1mode",  "LFO1 Mode", modes, 0));
-        addParam(choiceParam("l2shape", "LFO2 Shape", shapes, 1));
-        addParam(logParam   ("l2rate",  "LFO2 Rate", 0.02f, 30.0f, 0.3f, "Hz", 2));
-        addParam(choiceParam("l2div",   "LFO2 Div", divs, 2));      // 1 bar
-        addParam(choiceParam("l2mode",  "LFO2 Mode", modes, 0));
-
         // ---- voicing ------------------------------------------------------
         addParam(intParam  ("voices", "Voices", 1, kMaxVoices, kMaxVoices));
         // Skewed: the useful glides are short, so give the low end the travel.
         addParam(floatParam("glide",  "Glide", 0.0f, 1000.0f, 0.0f, "ms", 0, 0.5f));
-        addParam(floatParam("chorus", "Chorus", 0.0f, 100.0f, 0.0f, "%", 0));
 
-        // ---- N3: four slots, EVERY ONE INERT BY DEFAULT -------------------
-        const std::vector<std::string> srcs = {
-            "Off", "LFO 1", "LFO 2", "Filt Env", "Velocity", "Key", "Random",
-            "Mod Wheel", "Aftertouch" };
-        const std::vector<std::string> dests = {
-            "Off", "Pitch", "Cutoff", "Reso", "Level", "Osc1 PW", "Osc2 PW",
-            "FM", "Ring", "Osc1 Level", "Osc2 Level", "Sub", "Noise", "Pan" };
-        static const char* const ids[kModSlots][3] = {
-            {"src1", "dst1", "amt1"}, {"src2", "dst2", "amt2"},
-            {"src3", "dst3", "amt3"}, {"src4", "dst4", "amt4"} };
-        static const char* const names[kModSlots][3] = {
-            {"Src 1", "Dst 1", "Amt 1"}, {"Src 2", "Dst 2", "Amt 2"},
-            {"Src 3", "Dst 3", "Amt 3"}, {"Src 4", "Dst 4", "Amt 4"} };
-        for (int i = 0; i < kModSlots; ++i)
-        {
-            addParam(choiceParam(ids[i][0], names[i][0], srcs, 0));
-            addParam(choiceParam(ids[i][1], names[i][1], dests, 0));
-            addParam(floatParam (ids[i][2], names[i][2], -100.0f, 100.0f, 0.0f, "%", 0));
-        }
+        // ---- MODS, MATRIX, FX: every slot and effect inert by default -----
+        mods_.addParams(*this,
+            {"Off", "LFO 1", "LFO 2", "Mod Env", "Filt Env", "Amp Env", "Velocity", "Key", "Random", "Mod Wheel", "Aftertouch"},
+            {"Off", "Pitch", "Cutoff", "Resonance", "Level", "Pan", "Chorus", "Delay", "Reverb", "LFO 1 Rate", "LFO 2 Rate",
+             "FM", "Ring", "Osc1 PW", "Osc2 PW", "Osc1 Level", "Osc2 Level", "Sub", "Noise"});
 
         addPrograms();
     }
+
+    bool formatValue(int index, float plain, std::string& out) override { return mods_.formatValue(*this, index, plain, out); }
 
     void prepare(double sampleRate, int maxBlockSize) override
     {
@@ -415,17 +378,9 @@ public:
         // bug that works by luck rather than failing.
         dcL_.prepare(sampleRate, 10.0f);
         dcR_.prepare(sampleRate, 10.0f);
-        for (mpc::dsp::LFO& l : shared_) l.setSampleRate(sampleRate);
-        // THE ONLY ALLOCATION, and it is here rather than in process() for
-        // that reason. 50 ms covers the longer tap plus its full sweep.
-        const int chLen = (int)(sampleRate * 0.05) + 1;
-        ch1L_.prepare(chLen); ch2L_.prepare(chLen);
-        ch1R_.prepare(chLen); ch2R_.prepare(chLen);
-        chInc_ = 0.55f / (float)sampleRate;
-        // How long the chorus needs to empty after the last voice stops. The
-        // longer tap is 24 ms and it sweeps 4 ms either way, so 30 ms of
-        // zeros written in is enough for every read to land on one.
-        chFlush_ = (int)(sampleRate * 0.03) + 2;
+        mods_.prepare(sampleRate, kTick);
+        // How long the output must be silent before the DC blockers are retired.
+        dcFlush_ = (int)(sampleRate * 0.03) + 2;
         alloc_.setBendRange(2.0f);
         reset();
     }
@@ -435,13 +390,10 @@ public:
         for (AnalogVoice& v : voices_) v.reset();
         alloc_.reset();
         dcL_.reset(); dcR_.reset();
-        ch1L_.reset(); ch2L_.reset();
-        ch1R_.reset(); ch2R_.reset();
-        chPhase_ = 0.0f;
-        for (mpc::dsp::LFO& l : shared_) l.reset();
+        mods_.reset(); tickLeft_ = 0;
         wheel_ = 0.0f;
         after_ = 0.0f;
-        silentFor_ = chFlush_ + 1;
+        silentFor_ = dcFlush_ + 1;
         gain_ = mpc::dsp::dbToGain(get(kLevel));
         lastHz_ = -1.0f;
     }
@@ -501,84 +453,8 @@ public:
         const float fenvAmt = clamp(get(kFilterEnv) * 0.01f, -1.0f, 1.0f);
         const float keytrk  = clamp(get(kKeyTrack) * 0.01f, 0.0f, 1.0f);
 
-        // THE CHORUS IS grovr's, NUMBER FOR NUMBER: two delays at 18 and
-        // 24 ms, one 0.55 Hz sine sweeping them in OPPOSITE directions by up
-        // to 4 ms, and one knob driving both the sweep width and the wet
-        // level. Counter-swept is the whole trick — the two taps drift apart
-        // and back, so the ear hears movement rather than one detuned copy.
-        // The dry is untouched, which is what keeps the knob safe at any
-        // setting and bit-exact at zero.
-        const float chDepth = clamp(get(kChorus) * 0.01f, 0.0f, 1.0f);
-        const float chSweep = chDepth * 0.004f * sampleRate_;
-        const float chBase1 = 0.018f * sampleRate_;
-        const float chBase2 = 0.024f * sampleRate_;
-        const float chWet   = (chDepth * 1.6f < 1.0f ? chDepth * 1.6f : 1.0f) * 0.5f;
-
-        // ---- N3: the two LFOs -------------------------------------------
-        const int   lMode[2]  = { clamp(getInt(kL1Mode), 0, 3), clamp(getInt(kL2Mode), 0, 3) };
-        const int   lShape[2] = { getInt(kL1Shape), getInt(kL2Shape) };
-        const float lHz[2]    = { get(kL1Rate), get(kL2Rate) };
-        const float lBeats[2] = { kDivBeats[clamp(getInt(kL1Div), 0, kNumDivs - 1)],
-                                  kDivBeats[clamp(getInt(kL2Div), 0, kNumDivs - 1)] };
-        const bool  lSync[2]  = { lfoSynced(lMode[0]), lfoSynced(lMode[1]) };
-        const bool  lVoice[2] = { lfoPerVoice(lMode[0]), lfoPerVoice(lMode[1]) };
-        const double bpm = ctx.transport.valid && ctx.transport.tempoValid
-                         && ctx.transport.bpm > 1.0 ? ctx.transport.bpm : 120.0;
-        const bool locked = ctx.transport.valid && ctx.transport.playing
-                         && ctx.transport.ppqValid;
-
-        auto setupLfo = [&](mpc::dsp::LFO& l, int i) {
-            l.setShape(lShape[i]);
-            if (lSync[i]) l.setTempoSync(bpm, lBeats[i]);
-            else          l.setFrequency(lHz[i]);
-        };
-        // ⚠️ BOTH SETS, EVERY BLOCK. The per-voice LFOs are separate objects
-        // from the shared pair, so an LFO configured only in one place runs at
-        // the class's own default shape and rate in the other two of the four
-        // modes. That is exactly how it shipped in Reef: four knobs with no
-        // effect under `Retrig` and `Sync Rtg`, no crash and no warning,
-        // because there was no difference for a test to see. Configured
-        // unconditionally rather than per mode, so switching modes mid-note
-        // cannot land on a stale object either.
-        for (AnalogVoice& v : voices_)
-            for (int i = 0; i < 2; ++i) setupLfo(v.lfo[i], i);
-        for (int i = 0; i < 2; ++i)
-        {
-            setupLfo(shared_[i], i);
-            // ⚠️ ONLY THE SHARED SYNCED MODE RE-LOCKS TO THE SONG POSITION.
-            // `Sync Rtg` is synced in RATE and started by its note, so
-            // dragging its phase back to the bar every block is precisely
-            // what the retrigger was asked not to do.
-            //
-            // The load-bearing half is that syncToPpq must never reach a
-            // PER-VOICE LFO: mutation-checked, and a version that locked
-            // those too failed test 8g2 immediately. The `lMode[i] ==
-            // kLfoSync` half is defensive — in `Sync Rtg` the voice reads
-            // v.lfo[i] and never looks at the shared object, so locking it
-            // changes nothing, and that mutation survives. Kept because the
-            // invariant then reads as one sentence instead of two.
-            if (lSync[i] && lMode[i] == kLfoSync && locked)
-                shared_[i].syncToPpq(ctx.transport.ppqPos);
-        }
-
-        // ---- N3: the four slots -----------------------------------------
-        // Read once; the per-sample loop only dispatches on them. An amount
-        // of exactly zero is a slot that is OFF, which is what makes every
-        // default patch bit-exact against N2 without a branch anywhere in the
-        // arithmetic below.
-        int mSrc[kModSlots], mDst[kModSlots];
-        float mAmt[kModSlots];
-        bool anyMod = false, panMod = false;
-        for (int m = 0; m < kModSlots; ++m)
-        {
-            mSrc[m] = getInt(kSrc1 + m * 3);
-            mDst[m] = getInt(kDst1 + m * 3);
-            mAmt[m] = get(kAmt1 + m * 3) * 0.01f;
-            const bool live = mSrc[m] != kSrcOff && mDst[m] != kDstOff && mAmt[m] != 0.0f;
-            if (!live) continue;
-            anyMod = true;
-            if (mDst[m] == kDstPan) panMod = true;
-        }
+        mods_.readBlock(*this, ctx);
+        const bool panMod = mods_.matrix.isRouted(kDstPan);
 
         voiceLimit_ = clamp(getInt(kVoices), 1, kMaxVoices);
         // Read here so a note-on in this block starts with the knob's value;
@@ -610,121 +486,38 @@ public:
 
             const float bend = alloc_.bendRatio();
 
-            for (int i = frame; i < segmentEnd; ++i)
+            for (int at = frame; at < segmentEnd; )
             {
-                gain_ += 0.002f * (targetGain - gain_);
-                float mixL = 0.0f, mixR = 0.0f;
-                int sounding = 0;
+              const bool ticked = tickLeft_ == 0;
+              if (ticked) { tickLeft_ = kTick; mods_.tick(); }
+              const int len = tickLeft_ < segmentEnd - at ? tickLeft_ : segmentEnd - at;
+              tickLeft_ -= len;
+              float bufL[kTick] = {}, bufR[kTick] = {};
+              bool sounding = false;
+              const int newest = newestActive();
 
-                // ONCE PER SAMPLE, before any voice reads them. Advanced
-                // inside the voice loop they would run at eight times the
-                // rate on an eight-note chord, which is the one thing
-                // "shared" has to mean.
-                const float sharedVal[2] = { shared_[0].process(), shared_[1].process() };
+              for (int vi = 0; vi < kMaxVoices; ++vi)
+              {
+                AnalogVoice& v = voices_[vi];
+                if (!v.amp.isActive()) continue;
+                sounding = true;
+                // The filter envelope first: it is also a source, and what it
+                // moves has to arrive with it, not a step later.
+                float fenv[kTick];
+                for (int i = 0; i < len; ++i) fenv[i] = v.fenv.process();
+                modulate(v, ticked && !v.mFresh, fenv[len - 1], len, vi == newest);
 
-                for (int vi = 0; vi < kMaxVoices; ++vi)
+                for (int i = 0; i < len && v.amp.isActive(); ++i)
                 {
-                    AnalogVoice& v = voices_[vi];
-                    if (!v.amp.isActive()) continue;
-                    ++sounding;
+                    const float fe = fenv[i];
 
-                    // THE FILTER ENVELOPE IS READ FIRST because it is also a
-                    // mod SOURCE, and a route from it to FM or to Ring has to
-                    // be known before osc1 runs. Same call, same sample as
-                    // N2 — only the line it sits on moved.
-                    const float fe = v.fenv.process();
-
-                    // Per-voice LFOs advance for a SOUNDING voice only: the
-                    // `isActive` continue above means an idle voice's LFO does
-                    // not creep forward while silent, so a retriggered one
-                    // starts where its note put it.
-                    const float voiceLfo[2] = {
-                        lVoice[0] ? v.lfo[0].process() : sharedVal[0],
-                        lVoice[1] ? v.lfo[1].process() : sharedVal[1] };
-
-                    // ---- this voice's modulation ------------------------
-                    // EVERY OFFSET STARTS AT ZERO and is ADDED to a local
-                    // copy; the parameters themselves are never written, so
-                    // the panel keeps showing what was set. That is the only
-                    // way a knob and a modulated value can coexist.
-                    //
-                    // The scales are WHAT 100 % MEANS for each destination,
-                    // and they are grovr's own JS numbers (`modTarget` in
-                    // v3_audio.js) wherever grovr had one, so a patch that
-                    // moves from a grovr track to an Analog Synth track feels the
-                    // same. Where it could not have had one — PW, whose JS
-                    // number was a Web Audio delay time, and Cutoff, whose
-                    // was absolute hertz against a knob that is a position —
-                    // the comment says what was done instead.
-                    float mPitch = 0.0f, mCut = 0.0f, mReso = 0.0f, mLvl = 0.0f;
-                    float mPw1 = 0.0f, mPw2 = 0.0f, mFM = 0.0f, mRing = 0.0f;
-                    float mL1 = 0.0f, mL2 = 0.0f, mSub = 0.0f, mNoise = 0.0f;
-                    float mPan = 0.0f;
-                    if (anyMod)
-                    {
-                        for (int m = 0; m < kModSlots; ++m)
-                        {
-                            if (mSrc[m] == kSrcOff || mDst[m] == kDstOff
-                                || mAmt[m] == 0.0f) continue;
-                            float sv = 0.0f;
-                            switch (mSrc[m])
-                            {
-                                case kSrcLfo1:    sv = voiceLfo[0]; break;
-                                case kSrcLfo2:    sv = voiceLfo[1]; break;
-                                case kSrcFiltEnv: sv = fe; break;
-                                case kSrcVel:     sv = v.velocity; break;
-                                // grovr's own law: middle C is neutral and
-                                // two octaves either way is full scale.
-                                case kSrcKey:     sv = ((float)v.note - 60.0f) / 24.0f; break;
-                                case kSrcRandom:  sv = v.rnd; break;
-                                case kSrcWheel:   sv = wheel_; break;
-                                case kSrcAfter:   sv = after_; break;
-                                default: break;
-                            }
-                            const float a = mAmt[m] * sv;
-                            switch (mDst[m])
-                            {
-                                case kDstPitch:   mPitch += a * 12.0f; break;   // grovr's 1200 cents
-                                // ⚠️ POSITION, NOT HERTZ. grovr modulated the
-                                // cutoff by +-4000 Hz absolute, which on this
-                                // law (120 + c^2 * 7000) throws the filter
-                                // wide open from anywhere near the bottom and
-                                // barely moves it near the top. Modulating the
-                                // KNOB means a sweep sounds like the same sweep
-                                // wherever it starts. The number is grovr's
-                                // own, converted: dHz/dc is 2c * 7000, so at a
-                                // mid knob +-0.57 of position IS +-4000 Hz.
-                                case kDstCutoff:  mCut  += a * 0.6f; break;
-                                case kDstReso:    mReso += a * 0.5f; break;
-                                case kDstLevel:   mLvl  += a * 0.4f; break;
-                                // Half the 0.05..0.95 span. grovr's JS number
-                                // was 1/f, the delay time of a Web Audio
-                                // phase-shift trick that built its pulse out
-                                // of two saws; Analog Synth's PW is the pulse's own
-                                // width and that number means nothing here.
-                                case kDstPW1:     mPw1 += a * 0.45f; break;
-                                case kDstPW2:     mPw2 += a * 0.45f; break;
-                                // grovr's full route added 4 * f of deviation.
-                                // The knob is quadratic, so 0.63 squared times
-                                // ten is that same 4 * f.
-                                case kDstFM:      mFM   += a * 0.63f; break;
-                                // ⚠️ ANALOG SYNTH'S RING ROUTE MOVES THE WHOLE
-                                // CROSSFADE, where grovr's moved the wet gain
-                                // only and left the dry at the knob's value.
-                                // That was a limitation of the graph rather
-                                // than a decision — two gain nodes, one
-                                // reachable — so a full route in grovr never
-                                // got to a full ring and here it does.
-                                case kDstRing:    mRing += a * 0.8f; break;
-                                case kDstOsc1Lvl: mL1   += a * 0.8f; break;
-                                case kDstOsc2Lvl: mL2   += a * 0.8f; break;
-                                case kDstSub:     mSub  += a * 0.8f; break;
-                                case kDstNoise:   mNoise += a * 0.8f; break;
-                                case kDstPan:     mPan  += a; break;
-                                default: break;
-                            }
-                        }
-                    }
+                    // EVERY OFFSET IS ADDED to a local copy; the parameters
+                    // themselves are never written, so the panel keeps showing
+                    // what was set.
+                    if (v.mMoving) for (int d = 1; d < kNumDests; ++d) v.m[d] += v.mStep[d];
+                    const float mCut = v.m[kDstCutoff], mReso = v.m[kDstReso], mLvl = v.m[kDstLevel], mPan = v.m[kDstPan];
+                    const float mPw1 = v.m[kDstPW1], mPw2 = v.m[kDstPW2], mFM = v.m[kDstFM], mRing = v.m[kDstRing];
+                    const float mL1 = v.m[kDstOsc1Lvl], mL2 = v.m[kDstOsc2Lvl], mSub = v.m[kDstSub], mNoise = v.m[kDstNoise];
 
                     // glide, then the sources. OSC 2 IS COMPUTED FIRST because
                     // it is the modulator: FM aims its output at osc1's
@@ -736,9 +529,7 @@ public:
                     // make it. Here it always runs, so that is free.
                     // x 1.0f IS EXACT for every finite float, so an
                     // unrouted Pitch costs the multiply and changes nothing.
-                    const float hz = v.advanceGlide() * bend
-                                   * (mPitch == 0.0f ? 1.0f
-                                      : mpc::dsp::semitonesToRatio(mPitch));
+                    const float hz = v.advanceGlide() * bend * v.m[kDstPitch];
                     // A PW route is a CALL rather than arithmetic, so this one
                     // does need the test: issuing it with the block's own
                     // value would be harmless but pointless, eight times a
@@ -817,11 +608,20 @@ public:
                         mpc::dsp::equalPowerPan(vp, vl, vr);
                         vl *= 1.41421356f; vr *= 1.41421356f;
                     }
-                    mixL += amp * vl;
-                    mixR += amp * vr;
-
-                    if (!v.amp.isActive()) { alloc_.voiceFinished(vi); v.reset(); }
+                    bufL[i] += amp * vl;
+                    bufR[i] += amp * vr;
                 }
+                if (!v.amp.isActive()) { alloc_.voiceFinished(vi); v.reset(); }
+              }
+
+              // THE EFFECTS, on the voices' way out and before Level, which is
+              // where grovr puts them: the knob after them is the track's.
+              mods_.effects(bufL, bufR, len);
+
+              for (int i = 0; i < len; ++i)
+              {
+                float mixL = bufL[i], mixR = bufR[i];
+                gain_ += 0.002f * (targetGain - gain_);
 
                 // GAIN STAGING, AND WHY IT IS NOT WORST-CASE HEADROOM.
                 // Eight voices with both oscillators at full is a legal patch
@@ -843,17 +643,13 @@ public:
                 // snapped off at the envelope's own -66 dB floor one sample
                 // earlier, so there is no step here that it did not make.
                 //
-                // ⚠️ BUT NOT UNTIL THE CHORUS HAS EMPTIED. In N1 this fired on
-                // the first silent sample, which was right when nothing came
-                // after the voices. With a 24 ms delay line behind them it
-                // would cut the chorus off mid-tail — a click at the end of
-                // every note, at exactly the setting that is meant to make
-                // the sound smoother.
-                silentFor_ = sounding > 0 ? 0 : silentFor_ + 1;
-                if (sounding == 0 && silentFor_ > chFlush_)
+                // ⚠️ BUT NOT WHILE AN EFFECT STILL RINGS: what counts is what
+                // comes out of the effects, not whether a voice is sounding.
+                const bool quiet = !sounding && mixL < 1.0e-7f && mixL > -1.0e-7f && mixR < 1.0e-7f && mixR > -1.0e-7f;
+                silentFor_ = quiet ? silentFor_ + 1 : 0;
+                if (quiet && silentFor_ > dcFlush_)
                 {
-                    ch1L_.reset(); ch2L_.reset();
-                    ch1R_.reset(); ch2R_.reset();
+                    silentFor_ = dcFlush_ + 1;
                     // The reset is DEFENSIVE and no test can justify it: the
                     // short-circuit already writes zero, so all it changes is
                     // a frozen y1_ re-injected at the next note-on, bounded by
@@ -862,29 +658,10 @@ public:
                     // silence means the blocker holds nothing — not because
                     // anything can hear it.
                     dcL_.reset(); dcR_.reset();
-                    outL[i] = 0.0f;
-                    if (outR) outR[i] = 0.0f;
+                    outL[at + i] = 0.0f;
+                    if (outR) outR[at + i] = 0.0f;
                     continue;
                 }
-
-                // CHORUS, on the voice's way out and before Level, which is
-                // where grovr puts it: the knob after it is the track's.
-                chPhase_ += chInc_;
-                if (chPhase_ >= 1.0f) chPhase_ -= 1.0f;
-                const float chLfo = mpc::dsp::fastSin01(chPhase_);
-                const float d1 = chBase1 + chSweep * chLfo;
-                const float d2 = chBase2 - chSweep * chLfo;
-                // ONE LFO, BOTH CHANNELS, same topology. The two sides are
-                // separate delay lines carrying separate signals, not a stereo
-                // widener: fed the same samples they read the same taps and
-                // answer the same numbers, which is what keeps an unpanned
-                // patch identical to N2's single chain.
-                const float wetL = ch1L_.readLinear(d1) + ch2L_.readLinear(d2);
-                const float wetR = ch1R_.readLinear(d1) + ch2R_.readLinear(d2);
-                ch1L_.write(mixL); ch2L_.write(mixL);
-                ch1R_.write(mixR); ch2R_.write(mixR);
-                mixL += wetL * chWet;
-                mixR += wetR * chWet;
 
                 mixL *= gain_ * 0.5f;
                 mixR *= gain_ * 0.5f;
@@ -900,8 +677,10 @@ public:
                 // The block's Pan is the INSTRUMENT'S position and still
                 // applies last; a Pan route is an offset from it, applied per
                 // voice above.
-                outL[i] = mixL * panL;
-                if (outR) outR[i] = mixR * panR;
+                outL[at + i] = mixL * panL;
+                if (outR) outR[at + i] = mixR * panR;
+              }
+              at += len;
             }
             frame = segmentEnd;
         }
@@ -913,6 +692,36 @@ public:
     }
 
 private:
+    // One voice's modulation over the next `len` samples, ending where the
+    // filter envelope will then be. A note that has just started begins at the
+    // offsets it has with that envelope at zero.
+    void modulate(AnalogVoice& v, bool advance, float fenvEnd, int len, bool newest)
+    {
+        if (advance) v.mod.tick(mods_);
+        float to[kNumDests];
+        if (v.mFresh) { offsets(v, 0.0f, v.m); v.mFresh = false; }
+        offsets(v, fenvEnd, to);
+        if (newest) mods_.setShared(to);
+        v.mMoving = false;
+        for (int d = 1; d < kNumDests; ++d)
+        {
+            const float gap = to[d] - v.m[d];
+            if (gap < 1.0e-7f && gap > -1.0e-7f) { v.m[d] = to[d]; v.mStep[d] = 0.0f; }
+            else { v.mStep[d] = gap / (float)len; v.mMoving = true; }
+        }
+    }
+    void offsets(const AnalogVoice& v, float fenv, float* m) const
+    {
+        const float src[kNumSources] = {
+            0.0f, v.mod.lfo[0], v.mod.lfo[1], v.mod.env.value, fenv, v.amp.level(), v.velocity,
+            // grovr's own law: middle C is neutral and two octaves either way is full scale.
+            ((float)v.note - 60.0f) / 24.0f,
+            v.rnd, wheel_, after_ };
+        mods_.matrix.apply(src, m, kNumDests);
+        for (int d = 1; d < kNumDests; ++d) m[d] *= kDestScale[d];
+        m[kDstPitch] = m[kDstPitch] == 0.0f ? 1.0f : mpc::dsp::semitonesToRatio(m[kDstPitch]);
+    }
+
     // THE FOUR CHARACTERS. FILTER_DESC in grovr is the spec, quoted here so the
     // code and the sentence the user reads cannot drift apart:
     //   12 dB  "2-pole, 12 dB/oct — gentle, the original"
@@ -972,7 +781,7 @@ private:
         // PINNED BY DESIGN-mpc-synth.md and by plugin.json's "uid". The host
         // identifies a plugin by this; it must not change for Analog Synth's life.
         i.uniqueId = MPC_FOURCC('G', 'V', '3', 'd');
-        i.version = 1200;
+        i.version = 1300;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1013,6 +822,12 @@ private:
 
         // The neutral one, and the only one with an empty matrix. First in the
         // list because a program change on a device walks the list.
+        using namespace mpc::dsp;            // the LFO shapes and modes
+        const auto hertz = [](float hz) { return lfoKnobForHz(hz); };
+        const auto beats = [](float b) { return lfoKnobForBeats(b); };
+        const float dual = Chorus::kDual;    // the chorus this synth had before 1.3
+        // Pitch amounts are curved: 100 % is an octave, 10 % is 0.12 semitones.
+
         patch("Init", {});
 
         patch("Fat Bass", {
@@ -1051,11 +866,11 @@ private:
             {kFilterEnv, 24.0f},
             {kAmpA, 900.0f}, {kAmpD, 2000.0f}, {kAmpS, 80.0f}, {kAmpR, 1600.0f},
             {kFiltA, 1400.0f}, {kFiltD, 1800.0f}, {kFiltS, 45.0f}, {kFiltR, 1400.0f},
-            {kChorus, 45.0f},
+            {kChorus, 72}, {kChDepth, 45}, {kChType, dual},
             // A SLOW FREE LFO, so the pad breathes across the whole chord
             // rather than each note breathing separately — the difference
             // `Free` exists for.
-            {kL2Shape, 0.0f}, {kL2Rate, 0.13f}, {kL2Mode, (float)kLfoFree},
+            {kL2Shape, kLfoSine}, {kL2Rate, hertz(0.13f)}, {kL2Mode, (float)kLfoFree},
             {kSrc1, (float)kSrcLfo2}, {kDst1, (float)kDstCutoff}, {kAmt1, 22.0f},
             // and the wheel opens it, because a pad is something you ride
             {kSrc2, (float)kSrcWheel}, {kDst2, (float)kDstCutoff}, {kAmt2, 35.0f} });
@@ -1070,9 +885,9 @@ private:
             {kAmpA, 8.0f}, {kAmpD, 600.0f}, {kAmpS, 85.0f}, {kAmpR, 220.0f},
             {kFiltA, 6.0f}, {kFiltD, 400.0f}, {kFiltS, 60.0f}, {kFiltR, 200.0f},
             {kVoices, 1.0f}, {kGlide, 40.0f},
-            {kL1Shape, 1.0f}, {kL1Rate, 0.55f}, {kL1Mode, (float)kLfoFree},
+            {kL1Shape, kLfoTriangle}, {kL1Rate, hertz(0.55f)}, {kL1Mode, (float)kLfoFree},
             {kSrc1, (float)kSrcLfo1}, {kDst1, (float)kDstPW1}, {kAmt1, 70.0f},
-            {kSrc2, (float)kSrcAfter}, {kDst2, (float)kDstPitch}, {kAmt2, 4.0f} });
+            {kSrc2, (float)kSrcAfter}, {kDst2, (float)kDstPitch}, {kAmt2, 20} });
 
         patch("Rubber Keys", {
             {kOsc1Shape, 55.0f}, {kOsc1Level, 80.0f},
@@ -1082,7 +897,7 @@ private:
             {kFilterEnv, 50.0f},
             {kAmpA, 2.0f}, {kAmpD, 700.0f}, {kAmpS, 25.0f}, {kAmpR, 260.0f},
             {kFiltA, 1.0f}, {kFiltD, 220.0f}, {kFiltS, 0.0f}, {kFiltR, 240.0f},
-            {kChorus, 20.0f},
+            {kChorus, 32}, {kChDepth, 20}, {kChType, dual},
             // the envelope on the FM, so the clang is on the attack only
             {kSrc1, (float)kSrcFiltEnv}, {kDst1, (float)kDstFM}, {kAmt1, 30.0f},
             {kSrc2, (float)kSrcVel}, {kDst2, (float)kDstCutoff}, {kAmt2, 35.0f} });
@@ -1117,8 +932,8 @@ private:
             {kFilterEnv, 0.0f},
             {kAmpA, 1200.0f}, {kAmpD, 2000.0f}, {kAmpS, 90.0f}, {kAmpR, 2000.0f},
             {kFiltA, 1.0f}, {kFiltD, 1000.0f}, {kFiltS, 100.0f}, {kFiltR, 1000.0f},
-            {kL1Shape, 0.0f}, {kL1Rate, 0.09f}, {kL1Mode, (float)kLfoFree},
-            {kL2Shape, 4.0f}, {kL2Rate, 1.4f}, {kL2Mode, (float)kLfoFree},
+            {kL1Shape, kLfoSine}, {kL1Rate, hertz(0.09f)}, {kL1Mode, (float)kLfoFree},
+            {kL2Shape, kLfoSteps}, {kL2Rate, hertz(1.4f)}, {kL2Mode, (float)kLfoFree},
             {kSrc1, (float)kSrcLfo1}, {kDst1, (float)kDstCutoff}, {kAmt1, 45.0f},
             {kSrc2, (float)kSrcLfo2}, {kDst2, (float)kDstNoise}, {kAmt2, 22.0f},
             {kSrc3, (float)kSrcLfo1}, {kDst3, (float)kDstPan}, {kAmt3, 40.0f} });
@@ -1133,7 +948,7 @@ private:
             {kDrive, 35.0f}, {kFilterEnv, 30.0f},
             {kAmpA, 1.0f}, {kAmpD, 1200.0f}, {kAmpS, 70.0f}, {kAmpR, 160.0f},
             {kFiltA, 1.0f}, {kFiltD, 400.0f}, {kFiltS, 30.0f}, {kFiltR, 150.0f},
-            {kL1Shape, 3.0f}, {kL1Div, 10.0f}, {kL1Mode, (float)kLfoSync},  // 1/16
+            {kL1Shape, kLfoSquare}, {kL1Rate, beats(0.25f)}, {kL1Mode, (float)kLfoSync},  // 1/16
             {kSrc1, (float)kSrcLfo1}, {kDst1, (float)kDstCutoff}, {kAmt1, 42.0f} });
 
         patch("Sweep Drone", {
@@ -1149,8 +964,8 @@ private:
             {kDrive, 20.0f}, {kFilterEnv, 0.0f},
             {kAmpA, 300.0f}, {kAmpD, 2000.0f}, {kAmpS, 85.0f}, {kAmpR, 900.0f},
             {kFiltA, 1.0f}, {kFiltD, 1000.0f}, {kFiltS, 100.0f}, {kFiltR, 900.0f},
-            {kChorus, 30.0f},
-            {kL1Shape, 2.0f}, {kL1Div, 2.0f}, {kL1Mode, (float)kLfoSyncRetrig}, // 1 bar
+            {kChorus, 48}, {kChDepth, 30}, {kChType, dual},
+            {kL1Shape, kLfoSawDown}, {kL1Rate, beats(4)}, {kL1Mode, (float)kLfoSyncRetrig}, // 1 bar
             {kSrc1, (float)kSrcLfo1}, {kDst1, (float)kDstCutoff}, {kAmt1, 50.0f},
             {kSrc2, (float)kSrcLfo1}, {kDst2, (float)kDstReso}, {kAmt2, 25.0f} });
 
@@ -1165,12 +980,12 @@ private:
         {
             std::vector<float> v = base;
             for (const auto& e : edits) v[(size_t)e.first] = e.second;
-            int at = kSrc1;
+            int slot = 0;
             for (const Route& r : routes)
             {
-                v[(size_t)at++] = (float)r.src;
-                v[(size_t)at++] = (float)r.dst;
-                v[(size_t)at++] = r.amt;
+                v[(size_t)(kSrc1 + slot)] = (float)r.src;
+                v[(size_t)(kDst1 + slot)] = (float)r.dst;
+                v[(size_t)(kAmt1 + slot++)] = r.amt;
             }
             addProgram(name, std::move(v));
         };
@@ -1190,8 +1005,8 @@ private:
         voiced("Reese Bass", {
             {kLevel, 2}, {kOsc1Level, 85}, {kOsc2Level, 85}, {kOsc2Fine, 24}, {kSubLevel, 40}, {kSubWave, 2},
             {kFilter, ladder}, {kCutoff, 33}, {kReso, 18}, {kDrive, 30}, {kFilterEnv, 0},
-            {kAmpA, 4}, {kAmpS, 95}, {kAmpR, 130}, {kVoices, 1}, {kGlide, 80}, {kChorus, 18},
-            {kL2Shape, 0}, {kL2Rate, 0.17f} },
+            {kAmpA, 4}, {kAmpS, 95}, {kAmpR, 130}, {kVoices, 1}, {kGlide, 80}, {kChorus, 28.8f}, {kChDepth, 18}, {kChType, dual},
+            {kL2Shape, kLfoSine}, {kL2Rate, hertz(0.17f)} },
             { {kSrcLfo2, kDstCutoff, 14}, {kSrcWheel, kDstCutoff, 50} });
         voiced("FM Bass", {
             {kLevel, 3}, {kOsc1Shape, 0}, {kOsc1Level, 100}, {kOsc2Shape, 0}, {kFM, 16},
@@ -1203,15 +1018,15 @@ private:
             {kLevel, 2}, {kOsc1Shape, 78}, {kOsc1Level, 85}, {kOsc2Level, 50}, {kOsc2Fine, 14}, {kSubLevel, 60}, {kSubWave, 2},
             {kFilter, growl}, {kCutoff, 27}, {kReso, 42}, {kDrive, 30}, {kFilterEnv, 0},
             {kAmpA, 2}, {kAmpS, 100}, {kAmpR, 90}, {kVoices, 1}, {kGlide, 50},
-            {kL1Shape, 0}, {kL1Div, 8}, {kL1Mode, sync}, {kL2Shape, 1}, {kL2Div, 2}, {kL2Mode, sync} },
+            {kL1Shape, kLfoSine}, {kL1Rate, beats(0.5f)}, {kL1Mode, sync}, {kL2Shape, kLfoTriangle}, {kL2Rate, beats(4)}, {kL2Mode, sync} },
             { {kSrcLfo1, kDstCutoff, 34}, {kSrcLfo2, kDstReso, 30} });
 
         // Leads
         voiced("Saw Lead", {
             {kLevel, 1}, {kOsc1Level, 85}, {kOsc2Level, 70}, {kOsc2Fine, 9}, {kFilter, ladder}, {kCutoff, 76}, {kReso, 12},
             {kFilterEnv, 15}, {kFiltD, 350}, {kFiltS, 40}, {kAmpA, 4}, {kAmpS, 90}, {kAmpR, 180},
-            {kVoices, 1}, {kGlide, 60}, {kChorus, 22}, {kL1Shape, 0}, {kL1Rate, 5.6f} },
-            { {kSrcLfo1, kDstPitch, 1.6f}, {kSrcAfter, kDstCutoff, 25} });
+            {kVoices, 1}, {kGlide, 60}, {kChorus, 35.2f}, {kChDepth, 22}, {kChType, dual}, {kL1Shape, kLfoSine}, {kL1Rate, hertz(5.6f)} },
+            { {kSrcLfo1, kDstPitch, 12.65f}, {kSrcAfter, kDstCutoff, 25} });
         voiced("Robot Lead", {
             {kLevel, 3}, {kOsc1Shape, 100}, {kOsc1PW, 38}, {kOsc1Level, 90}, {kOsc2Shape, 0}, {kOsc2Fixed, 1}, {kOsc2Semi, -9}, {kRing, 62},
             {kFilter, acid}, {kCutoff, 46}, {kReso, 58}, {kDrive, 35}, {kFilterEnv, 28}, {kFiltD, 260}, {kFiltS, 30},
@@ -1220,21 +1035,21 @@ private:
         voiced("Hoover", {
             {kLevel, -5}, {kOsc1Shape, 88}, {kOsc1PW, 40}, {kOsc1Level, 85}, {kOsc2Shape, 100}, {kOsc2PW, 35}, {kOsc2Level, 80}, {kOsc2Semi, -12},
             {kSubLevel, 35}, {kCutoff, 82}, {kReso, 10}, {kFilterEnv, 0}, {kFiltA, 1}, {kFiltD, 190}, {kFiltS, 0},
-            {kAmpA, 6}, {kAmpS, 95}, {kAmpR, 260}, {kVoices, 1}, {kGlide, 110}, {kChorus, 85},
-            {kL1Shape, 1}, {kL1Rate, 4.2f} },
-            { {kSrcLfo1, kDstPW2, 60}, {kSrcLfo1, kDstPW1, -45}, {kSrcFiltEnv, kDstPitch, -45} });
+            {kAmpA, 6}, {kAmpS, 95}, {kAmpR, 260}, {kVoices, 1}, {kGlide, 110}, {kChorus, 100}, {kChDepth, 85}, {kChType, dual},
+            {kL1Shape, kLfoTriangle}, {kL1Rate, hertz(4.2f)} },
+            { {kSrcLfo1, kDstPW2, 60}, {kSrcLfo1, kDstPW1, -45}, {kSrcFiltEnv, kDstPitch, -67.08f} });
         voiced("Breathy Flute", {
             {kLevel, 6}, {kOsc1Shape, 14}, {kOsc1Level, 85}, {kNoiseLevel, 5}, {kNoiseColour, 80},
             {kCutoff, 52}, {kReso, 22}, {kKeyTrack, 60}, {kFilterEnv, 0}, {kFiltA, 1}, {kFiltD, 130}, {kFiltS, 15},
             {kAmpA, 65}, {kAmpS, 88}, {kAmpR, 200}, {kVoices, 1}, {kGlide, 25},
-            {kL1Shape, 0}, {kL1Rate, 4.9f} },
-            { {kSrcFiltEnv, kDstNoise, 30}, {kSrcLfo1, kDstPitch, 1.2f}, {kSrcLfo1, kDstLevel, 22} });
+            {kL1Shape, kLfoSine}, {kL1Rate, hertz(4.9f)} },
+            { {kSrcFiltEnv, kDstNoise, 30}, {kSrcLfo1, kDstPitch, 10.95f}, {kSrcLfo1, kDstLevel, 22} });
 
         // Keys
         voiced("Tine Keys", {
             {kLevel, -5}, {kOsc1Shape, 0}, {kOsc1Level, 100}, {kOsc2Shape, 0}, {kOsc2Semi, 24}, {kFM, 6},
             {kCutoff, 80}, {kReso, 0}, {kFilterEnv, 0}, {kAmpA, 1}, {kAmpD, 1500}, {kAmpS, 22}, {kAmpR, 320},
-            {kFiltA, 1}, {kFiltD, 320}, {kFiltS, 0}, {kChorus, 22}, {kL1Shape, 0}, {kL1Rate, 4.4f} },
+            {kFiltA, 1}, {kFiltD, 320}, {kFiltS, 0}, {kChorus, 35.2f}, {kChDepth, 22}, {kChType, dual}, {kL1Shape, kLfoSine}, {kL1Rate, hertz(4.4f)} },
             { {kSrcFiltEnv, kDstFM, 15}, {kSrcVel, kDstFM, 12}, {kSrcLfo1, kDstPan, 45} });
         voiced("Clav", {
             {kLevel, 3}, {kOsc1Shape, 100}, {kOsc1PW, 14}, {kOsc1Level, 100}, {kOsc2Shape, 100}, {kOsc2PW, 24}, {kOsc2Level, 45}, {kOsc2Semi, 12},
@@ -1244,14 +1059,14 @@ private:
         voiced("Drawbar Organ", {
             {kLevel, -8}, {kOsc1Shape, 0}, {kOsc1Level, 80}, {kOsc2Shape, 6}, {kOsc2Level, 50}, {kOsc2Semi, 19}, {kSubLevel, 85}, {kSubWave, 2},
             {kCutoff, 78}, {kReso, 0}, {kDrive, 14}, {kFilterEnv, 0}, {kAmpA, 2}, {kAmpD, 100}, {kAmpS, 100}, {kAmpR, 40},
-            {kFiltA, 1}, {kFiltD, 70}, {kFiltS, 0}, {kChorus, 48}, {kL1Shape, 0}, {kL1Rate, 6.4f} },
+            {kFiltA, 1}, {kFiltD, 70}, {kFiltS, 0}, {kChorus, 76.8f}, {kChDepth, 48}, {kChType, dual}, {kL1Shape, kLfoSine}, {kL1Rate, hertz(6.4f)} },
             { {kSrcLfo1, kDstPan, 32}, {kSrcLfo1, kDstLevel, 25}, {kSrcFiltEnv, kDstOsc2Lvl, 70} });
 
         // Plucks and bells
         voiced("Soft Pluck", {
             {kLevel, 2}, {kOsc1Shape, 45}, {kOsc1Level, 85}, {kOsc2Shape, 60}, {kOsc2Level, 45}, {kOsc2Fine, -8},
             {kCutoff, 30}, {kReso, 14}, {kFilterEnv, 48}, {kAmpA, 1}, {kAmpD, 480}, {kAmpS, 0}, {kAmpR, 380},
-            {kFiltA, 1}, {kFiltD, 130}, {kFiltS, 0}, {kFiltR, 130}, {kChorus, 32} },
+            {kFiltA, 1}, {kFiltD, 130}, {kFiltS, 0}, {kFiltR, 130}, {kChorus, 51.2f}, {kChDepth, 32}, {kChType, dual} },
             { {kSrcRandom, kDstPan, 60}, {kSrcVel, kDstCutoff, 28}, {kSrcRandom, kDstCutoff, 10} });
         voiced("Kalimba", {
             {kLevel, 2}, {kOsc1Shape, 0}, {kOsc1Level, 100}, {kOsc2Shape, 0}, {kOsc2Semi, 24}, {kOsc2Fine, 50}, {kFM, 0}, {kNoiseColour, 60},
@@ -1261,63 +1076,63 @@ private:
         voiced("Glass Bell", {
             {kLevel, 4}, {kOsc1Shape, 0}, {kOsc1Level, 90}, {kOsc2Shape, 0}, {kOsc2Semi, 22}, {kOsc2Fine, 30}, {kFM, 18},
             {kCutoff, 95}, {kReso, 0}, {kFilterEnv, 0}, {kAmpA, 1}, {kAmpD, 3200}, {kAmpS, 0}, {kAmpR, 2600},
-            {kFiltA, 1}, {kFiltD, 1600}, {kFiltS, 0}, {kFiltR, 1600}, {kChorus, 30} },
+            {kFiltA, 1}, {kFiltD, 1600}, {kFiltS, 0}, {kFiltR, 1600}, {kChorus, 48}, {kChDepth, 30}, {kChType, dual} },
             { {kSrcFiltEnv, kDstFM, 30}, {kSrcKey, kDstFM, -20}, {kSrcRandom, kDstPan, 50} });
 
         // Strings, brass, pads
         voiced("String Machine", {
             {kLevel, -6}, {kOsc1Level, 65}, {kOsc2Level, 50}, {kOsc2Semi, 12}, {kOsc2Fine, 6}, {kCutoff, 66}, {kReso, 4}, {kFilterEnv, 0},
-            {kAmpA, 220}, {kAmpS, 95}, {kAmpR, 700}, {kChorus, 90}, {kL1Shape, 0}, {kL1Rate, 5.2f} },
-            { {kSrcLfo1, kDstPitch, 0.8f}, {kSrcWheel, kDstOsc2Lvl, 50} });
+            {kAmpA, 220}, {kAmpS, 95}, {kAmpR, 700}, {kChorus, 100}, {kChDepth, 90}, {kChType, dual}, {kL1Shape, kLfoSine}, {kL1Rate, hertz(5.2f)} },
+            { {kSrcLfo1, kDstPitch, 8.944f}, {kSrcWheel, kDstOsc2Lvl, 50} });
         voiced("Soft Brass", {
             {kLevel, -7}, {kOsc1Level, 85}, {kOsc2Level, 65}, {kOsc2Fine, -11}, {kFilter, ladder}, {kCutoff, 28}, {kReso, 10}, {kFilterEnv, 36},
             {kAmpA, 28}, {kAmpS, 88}, {kAmpR, 190}, {kFiltA, 75}, {kFiltD, 420}, {kFiltS, 55}, {kFiltR, 180}, {kKeyTrack, 25} },
-            { {kSrcVel, kDstCutoff, 24}, {kSrcAfter, kDstCutoff, 25}, {kSrcRandom, kDstPitch, 0.6f} });
+            { {kSrcVel, kDstCutoff, 24}, {kSrcAfter, kDstCutoff, 25}, {kSrcRandom, kDstPitch, 7.746f} });
         voiced("Breath Choir", {
             {kLevel, -4}, {kOsc1Shape, 100}, {kOsc1PW, 30}, {kOsc1Level, 55}, {kOsc2Shape, 85}, {kOsc2PW, 60}, {kOsc2Level, 40}, {kOsc2Fine, 13},
             {kNoiseLevel, 7}, {kNoiseColour, 70}, {kFilter, ladder}, {kCutoff, 37}, {kReso, 70}, {kFilterEnv, 0},
-            {kAmpA, 480}, {kAmpS, 90}, {kAmpR, 1100}, {kChorus, 60}, {kL1Shape, 0}, {kL1Rate, 0.21f}, {kL2Shape, 0}, {kL2Rate, 4.7f} },
-            { {kSrcLfo1, kDstCutoff, 9}, {kSrcLfo2, kDstPitch, 1}, {kSrcLfo1, kDstPW1, 35} });
+            {kAmpA, 480}, {kAmpS, 90}, {kAmpR, 1100}, {kChorus, 96}, {kChDepth, 60}, {kChType, dual}, {kL1Shape, kLfoSine}, {kL1Rate, hertz(0.21f)}, {kL2Shape, kLfoSine}, {kL2Rate, hertz(4.7f)} },
+            { {kSrcLfo1, kDstCutoff, 9}, {kSrcLfo2, kDstPitch, 10}, {kSrcLfo1, kDstPW1, 35} });
         voiced("Night Pad", {
             {kLevel, -4}, {kOsc1Shape, 28}, {kOsc1Level, 75}, {kOsc2Shape, 50}, {kOsc2Level, 40}, {kOsc2Semi, -12}, {kOsc2Fine, 9}, {kSubLevel, 35}, {kSubWave, 2},
             {kFilter, ladder}, {kCutoff, 26}, {kReso, 25}, {kFilterEnv, 14}, {kAmpA, 1500}, {kAmpS, 90}, {kAmpR, 2600},
-            {kFiltA, 2500}, {kFiltD, 3000}, {kFiltS, 60}, {kFiltR, 2400}, {kChorus, 50},
-            {kL1Shape, 0}, {kL1Rate, 0.11f}, {kL1Mode, retrig}, {kL2Shape, 1}, {kL2Rate, 0.07f} },
+            {kFiltA, 2500}, {kFiltD, 3000}, {kFiltS, 60}, {kFiltR, 2400}, {kChorus, 80}, {kChDepth, 50}, {kChType, dual},
+            {kL1Shape, kLfoSine}, {kL1Rate, hertz(0.11f)}, {kL1Mode, retrig}, {kL2Shape, kLfoTriangle}, {kL2Rate, hertz(0.07f)} },
             { {kSrcLfo1, kDstPan, 60}, {kSrcLfo2, kDstCutoff, 18}, {kSrcWheel, kDstCutoff, 40} });
         voiced("Shimmer Pad", {
             {kLevel, -7}, {kOsc1Shape, 60}, {kOsc1Level, 60}, {kOsc2Shape, 0}, {kOsc2Level, 45}, {kOsc2Semi, 24}, {kOsc2Fine, 5},
-            {kCutoff, 50}, {kReso, 40}, {kFilterEnv, 0}, {kAmpA, 600}, {kAmpS, 90}, {kAmpR, 1500}, {kChorus, 65},
-            {kL1Shape, 4}, {kL1Div, 10}, {kL1Mode, sync}, {kL2Shape, 0}, {kL2Rate, 0.23f} },
+            {kCutoff, 50}, {kReso, 40}, {kFilterEnv, 0}, {kAmpA, 600}, {kAmpS, 90}, {kAmpR, 1500}, {kChorus, 100}, {kChDepth, 65}, {kChType, dual},
+            {kL1Shape, kLfoSteps}, {kL1Rate, beats(0.25f)}, {kL1Mode, sync}, {kL2Shape, kLfoSine}, {kL2Rate, hertz(0.23f)} },
             { {kSrcLfo1, kDstCutoff, 22}, {kSrcLfo1, kDstOsc2Lvl, 40}, {kSrcLfo2, kDstPan, 45} });
         voiced("Closing Pad", {
             // The filter envelope the other way round: it starts open and folds in.
             {kLevel, -1}, {kOsc1Shape, 80}, {kOsc1Level, 60}, {kOsc2Level, 60}, {kOsc2Semi, 7}, {kOsc2Fine, 7}, {kCutoff, 74}, {kReso, 30}, {kFilterEnv, -52},
-            {kAmpA, 120}, {kAmpS, 85}, {kAmpR, 1200}, {kFiltA, 1900}, {kFiltD, 3000}, {kFiltS, 80}, {kFiltR, 1200}, {kChorus, 40},
-            {kL2Shape, 0}, {kL2Rate, 0.19f} },
+            {kAmpA, 120}, {kAmpS, 85}, {kAmpR, 1200}, {kFiltA, 1900}, {kFiltD, 3000}, {kFiltS, 80}, {kFiltR, 1200}, {kChorus, 64}, {kChDepth, 40}, {kChType, dual},
+            {kL2Shape, kLfoSine}, {kL2Rate, hertz(0.19f)} },
             { {kSrcLfo2, kDstPW1, 50}, {kSrcRandom, kDstPan, 40} });
 
         // In time with the song
         voiced("Gated Strings", {
             {kLevel, -8}, {kOsc1Level, 46}, {kOsc2Level, 42}, {kOsc2Fine, 16}, {kCutoff, 70}, {kReso, 8}, {kFilterEnv, 0},
-            {kAmpA, 15}, {kAmpS, 95}, {kAmpR, 300}, {kChorus, 45}, {kL1Shape, 3}, {kL1Div, 10}, {kL1Mode, sync},
-            {kL2Shape, 1}, {kL2Div, 1}, {kL2Mode, sync} },
+            {kAmpA, 15}, {kAmpS, 95}, {kAmpR, 300}, {kChorus, 72}, {kChDepth, 45}, {kChType, dual}, {kL1Shape, kLfoSquare}, {kL1Rate, beats(0.25f)}, {kL1Mode, sync},
+            {kL2Shape, kLfoTriangle}, {kL2Rate, beats(8)}, {kL2Mode, sync} },
             { {kSrcLfo1, kDstOsc1Lvl, 58}, {kSrcLfo1, kDstOsc2Lvl, 53}, {kSrcLfo2, kDstCutoff, 30} });
         voiced("Dotted Pulse", {
             {kLevel, -7}, {kOsc1Shape, 100}, {kOsc1PW, 35}, {kOsc1Level, 80}, {kOsc2Shape, 66.7f}, {kOsc2Level, 35}, {kOsc2Semi, 12},
-            {kFilter, ladder}, {kCutoff, 38}, {kReso, 48}, {kFilterEnv, 0}, {kAmpA, 3}, {kAmpS, 90}, {kAmpR, 350}, {kChorus, 25},
-            {kL1Shape, 2}, {kL1Div, 7}, {kL1Mode, sync}, {kL2Shape, 0}, {kL2Div, 4}, {kL2Mode, sync} },
+            {kFilter, ladder}, {kCutoff, 38}, {kReso, 48}, {kFilterEnv, 0}, {kAmpA, 3}, {kAmpS, 90}, {kAmpR, 350}, {kChorus, 40}, {kChDepth, 25}, {kChType, dual},
+            {kL1Shape, kLfoSawDown}, {kL1Rate, beats(0.75f)}, {kL1Mode, sync}, {kL2Shape, kLfoSine}, {kL2Rate, beats(2)}, {kL2Mode, sync} },
             { {kSrcLfo1, kDstCutoff, 38}, {kSrcLfo1, kDstLevel, 75}, {kSrcLfo2, kDstPan, 70} });
         voiced("Octave Bounce", {
             {kLevel, 3}, {kOsc1Shape, 100}, {kOsc1PW, 25}, {kOsc1Level, 85}, {kCutoff, 72}, {kReso, 6}, {kFilterEnv, 20},
             {kAmpA, 1}, {kAmpD, 700}, {kAmpS, 45}, {kAmpR, 90}, {kFiltD, 200},
-            {kL1Shape, 3}, {kL1Div, 10}, {kL1Mode, syncRtg}, {kL2Shape, 0}, {kL2Rate, 0.8f} },
-            { {kSrcLfo1, kDstPitch, 50}, {kSrcLfo2, kDstPW1, 35} });
+            {kL1Shape, kLfoSquare}, {kL1Rate, beats(0.25f)}, {kL1Mode, syncRtg}, {kL2Shape, kLfoSine}, {kL2Rate, hertz(0.8f)} },
+            { {kSrcLfo1, kDstPitch, 70.71f}, {kSrcLfo2, kDstPW1, 35} });
 
         // Stabs and effects
         voiced("Rave Stab", {
             {kLevel, 3}, {kOsc1Level, 85}, {kOsc2Level, 75}, {kOsc2Semi, 7}, {kSubLevel, 45}, {kNoiseLevel, 4},
             {kFilter, growl}, {kCutoff, 42}, {kReso, 28}, {kDrive, 45}, {kFilterEnv, 45},
-            {kAmpA, 1}, {kAmpD, 360}, {kAmpS, 0}, {kAmpR, 160}, {kFiltA, 1}, {kFiltD, 240}, {kFiltS, 0}, {kChorus, 20} },
+            {kAmpA, 1}, {kAmpD, 360}, {kAmpS, 0}, {kAmpR, 160}, {kFiltA, 1}, {kFiltD, 240}, {kFiltS, 0}, {kChorus, 32}, {kChDepth, 20}, {kChType, dual} },
             { {kSrcVel, kDstCutoff, 28}, {kSrcRandom, kDstPan, 18} });
         voiced("Zap", {
             {kLevel, 3}, {kOsc1Shape, 30}, {kOsc1Level, 100}, {kFilter, acid}, {kCutoff, 50}, {kReso, 62}, {kDrive, 25}, {kFilterEnv, 50},
@@ -1326,7 +1141,7 @@ private:
         voiced("Computer Talk", {
             {kLevel, 5}, {kOsc1Shape, 10}, {kOsc1Level, 85}, {kOsc2Shape, 0}, {kOsc2Fixed, 1}, {kOsc2Semi, 7}, {kRing, 25},
             {kCutoff, 65}, {kReso, 15}, {kFilterEnv, 0}, {kAmpA, 2}, {kAmpS, 90}, {kAmpR, 120},
-            {kL1Shape, 4}, {kL1Div, 10}, {kL1Mode, sync}, {kL2Shape, 4}, {kL2Div, 8}, {kL2Mode, sync} },
+            {kL1Shape, kLfoSteps}, {kL1Rate, beats(0.25f)}, {kL1Mode, sync}, {kL2Shape, kLfoSteps}, {kL2Rate, beats(0.5f)}, {kL2Mode, sync} },
             { {kSrcLfo1, kDstPitch, 100}, {kSrcLfo2, kDstRing, 60}, {kSrcLfo2, kDstPan, 60} });
     }
 
@@ -1374,14 +1189,8 @@ private:
             // on the audio thread too, and nothing there may allocate or lock.
             rndState_ = rndState_ * 1664525u + 1013904223u;
             v.rnd = (float)((rndState_ >> 8) & 0xFFFFu) / 32767.5f - 1.0f;
-            // ⚠️ ONLY THE RETRIGGERING MODES RESTART. A `Free` or `Sync` LFO
-            // is shared and keeps running — restarting it here would be a
-            // retrigger in all four modes, and the mode knob would have two
-            // settings that did the same thing. The mode is read in process(),
-            // so ask the parameter directly rather than caching it: a note can
-            // arrive before the first block that saw the change.
-            for (int i = 0; i < 2; ++i)
-                if (lfoPerVoice(getInt(i == 0 ? kL1Mode : kL2Mode))) v.lfo[i].reset();
+            v.mod.noteOn(mods_, true);
+            v.clearMod();
             v.f1.reset(); v.f2.reset();
             v.amp.noteOn();
             v.fenv.noteOn();
@@ -1389,17 +1198,17 @@ private:
         else if (e.isAllNotesOff())
         {
             alloc_.allNotesOff([&](int v) {
-                voices_[v].amp.noteOff(); voices_[v].fenv.noteOff(); });
+                voices_[v].amp.noteOff(); voices_[v].fenv.noteOff(); voices_[v].mod.noteOff(); });
         }
         else if (e.isNoteOff())
         {
             const int vi = alloc_.noteOff(e.note());
-            if (vi >= 0) { voices_[vi].amp.noteOff(); voices_[vi].fenv.noteOff(); }
+            if (vi >= 0) { voices_[vi].amp.noteOff(); voices_[vi].fenv.noteOff(); voices_[vi].mod.noteOff(); }
         }
         else if (e.isController() && e.controller() == 64)
         {
             alloc_.setSustain(e.controllerValue() >= 64, [&](int v) {
-                voices_[v].amp.noteOff(); voices_[v].fenv.noteOff(); });
+                voices_[v].amp.noteOff(); voices_[v].fenv.noteOff(); voices_[v].mod.noteOff(); });
         }
         else if (e.isPitchBend())
         {
@@ -1442,6 +1251,14 @@ private:
         return best;
     }
 
+    int newestActive() const
+    {
+        int best = -1;
+        for (int i = 0; i < kMaxVoices; ++i)
+            if (alloc_.isActive(i) && (best < 0 || alloc_.slot(i).order > alloc_.slot(best).order)) best = i;
+        return best;
+    }
+
     AnalogVoice voices_[kMaxVoices];
     mpc::dsp::VoiceAllocator<kMaxVoices> alloc_;
     float sampleRate_ = 44100.0f;
@@ -1458,13 +1275,9 @@ private:
     // Pan the two sides are bit-for-bit equal and the output is exactly what
     // N2's mono chain produced. Test 8e holds that.
     mpc::dsp::DCBlocker dcL_, dcR_;
-    mpc::dsp::DelayLine ch1L_, ch2L_, ch1R_, ch2R_;
-    float chPhase_ = 0.0f, chInc_ = 0.0f;
-    int   chFlush_ = 0, silentFor_ = 0;
-    // N3. The shared LFO pair, advanced ONCE per sample outside the voice
-    // loop: advanced inside it they would run at eight times the rate on an
-    // eight-note chord and "shared" would mean nothing.
-    mpc::dsp::LFO shared_[2];
+    int   dcFlush_ = 0, silentFor_ = 0;
+    mpc::ModFx mods_;           // LFOs, mod envelope, matrix, chorus, delay, reverb
+    int   tickLeft_ = 0;
     float wheel_ = 0.0f;        // CC1
     float after_ = 0.0f;        // channel or poly pressure, taken channel-wide
     uint32_t rndState_ = 0x9E3779B9u;   // the per-note Random source

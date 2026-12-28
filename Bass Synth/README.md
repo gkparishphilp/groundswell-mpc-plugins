@@ -6,6 +6,16 @@ It plays one note at a time on two layers. The **top** squelches: a saw or pulse
 effects. The **sub** is a plain, solid wave with its own envelope. It never goes through the filter, the drive or the
 effects, and it is always mono, so the low end holds still however wild the top gets.
 
+## New in 1.2
+
+**The same MODS, MATRIX and FX tabs as every Groundswell synth.** The last three tabs now have the same controls in the
+same places on Analog, Wavetable, Macro, FM and Bass Synth and on Chromatic Sample Player. New here: a modulation envelope, more LFO shapes and modes with a fade, and full chorus, delay and reverb controls. LFO>Cutoff is gone: use a slot.
+
+The built-in programs were converted to sound as before. The random LFO shapes draw different values than they did.
+
+**Projects saved with an earlier version:** the synth's own controls load as they were, but the LFOs, the mod envelope,
+the mod slots and the effects start from their defaults, because their controls changed. Set those again, or start from the program.
+
 ## Playing it
 
 - **Accent:** notes at velocity 100 or more (Accent At) are accented: louder, with a short bright bite.
@@ -24,33 +34,32 @@ effects, and it is always mono, so the low end holds still however wild the top 
 | MAIN | Filter: Cutoff, Resonance, Env Mod, Decay. Feel: Accent, Slide, Drive, Drive Type. Layers: Top Level, Sub Level, Split, Master |
 | TOP | Oscillator: Shape (saw to pulse), Pulse Width, Fat (adds two detuned oscillators), Detune. Filter Response: Filter, Key Track, Vel>Cutoff, Filt Attack. Amp Envelope: ADSR |
 | SUB | Sub: Sub Wave, Sub Octave, Warmth. Sub Envelope: ADSR. Punch: Punch (starts this many semitones above), Punch Time |
-| PLAY | Accent: Accent Build, Accent>Drive, Accent At. Keys: Slide When, Top Octave, Bend Range |
-| LFO | LFO 1 and LFO 2, each: Rate, Sync, Shape, Retrig. To Cutoff: LFO>Cutoff, Wheel>Cutoff |
-| MOD | Four slots, one per column: Source, Destination, Amount |
-| FX | Top Effects: Tone, Chorus, Reverb. Delay: Delay, Delay Time, Delay Fdbk. These touch only the top layer |
+| PLAY | Accent and Tone: Accent Build, Accent>Drive, Accent At, Tone. Keys: Slide When, Top Octave, Bend Range, Wheel>Cutoff |
+| MODS | LFO 1 / LFO 2 (Shape, Rate, Mode, Fade) / Mod Envelope (ADSR) |
+| MATRIX | Source / Destination / Amount, one column for each of the four slots |
+| FX | Chorus (Amount, Rate, Depth, Type) / Delay (Amount, Time, Feedback, Tone) / Reverb (Amount, Size, Tone, Pre-delay) |
 
 **Filter:** Acid is a diode ladder (squelchy, darker at the same Cutoff), Ladder a transistor ladder (round, can whistle),
 Clean a 12 dB filter (brighter, polite).
 
 **Drive Type:** Warm (tube-like), Fuzz (hard clipping), Fold (wavefolding), Bits (fewer steps as it goes up).
 
-## Modulation
+## Modulation and effects
 
-Each of the four slots takes a source, sends it to a destination and scales it by an amount from -100 to 100 %. A slot adds
-to the knob without moving it, and several slots can share a destination.
-
-**Sources:** LFO 1, LFO 2, Filt Env, Accent (the short bite of an accented note), Acc Build (climbs while accents keep
-coming), Velocity, Key (C2 is neutral), Random (one draw per note), Mod Wheel, Aftertouch.
-
-**Destinations:** Pitch, Cutoff, Resonance, Env Mod, Decay, Drive, Shape, Pulse Width, Fat, Detune, Top Level, Sub Level,
-Warmth, Tone, Chorus, Delay, Reverb, LFO 1 Rate, LFO 2 Rate. At 100 % a source moves the knob its full travel, except Pitch
-(12 semitones), Cutoff (4 octaves) and Decay (3 octaves of time).
-
-- **Delay and Reverb work as sends** when a slot points at them. Accent to Delay gives echoes on the accents only, and they
-  keep ringing afterwards.
-- **LFO Rate** on a synced LFO moves in note divisions, so the wobble changes speed and stays in time.
-- **Retrig** restarts an LFO on each new attack. Slides don't restart it. Off, a synced LFO follows the song position.
-- Only Pitch, Sub Level and Warmth reach the sub.
+- **LFO Rate** shows Hz in the Free and Retrig modes and note lengths in the synced ones.
+- **LFO Mode:** Free is one LFO for all the notes. Retrig gives each note its own, from the start. Sync follows the song
+  position. Sync Rtg gives each note its own, at the song's tempo. **Fade** brings an LFO in after the note starts.
+- **The matrix** has four slots. Each takes a source, sends it to a destination and scales it by an amount from -100 to
+  100 %. A slot adds to the knob without moving it, and several slots can share a destination.
+- **Sources:** LFO 1, LFO 2, Mod Env, Filt Env, Amp Env, Velocity, Key, Random (one draw per note), Mod Wheel, Aftertouch, Accent (the short bite of an accented note), Acc Build (climbs while accents keep coming).
+- **Destinations:** Pitch, Cutoff, Resonance, Chorus, Delay, Reverb, LFO 1 Rate, LFO 2 Rate, Env Mod, Decay, Drive, Shape, Pulse Width, Fat, Detune, Top Level, Sub Level, Warmth, Tone.
+- At 100 % Pitch moves an octave. The amount is curved for fine vibrato: 10 % is 0.12 semitone, 50 % is 3. Cutoff moves 4 octaves, Decay 3 octaves of time, and the rest the knob's full travel.
+- **Delay and Reverb work as sends** when a slot points at them, so what a note throws into the echo keeps ringing. The
+  effects and the LFO rates are shared by all the notes, so there the newest note counts.
+- **Chorus Type:** Chorus, Ensemble, Flange or Dual (two slow voices swept against each other).
+- Accent to Delay gives echoes on the accents only.
+- Retrig restarts an LFO on each new attack. Slides don't restart it.
+- Only Pitch, Sub Level and Warmth reach the sub, and the effects touch only the top layer.
 
 ## Tips
 
@@ -74,7 +83,7 @@ Gate, Robot Steps.
 - The top layer runs at twice the sample rate up to the drive. Heavy Fuzz on very high notes still aliases a little.
 - No sequencer of its own: use the MPC's or grovr's. No MPE.
 - CPU: about 0.3 % of one core on a recent Mac. Not yet measured on an MPC.
-- The filters are written from the circuit equations. The effects are Wavetable Synth's, simplified.
+- The filters are written from the circuit equations. The effects are the ones every Groundswell synth shares.
 
 ## Build
 

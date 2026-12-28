@@ -12,7 +12,7 @@
 //   Op 4 (with Feedback) -> algorithm <- Op 3, Op 2
 //                              |
 //                              +-> Op 1 (always heard) and any other carriers
-//   x1-4 unison layers, detuned and spread -> filter (own envelope, LFO) -> note level
+//   x1-4 unison layers, detuned and spread -> filter (own envelope) -> note level
 //   all notes -> DC blocker -> Drive -> Chorus -> Delay -> Reverb -> Master -> out 1-2
 //
 // ALGORITHMS (">" = modulates, "," = both heard)
@@ -34,16 +34,19 @@
 // walk. A shifted modulator also gets a least depth that lasts as long as its carrier, so that the colour is heard on
 // gentle sounds and through the whole note, not only in the attack.
 //
+// MOD: two LFOs, a mod envelope, four matrix slots and the effects are the standard MODS, MATRIX and FX tabs of every
+// Groundswell synth (framework/mpc_modfx.h). LFO 1 is also the vibrato that Wheel>Vib brings in.
+//
 // MPE: per-note bend; Press adds FM (and a little level), Slide moves the FM amount and the cutoff.
 // Without MPE, channel aftertouch does what Press does.
 
 #include "mpc_plugin.h"
+#include "mpc_modfx.h"
 #include "dsp/math.h"
 #include "dsp/mpe.h"
 #include "dsp/noise.h"
 #include "dsp/smoother.h"
 #include "dsp/svf.h"
-#include "dsp/tempo.h"
 
 #include <algorithm>
 #include <cmath>
@@ -51,8 +54,6 @@
 #include <cstdio>
 #include <string>
 #include <vector>
-
-#include "FmFx.h"
 
 namespace fmsynth {
 
@@ -70,12 +71,16 @@ enum ParamIndex
     pOp0,                                           // 4 operators x 12 (OpSlot)
     pFilterType = pOp0 + 4 * 12, pCutoff, pReso, pFiltEnv,
     pFA, pFD, pFS, pFR,
-    pChorus, pDelay, pDelayTime, pReverb,
-    pLfoShape, pLfoRate, pLfoSync, pLfoFade,
-    pLfoPitch, pLfoLevel, pLfoFm, pLfoCutoff,
     pPitchAmt, pPitchTime, pWheelVib, pWheelFm,
     pShift, pShiftBy, pShiftSteps,                  // 1.1
+    MPC_MODFX_PARAMS(p),                            // 1.3: the standard modulation and effects
     kNumParams
+};
+enum ModSource { sOff = 0, sLfo1, sLfo2, sModEnv, sFiltEnv, sAmpEnv, sVelocity, sKey, sRandom, sWheel, sPressure, kNumSources };
+enum ModDest
+{
+    dOff = 0, dPitch, dCutoff, dReso, dLevel, dPan, dChorus, dDelay, dReverb, dLfo1Rate, dLfo2Rate,
+    dFm, dFeedback, dOp1, dOp2, dOp3, dOp4, dDetune, kNumDests
 };
 enum OpSlot { oRatio = 0, oFine, oMode, oFixed, oLevel, oVel, oKey, oWave, oA, oD, oS, oR, kOpSlots };
 inline int op(int o, int slot) { return pOp0 + o * kOpSlots + slot; }
@@ -238,19 +243,6 @@ public:
         addParam(floatParam ("fs",       "Filt Sustain", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(logParam   ("fr",       "Filt Release", 1.0f, 10000.0f, 300.0f, "ms", 0));
 
-        addParam(floatParam ("chorus",   "Chorus", 0.0f, 100.0f, 0.0f, "%", 0));
-        addParam(floatParam ("delay",    "Delay", 0.0f, 100.0f, 0.0f, "%", 0));
-        addParam(choiceParam("delaytime", "Delay Time", divisionNames(), 9));                // dotted eighth
-        addParam(floatParam ("reverb",   "Reverb", 0.0f, 100.0f, 0.0f, "%", 0));
-
-        addParam(choiceParam("lfoshape", "LFO Shape", {"Sine", "Triangle", "Saw", "Square", "Random"}, 0));
-        addParam(floatParam ("lforate",  "LFO Rate", 0.0f, 100.0f, 72.0f, "", 0));           // text from formatValue: Hz, or a division
-        addParam(boolParam  ("lfosync",  "LFO Sync", false));
-        addParam(floatParam ("lfofade",  "LFO Fade", 0.0f, 5000.0f, 0.0f, "ms", 0, 0.4f));   // per note: the LFO fades in
-        addParam(floatParam ("lfopitch", "LFO>Pitch", 0.0f, 12.0f, 0.0f, "st", 2, 0.35f));
-        addParam(floatParam ("lfolevel", "LFO>Level", 0.0f, 100.0f, 0.0f, "%", 0));
-        addParam(floatParam ("lfofm",    "LFO>FM", -100.0f, 100.0f, 0.0f, "%", 0));
-        addParam(floatParam ("lfocut",   "LFO>Cutoff", -100.0f, 100.0f, 0.0f, "%", 0));
         addParam(floatParam ("pitchamt", "Pitch Env", -48.0f, 48.0f, 0.0f, "st", 1));        // starts here, falls to the note
         addParam(logParam   ("pitchtime", "Pitch Time", 2.0f, 2000.0f, 60.0f, "ms", 0));
         addParam(floatParam ("wheelvib", "Wheel>Vib", 0.0f, 100.0f, 30.0f, "ct", 0));
@@ -260,6 +252,11 @@ public:
         addParam(choiceParam("shiftby",  "Shift By", {"Knob", "Velocity", "Random", "Cycle"}, kShiftKnob));
         addParam(intParam   ("shiftn",   "Shift Steps", 2, 8, 3));                            // how many positions Shift By moves over
 
+        mods_.addParams(*this,
+            {"Off", "LFO 1", "LFO 2", "Mod Env", "Filt Env", "Amp Env", "Velocity", "Key", "Random", "Mod Wheel", "Aftertouch"},
+            {"Off", "Pitch", "Cutoff", "Resonance", "Level", "Pan", "Chorus", "Delay", "Reverb", "LFO 1 Rate", "LFO 2 Rate",
+             "FM Amount", "Feedback", "Op1 Level", "Op2 Level", "Op3 Level", "Op4 Level", "Detune"});
+
         if (numParams() != kNumParams) mpc::log("FM Synth: parameter count mismatch (%d, expected %d)", numParams(), (int)kNumParams);
         enableMpe();        // always last: appends the standard MPE parameters
         addPrograms();
@@ -267,17 +264,13 @@ public:
 
     bool formatValue(int index, float plain, std::string& out) override
     {
-        if (index != pLfoRate) return false;
-        if (getBool(pLfoSync)) { out = divisionName(lfoDivision(plain)); return true; }
-        const float hz = lfoHz(plain);
-        char b[24]; std::snprintf(b, sizeof b, hz < 1.0f ? "%.2f Hz" : "%.1f Hz", (double)hz);
-        out = b; return true;
+        return mods_.formatValue(*this, index, plain, out);
     }
 
     void prepare(double sampleRate, int) override
     {
         sr_ = (float)sampleRate;
-        chorus_.prepare(sr_); delay_.prepare(sr_); reverb_.prepare(sr_);
+        mods_.prepare(sampleRate, kTick);
         for (Note& n : notes_) { n.filtL.setSampleRate(sampleRate); n.filtR.setSampleRate(sampleRate); }
         master_.setTime(15.0f, sampleRate); drive_.setTime(30.0f, sampleRate);
         dcK_ = 1.0f - std::exp(-kTwoPi * 6.0f / sr_);
@@ -289,13 +282,12 @@ public:
         for (Note& n : notes_) n.kill();
         stackSize_ = 0; hasLast_ = false; pedal_ = false; order_ = 0;
         wheel_ = press_ = bend_ = wheelS_ = pressS_ = 0.0f;
-        lfoPhase_ = 0.0f; lfo_ = 0.0f; tickLeft_ = 0;
+        tickLeft_ = 0;
         dcL_ = dcR_ = 0.0f;
         cycle_ = -1; sinceCycle_ = 1 << 30; wasPlaying_ = false;
         mpeIn_.reset();
-        chorus_.reset(); delay_.reset(); reverb_.reset();
+        mods_.reset();
         master_.snap(dbToGain(get(pMaster))); drive_.snap(get(pDrive) * 0.01f);
-        chMix_ = get(pChorus) * 0.01f; dlMix_ = get(pDelay) * 0.01f; rvMix_ = get(pReverb) * 0.01f;
     }
 
     void process(mpc::ProcessContext& ctx) override
@@ -320,7 +312,7 @@ private:
         info.name         = "FM Synth";
         info.vendor       = "Groundswell";                      // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC('G', 'Z', 'f', 'V');     // must match plugin.json "uid"
-        info.version      = 1200;
+        info.version      = 1300;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -360,9 +352,6 @@ private:
         return best;
     }
 
-    static float lfoHz(float plain) { return 0.05f * std::pow(600.0f, clamp(plain * 0.01f, 0.0f, 1.0f)); }        // 0.05..30 Hz
-    static int lfoDivision(float plain) { return kNumDivisions - 1 - (int)std::lround(clamp(plain * 0.01f, 0.0f, 1.0f) * (float)(kNumDivisions - 1)); }
-
     // ----- one note -------------------------------------------------------------------------------
     static constexpr int kMaxLayers = 4, kNumNotes = 16;      // slots; how many sound at once is s_.maxNotes
 
@@ -372,32 +361,30 @@ private:
         bool active = false, held = false, pedal = false, fading = false, dying = false;
         int note = 60, channel = 0, layers = 1;
         uint32_t order = 0;
-        float vel = 1.0f, pitch = 60.0f, target = 60.0f, glideStep = 0.0f, pitchEnv = 0.0f, lfoFade = 1.0f, fade = 1.0f;
+        float vel = 1.0f, pitch = 60.0f, target = 60.0f, glideStep = 0.0f, pitchEnv = 0.0f, rnd = 0.0f, fade = 1.0f;
         float press = 0.0f, slide = 0.0f;
         int shiftPos = 0;                                     // harmonics Shift By added to this note
         Layer layer[kMaxLayers];
         Env env[4], fenv;
+        mpc::ModVoice mod;                                    // this note's LFOs and mod envelope
         Ramp gain[4], fb, amp;
         SVF filtL, filtR;
-        void kill() { active = held = pedal = fading = dying = false; for (Env& e : env) e.kill(); fenv.kill(); }
+        void kill() { active = held = pedal = fading = dying = false; for (Env& e : env) e.kill(); fenv.kill(); mod.reset(); }
     };
 
     // ----- per-block parameter snapshot -----------------------------------------------------------
     struct Settings
     {
         int algo = 0, playMode = 0, layers = 1, maxNotes = 12, filter = 0;
-        float feedback = 0, fmAmount = 1, glideMs = 0, detune = 0, width = 0, bendRange = 2;
-        float opRatio[4] = {}, opHz[4] = {}, opLevel[4] = {}, opVel[4] = {}, opKey[4] = {};
+        float fbKnob = 0, fmAmount = 1, glideMs = 0, detune = 0, width = 0, bendRange = 2;
+        float opRatio[4] = {}, opHz[4] = {}, opKnob[4] = {}, opVel[4] = {}, opKey[4] = {};
         bool opFixed[4] = {};
         const float* opWave[4] = {};
         EnvShape opEnv[4], filtEnv;
         float cutoff = 18000, reso = 0, filtAmt = 0;
-        float lfoInc = 0, lfoFadeInc = 1, lfoPitch = 0, lfoLevel = 0, lfoFm = 0, lfoCut = 0;
-        int lfoShape = 0;
         int shift = 0, shiftBy = 0, shiftSteps = 3;
         float pitchAmt = 0, pitchK = 0, wheelVib = 0, wheelFm = 0;
         bool mpe = false, pressOn = false, slideOn = false;
-        float delaySec = 0.3f;
     } s_;
 
     void readParams(const mpc::ProcessContext& ctx)
@@ -409,8 +396,7 @@ private:
         static const int layers[3] = {1, 2, 4}, notes[3] = {12, 8, 5};
         const int u = clamp(getInt(pUnison), 0, 2);
         s.layers = layers[u]; s.maxNotes = notes[u];
-        const float fb = get(pFeedback) * 0.01f;
-        s.feedback = fb * std::sqrt(fb) * 0.2f;            // a clean saw near 70 %, breaking into noise at the top
+        s.fbKnob = get(pFeedback) * 0.01f;
         s.fmAmount = get(pFmAmount) * 0.01f;
         s.glideMs = get(pGlide); s.detune = get(pDetune); s.width = get(pWidth) * 0.01f; s.bendRange = (float)getInt(pBend);
 
@@ -421,8 +407,7 @@ private:
             s.opRatio[o] = kRatios[clamp(getInt(op(o, oRatio)), 0, kNumRatios - 1)] * fine;
             s.opFixed[o] = getInt(op(o, oMode)) == 1;
             s.opHz[o]    = get(op(o, oFixed)) * fine;
-            const float l = get(op(o, oLevel)) * 0.01f;
-            s.opLevel[o] = l * l;
+            s.opKnob[o]  = get(op(o, oLevel)) * 0.01f;
             s.opVel[o]   = get(op(o, oVel)) * 0.01f;
             s.opKey[o]   = get(op(o, oKey)) * 0.01f;
             s.opWave[o]  = tables().w[clamp(getInt(op(o, oWave)), 0, kNumWaves - 1)];
@@ -433,23 +418,7 @@ private:
         s.filtEnv.set(get(pFA), get(pFD), get(pFS) * 0.01f, get(pFR), tickRate);
 
         const mpc::Transport& t = ctx.transport;
-        const double bpm = t.tempoValid ? t.bpm : 120.0;
-        s.lfoShape = getInt(pLfoShape);
-        if (getBool(pLfoSync))
-        {
-            const float beats = divisionBeats(lfoDivision(get(pLfoRate)));
-            s.lfoInc = beatsToHz(beats, bpm) / tickRate;
-            if (t.playing && t.ppqValid)            // locked to the song: a jump back past zero is a new cycle
-            {
-                const float ph = ppqPhase(t.ppqPos, beats);
-                if (ph < lfoPhase_ - 0.5f) lfoHold_ = rng_.nextBipolar();
-                lfoPhase_ = ph;
-            }
-        }
-        else s.lfoInc = lfoHz(get(pLfoRate)) / tickRate;
-        const float fade = get(pLfoFade);
-        s.lfoFadeInc = fade < 1.0f ? 1.0f : 1000.0f / (fade * tickRate);
-        s.lfoPitch = get(pLfoPitch); s.lfoLevel = get(pLfoLevel) * 0.01f; s.lfoFm = get(pLfoFm) * 0.01f; s.lfoCut = get(pLfoCutoff) * 0.04f;
+        mods_.readBlock(*this, ctx);
         s.pitchAmt = get(pPitchAmt);
         s.pitchK = std::exp(-3.0f / (get(pPitchTime) * 0.001f * tickRate));       // 95 % of the way there in Pitch Time
         s.wheelVib = get(pWheelVib) * 0.01f; s.wheelFm = get(pWheelFm) * 0.01f;
@@ -465,8 +434,6 @@ private:
 
         master_.setTarget(dbToGain(get(pMaster)));
         drive_.setTarget(get(pDrive) * 0.01f);
-        s.delaySec = beatsToSeconds(divisionBeats(getInt(pDelayTime)), bpm);
-        while (s.delaySec > 1.95f) s.delaySec *= 0.5f;                            // the buffer is 2 s: halve, still in time
     }
 
     // ----- MIDI -----------------------------------------------------------------------------------
@@ -567,7 +534,7 @@ private:
     }
 
     void letGo(Note& n) { n.held = false; if (pedal_) n.pedal = true; else releaseNote(n); }
-    static void releaseNote(Note& n) { for (Env& e : n.env) e.release(); n.fenv.release(); }
+    static void releaseNote(Note& n) { for (Env& e : n.env) e.release(); n.fenv.release(); n.mod.noteOff(); }
 
     // The slot for a new note. Over the limit, the oldest released note (else the oldest) fades out quickly.
     Note& freeSlot()
@@ -615,14 +582,15 @@ private:
         n.press = s_.mpe ? (s_.pressOn ? mpeIn_.pressure(ch) : 0.0f) : 0.0f;     // the MPC sends these before the note
         n.slide = s_.mpe && s_.slideOn ? mpeIn_.slide(ch) * 2.0f - 1.0f : 0.0f;
         trigger(n, true);
-        if (tickLeft_ > 0) tickNote(n, tickLeft_);                                // join the running tick
+        if (tickLeft_ > 0) tickNote(n, tickLeft_, false, true);                                // join the running tick
     }
     void trigger(Note& n, bool fresh)
     {
         for (Env& e : n.env) e.start(fresh);
         n.fenv.start(fresh);
         n.pitchEnv = 1.0f;
-        n.lfoFade = s_.lfoFadeInc >= 1.0f ? 1.0f : 0.0f;
+        n.rnd = noteRng_.nextBipolar();                       // the Random source: one draw per note
+        n.mod.noteOn(mods_, fresh);
     }
     void moveTo(Note& n, int note, int ch, bool glide)
     {
@@ -654,25 +622,14 @@ private:
     // ----- control rate ---------------------------------------------------------------------------
     void tickGlobal()
     {
-        lfoPhase_ += s_.lfoInc;
-        if (lfoPhase_ >= 1.0f) { lfoPhase_ -= std::floor(lfoPhase_); lfoHold_ = rng_.nextBipolar(); }
-        const float p = lfoPhase_;
-        float target;
-        switch (s_.lfoShape)
-        {
-            case 0:  target = fastSin01(p); break;
-            case 1:  target = p < 0.5f ? 4.0f * p - 1.0f : 3.0f - 4.0f * p; break;
-            case 2:  target = 1.0f - 2.0f * p; break;
-            case 3:  target = p < 0.5f ? 1.0f : -1.0f; break;
-            default: target = lfoHold_; break;
-        }
-        lfo_ += (s_.lfoShape >= 2 ? 0.4f : 1.0f) * (target - lfo_);               // takes the click off the jumps
+        mods_.tick();
         wheelS_ += 0.04f * (wheel_ - wheelS_);
         pressS_ += 0.04f * ((s_.mpe ? mpeIn_.masterPressure() : press_) - pressS_);
-        for (Note& n : notes_) if (n.active) tickNote(n, kTick);
+        const Note* newest = monoNote();                                          // the effects and LFO rates follow it
+        for (Note& n : notes_) if (n.active) tickNote(n, kTick, true, &n == newest);
     }
 
-    void tickNote(Note& n, int len)
+    void tickNote(Note& n, int len, bool advance, bool newest)
     {
         const Settings& s = s_;
         const float invN = 1.0f / (float)len;
@@ -683,8 +640,6 @@ private:
             n.pitch += n.glideStep;
             if ((n.glideStep > 0.0f) == (n.pitch >= n.target)) { n.pitch = n.target; n.glideStep = 0.0f; }
         }
-        if (n.lfoFade < 1.0f) n.lfoFade = std::fmin(1.0f, n.lfoFade + s.lfoFadeInc);
-        const float lfo = lfo_ * n.lfoFade;
         float bend = bend_ * s.bendRange;
         float press = pressS_, slide = 0.0f;
         if (s.mpe)
@@ -694,14 +649,26 @@ private:
             bend = mpeIn_.masterBend() * s.bendRange + mpeIn_.bendSemitones(n.channel);
             press = std::fmax(press, n.press); slide = n.slide;
         }
-        const float semis = n.pitch + bend + s.pitchAmt * n.pitchEnv + lfo * (s.lfoPitch + s.wheelVib * wheelS_);
+
+        // The matrix. m[dPitch] is in semitones; 100 % at the others is a full turn of the knob, or 4 octaves of cutoff.
+        if (advance) n.mod.tick(mods_);
+        const float keyOct = (n.pitch - 60.0f) * (1.0f / 12.0f);
+        const float src[kNumSources] = {0.0f, n.mod.lfo[0], n.mod.lfo[1], n.mod.env.value, n.fenv.level, n.env[0].level, n.vel,
+                                        clamp(0.5f * keyOct, -1.0f, 1.0f), n.rnd, wheelS_, press};
+        float m[kNumDests];
+        mods_.matrix.apply(src, m, kNumDests);
+        if (newest) mods_.setShared(m);
+
+        const float semis = n.pitch + bend + s.pitchAmt * n.pitchEnv + m[dPitch] + n.mod.lfo[0] * s.wheelVib * wheelS_;
         n.pitchEnv *= s.pitchK;
         const float hz = midiToHz(clamp(semis, -24.0f, 150.0f));
 
         // Operators: frequency, then gain = envelope x level x velocity x key scale (x FM depth for modulators)
-        const float keyOct = (n.pitch - 60.0f) * (1.0f / 12.0f);
         const int carriers = kCarriers[s.algo];
-        float freq[4];
+        float freq[4], level[4];
+        for (int o = 0; o < 4; ++o) { const float l = clamp(s.opKnob[o] + m[dOp1 + o], 0.0f, 1.0f); level[o] = l * l; }
+        const float fbk = clamp(s.fbKnob + m[dFeedback], 0.0f, 1.0f);
+        const float feedback = fbk * std::sqrt(fbk) * 0.2f;                       // a clean saw near 70 %, breaking into noise at the top
         for (int o = 0; o < 4; ++o) freq[o] = clamp(s.opFixed[o] ? s.opHz[o] : hz * s.opRatio[o], 0.0f, sr_ * 0.45f);
         // Shift: whole steps of the carrier's frequency. hold = the least depth (cycles of phase) of a modulator that
         // feeds a carrier directly; it follows the carrier's envelope. The note is turned down as it gets brighter.
@@ -717,17 +684,17 @@ private:
                 while (!(carriers & (1 << c))) c = kTarget[s.algo][c];
                 const float step = std::fmax(s.opFixed[c] ? hz : freq[c], 1.0f);
                 freq[o] = std::fmin(freq[o] + (float)shift * step, sr_ * 0.45f);
-                if (kTarget[s.algo][o] == c) hold[o] = kShiftHold * std::fmin(1.0f, s.opLevel[o] * 20.0f);     // Level 0 stays silent
+                if (kTarget[s.algo][o] == c) hold[o] = kShiftHold * std::fmin(1.0f, level[o] * 20.0f);     // Level 0 stays silent
             }
         }
-        float fm = s.fmAmount * (1.0f + press + s.wheelFm * wheelS_ + s.lfoFm * lfo);
+        float fm = s.fmAmount * (1.0f + press + s.wheelFm * wheelS_ + m[dFm]);
         if (slide != 0.0f) fm *= std::pow(2.0f, slide);
         fm = clamp(fm, 0.0f, 4.0f);
         bool alive = false;
         for (int o = 0; o < 4; ++o)
         {
             const float e = env[o] = n.env[o].tick(s.opEnv[o]);
-            float g = s.opLevel[o] * (1.0f - s.opVel[o] + s.opVel[o] * n.vel * n.vel);
+            float g = level[o] * (1.0f - s.opVel[o] + s.opVel[o] * n.vel * n.vel);
             if (s.opKey[o] != 0.0f) g *= std::fmin(4.0f, std::pow(2.0f, keyOct * s.opKey[o]));
             if (carriers & (1 << o))
             {
@@ -743,37 +710,38 @@ private:
                 if (hold[o] > 0.0f) g = std::fmax(g, std::fmin(hold[o] * env[kTarget[s.algo][o]] * fm, cap));
             }
             n.gain[o].to(g, invN);
-            if (o == 3) n.fb.to(s.feedback * e, invN);
+            if (o == 3) n.fb.to(feedback * e, invN);
         }
 
         // Unison layers: detune and pan
         const float keyPan = clamp((n.pitch - 60.0f) * (1.0f / 48.0f), -1.0f, 1.0f) * s.width * 0.5f;
+        const float detune = clamp(s.detune + 50.0f * m[dDetune], 0.0f, 50.0f);
         const float phaseScale = 4294967296.0f / sr_;
         for (int l = 0; l < n.layers; ++l)
         {
             Layer& y = n.layer[l];
             const float pos = n.layers == 1 ? 0.0f : 2.0f * (float)l / (float)(n.layers - 1) - 1.0f;     // -1..1
-            const float cents = pos * s.detune;
+            const float cents = pos * detune;
             const float ratio = 1.0f + cents * 0.00057779f;                       // close enough up to 50 cents
             for (int o = 0; o < 4; ++o) y.inc[o] = (uint32_t)(freq[o] * (s.opFixed[o] ? 1.0f : ratio) * phaseScale);
-            equalPowerPan(n.layers == 1 ? keyPan : pos * s.width, y.panL, y.panR);
+            equalPowerPan(clamp((n.layers == 1 ? keyPan : pos * s.width) + m[dPan], -1.0f, 1.0f), y.panL, y.panR);
         }
 
         // Filter
         const float fe = n.fenv.tick(s.filtEnv);
         if (s.filter != kFiltOff)
         {
-            const float oct = s.filtAmt * fe + s.lfoCut * lfo + 0.4f * keyOct + 2.0f * slide;
+            const float oct = s.filtAmt * fe + 4.0f * m[dCutoff] + 0.4f * keyOct + 2.0f * slide;
             const float c = clamp(s.cutoff * std::pow(2.0f, clamp(oct, -9.0f, 9.0f)), 20.0f, 0.45f * sr_);
-            n.filtL.set(c, s.reso);
-            if (n.layers > 1) n.filtR.set(c, s.reso);
+            const float reso = clamp(s.reso + 0.95f * m[dReso], 0.0f, 0.95f);
+            n.filtL.set(c, reso);
+            if (n.layers > 1) n.filtR.set(c, reso);
         }
 
-        // Note level: tremolo, press, unison, and the quick fade of a stolen note
+        // Note level: matrix, press, unison, and the quick fade of a stolen note
         if (n.fading) { n.fade -= (float)kTick / (0.005f * sr_); if (n.fade <= 0.0f) { n.fade = 0.0f; alive = false; } }
         static const float layerGain[kMaxLayers + 1] = {1.0f, 1.0f, 0.72f, 0.6f, 0.52f};
-        const float trem = 1.0f - s.lfoLevel * 0.5f * (1.0f - lfo) * n.lfoFade;
-        n.amp.to(kNoteGain * layerGain[n.layers] * trem * (1.0f + 0.4f * press) * n.fade, invN);
+        n.amp.to(kNoteGain * layerGain[n.layers] * std::fmax(0.0f, 1.0f + m[dLevel]) * (1.0f + 0.4f * press) * n.fade, invN);
         n.dying = !alive;
     }
 
@@ -895,15 +863,6 @@ private:
         }
     }
 
-    // An effect's mix glides to its knob; at zero the effect is skipped and its memory cleared once.
-    template <typename Fx> static bool fxOn(float& mix, float target, int len, Fx& fx)
-    {
-        if (mix == 0.0f && target == 0.0f) return false;
-        mix += (target - mix) * std::fmin(1.0f, 0.0015f * (float)len);
-        if (target == 0.0f && mix < 0.0005f) { mix = 0.0f; fx.reset(); return false; }
-        return true;
-    }
-
     void effects(float* L, float* R, int len)
     {
         for (int i = 0; i < len; ++i)
@@ -917,9 +876,7 @@ private:
                 L[i] = fastTanh(L[i] * pre) * post; R[i] = fastTanh(R[i] * pre) * post;
             }
         }
-        if (fxOn(chMix_, get(pChorus) * 0.01f, len, chorus_)) chorus_.process(L, R, len, chMix_, 0.55f, 0.55f, Chorus::kChorus);
-        if (fxOn(dlMix_, get(pDelay) * 0.01f, len, delay_))   delay_.process(L, R, len, dlMix_ * 0.8f, s_.delaySec, 0.4f, 0.6f);
-        if (fxOn(rvMix_, get(pReverb) * 0.01f, len, reverb_)) reverb_.process(L, R, len, rvMix_, 0.62f, 0.55f, 12.0f);
+        mods_.effects(L, R, len);
         for (int i = 0; i < len; ++i) { const float g = master_.process(); L[i] *= g; R[i] *= g; }
     }
 
@@ -941,17 +898,14 @@ private:
 
     float sr_ = 44100.0f;
     int tickLeft_ = 0;
-    float lfoPhase_ = 0, lfo_ = 0, lfoHold_ = 0;
-    Xorshift32 rng_{0x51AFE5u}, shiftRng_{0x2C0FFEEu};
+    mpc::ModFx mods_;                             // LFOs, mod envelope, matrix, chorus, delay, reverb
+    Xorshift32 noteRng_{0x51AFE5u}, shiftRng_{0x2C0FFEEu};
     int cycle_ = -1, sinceCycle_ = 1 << 30;       // Shift By Cycle: the last step taken, and samples since
     bool wasPlaying_ = false;
 
-    float dcL_ = 0, dcR_ = 0, dcK_ = 0.001f, chMix_ = 0, dlMix_ = 0, rvMix_ = 0;
+    float dcL_ = 0, dcR_ = 0, dcK_ = 0.001f;
     Smoother master_, drive_;
     MpeInput mpeIn_;
-    Chorus chorus_;
-    PingPongDelay delay_;
-    SmallReverb reverb_;
 };
 
 } // namespace fmsynth

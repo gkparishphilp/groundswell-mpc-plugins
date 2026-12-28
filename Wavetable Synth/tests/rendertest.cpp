@@ -368,7 +368,7 @@ int realMain(int argc, char** argv)
             Session s(0, {{P::pTable1, (float)table}, {P::pMorph1, mode == 0 ? 0.0f : 50.0f}}, true);
             std::vector<Auto> a;
             if (mode == 0) for (int i = 0; i <= 400; ++i) a.push_back({0.3 + 4.0 * i / 400.0, P::pMorph1, (float)(100.0 * i / 400.0)});
-            else { s.set(P::pSrc1, kSrcLfo1); s.set(P::pDst1, kDstMorph1); s.set(P::pAmt1, 50); s.set(P::pL1Rate, 7.0f); s.set(P::pL1Mode, kLfoFree); }
+            else { s.set(P::pSrc1, kSrcLfo1); s.set(P::pDst1, kDstMorph1); s.set(P::pAmt1, 50); s.set(P::pL1Rate, mpc::dsp::lfoKnobForHz(7.0f)); s.set(P::pL1Mode, mpc::dsp::kLfoFree); }
             s.run(4.8, {on(0.05, note)}, a);
             g_noRamp = false;
             double worst = -300;
@@ -466,14 +466,14 @@ int realMain(int argc, char** argv)
     std::printf("\n== Tempo-synced LFOs ==\n");
     {
         // LFO 1: Sync, 1/4, square -> Level 100 %: the sound is gated on every beat
-        Session s(0, {{P::pL1Mode, kLfoSync}, {P::pL1Div, 7}, {P::pL1Shape, kShSquare}, {P::pSrc1, kSrcLfo1}, {P::pDst1, kDstLevel},
+        Session s(0, {{P::pL1Mode, mpc::dsp::kLfoSync}, {P::pL1Rate, mpc::dsp::lfoKnobForBeats(1.0f)}, {P::pL1Shape, mpc::dsp::kLfoSquare}, {P::pSrc1, kSrcLfo1}, {P::pDst1, kDstLevel},
                       {P::pAmt1, 100}, {P::pTable1, kTabBasic}, {P::pMorph1, 0}}, true);
         s.bpm = 123.0;
         double maxErr = 0.0; long long skipUntil = 0;
         s.perBlock = [&](Session& se) {
-            if (!se.playing || se.pos <= skipUntil) return;     // gph_ is from the previous block's ticks
+            if (!se.playing || se.pos <= skipUntil) return;     // it is from the previous block's ticks
             const double expect = std::fmod(se.ppqNow() / 1.0, 1.0);
-            double err = std::fabs(se.p->gph_[0] - expect); err = std::min(err, 1.0 - err);
+            double err = std::fabs(se.p->mods_.shared[0].phase() - expect); err = std::min(err, 1.0 - err);
             maxErr = std::max(maxErr, err);
         };
         s.play(true, 3.37); skipUntil = s.pos;
@@ -496,18 +496,18 @@ int realMain(int argc, char** argv)
         s.run(4.0);
         check(maxErr <= tickBeats + 512.0 / SR * s.bpm / 60.0 + 1e-6, "after relocating to ppq 17.81 the phase follows at once (max error %.4f beat)", maxErr);
         // stopped: runs at the tempo
-        Session f(0, {{P::pL1Mode, kLfoSync}, {P::pL1Div, 10}, {P::pL1Shape, kShSawUp}}, true);
+        Session f(0, {{P::pL1Mode, mpc::dsp::kLfoSync}, {P::pL1Rate, mpc::dsp::lfoKnobForBeats(0.5f)}, {P::pL1Shape, mpc::dsp::kLfoSawUp}}, true);
         f.bpm = 90.0; f.fixedBlock = 128;
         std::vector<double> wraps; float last = 0.0f;
-        f.perBlock = [&](Session& se) { const float ph = se.p->gph_[0]; if (ph < last) wraps.push_back((double)se.pos / SR); last = ph; };
+        f.perBlock = [&](Session& se) { const float ph = se.p->mods_.shared[0].phase(); if (ph < last) wraps.push_back((double)se.pos / SR); last = ph; };
         f.run(4.0, {on(0.01, 57)});
         double period = wraps.size() > 2 ? (wraps.back() - wraps.front()) / (double)(wraps.size() - 1) : 0.0;
         check(std::fabs(period - 0.5 * 60.0 / 90.0) < 0.004, "transport stopped: Sync 1/8 at 90 BPM cycles every %.4f s (expect %.4f)", period, 0.5 * 60.0 / 90.0);
         // Sync Rtg: per note, restarts with each note at tempo
-        Session r(0, {{P::pL1Mode, kLfoSyncRtg}, {P::pL1Div, 7}, {P::pL1Shape, kShSawUp}}, true);
+        Session r(0, {{P::pL1Mode, mpc::dsp::kLfoSyncRetrig}, {P::pL1Rate, mpc::dsp::lfoKnobForBeats(1.0f)}, {P::pL1Shape, mpc::dsp::kLfoSawUp}}, true);
         r.bpm = 120.0; r.fixedBlock = 64;
         r.run(0.3, {on(0.01, 57)});
-        const float ph1 = r.p->voices_[0].lph[0];
+        const float ph1 = r.p->voices_[0].mod.own_[0].phase();
         check(std::fabs(ph1 - (0.29 * 2.0 - std::floor(0.29 * 2.0))) < 0.02, "Sync Rtg 1/4 at 120 BPM: 0.29 s after the note the phase is %.3f (expect %.3f)", ph1, 0.58);
     }
 
@@ -746,8 +746,8 @@ int realMain(int argc, char** argv)
         t2.run(1.0, {on(0.05, 60), off(0.5, 60)});
         t2.run(40.0);
         int st2 = subnormals(t2.L.data(), t2.L.size()) + subnormals(t2.R.data(), t2.R.size());
-        for (auto& l : t2.p->reverb_.line_) st2 += subnormals(l.data(), l.size());
-        st2 += subnormals(t2.p->delay_.l_.data(), t2.p->delay_.l_.size()) + subnormals(t2.p->delay_.r_.data(), t2.p->delay_.r_.size());
+        for (auto& l : t2.p->mods_.reverb_.line_) st2 += subnormals(l.data(), l.size());
+        st2 += subnormals(t2.p->mods_.delay_.l_.data(), t2.p->mods_.delay_.l_.size()) + subnormals(t2.p->mods_.delay_.r_.data(), t2.p->mods_.delay_.r_.size());
         check(st2 == 0, "with the framework's flush-to-zero: no denormals in the output or the delay/reverb lines after 40 s (%d)", st2);
     }
 

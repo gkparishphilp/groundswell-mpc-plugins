@@ -137,15 +137,16 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   (tools/make_kits.py). Still to come: art, transient slicing, a way for grovr to hand it samples.
 - **FM Synth**: the melodic FM synth, made for grovr. Four operators with their own waveform, ratio,
   level and envelope, eight algorithms with a live diagram, feedback, FM Amount and Env Time macros,
-  a filter, LFO, pitch envelope, unison, and chorus, delay and reverb. MPE with fixed targets. 7 pages
+  a filter, LFO, pitch envelope, unison, and chorus, delay and reverb. MPE with fixed targets. 9 pages
   plus MPE, 28 programs. 1.1 added Shift: the modulators step up the harmonics while the pitch holds, by knob,
-  velocity, chance or a per-note cycle. Still to come: maybe DX/TX patch import, and a mod matrix.
+  velocity, chance or a per-note cycle. 1.3 added the shared MODS, MATRIX and FX tabs. Still to come: maybe
+  DX/TX patch import.
 - **Bass Synth** (was "Moray"): the bass voice, made for grovr. Two layers: an acid top (saw to pulse, a detuned pair,
   three filters, accents that build, constant-time slide, four drives at 2x oversampling) over a clean mono sub with its
-  own envelope, Punch and Warmth. 5 pages, 22 programs, no MPE. The step sequencer was left out: grovr and the MPC have one.
+  own envelope, Punch and Warmth. 7 pages, 30 programs, no MPE. The step sequencer was left out: grovr and the MPC have one.
 - **Chromatic Sample Player** (grovr's "Abalone"): the keygroup sampler. Folders of WAVs in Content/Sounds, nearest root plays,
   loops found by itself, four filters, mod slots, light effects. grovr hands it zones through loadSample (slot = root note,
-  128 + root = loop points). 6 pages, 24 programs, 12 starter sounds, no MPE. Still to come: maybe velocity layers.
+  128 + root = loop points). 7 pages, 24 programs, 12 starter sounds, no MPE. Still to come: maybe velocity layers.
 
 ## Up next (the user's favourites)
 

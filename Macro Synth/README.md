@@ -19,6 +19,16 @@ Every vendored file keeps its original copyright and MIT notice. See
 
 This project is not affiliated with or endorsed by Mutable Instruments.
 
+## New in 1.2
+
+**The same MODS, MATRIX and FX tabs as every Groundswell synth.** The last three tabs now have the same controls in the
+same places on Analog, Wavetable, Macro, FM and Bass Synth and on Chromatic Sample Player. New here: chorus, delay and reverb, which Macro Synth did not have, and a fade on each LFO.
+
+The built-in programs were converted to sound as before. The random LFO shapes draw different values than they did.
+
+**Projects saved with an earlier version:** the synth's own controls load as they were, but the LFOs, the mod envelope,
+the mod slots and the effects start from their defaults, because their controls changed. Set those again, or start from the program.
+
 ## New in 1.1
 
 **A new name and a new panel.** This plugin was called **Reef** until 1.1. The sound, the programs, the parameters,
@@ -28,8 +38,9 @@ tabs. The custom panel it replaced is in the git history.
 | Page | Rows |
 |---|---|
 | MAIN | Engine (Engine, Harmonics, Timbre, Morph) / Gate (Decay, LPG Colour, Hold) / Voice (Voices, Glide, Pan, Level) |
-| MOTION | Mod Envelope / LFO 1 / LFO 2 |
-| MOD | Source / Destination / Amount, one column for each of the four slots |
+| MODS | LFO 1 / LFO 2 (Shape, Rate, Mode, Fade) / Mod Envelope (ADSR) |
+| MATRIX | Source / Destination / Amount, one column for each of the four slots |
+| FX | Chorus (Amount, Rate, Depth, Type) / Delay (Amount, Time, Feedback, Tone) / Reverb (Amount, Size, Tone, Pre-delay) |
 
 `art/make_art.py` draws the backdrop and the side picture in code (`assets/`). Run it before `tools/build.py`. The
 Sounds mode tile and Track Edit icon come from the side picture:
@@ -50,6 +61,8 @@ Sounds mode tile and Track Edit icon come from the side picture:
 | 8 | Glide | 0…1000 ms | 0 ms | Portamento, as a pitch ramp per voice. |
 | 9 | Pan | −100…+100% | 0 | Equal-power, so centre is not 3 dB down. |
 | 10 | Hold | on/off | on | On: notes sustain until released. Off: every note plucks itself on a gate that rides Decay. |
+
+Parameters 11 to 46 are the standard MODS, MATRIX and FX tabs.
 
 ### Engines, in order
 
@@ -74,6 +87,20 @@ says** (342 KB measured: 10.7 KB per `plaits::Voice` plus the arena).
 It is a parameter for hardware's sake, not grovr's. Eight Plaits voices is real
 work, and an MPC's Cortex-A53 will want 2–4 where a desktop will not care. One
 binary, two sensible settings.
+
+## Modulation and effects
+
+- **LFO Rate** shows Hz in the Free and Retrig modes and note lengths in the synced ones.
+- **LFO Mode:** Free is one LFO for all the notes. Retrig gives each note its own, from the start. Sync follows the song
+  position. Sync Rtg gives each note its own, at the song's tempo. **Fade** brings an LFO in after the note starts.
+- **The matrix** has four slots. Each takes a source, sends it to a destination and scales it by an amount from -100 to
+  100 %. A slot adds to the knob without moving it, and several slots can share a destination.
+- **Sources:** LFO 1, LFO 2, Mod Env, Velocity, Key, Random (one draw per note), Mod Wheel, Aftertouch.
+- **Destinations:** Pitch, Level, Pan, Chorus, Delay, Reverb, LFO 1 Rate, LFO 2 Rate, Harmonics, Timbre, Morph, Engine, Decay, LPG Colour.
+- At 100 % Pitch moves an octave. The amount is curved for fine vibrato: 10 % is 0.12 semitone, 50 % is 3. There are no filter or amp envelopes here, because the engines have their own gate.
+- **Delay and Reverb work as sends** when a slot points at them, so what a note throws into the echo keeps ringing. The
+  effects and the LFO rates are shared by all the notes, so there the newest note counts.
+- **Chorus Type:** Chorus, Ensemble, Flange or Dual (two slow voices swept against each other).
 
 ## Build
 

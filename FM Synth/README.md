@@ -6,15 +6,30 @@ Four operators, each with its own waveform, ratio, level and envelope, wired tog
 Operators that reach the output (blue in the diagram) are heard. Operators that feed another one (violet) shape its
 tone: turn a violet operator's Level up and the sound gets brighter, and its envelope makes that brightness move.
 
+## New in 1.3
+
+**The same MODS, MATRIX and FX tabs as every Groundswell synth.** The last three tabs now have the same controls in the
+same places on Analog, Wavetable, Macro, FM and Bass Synth and on Chromatic Sample Player. New here: a second LFO, a modulation envelope, a four-slot matrix in place of the four fixed LFO amounts, and full effect controls.
+
+The built-in programs were converted to sound as before. The random LFO shapes draw different values than they did.
+
+**Projects saved with an earlier version:** the synth's own controls load as they were, but the LFOs, the mod envelope,
+the mod slots and the effects start from their defaults, because their controls changed. Set those again, or start from the program.
+
 ## Pages
 
 | Page | Rows |
 | --- | --- |
 | MAIN | Voice: Algorithm, Feedback, FM Amount, Env Time. Shift and Drive: Shift, Shift By, Shift Steps, Drive. Unison and Output: Unison, Detune, Width, Master |
 | OP 1 to OP 4 | Pitch: Ratio, Fine, Tuning (Ratio or Fixed), Fixed. Level and Wave: Level, Velocity, Key Scale, Wave. Envelope: Attack, Decay, Sustain, Release |
-| TONE | Filter: Filter, Cutoff, Resonance, Filter Env. Filter Envelope: ADSR. Effects: Chorus, Delay, Delay Time, Reverb |
-| MOD | LFO: Shape, Rate, Sync, Fade. LFO To: Pitch, Level, FM, Cutoff. Pitch: Play Mode, Glide, Pitch Env, Pitch Time |
+| TONE | Filter: Filter, Cutoff, Resonance, Filter Env. Filter Envelope: ADSR. Playing and Pitch: Play Mode, Glide, Pitch Env, Pitch Time |
+| MODS | LFO 1 / LFO 2 (Shape, Rate, Mode, Fade) / Mod Envelope (ADSR) |
+| MATRIX | Source / Destination / Amount, one column for each of the four slots |
+| FX | Chorus (Amount, Rate, Depth, Type) / Delay (Amount, Time, Feedback, Tone) / Reverb (Amount, Size, Tone, Pre-delay) |
 | MPE | The standard MPE settings |
+
+MAIN to TONE are on the MPC's first function key, with the MPE button. **MODS, MATRIX and FX are on the second one**,
+because a key holds eight pages at most.
 
 The diagram beside the controls follows the Algorithm knob.
 
@@ -66,7 +81,20 @@ to an operator set to Fixed.
 - Whole-number ratios sound harmonic. 1.41, 2.82, 3.46 and the like sound like bells and metal.
 - **Tuning: Fixed** stops an operator following the keyboard: clicks, thumps, formants.
 - **Key Scale** below zero turns an operator down as you play higher, which keeps bright sounds from getting shrill.
-- With LFO Sync on, LFO Rate steps through note values.
+
+## Modulation and effects
+
+- **LFO Rate** shows Hz in the Free and Retrig modes and note lengths in the synced ones.
+- **LFO Mode:** Free is one LFO for all the notes. Retrig gives each note its own, from the start. Sync follows the song
+  position. Sync Rtg gives each note its own, at the song's tempo. **Fade** brings an LFO in after the note starts.
+- **The matrix** has four slots. Each takes a source, sends it to a destination and scales it by an amount from -100 to
+  100 %. A slot adds to the knob without moving it, and several slots can share a destination.
+- **Sources:** LFO 1, LFO 2, Mod Env, Filt Env, Amp Env, Velocity, Key, Random (one draw per note), Mod Wheel, Aftertouch.
+- **Destinations:** Pitch, Cutoff, Resonance, Level, Pan, Chorus, Delay, Reverb, LFO 1 Rate, LFO 2 Rate, FM Amount, Feedback, Op1 Level to Op4 Level, Detune.
+- At 100 % Pitch moves an octave. The amount is curved for fine vibrato: 10 % is 0.12 semitone, 50 % is 3. The rest move the knob a large part of its travel.
+- **Delay and Reverb work as sends** when a slot points at them, so what a note throws into the echo keeps ringing. The
+  effects and the LFO rates are shared by all the notes, so there the newest note counts.
+- **Chorus Type:** Chorus, Ensemble, Flange or Dual (two slow voices swept against each other).
 
 ## Programs
 
@@ -82,7 +110,7 @@ Pluck Stab, Circuit Talk. With Shift: Vowel Bass and Five Colours (Cycle), Touch
 - CPU: under 1 % of one core on a recent Mac with 12 notes held, or with Unison 4 and all effects on. Not yet measured on
   an MPC.
 - The algorithms are the ones common to four-operator synths. It does not load DX or TX patches.
-- The effects are Wavetable Synth's, simplified.
+- The effects are the ones every Groundswell synth shares.
 
 ## Build
 

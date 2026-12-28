@@ -9,13 +9,23 @@ This file says what the code in front of you actually does today.
 
 * **uid `GV3d`** — pinned in `plugin.json` and in `src/AnalogSynth.cpp`'s `makeInfo()`.
   The host identifies a plugin by it; it must not change for Analog Synth's life.
-* **54 parameters, and the INDEX IS THE IDENTITY.** A saved MPC project stores
+* **69 parameters, and the INDEX IS THE IDENTITY.** A saved MPC project stores
   parameter *numbers*, so the order in `ParamIndex` is permanent — append only,
   never reorder. `plugins/Analog Synth/tests/analog-synth.test.mjs` asserts every name against
   its index so a reorder is a test failure rather than a silent rewrite of
   everybody's patches.
 * **Parameter 0 is Level**, because the MPC nudges parameter 0 from 0 to 1 and
   back on every load. Anything with a side effect there fires on load.
+
+## New in 1.3
+
+**The same MODS, MATRIX and FX tabs as every Groundswell synth.** The last three tabs now have the same controls in the
+same places on Analog, Wavetable, Macro, FM and Bass Synth and on Chromatic Sample Player. New here: a modulation envelope, a fade on each LFO, delay, reverb, and more to route.
+
+The built-in programs were converted to sound as before. The random LFO shapes draw different values than they did.
+
+**Projects saved with an earlier version:** the synth's own controls load as they were, but the LFOs, the mod envelope,
+the mod slots and the effects start from their defaults, because their controls changed. Set those again, or start from the program.
 
 ## New in 1.2
 
@@ -28,9 +38,10 @@ controls under tabs. The custom panel it replaced is in the git history.
 | OSC | Oscillator 1 / Oscillator 2 / Oscillator 2 Tuning |
 | MIX | Sub / Noise / Osc 2 Into Osc 1 (FM, Ring) |
 | FILTER | Filter / Movement (Filter Env, Key Track) / Filter Envelope |
-| AMP | Amp Envelope / Voice (Voices, Glide, Chorus) / Output |
-| LFO | LFO 1 / LFO 2 |
-| MOD | Source / Destination / Amount, one column for each of the four slots |
+| AMP | Amp Envelope / Voice (Voices, Glide) / Output |
+| MODS | LFO 1 / LFO 2 (Shape, Rate, Mode, Fade) / Mod Envelope (ADSR) |
+| MATRIX | Source / Destination / Amount, one column for each of the four slots |
+| FX | Chorus (Amount, Rate, Depth, Type) / Delay (Amount, Time, Feedback, Tone) / Reverb (Amount, Size, Tone, Pre-delay) |
 
 `art/make_art.py` draws the backdrop and the side picture in code (`assets/`). Run it before `tools/build.py`. The
 Sounds mode tile and Track Edit icon come from the side picture:
@@ -41,7 +52,7 @@ Sounds mode tile and Track Edit icon come from the side picture:
 Every parameter is **declared** — so the panel and a saved patch are
 complete from the first release and nothing has to be appended later — but they
 are **wired** a phase at a time. N1 was "it makes a sound"; N2 added the rest of
-the signal path; N3 added the modulation and the factory bank. **All 54 are now
+the signal path; N3 added the modulation and the factory bank. **All of them are
 wired**, and what remains is the grovr side (N4).
 
 | | parameters | state |
@@ -50,12 +61,12 @@ wired**, and what remains is the grovr side (N4).
 | Two oscillators, continuous SHAPE, PW, tuning | 2–10 | wired |
 | Filter: four characters, cutoff, reso, drive, bipolar env, key track | 17–22 | wired |
 | Amp and filter envelopes | 23–30 | wired |
-| Voices, Glide | 39, 40 | wired |
+| Voices, Glide | 31, 32 | wired |
 | Sub and its wave, noise and its colour | 11–14 | wired (N2) |
 | FM, ring | 15, 16 | wired (N2) |
-| Chorus | 41 | wired (N2) |
-| Two LFOs | 31–38 | wired (N3) |
-| Four-slot mod matrix | 42–53 | wired (N3), every slot Off by default |
+| Two LFOs, mod envelope | 33–44 | wired (the shared `mpc_modfx.h`, since 1.3) |
+| Four-slot mod matrix | 45–56 | wired, every slot Off by default |
+| Chorus, delay, reverb | 57–68 | wired, every amount 0 by default |
 
 Everything N2 and N3 added is **bit-exact absent at its default**, by arithmetic
 rather than by a branch — `y + 0.0f * anything` is `y`, `y*(1-0) + (y*z)*0` is
@@ -65,6 +76,20 @@ arithmetic that cannot do otherwise rather than an `if` somebody can get wrong.
 The two exceptions are *calls* and not arithmetic — a PW route issues
 `setPulseWidth`, a pan route computes a pan law — and both are guarded on the
 offset being non-zero.
+
+## Modulation and effects
+
+- **LFO Rate** shows Hz in the Free and Retrig modes and note lengths in the synced ones.
+- **LFO Mode:** Free is one LFO for all the notes. Retrig gives each note its own, from the start. Sync follows the song
+  position. Sync Rtg gives each note its own, at the song's tempo. **Fade** brings an LFO in after the note starts.
+- **The matrix** has four slots. Each takes a source, sends it to a destination and scales it by an amount from -100 to
+  100 %. A slot adds to the knob without moving it, and several slots can share a destination.
+- **Sources:** LFO 1, LFO 2, Mod Env, Filt Env, Amp Env, Velocity, Key, Random (one draw per note), Mod Wheel, Aftertouch.
+- **Destinations:** Pitch, Cutoff, Resonance, Level, Pan, Chorus, Delay, Reverb, LFO 1 Rate, LFO 2 Rate, FM, Ring, Osc1 PW, Osc2 PW, Osc1 Level, Osc2 Level, Sub, Noise.
+- At 100 % Pitch moves an octave. The amount is curved for fine vibrato: 10 % is 0.12 semitone, 50 % is 3. What 100 % means elsewhere is listed below.
+- **Delay and Reverb work as sends** when a slot points at them, so what a note throws into the echo keeps ringing. The
+  effects and the LFO rates are shared by all the notes, so there the newest note counts.
+- **Chorus Type:** Chorus, Ensemble, Flange or Dual (two slow voices swept against each other).
 
 ## The parts worth knowing about
 
@@ -110,9 +135,9 @@ has to exist while inaudible: the classic two-operator FM patch is a silent
 modulator and an audible carrier, and a synth that skipped a source at zero
 level could not make it.
 
-**The chorus is grovr's, number for number.** Two delays at 18 and 24 ms, one
+**The Dual chorus type is grovr's chorus.** Two delays at 18 and 24 ms, one
 0.55 Hz sine sweeping them in *opposite* directions by up to 4 ms, one knob
-driving both the sweep width and the wet level, dry untouched. Counter-swept is
+used to drive both the sweep width and the wet level (now Depth and Amount), dry untouched. Counter-swept is
 the whole trick: the gap between the taps opens and closes, so on a steady sine
 they periodically cancel and the sound shimmers instead of warbling.
 
@@ -140,12 +165,12 @@ of them wrong:
   synced in rate and started by its note; dragging its phase back to the bar
   every block is exactly what the retrigger was asked not to do.
 
-And the shared pair advances **once per sample, outside the voice loop**. Inside
+And the shared pair advances **once per step of eight samples, outside the voice loop**. Inside
 it, an eight-note chord would run them at eight times the rate and "shared"
 would mean nothing.
 
 **The matrix scales are grovr's own numbers**, so a patch carried over in N4
-feels the same: pitch 12 semitones, level 0.4, ring 0.8, the four source levels
+feels the same: pitch 12 semitones (curved since 1.3), level 0.4, ring 0.8, the four source levels
 0.8, pan 1. Three could not be carried straight and the code says so where it
 departs — Cutoff modulates the knob **position** rather than ±4000 Hz absolute
 (converted from grovr's own number: at a mid knob ±0.57 of position *is*

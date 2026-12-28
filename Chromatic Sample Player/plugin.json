@@ -1,7 +1,7 @@
 {
   "name": "Chromatic Sample Player",
   "manufacturer": "Groundswell",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "sdk-version": "1.2",
   "format": "vst2",
   "kind": "instrument",
@@ -11,7 +11,7 @@
   "category": "Synth",
   "file32": "VST/chromatic-sample-player-arm32.so",
   "file64": "VST/chromatic-sample-player-arm64.so",
-  "description": "Chromatic Sample Player: plays recordings up and down the keyboard. Drop WAV files named with their notes into a folder and the nearest one plays; loops found automatically or set by hand, reverse, poly, mono or legato with glide, four filter characters, two envelopes, two LFOs and four mod slots, lo-fi, chorus, delay and reverb. 12 starter sounds.",
+  "description": "Chromatic Sample Player: plays recordings up and down the keyboard. Drop WAV files named with their notes into a folder and the nearest one plays; loops found automatically or set by hand, reverse, poly, mono or legato with glide, four filter characters, three envelopes, two LFOs and a four-slot mod matrix, lo-fi, chorus, delay and reverb. 12 starter sounds.",
   "author": "Groundswell",
   "url": "",
   "license": "MIT"

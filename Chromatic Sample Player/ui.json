@@ -32,7 +32,7 @@
           ]
         },
         {
-          "name": "Pitch and Level",
+          "name": "Pitch",
           "controls": [
             {
               "param": "Tune",
@@ -45,7 +45,7 @@
               "widget": "knob"
             },
             "Drift",
-            "Master"
+            "Bend Range"
           ]
         }
       ]
@@ -59,7 +59,7 @@
             "Trigger",
             "Voices",
             "Glide",
-            "Bend Range"
+            "Wheel Vibr"
           ]
         },
         {
@@ -67,17 +67,21 @@
           "controls": [
             "Velocity",
             "Vel>Start",
-            "Wheel Vibr",
+            "Vel>Cutoff",
             "empty"
           ]
         },
         {
-          "name": "Amp Envelope",
+          "name": "Output",
           "controls": [
-            "Amp Attack",
-            "Amp Decay",
-            "Amp Sustain",
-            "Amp Release"
+            {
+              "param": "Pan",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Spread",
+            "Lo-Fi",
+            "Master"
           ]
         }
       ]
@@ -103,8 +107,22 @@
               "widget": "knob"
             },
             "Key Track",
-            "Vel>Cutoff",
+            "empty",
             "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ENV",
+      "banks": [
+        {
+          "name": "Amp Envelope",
+          "controls": [
+            "Amp Attack",
+            "Amp Decay",
+            "Amp Sustain",
+            "Amp Release"
           ]
         },
         {
@@ -119,69 +137,78 @@
       ]
     },
     {
-      "name": "LFO",
+      "name": "MODS",
       "banks": [
         {
           "name": "LFO 1",
           "controls": [
-            "LFO Rate",
-            "LFO Sync",
-            "LFO Shape",
-            "LFO Retrig"
+            "LFO 1 Shape",
+            "LFO 1 Rate",
+            "LFO 1 Mode",
+            "LFO 1 Fade"
           ]
         },
         {
           "name": "LFO 2",
           "controls": [
-            "LFO2 Rate",
-            "LFO2 Sync",
-            "LFO2 Shape",
-            "LFO2 Retrig"
+            "LFO 2 Shape",
+            "LFO 2 Rate",
+            "LFO 2 Mode",
+            "LFO 2 Fade"
+          ]
+        },
+        {
+          "name": "Mod Envelope",
+          "controls": [
+            "Mod Attack",
+            "Mod Decay",
+            "Mod Sustain",
+            "Mod Release"
           ]
         }
       ]
     },
     {
-      "name": "MOD",
+      "name": "MATRIX",
       "banks": [
         {
           "name": "Source",
           "controls": [
-            "Src 1",
-            "Src 2",
-            "Src 3",
-            "Src 4"
+            "Source 1",
+            "Source 2",
+            "Source 3",
+            "Source 4"
           ]
         },
         {
           "name": "Destination",
           "controls": [
-            "Dst 1",
-            "Dst 2",
-            "Dst 3",
-            "Dst 4"
+            "Dest 1",
+            "Dest 2",
+            "Dest 3",
+            "Dest 4"
           ]
         },
         {
           "name": "Amount",
           "controls": [
             {
-              "param": "Amt 1",
+              "param": "Amount 1",
               "polarity": "bipolar",
               "widget": "knob"
             },
             {
-              "param": "Amt 2",
+              "param": "Amount 2",
               "polarity": "bipolar",
               "widget": "knob"
             },
             {
-              "param": "Amt 3",
+              "param": "Amount 3",
               "polarity": "bipolar",
               "widget": "knob"
             },
             {
-              "param": "Amt 4",
+              "param": "Amount 4",
               "polarity": "bipolar",
               "widget": "knob"
             }
@@ -193,12 +220,12 @@
       "name": "FX",
       "banks": [
         {
-          "name": "Colour and Space",
+          "name": "Chorus",
           "controls": [
-            "Lo-Fi",
             "Chorus",
-            "Reverb",
-            "Reverb Size"
+            "Chorus Rate",
+            "Chorus Depth",
+            "Chorus Type"
           ]
         },
         {
@@ -207,20 +234,16 @@
             "Delay",
             "Delay Time",
             "Delay Fdbk",
-            "empty"
+            "Delay Tone"
           ]
         },
         {
-          "name": "Stereo",
+          "name": "Reverb",
           "controls": [
-            {
-              "param": "Pan",
-              "polarity": "bipolar",
-              "widget": "knob"
-            },
-            "Spread",
-            "empty",
-            "empty"
+            "Reverb",
+            "Reverb Size",
+            "Reverb Tone",
+            "Pre-delay"
           ]
         }
       ]
