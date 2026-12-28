@@ -16,7 +16,8 @@
 //   the sound, fading out over its last quarter) -> Level x velocity (Accent) -> Pan -> kit Drive -> Master
 //   Reverse plays every sound backwards. Pads in the same Choke group cut each other off.
 //
-// PADS: MIDI notes 36-51 are pads 1-16 (the map repeats every 16). A kit with fewer than 16 sounds
+// PADS: MIDI notes 36-51 are pads 1-16 (the map repeats every 16). They are the 16 standard drum pads (mpc_drums.h), and
+// the starter kits put each sound on its own pad; your own kits should too. A sliced loop has no roles. A kit with fewer than 16 sounds
 // repeats them across the pads; a sliced loop repeats its slices.
 //
 // TWO KIT SOURCES
@@ -31,6 +32,7 @@
 // folder there and swaps it in when ready; sounding pads stop. The first kit is loaded in the constructor.
 
 #include "mpc_plugin.h"
+#include "mpc_drums.h"
 #include "dsp/math.h"
 #include "dsp/smoother.h"
 
@@ -81,6 +83,15 @@ constexpr int kPerPad = 5;
 enum PadSlot { pTune, pLength, pLevel, pPan, pChoke };
 constexpr int kNumParams = kPad0 + kNumPads * kPerPad;
 inline int pp(int pad, int slot) { return kPad0 + pad * kPerPad + slot; }
+
+// The pads are whatever is loaded; these are the drums a kit is expected to put there.
+const mpc::DrumPad kPadNames[kNumPads] = {
+    {"Kick", "P1", true}, {"Snare", "P2", true}, {"Clap", "P3", true}, {"Rim", "P4", true},
+    {"Closed Hat", "P5", true}, {"Open Hat", "P6", true}, {"Crash", "P7", true}, {"Bell", "P8", true},
+    {"Low Tom", "P9", true}, {"Mid Tom", "P10", true}, {"High Tom", "P11", true}, {"Perc 1", "P12", true},
+    {"Perc 2", "P13", true}, {"Perc 3", "P14", true}, {"Shaker", "P15", true}, {"Kick 2", "P16", true},
+};
+static_assert(kNumPads == (int)mpc::drums::kNumPads, "the pads are the standard pads");
 
 struct Sample
 {
@@ -367,6 +378,8 @@ public:
         drive_.setTime(30.0f, sampleRate);  drive_.snap(get(kDrive) * 0.01f);
     }
 
+    const mpc::DrumPad* drumPads() const override { return kPadNames; }
+
     void reset() override
     {
         for (auto& v : voices_) { v.active = false; v.declickL = v.declickR = 0.0f; }
@@ -413,7 +426,7 @@ private:
         info.name         = "Sample Drums";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1100;
+        info.version      = 1200;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -468,7 +481,7 @@ private:
     {
         if (ev.isNoteOn())
         {
-            const int pad = (((ev.note() - 36) % kNumPads) + kNumPads) % kNumPads;
+            const int pad = mpc::drums::padOf(ev.note());
             const Kit* kit = current_;
             if (!kit || kit->samples.empty()) return;
 
@@ -530,10 +543,10 @@ private:
     {
         std::vector<float> base((size_t)numParams());
         for (int i = 0; i < numParams(); ++i) base[(size_t)i] = param(i).def;
-        // One program per starter kit; the hats choke on the 808, 909 and digital kits.
+        // One program per starter kit; the closed and open hat choke each other on the four drum kits.
         struct P { const char* name; int kit; int closed, open; };
-        const P progs[] = {{"Analog 808", 1, 4, 5}, {"Analog 909", 2, 4, 5}, {"Digital", 3, 5, 6},
-                           {"FM", 4, -1, -1}, {"Break Slices", 5, -1, -1}};
+        const P progs[] = {{"Analog 808", 1, 4, 5}, {"Analog 909", 2, 4, 5}, {"Digital", 3, 4, 5},
+                           {"FM", 4, 4, 5}, {"Break Slices", 5, -1, -1}};
         for (const P& p : progs)
         {
             std::vector<float> x = base;

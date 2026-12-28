@@ -59,21 +59,26 @@ def kit(folder, items):
 def main():
     for f in LIB.values():
         if not os.path.exists(f): sys.exit("build this first: " + f)
-    if os.path.isdir(OUT): shutil.rmtree(OUT)
-    os.makedirs(OUT)
+    os.makedirs(OUT, exist_ok=True)
+    for f in ("01 Analog 808", "02 Analog 909", "03 Digital", "04 FM", "05 Break"):      # only ours: README.txt and other kits stay
+        shutil.rmtree(os.path.join(OUT, f), ignore_errors=True)
     names = ["Kick", "Snare", "Clap", "Rim", "Closed Hat", "Open Hat", "Cymbal", "Cowbell",
              "Low Tom", "Mid Tom", "High Tom", "Clave", "Low Conga", "High Conga", "Maracas", "Boom"]
     kit("01 Analog 808", [("analog", 0, 36 + i, n) for i, n in enumerate(names)])
     kit("02 Analog 909", [("analog", 1, 36 + i, n) for i, n in enumerate(names)])
-    dn = ["Drum 1", "Drum 2", "Drum 3", "Snare", "Clap", "Closed Hat", "Open Hat"]
-    kit("03 Digital", [("digital", 0, 36 + i, n) for i, n in enumerate(dn)] +
-                      [("digital", 1, 36 + i, "Techno " + n) for i, n in enumerate(dn)] +
-                      [("digital", 2, 36, "Zap Kick"), ("digital", 2, 37, "Zap Tom")])
-    fn = ["Kick", "Snare", "Tom", "Clave", "Hat", "Bell"]
-    kit("04 FM", [("fm", 0, 36 + i, n) for i, n in enumerate(fn)] +
-                 [("fm", 2, 36 + i, "Metal " + n) for i, n in enumerate(fn)] +
-                 [("fm", 3, 36, "Wood Kick"), ("fm", 3, 38, "Wood Tom"), ("fm", 3, 39, "Wood Clave"),
-                  ("fm", 3, 41, "Marimba")])
+    # Every kit is in the order of the 16 standard drum pads (framework/mpc_drums.h). These two plugins have fewer
+    # voices than pads, so the spare pads take sounds from their other programs that suit the pad.
+    # (program, note, name), pad by pad
+    kit("03 Digital", [("digital", p, n, name) for p, n, name in [
+        (0, 36, "Kick"), (0, 37, "Snare"), (0, 38, "Clap"), (0, 39, "Rim"),
+        (0, 40, "Closed Hat"), (0, 41, "Open Hat"), (0, 42, "Crash"), (0, 43, "Bell"),
+        (0, 44, "Low Tom"), (0, 45, "Mid Tom"), (0, 46, "High Tom"), (0, 47, "Zap"),
+        (2, 45, "Zap Tom"), (0, 49, "High Conga"), (1, 40, "Tight Hat"), (1, 36, "Techno Kick")]])
+    kit("04 FM", [("fm", p, n, name) for p, n, name in [
+        (0, 36, "Kick"), (0, 37, "Snare"), (0, 38, "Clap"), (3, 47, "Wood Clave"),
+        (0, 40, "Closed Hat"), (2, 40, "Metal Hat"), (2, 43, "Metal Bell"), (0, 43, "Bell"),
+        (0, 44, "Low Tom"), (2, 45, "Metal Tom"), (3, 45, "Wood Tom"), (0, 47, "Clave"),
+        (2, 47, "Metal Clave"), (3, 43, "Marimba"), (0, 50, "Shaker"), (2, 36, "Metal Kick")]])
 
     # The break: Analog Drums' Hybrid kit, one bar at 96 BPM. Two bars are rendered and the second
     # kept, so the first bar's tails ring into its start as they would in a loop.

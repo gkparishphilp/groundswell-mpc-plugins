@@ -9,15 +9,21 @@ rebuilt here as an instrument of its own so the two characters stop sharing one 
 
 ## The pads
 
-| Note | Trigger | Note | Trigger |
-|---|---|---|---|
-| 36 C1 | Drum 1 (a kick by default) | 40 | Clap |
-| 37 | Drum 2 (a tom) | 41 | Closed Hat |
-| 38 | Drum 3 (an FM zap) | 42 | Open Hat |
-| 39 | Snare | 43 | Drum 1 again |
+The 16 standard drum pads every Groundswell kit shares (`docs/drum-pads.md`). Seven are the voices; the others, in
+*italics*, are stand-ins made from a voice's current settings with the pitch, decay or sweep moved, so they follow its knobs.
 
-The map repeats every 8 notes. The closed and open hat are one voice, so each cuts the other off. Drums are
-one-shots: note-offs are ignored. Retriggering a ringing voice fades the old hit over 3 ms.
+| Note | Pad | Note | Pad | Note | Pad | Note | Pad |
+|---|---|---|---|---|---|---|---|
+| 36 C1 | Kick (Drum 1) | 37 | Snare | 38 | Clap | 39 | *Rim (Snare)* |
+| 40 | Closed Hat | 41 | Open Hat | 42 | *Crash (Clap)* | 43 | *Bell (Drum 3)* |
+| 44 | *Low Tom (Drum 2)* | 45 | Mid Tom (Drum 2) | 46 | *High Tom (Drum 2)* | 47 | Zap (Drum 3) |
+| 48 | *Low Conga (Drum 2)* | 49 | *High Conga (Drum 2)* | 50 | *Shaker (Hat)* | 51 | *Low Kick (Drum 1)* |
+
+**New in 1.1.** Before, notes 36-42 were Drum 1, Drum 2, Drum 3, Snare, Clap, Closed Hat and Open Hat, so patterns written
+then play different drums. The voices and programs sound as they did.
+
+Every other note wraps onto these 16. The closed and open hat are one voice, so each cuts the other off; a stand-in never
+cuts off the voice it borrows. Drums are one-shots: note-offs are ignored. Retriggering a pad fades its old hit over 3 ms.
 
 ## The voices
 

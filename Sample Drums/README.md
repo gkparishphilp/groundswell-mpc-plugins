@@ -37,7 +37,7 @@ Groundswell - VST - Sample Drums/Content/Kits/
 - New folders show up after the plugin is reloaded; new files in a folder load when Kit is turned to it.
 
 **Starter kits**, rendered from our own drum plugins by `tools/make_kits.py` (nothing borrowed, 2.5 MB):
-1 Analog 808 and 2 Analog 909 (Analog Drums, all 16 voices), 3 Digital (Digital Drums), 4 FM (FM Drums),
+1 Analog 808 and 2 Analog 909 (Analog Drums, all 16 voices), 3 Digital (Digital Drums), 4 FM (FM Drums, with some of its Metal and Wood sounds),
 5 Break (one bar of Analog Drums at 96 BPM, for slicing). Kits 6-16 are empty, for yours.
 
 ## Controls
@@ -48,7 +48,8 @@ Groundswell - VST - Sample Drums/Content/Kits/
 | P 1-4 ... P 13-16 | per pad: Tune (±24 st), Length (how much of the sound plays; it fades over its last quarter), Level |
 | PAN, MIX, CHOKE | per pad: Pan, and Choke group (pads in the same group 1-3 cut each other off) |
 
-Pads are MIDI notes 36-51 (the map repeats every 16). Programs: Analog 808, Analog 909, Digital, FM (each
+Pads are MIDI notes 36-51 (the map repeats every 16): the 16 standard drum pads (`docs/drum-pads.md`), which the starter
+kits follow. **1.2 put the Digital and FM starter kits in that order**, so patterns written on those two play different sounds. Programs: Analog 808, Analog 909, Digital, FM (each
 picks its kit; the hat pairs choke) and Break Slices.
 
 Parameter order and ids are permanent: new parameters go at the end.

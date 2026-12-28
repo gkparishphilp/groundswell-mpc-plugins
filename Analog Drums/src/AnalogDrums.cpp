@@ -17,7 +17,7 @@
 //   Kick, Snare, Clap and the Hats (closed, open, cymbal) each have an 808 / 909 Model switch.
 //   The closed hat chokes the open hat, as on the originals.
 //
-// THE PADS (MIDI note: drum)
+// THE PADS (MIDI note: drum). The 16 standard drum pads (mpc_drums.h), every one a voice of its own.
 //
 //   36 Kick     37 Snare    38 Clap     39 Rim
 //   40 CHat     41 OHat     42 Cymbal   43 Cowbell
@@ -34,6 +34,7 @@
 // core; the MPC is ~10x slower.
 
 #include "mpc_plugin.h"
+#include "mpc_drums.h"
 #include "dsp/math.h"
 #include "dsp/noise.h"
 #include "dsp/onepole.h"
@@ -79,7 +80,6 @@ enum GlobalParam
 enum VoiceParam { kTune = 0, kDecay, kTone, kLevel, kPerVoice };
 
 constexpr int kNumParams = kNumGlobals + kNumDrums * kPerVoice;
-constexpr int kFirstNote = 36;
 
 inline int vp(int drum, int which) { return kNumGlobals + drum * kPerVoice + which; }
 
@@ -92,6 +92,14 @@ const DrumInfo kDrums[kNumDrums] = {
     {"ltom",    "LTom",   -0.45f}, {"mtom",    "MTom",  -0.10f}, {"htom",    "HTom",   0.30f}, {"clave",   "Clave",  0.45f},
     {"lconga",  "LConga", -0.35f}, {"hconga",  "HConga", 0.35f}, {"maracas", "Maraca", 0.55f}, {"boom",    "Boom",   0.00f},
 };
+
+const mpc::DrumPad kPadNames[kNumDrums] = {
+    {"Kick", "Kick", true},        {"Snare", "Snare", true},      {"Clap", "Clap", true},       {"Rim", "Rim", true},
+    {"Closed Hat", "CHat", true},  {"Open Hat", "OHat", true},    {"Cymbal", "Cymbal", true},   {"Cowbell", "Bell", true},
+    {"Low Tom", "LTom", true},     {"Mid Tom", "MTom", true},     {"High Tom", "HTom", true},   {"Clave", "Clave", true},
+    {"Low Conga", "LConga", true}, {"High Conga", "HConga", true}, {"Maracas", "Maraca", true}, {"Boom", "Boom", true},
+};
+static_assert(kNumDrums == (int)mpc::drums::kNumPads && kBoom == (int)mpc::drums::padKick2, "the voices are the standard pads, in order");
 
 // lo * (hi/lo)^t: knob travel that feels even for times and frequencies
 inline float expMap(float t, float lo, float hi) { return lo * std::pow(hi / lo, clamp(t, 0.0f, 1.0f)); }
@@ -499,6 +507,8 @@ public:
         drive_.snap(get(kDrive) * 0.01f);
     }
 
+    const mpc::DrumPad* drumPads() const override { return kPadNames; }
+
     void reset() override
     {
         for (auto& v : voices_) v.kill();
@@ -552,7 +562,7 @@ private:
         info.name         = "Analog Drums";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1010;           // 1.0.1.0
+        info.version      = 1020;           // 1.0.2.0
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -568,7 +578,7 @@ private:
         {
             // 36..51 are the 16 pads of bank A; every other note wraps onto them, so any pad bank or
             // keyboard octave plays the kit.
-            const int d = (((ev.note() - kFirstNote) % kNumDrums) + kNumDrums) % kNumDrums;
+            const int d = mpc::drums::padOf(ev.note());
             if (d == kCHat) voices_[kOHat].choke();
 
             const float vel = (float)ev.velocity() / 127.0f;

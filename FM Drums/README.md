@@ -31,8 +31,21 @@ Parameter order and ids are permanent: new parameters go at the end.
 
 ## Pads
 
-MIDI notes 36-41 play voices 1-6, and the map repeats every 6 notes. The defaults: 1 Kick, 2 Snare, 3 Tom,
-4 Clave, 5 Hat, 6 Bell. Drums are one-shots; retriggering a ringing voice fades the old hit over 3 ms.
+The 16 standard drum pads every Groundswell kit shares (`docs/drum-pads.md`). Six are the voices; the others, in *italics*,
+are stand-ins made from a voice's current settings with the pitch, decay or noise moved, so they follow its knobs.
+
+| Note | Pad | Note | Pad | Note | Pad | Note | Pad |
+|---|---|---|---|---|---|---|---|
+| 36 C1 | Kick (V1) | 37 | Snare (V2) | 38 | *Clap (V2)* | 39 | *Rim (V4)* |
+| 40 | Closed Hat (V5) | 41 | *Open Hat (V5)* | 42 | *Crash (V5)* | 43 | Bell (V6) |
+| 44 | *Low Tom (V3)* | 45 | Mid Tom (V3) | 46 | *High Tom (V3)* | 47 | Clave (V4) |
+| 48 | *Low Conga (V3)* | 49 | *High Conga (V3)* | 50 | *Shaker (V5)* | 51 | *Low Kick (V1)* |
+
+**New in 1.1.** Before, notes 36-41 were voices 1-6 in order, so patterns written then play different drums. The voices and
+programs sound as they did.
+
+Every other note wraps onto these 16. The closed and open hat cut each other off; a stand-in never cuts off the voice it
+borrows, unless you put that voice in a Choke group. Drums are one-shots; retriggering a pad fades its old hit over 3 ms.
 
 ## Programs
 

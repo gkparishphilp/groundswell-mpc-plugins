@@ -19,12 +19,15 @@
 //
 // CHOKE: voices given the same Choke group (1-3) cut each other off, like a closed and open hat.
 //
-// PADS: MIDI notes 36-41 play voices 1-6 and the map repeats every 6 notes.
-// Defaults: 1 Kick, 2 Snare, 3 Tom, 4 Clave, 5 Hat, 6 Bell. Any voice can be any sound.
+// PADS: the 16 standard drum pads from note 36 (mpc_drums.h). Six are the voices themselves: 36 Kick (1), 37 Snare (2),
+// 40 Closed Hat (5), 43 Bell (6), 45 Mid Tom (3), 47 Clave (4). The other ten are stand-ins: a voice's own settings with
+// the pitch, decay and noise moved (kPads below), so they follow the voice's knobs. Each sounds on its own, without
+// cutting off the voice it borrows. Any voice can still be any sound.
 //
 // CPU: three table sines and three multiplies of envelope per sounding voice per sample.
 
 #include "mpc_plugin.h"
+#include "mpc_drums.h"
 #include "dsp/math.h"
 #include "dsp/noise.h"
 #include "dsp/oscillator.h"
@@ -58,6 +61,22 @@ inline int vp(int v, int slot) { return kVoice0 + v * kPerVoice + slot; }
 
 enum Slot { cTune, cDecay, cSweep, cNoise, aRatio, aLevel, aDecay, aFeedback, bRatio, bLevel, bDecay, bAlgo };
 enum Algo { kStack = 0, kTwin, kSplit };
+
+// What each pad plays: a voice, and for a stand-in how far its settings move. Order: mpc::drums::Pad.
+struct PadSound { int voice; float tune, decay, noise; };       // semitones, times, added %
+const PadSound kPads[mpc::drums::kNumPads] = {
+    {0,   0, 1.0f,  0}, {1,  0, 1.0f, 0}, {1,  7, 0.8f, 30}, {3,  -7, 0.7f,  0},     // Kick, Snare, Clap, Rim
+    {4,   0, 1.0f,  0}, {4,  0, 5.0f, 0}, {4, -3,  14.0f, 25}, {5, 0, 1.0f,  0},     // Closed Hat, Open Hat, Crash, Bell
+    {2,  -5, 1.2f,  0}, {2,  0, 1.0f, 0}, {2,  5, 0.85f, 0}, {3,   0, 1.0f,  0},     // Low, Mid, High Tom, Perc 1
+    {2,  10, 0.6f,  0}, {2, 15, 0.5f, 0}, {4,  5, 0.6f, 30}, {0,  -3, 1.5f,  0},     // Perc 2, Perc 3, Shaker, Kick 2
+};
+const mpc::DrumPad kPadNames[mpc::drums::kNumPads] = {
+    {"Kick", "V1", true},        {"Snare", "V2", true},     {"Clap", "V2", false},     {"Rim", "V4", false},
+    {"Closed Hat", "V5", true},  {"Open Hat", "V5", false}, {"Crash", "V5", false},    {"Bell", "V6", true},
+    {"Low Tom", "V3", false},    {"Mid Tom", "V3", true},   {"High Tom", "V3", false}, {"Clave", "V4", true},
+    {"Low Conga", "V3", false},  {"High Conga", "V3", false}, {"Shaker", "V5", false}, {"Low Kick", "V1", false},
+};
+using namespace mpc::drums;
 
 struct Voice
 {
@@ -179,10 +198,13 @@ public:
 
     void prepare(double sampleRate, int) override
     {
-        for (int v = 0; v < kNumVoices; ++v) voices_[v].prepare((float)sampleRate, 0x9E3779B9u * (uint32_t)(v + 7));
+        for (int p = 0; p < kNumPads; ++p)
+            voices_[p].prepare((float)sampleRate, 0x9E3779B9u * (uint32_t)(kPads[p].voice + 7 + (kPadNames[p].own ? 0 : 16 * (p + 1))));
         master_.setTime(15.0f, sampleRate); master_.snap(dbToGain(get(kMaster)));
         drive_.setTime(30.0f, sampleRate);  drive_.snap(get(kKitDrive) * 0.01f);
     }
+
+    const mpc::DrumPad* drumPads() const override { return kPadNames; }
 
     void reset() override
     {
@@ -231,7 +253,7 @@ private:
         info.name         = "FM Drums";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1000;
+        info.version      = 1100;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -265,16 +287,21 @@ private:
     {
         if (ev.isNoteOn())
         {
-            const int v = (((ev.note() - 36) % kNumVoices) + kNumVoices) % kNumVoices;
+            const int pad = padOf(ev.note()), v = kPads[pad].voice;
             float p[kPerVoice];
             for (int s = 0; s < kPerVoice; ++s) p[s] = get(vp(v, s));
+            const PadSound& ps = kPads[pad];
+            for (int s : {(int)cDecay, (int)aDecay, (int)bDecay}) p[s] = clamp(p[s] * ps.decay, 1.0f, 4000.0f);
+            p[cNoise] = clamp(p[cNoise] + ps.noise, 0.0f, 100.0f);
             const int group = getInt(kChoke0 + v);
             if (group > 0)
-                for (int w = 0; w < kNumVoices; ++w)
-                    if (w != v && getInt(kChoke0 + w) == group) voices_[w].choke();
+                for (int w = 0; w < kNumPads; ++w)
+                    if (w != pad && getInt(kChoke0 + kPads[w].voice) == group) voices_[w].choke();
+            if (pad == padClosedHat) voices_[padOpenHat].choke();
+            if (pad == padOpenHat) voices_[padClosedHat].choke();
             const float vel = (float)ev.velocity() / 127.0f;
             const float acc = get(kAccent) * 0.01f, vf = get(kVelFm) * 0.01f;
-            voices_[v].trigger(p, get(kKitTune), get(kLevel0 + v) * 0.01f * kTrim[v] * ((1.0f - acc) + acc * vel),
+            voices_[pad].trigger(p, get(kKitTune) + ps.tune, get(kLevel0 + v) * 0.01f * kTrim[v] * (pad == padCrash ? 0.65f : 1.0f) * ((1.0f - acc) + acc * vel),
                                (1.0f - vf) + vf * vel * 1.25f);
         }
         else if (ev.isController() && (ev.controller() == 120 || ev.controller() == 123))
@@ -287,9 +314,10 @@ private:
     {
         float* L = ctx.outputs[0];
         float* R = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
-        for (int v = 0; v < kNumVoices; ++v)
+        for (int pad = 0; pad < kNumPads; ++pad)
         {
-            Voice& vc = voices_[v];
+            Voice& vc = voices_[pad];
+            const int v = kPads[pad].voice;
             if (!vc.active) continue;
             for (int i = from; i < to && vc.active; ++i)
             {
@@ -343,7 +371,7 @@ private:
 
     static constexpr float kTrim[kNumVoices] = {1.5f, 1.3f, 1.0f, 1.1f, 1.0f, 0.6f};
 
-    Voice voices_[kNumVoices];
+    Voice voices_[kNumPads];                    // one per pad: a stand-in never cuts off the voice it borrows
     float panL_[kNumVoices] = {}, panR_[kNumVoices] = {};
     Smoother master_, drive_;
 };

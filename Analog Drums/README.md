@@ -16,7 +16,7 @@ own controls instead of one engine switching between characters.
 | 44 | Low Tom | 45 | Mid Tom | 46 | High Tom | 47 | Clave |
 | 48 | Low Conga | 49 | High Conga | 50 | Maracas | 51 | Boom |
 
-Every other note wraps onto these 16, so any pad bank or keyboard octave plays the kit. Drums are one-shots:
+These are the 16 standard drum pads every Groundswell kit shares (`docs/drum-pads.md`). Every other note wraps onto them, so any pad bank or keyboard octave plays the kit. Drums are one-shots:
 note-offs are ignored. The closed hat chokes the open hat. Retriggering a drum while it rings fades the old hit
 over 3 ms instead of clicking.
 

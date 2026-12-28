@@ -21,14 +21,16 @@
 //      (sample-rate and bit reduction) -> Level, Pan
 //   kit: sum -> Drive -> Master -> out 1-2
 //
-// PADS (MIDI note: trigger), repeating every 8 notes
-//   36 Drum 1   37 Drum 2   38 Drum 3   39 Snare   40 Clap   41 Closed Hat   42 Open Hat   43 Drum 1
-// The closed and open hat are one voice, so each cuts the other off, as on the LXR.
+// PADS: the 16 standard drum pads from note 36 (mpc_drums.h). Seven are the voices themselves: 36 Kick (Drum 1), 37 Snare,
+// 38 Clap, 40 Closed Hat, 41 Open Hat, 45 Mid Tom (Drum 2), 47 Zap (Drum 3). The other nine are stand-ins: a voice's own
+// settings with the pitch, decay and sweep moved (kPads below), so they follow the voice's knobs. Each sounds on its own,
+// without cutting off the voice it borrows. The two hats are one voice, so each cuts the other off, as on the LXR.
 //
 // CPU: only sounding voices run; filters are set once per hit; every curve is a multiply per sample
 // (no exp/sin/pow in the sample loop). Six voices at once measure ~0.1 % of a laptop core.
 
 #include "mpc_plugin.h"
+#include "mpc_drums.h"
 #include "dsp/math.h"
 #include "dsp/noise.h"
 #include "dsp/oscillator.h"
@@ -47,7 +49,6 @@ namespace {
 // Parameters. ORDER AND IDS ARE PERMANENT once anyone has a project: append, never insert.
 // ---------------------------------------------------------------------------------------------
 enum VoiceId { kD1 = 0, kD2, kD3, kSnare, kClap, kHat, kNumVoices };
-enum Trigger { tD1 = 0, tD2, tD3, tSnare, tClap, tCHat, tOHat, kNumTriggers };
 
 enum Global
 {
@@ -75,6 +76,22 @@ const char* const kVoiceNames[kNumVoices] = {"D1", "D2", "D3", "SN", "CP", "HH"}
 const float kBaseHz[kNumVoices]           = {55.0f, 55.0f, 55.0f, 180.0f, 800.0f, 440.0f};
 
 inline float expMap(float t, float lo, float hi) { return lo * std::pow(hi / lo, clamp(t, 0.0f, 1.0f)); }
+
+// What each pad plays: a voice, and for a stand-in how far its settings move. Order: mpc::drums::Pad.
+struct PadSound { int voice; float tune, decay, sweep; };       // semitones, times, times (Pitch and Click)
+const PadSound kPads[mpc::drums::kNumPads] = {
+    {kD1,  0, 1.0f, 1.0f}, {kSnare, 0, 1.0f, 1.0f}, {kClap, 0, 1.0f, 1.0f}, {kSnare, 14, 0.2f, 1.0f},  // Kick, Snare, Clap, Rim
+    {kHat, 0, 1.0f, 1.0f}, {kHat, 0, 1.0f, 1.0f},   {kClap, 9, 6.0f, 1.0f}, {kD3,  5, 3.0f, 0.0f},     // Closed, Open Hat, Crash, Bell
+    {kD2, -5, 1.2f, 1.0f}, {kD2,  0, 1.0f, 1.0f},   {kD2,  5, 0.85f, 1.0f}, {kD3,  0, 1.0f, 1.0f},     // Low, Mid, High Tom, Perc 1
+    {kD2, 10, 0.6f, 0.5f}, {kD2, 15, 0.5f, 0.5f},   {kHat, 5, 0.6f, 1.0f},  {kD1, -3, 1.5f, 1.0f},     // Perc 2, Perc 3, Shaker, Kick 2
+};
+const mpc::DrumPad kPadNames[mpc::drums::kNumPads] = {
+    {"Kick", "D1", true},        {"Snare", "SN", true},       {"Clap", "CP", true},      {"Rim", "SN", false},
+    {"Closed Hat", "HH", true},  {"Open Hat", "HH", true},    {"Crash", "CP", false},    {"Bell", "D3", false},
+    {"Low Tom", "D2", false},    {"Mid Tom", "D2", true},     {"High Tom", "D2", false}, {"Zap", "D3", true},
+    {"Low Conga", "D2", false},  {"High Conga", "D2", false}, {"Shaker", "HH", false},   {"Low Kick", "D1", false},
+};
+using namespace mpc::drums;
 
 // ---------------------------------------------------------------------------------------------
 // Building blocks
@@ -365,10 +382,13 @@ public:
     void prepare(double sampleRate, int /*maxBlockSize*/) override
     {
         sr_ = (float)sampleRate;
-        for (int v = 0; v < kNumVoices; ++v) voices_[v].prepare(v, sr_, 0x85EBCA6Bu * (uint32_t)(v + 3));
+        for (int p = 0; p < kNumPads; ++p)
+            voices_[p].prepare(kPads[p].voice, sr_, 0x85EBCA6Bu * (uint32_t)(kPads[p].voice + 3 + (kPadNames[p].own ? 0 : 16 * (p + 1))));
         master_.setTime(15.0f, sampleRate); master_.snap(dbToGain(get(kMaster)));
         drive_.setTime(30.0f, sampleRate);  drive_.snap(get(kKitDrive) * 0.01f);
     }
+
+    const mpc::DrumPad* drumPads() const override { return kPadNames; }
 
     void reset() override
     {
@@ -417,7 +437,7 @@ private:
         info.name         = "Digital Drums";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1010;
+        info.version      = 1100;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -501,17 +521,22 @@ private:
     {
         if (ev.isNoteOn())
         {
-            int t = (((ev.note() - 36) % 8) + 8) % 8;
-            if (t == 7) t = tD1;                       // pad 8 is a second Drum 1
-            const int v = t == tCHat || t == tOHat ? kHat : (t == tClap ? kClap : t);   // triggers 0..4 are voices 0..4
+            const int pad = padOf(ev.note());
+            const PadSound& ps = kPads[pad];
+            const int v = ps.voice;
 
             float p[kPerVoice];
             for (int s = 0; s < kPerVoice; ++s) p[s] = get(vp(v, s));
+            const int decay = v <= kD3 ? (int)dDecay : v == kSnare ? (int)sDecay : (int)mDecay;
+            p[decay] = clamp(p[decay] * ps.decay, 1.0f, 4000.0f);
+            if (v <= kD3) { p[dPitch] *= ps.sweep; p[dClick] *= ps.sweep; }
+            if (pad == padRim) p[sRepeat] = 0.0f;       // one stick, whatever the snare's flam
+            if (pad == padCrash) p[mRepeat] = 0.0f;     // the clap's metal without its bursts
 
             const float vel = (float)ev.velocity() / 127.0f;
             const float accent = get(kAccent) * 0.01f;
             const float velGain = (1.0f - accent) + accent * vel;
-            voices_[v].trigger(p, t == tOHat, get(kKitTune), velGain, get(kLevel0 + v) * 0.01f * kTrim[v]);
+            voices_[pad == padOpenHat ? (int)padClosedHat : pad].trigger(p, pad == padOpenHat, get(kKitTune) + ps.tune, velGain, get(kLevel0 + v) * 0.01f * kTrim[v] * (pad == padCrash || pad == padBell ? 0.6f : 1.0f));
         }
         else if (ev.isController() && (ev.controller() == 120 || ev.controller() == 123))
         {
@@ -523,9 +548,10 @@ private:
     {
         float* L = ctx.outputs[0];
         float* R = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
-        for (int v = 0; v < kNumVoices; ++v)
+        for (int pad = 0; pad < kNumPads; ++pad)
         {
-            Voice& vc = voices_[v];
+            Voice& vc = voices_[pad];
+            const int v = kPads[pad].voice;
             if (!vc.active) continue;
             const float gl = panL_[v], gr = panR_[v];
             for (int i = from; i < to && vc.active; ++i)
@@ -587,7 +613,7 @@ private:
     static constexpr float kTrim[kNumVoices] = {1.25f, 0.85f, 0.85f, 1.0f, 0.6f, 0.65f};
 
     float sr_ = 44100.0f;
-    Voice voices_[kNumVoices];
+    Voice voices_[kNumPads];                    // one per pad (both hats share the Closed Hat's)
     float panL_[kNumVoices] = {}, panR_[kNumVoices] = {};
     Smoother master_, drive_;
 };
