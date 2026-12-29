@@ -15,11 +15,12 @@
 //               channel bend, MPE off = ordinary MIDI, programs leave the MPE settings alone
 // Then renders build/wavetable-synth-demo.wav (the 1.0 programs, then a slow Colour sweep),
 // build/wavetable-synth-demo-1.1.wav (the programs added in 1.1) and build/wavetable-synth-mpe-demo.wav (MPE
-// chords and leads: each note on its own channel with its own bend, Slide and Press).
+// chords and leads: each note on its own channel with its own bend, Slide and Press) and
+// build/wavetable-synth-ambient-demo.wav (the programs added in 1.5).
 //
 //   mkdir -p tests/build
 //   clang++ -std=c++17 -O2 -I../../framework tests/rendertest.cpp -o tests/build/rendertest
-//   tests/build/rendertest build/wavetable-synth-demo.wav build/wavetable-synth-demo-1.1.wav build/wavetable-synth-mpe-demo.wav
+//   tests/build/rendertest build/wavetable-synth-demo.wav build/wavetable-synth-demo-1.1.wav build/wavetable-synth-mpe-demo.wav build/wavetable-synth-ambient-demo.wav
 #include <vector>
 #include <cstdio>
 #include <cstdarg>
@@ -774,6 +775,36 @@ int realMain(int argc, char** argv)
     }
 
     // ================================================================================================
+    std::printf("\n== Ambient programs (1.5): one chord held for 50 s ==\n");
+    // Each must keep changing all the way through, at a steady loudness, and be audible soon after the key goes down.
+    for (int pr = 41; pr < numPrograms; ++pr)
+    {
+        Session a(pr); a.bpm = 90; a.playing = true;
+        a.run(62.0, {on(0.05, 45, 90), on(0.05, 52, 90), on(0.05, 57, 90), on(0.05, 60, 90), off(50, 45), off(50, 52), off(50, 57), off(50, 60)});
+        const char* name = a.p->programs_[(size_t)pr].name.c_str();
+        double loBr = 1e9, hiBr = 0, lo = 0, hi = -200, first = 0; std::string line; double early = 0, late = 0, prev = 0;
+        for (int w = 0; w < 12; ++w)               // 4 s windows from 2 s
+        {
+            const size_t i0 = S(2.0 + 4.0 * w), i1 = i0 + S(4.0); double e = 0, d = 0;
+            for (size_t i = i0 + 1; i < i1; ++i) { e += a.L[i] * a.L[i] + a.R[i] * a.R[i]; d += std::pow(a.L[i] - a.L[i - 1], 2) + std::pow(a.R[i] - a.R[i - 1], 2); }
+            const double br = std::sqrt(d / e) * SR / 6.2831853, lev = 10 * std::log10(e / (2 * S(4.0)));     // brightness: rms frequency
+            if (w == 0) { first = br; lo = hi = lev; }
+            else { const double step = std::fabs(12 * std::log2(br / prev)); (w < 6 ? early : late) = std::max(w < 6 ? early : late, step); }
+            prev = br; loBr = std::min(loBr, br); hiBr = std::max(hiBr, br); lo = std::min(lo, lev); hi = std::max(hi, lev);
+            char b[16]; std::snprintf(b, sizeof b, " %4.0f", br); line += b;
+        }
+        (void)first;
+        double click = 0; for (size_t i = S(2.0); i < S(60.0); ++i) click = std::max(click, (double)std::fabs(a.L[i] - 2 * a.L[i - 1] + a.L[i - 2]));
+        std::printf("      %-15s brightness Hz%s | level %.1f to %.1f dB | first second %.1f dB | peak %.1f dBFS\n", name, line.c_str(), lo, hi,
+                    db(rmsOf(a.L, S(0.5), S(1.5))), db(std::max(peakOf(a.L), peakOf(a.R))));
+        check(12 * std::log2(hiBr / loBr) > 4.0, "%s: brightness travels %.1f semitones", name, 12 * std::log2(hiBr / loBr));
+        check(late > 0.5, "%s: still moving after 25 s (up to %.1f semitones in 4 s)", name, late);
+        check(hi - lo < 7.0, "%s: loudness stays within %.1f dB", name, hi - lo);
+        check(db(rmsOf(a.L, S(0.5), S(1.5))) > hi - 14.0, "%s: speaks within the first second", name);
+        check(!a.bad && std::max(peakOf(a.L), peakOf(a.R)) < 0.99f, "%s: finite, no clipping", name);
+    }
+
+    // ================================================================================================
     std::printf("\n== CPU ==\n");
     {
         auto measure = [&](const char* what, int uni, bool both, bool fx) {
@@ -807,7 +838,7 @@ int realMain(int argc, char** argv)
     for (int dm = 1; dm < argc && dm <= 2; ++dm)
     {
         const int first11 = 16;
-        const int from = dm == 1 ? 0 : first11, to = dm == 1 ? std::min(first11, numPrograms) : numPrograms;
+        const int from = dm == 1 ? 0 : first11, to = dm == 1 ? first11 : 41;
         Session demo(0);
         demo.bpm = 100.0; demo.play(true, 0.0);
         const double beat = 60.0 / demo.bpm;
@@ -875,6 +906,25 @@ int realMain(int argc, char** argv)
         std::printf("INFO  wrote %s (%.1f s)\n", argv[dm], demo.L.size() / SR);
         for (auto& m : marks) std::printf("      %6.1f s  %s\n", m.first, m.second.c_str());
         check(!demo.bad && peakOf(demo.L) < 1.0f, "demo finite, peak %.1f dBFS", db(std::max(peakOf(demo.L), peakOf(demo.R))));
+    }
+
+    if (argc > 4)
+    {
+        // The ambient programs of 1.5: one chord each, held for 30 s
+        Session demo(0); demo.bpm = 90.0; demo.play(true, 0.0);
+        double t = 0.2;
+        for (int pr = 41; pr < numPrograms; ++pr)
+        {
+            demo.p->setProgram(pr);
+            std::printf("      %6.1f s  %s\n", t, demo.p->programs_[(size_t)pr].name.c_str());
+            const bool low = demo.p->programs_[(size_t)pr].name == "Deep Drone";
+            const int chord[4] = {45, 52, 59, 60};
+            std::vector<Ev> ev;
+            for (int k = 0; k < (low ? 1 : 4); ++k) { ev.push_back(on(t + 0.6 * k, chord[k], 90)); ev.push_back(off(t + 30.0, chord[k])); }
+            demo.run(t + 35.5, ev); t += 36.0;
+        }
+        writeWav(argv[4], demo.L, demo.R);
+        check(!demo.bad && peakOf(demo.L) < 1.0f, "ambient demo finite, peak %.1f dBFS", db(std::max(peakOf(demo.L), peakOf(demo.R))));
     }
 
     if (argc > 3)

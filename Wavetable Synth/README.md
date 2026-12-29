@@ -10,6 +10,23 @@ song), a small mod matrix and **Drift** keep it moving. One **Colour** knob move
 together, so a single Q-Link sweeps the whole sound. It is meant to be an everyday synth: leads,
 pads, plucks, basses, keys and evolving textures.
 
+## New in 1.5
+
+**Eight slow, evolving programs** for ambient beds, intros and long held chords, added after the others, so projects
+that use a program number still get the same sound. Hold a chord and leave it:
+
+- **Slow Dawn**: nearly a sine that opens into a warm pad over 25 seconds, then closes again.
+- **Sinking Light**: the reverse. Bright glass that sinks into the dark, then slowly comes back up.
+- **Deep Drone**: a hollow low drone with a fifth inside it that fades in and out. One note is enough.
+- **Endless Choir**: a far-off choir whose vowels never settle.
+- **Glint Field**: a soft bed with glassy glints above it, each note's at its own moment and place.
+- **Eight Bar Tide**: locked to the song. The filter swells over four bars, the tone turns over eight.
+- **Cold Breath**: gusts of filtered noise over a faint organ note.
+- **Bowed Bowls**: metal bowls with slow beating partials.
+
+The 25-second movements are LFO 1 on the MODS tab (triangle, Retrig, 0.02 Hz); turn its Rate up to make them faster.
+Nothing else changed.
+
 ## New in 1.4
 
 **The same MODS, MATRIX and FX tabs as every Groundswell synth.** The last three tabs now have the same controls in the
@@ -211,17 +228,21 @@ change them anyway, because they only hold the synth's own settings.
 
 With MPE off (the default), Wavetable Synth plays ordinary MIDI exactly as 1.1 did, on any channel.
 
-## Programs (41)
+## Programs (49)
 
 - **1.0:** Init (a plain saw), Ink Cloud Pad, Chromatophore Lead, Reef Pluck, Deep Ink Bass, Tidal Keys, Colour
   Shift (the evolving one: song-locked LFOs walk both morphs), Siren Vowels, Glass Bells, Sunken Organ, Kelp
   Brass, PWM Strings, Pixel Pluck, Wobble Deep (song-locked 1/8 wobble), Phaser Haze, Inkjet Funk
   (phase-distortion clav).
 - **1.1:** the 25 listed under New in 1.1.
+- **1.5:** the 8 listed under New in 1.5.
 
 Turn **Colour** on any of them.
 
 ## Demo
+
+`build/wavetable-synth-ambient-demo.wav` (288 s) holds one chord for 30 s on each of the programs added in 1.5, in
+the order above, 36 s apart (Deep Drone plays a single note).
 
 `build/wavetable-synth-mpe-demo.wav` (30 s at 90 BPM) is rendered by the test with MPE on, every note on its own
 channel: Ink Cloud Pad from 0.2 s (a four-note chord, each note's Slide sweeping its own Morph at its own

@@ -284,4 +284,73 @@ inline void WavetableSynth::addPrograms()
         {pNoise, 25}, {pNoiseTone, 50}, {pFilterMode, kLP12}, {pCutoff, 3000}, {pReso, 40},
         {pAttack, 10}, {pSustain, 100}, {pRelease, 400}, {pDelay, 37.5f}, {pDlyTime, 7}, {pReverb, 20},
         {pVoices, 10}, {pColMorph1, 40}, {pColFilter, 30}});
+
+    // ----- added in 1.5: slow, evolving programs for ambient beds and held chords -----
+    // "slowly" is a triangle LFO at 0.02 Hz that restarts with each note: it climbs for 25 seconds, then falls for 25, so a
+    // held note opens and closes once in 50 s. The second LFO wanders at random, so no two passes are the same.
+    const float slowly = hertz(0.02f);
+
+    // Nearly a sine that opens into a warm saw pad, and closes again.
+    program("Slow Dawn", {{pMorph1, 22}, {pTable2, kTabSpectra}, {pMorph2, 35}, {pLevel1, 70}, {pLevel2, 35}, {pSub, 25},
+        {pUnison, 3}, {pDetune, 25}, {pWidth, 85}, {pDrift, 45}, {pAttack, 1500}, {pSustain, 100}, {pRelease, 5000},
+        {pFilterMode, kLP12}, {pCutoff, 1400}, {pReso, 8}, {pKeyTrack, 40},
+        {pL1Shape, kLfoTriangle}, {pL1Mode, kLfoRetrig}, {pL1Rate, slowly}, {pL2Shape, kLfoSmooth}, {pL2Rate, hertz(0.09f)},
+        {pSrc1, kSrcLfo1}, {pDst1, kDstMorph1}, {pAmt1, 22}, {pSrc2, kSrcLfo1}, {pDst2, kDstCutoff}, {pAmt2, 35},
+        {pSrc3, kSrcLfo2}, {pDst3, kDstMorph2}, {pAmt3, 35}, {pChorus, 25}, {pChRate, 0.2f}, {pReverb, 55}, {pRevSize, 85},
+        {pVoices, 8}, {pVelLevel, 35}, {pColMorph1, 30}, {pColMorph2, 40}, {pColFilter, 35}, {pOutput, -4.5f}});
+    // The other way round: bright glass that sinks into the dark for 25 seconds, then slowly comes back up.
+    program("Sinking Light", {{pTable1, kTabGlass}, {pMorph1, 40}, {pTable2, kTabBrass}, {pMorph2, 38}, {pLevel1, 55}, {pLevel2, 40},
+        {pSub, 30}, {pUnison, 2}, {pDetune, 30}, {pWidth, 90}, {pDrift, 50}, {pAttack, 400}, {pSustain, 100}, {pRelease, 6000},
+        {pFilterMode, kLP24}, {pCutoff, 1300}, {pReso, 12},
+        {pL1Shape, kLfoTriangle}, {pL1Mode, kLfoRetrig}, {pL1Rate, slowly}, {pL2Shape, kLfoSmooth}, {pL2Rate, hertz(0.07f)},
+        {pSrc1, kSrcLfo1}, {pDst1, kDstCutoff}, {pAmt1, -36}, {pSrc2, kSrcLfo1}, {pDst2, kDstMorphBoth}, {pAmt2, -35},
+        {pSrc3, kSrcLfo2}, {pDst3, kDstPan}, {pAmt3, 25}, {pReverb, 60}, {pRevSize, 90}, {pRevTone, 40},
+        {pVoices, 8}, {pVelLevel, 35}, {pColMorph1, 50}, {pColMorph2, 40}, {pColFilter, 40}, {pOutput, -4}});
+    // One low note is enough: a hollow drone with a fifth inside it that fades in and out.
+    program("Deep Drone", {{pTable1, kTabHollow}, {pMorph1, 35}, {pTable2, kTabComb}, {pMorph2, 45}, {pSemi2, 7}, {pFine2, 2}, {pOct1, -1},
+        {pLevel1, 75}, {pLevel2, 40}, {pSub, 35}, {pUnison, 2}, {pDetune, 18}, {pWidth, 80}, {pDrift, 60}, {pAttack, 1200}, {pSustain, 100}, {pRelease, 6000},
+        {pFilterMode, kLP24}, {pCutoff, 900}, {pReso, 18}, {pDrive, 15}, {pKeyTrack, 30},
+        {pL1Shape, kLfoTriangle}, {pL1Mode, kLfoRetrig}, {pL1Rate, slowly}, {pL2Shape, kLfoSmooth}, {pL2Rate, hertz(0.06f)},
+        {pSrc1, kSrcLfo1}, {pDst1, kDstOscMix}, {pAmt1, 60}, {pSrc2, kSrcLfo2}, {pDst2, kDstMorphBoth}, {pAmt2, 40},
+        {pSrc3, kSrcLfo1}, {pDst3, kDstCutoff}, {pAmt3, 20}, {pReverb, 45}, {pRevSize, 85}, {pRevTone, 40},
+        {pVoices, 6}, {pVelLevel, 30}, {pColMorph1, 40}, {pColMorph2, 40}, {pColFilter, 40}, {pOutput, -7}});
+    // A far-off choir whose vowels never settle, the two halves out of step.
+    program("Endless Choir", {{pTable1, kTabVowel}, {pMorph1, 45}, {pTable2, kTabVowel}, {pMorph2, 60}, {pLevel1, 60}, {pLevel2, 55}, {pFine2, 9},
+        {pNoise, 5}, {pNoiseTone, 45}, {pUnison, 3}, {pDetune, 38}, {pWidth, 95}, {pDrift, 65}, {pAttack, 1600}, {pSustain, 100}, {pRelease, 5000},
+        {pFilterMode, kLP12}, {pCutoff, 2600}, {pReso, 8}, {pKeyTrack, 30},
+        {pL1Shape, kLfoSmooth}, {pL1Mode, kLfoRetrig}, {pL1Rate, hertz(0.11f)}, {pL2Shape, kLfoSmooth}, {pL2Rate, hertz(0.07f)},
+        {pSrc1, kSrcLfo1}, {pDst1, kDstMorph1}, {pAmt1, 45}, {pSrc2, kSrcLfo2}, {pDst2, kDstMorph2}, {pAmt2, 40},
+        {pSrc3, kSrcLfo2}, {pDst3, kDstCutoff}, {pAmt3, 15}, {pChorus, 40}, {pChType, Chorus::kEnsemble}, {pReverb, 65}, {pRevSize, 90}, {pRevTone, 45},
+        {pVoices, 8}, {pVelLevel, 30}, {pColMorph1, 40}, {pColMorph2, -40}, {pColFilter, 30}, {pOutput, -5.5f}});
+    // A soft bed with glassy glints an octave and a fifth up, each note's in its own place and at its own moment.
+    program("Glint Field", {{pMorph1, 15}, {pTable2, kTabGlass}, {pMorph2, 55}, {pOct2, 1}, {pSemi2, 7}, {pLevel1, 60}, {pLevel2, 40},
+        {pUnison, 2}, {pDetune, 25}, {pWidth, 80}, {pDrift, 55}, {pAttack, 1200}, {pSustain, 100}, {pRelease, 5000},
+        {pFilterMode, kLP12}, {pCutoff, 5000}, {pKeyTrack, 30},
+        {pL1Shape, kLfoSmooth}, {pL1Mode, kLfoRetrig}, {pL1Rate, hertz(0.3f)}, {pL2Shape, kLfoSmooth}, {pL2Mode, kLfoRetrig}, {pL2Rate, hertz(0.08f)},
+        {pSrc1, kSrcLfo1}, {pDst1, kDstOscMix}, {pAmt1, 85}, {pSrc2, kSrcLfo2}, {pDst2, kDstPan}, {pAmt2, 60},
+        {pSrc3, kSrcLfo2}, {pDst3, kDstMorph2}, {pAmt3, 55}, {pDelay, 40}, {pDlyTime, 9}, {pDlyFdbk, 55}, {pDlyTone, 45},
+        {pReverb, 60}, {pRevSize, 88}, {pVoices, 8}, {pVelLevel, 35}, {pColMorph1, 30}, {pColMorph2, 40}, {pColFilter, 20}});
+    // Locked to the song: the filter swells over four bars while the tone turns over eight.
+    program("Eight Bar Tide", {{pTable1, kTabPWM}, {pMorph1, 40}, {pTable2, kTabFormant}, {pMorph2, 35}, {pLevel1, 65}, {pLevel2, 45}, {pSub, 20},
+        {pUnison, 2}, {pDetune, 30}, {pWidth, 85}, {pDrift, 35}, {pAttack, 900}, {pSustain, 100}, {pRelease, 3500},
+        {pFilterMode, kLP24}, {pCutoff, 1300}, {pReso, 22}, {pKeyTrack, 35},
+        {pL1Shape, kLfoSine}, {pL1Mode, kLfoSync}, {pL1Rate, beats(16)}, {pL2Shape, kLfoTriangle}, {pL2Mode, kLfoSync}, {pL2Rate, beats(32)},
+        {pSrc1, kSrcLfo1}, {pDst1, kDstCutoff}, {pAmt1, 28}, {pSrc2, kSrcLfo2}, {pDst2, kDstMorphBoth}, {pAmt2, 35},
+        {pSrc3, kSrcLfo2}, {pDst3, kDstPan}, {pAmt3, 20}, {pChorus, 20}, {pDelay, 25}, {pDlyTime, 12}, {pDlyFdbk, 45}, {pReverb, 45}, {pRevSize, 80},
+        {pVoices, 8}, {pVelLevel, 35}, {pColMorph1, 40}, {pColMorph2, 40}, {pColFilter, 35}, {pOutput, -4.5f}});
+    // Breath more than tone: gusts of filtered noise over a faint organ note.
+    program("Cold Breath", {{pTable1, kTabOrgan}, {pMorph1, 15}, {pLevel1, 55}, {pMorph2, 0}, {pOct2, 1}, {pLevel2, 20}, {pNoise, 35}, {pNoiseTone, 40},
+        {pUnison, 2}, {pDetune, 25}, {pWidth, 90}, {pDrift, 70}, {pAttack, 1400}, {pSustain, 100}, {pRelease, 5000},
+        {pFilterMode, kLP24}, {pCutoff, 1100}, {pReso, 30}, {pKeyTrack, 60},
+        {pL1Shape, kLfoSmooth}, {pL1Mode, kLfoRetrig}, {pL1Rate, hertz(0.18f)}, {pL2Shape, kLfoSmooth}, {pL2Rate, hertz(0.08f)},
+        {pSrc1, kSrcLfo1}, {pDst1, kDstNoise}, {pAmt1, 30}, {pSrc2, kSrcLfo1}, {pDst2, kDstCutoff}, {pAmt2, 25},
+        {pSrc3, kSrcLfo2}, {pDst3, kDstMorph1}, {pAmt3, 20}, {pReverb, 65}, {pRevSize, 92}, {pRevTone, 45},
+        {pVoices, 8}, {pVelLevel, 30}, {pColMorph1, 40}, {pColMorph2, 30}, {pColFilter, 40}, {pOutput, -1.5f}});
+    // Metal bowls, bowed: slow beating partials that lean in and out of tune.
+    program("Bowed Bowls", {{pTable1, kTabMetal}, {pMorph1, 25}, {pTable2, kTabGlass}, {pMorph2, 35}, {pLevel1, 50}, {pLevel2, 55}, {pFine2, 6},
+        {pWidth, 80}, {pDrift, 80}, {pAttack, 2000}, {pSustain, 100}, {pRelease, 7000}, {pFilterMode, kLP12}, {pCutoff, 2800}, {pKeyTrack, 30},
+        {pL1Shape, kLfoTriangle}, {pL1Mode, kLfoRetrig}, {pL1Rate, hertz(0.035f)}, {pL2Shape, kLfoSmooth}, {pL2Mode, kLfoRetrig}, {pL2Rate, hertz(0.1f)},
+        {pSrc1, kSrcLfo1}, {pDst1, kDstOscMix}, {pAmt1, 70}, {pSrc2, kSrcLfo2}, {pDst2, kDstMorphBoth}, {pAmt2, 30},
+        {pSrc3, kSrcLfo2}, {pDst3, kDstPan}, {pAmt3, 45}, {pReverb, 60}, {pRevSize, 90},
+        {pVoices, 8}, {pVelLevel, 35}, {pColMorph1, 40}, {pColMorph2, 40}, {pColFilter, 30}, {pOutput, -0.5f}});
 }
