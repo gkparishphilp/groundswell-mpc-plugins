@@ -353,4 +353,23 @@ inline void WavetableSynth::addPrograms()
         {pSrc1, kSrcLfo1}, {pDst1, kDstOscMix}, {pAmt1, 70}, {pSrc2, kSrcLfo2}, {pDst2, kDstMorphBoth}, {pAmt2, 30},
         {pSrc3, kSrcLfo2}, {pDst3, kDstPan}, {pAmt3, 45}, {pReverb, 60}, {pRevSize, 90},
         {pVoices, 8}, {pVelLevel, 35}, {pColMorph1, 40}, {pColMorph2, 40}, {pColFilter, 30}, {pOutput, -0.5f}});
+
+    // ----- added in 1.6: the same sounds for patterns -----
+    // LFO 1 runs free instead of restarting with each note, so the slow movement carries on through short notes and across a
+    // loop. Quicker to speak and to let go, so that repeated notes are heard and do not pile up.
+    const auto freeRunning = [&](const char* name, const char* from, float attack, float release)
+    {
+        for (const mpc::Program& q : programs_)
+            if (q.name == from)
+            {
+                std::vector<float> v = q.plainValues;
+                v[pL1Mode] = kLfoFree; v[pAttack] = attack; v[pRelease] = release;
+                addProgram(name, std::move(v));
+                return;
+            }
+    };
+    freeRunning("Slow Dawn Free", "Slow Dawn", 120, 2200);
+    freeRunning("Sinking Light Free", "Sinking Light", 80, 2500);
+    freeRunning("Deep Drone Free", "Deep Drone", 150, 2500);
+    freeRunning("Bowed Bowls Free", "Bowed Bowls", 250, 3000);
 }

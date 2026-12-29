@@ -16,11 +16,12 @@
 // Then renders build/wavetable-synth-demo.wav (the 1.0 programs, then a slow Colour sweep),
 // build/wavetable-synth-demo-1.1.wav (the programs added in 1.1) and build/wavetable-synth-mpe-demo.wav (MPE
 // chords and leads: each note on its own channel with its own bend, Slide and Press) and
-// build/wavetable-synth-ambient-demo.wav (the programs added in 1.5).
+// build/wavetable-synth-ambient-demo.wav (the programs added in 1.5) and
+// build/wavetable-synth-free-demo.wav (those added in 1.6).
 //
 //   mkdir -p tests/build
 //   clang++ -std=c++17 -O2 -I../../framework tests/rendertest.cpp -o tests/build/rendertest
-//   tests/build/rendertest build/wavetable-synth-demo.wav build/wavetable-synth-demo-1.1.wav build/wavetable-synth-mpe-demo.wav build/wavetable-synth-ambient-demo.wav
+//   tests/build/rendertest build/wavetable-synth-demo.wav build/wavetable-synth-demo-1.1.wav build/wavetable-synth-mpe-demo.wav build/wavetable-synth-ambient-demo.wav build/wavetable-synth-free-demo.wav
 #include <vector>
 #include <cstdio>
 #include <cstdarg>
@@ -805,6 +806,51 @@ int realMain(int argc, char** argv)
     }
 
     // ================================================================================================
+    std::printf("\n== Free-running programs (1.6): a short chord every bar for 50 s ==\n");
+    // The tone must travel although no note lasts long. Self-test: the originals, whose movement restarts, must not.
+    for (int pr = 49; pr < numPrograms; ++pr)
+    {
+        double travel[2] = {0, 0}, worst = 0, peak = 0; bool bad = false; std::string line;
+        const char* name = nullptr;
+        for (int orig = 0; orig < 2; ++orig)
+        {
+            int use = pr;
+            Session probe(pr); const std::string nm = probe.p->programs_[(size_t)pr].name;
+            if (orig) for (int k = 0; k < 49; ++k) if (probe.p->programs_[(size_t)k].name + " Free" == nm) use = k;
+            Session a(use); a.bpm = 100; a.playing = true;
+            if (!orig) name = probe.p->programs_[(size_t)pr].name.c_str();
+            std::vector<Ev> ev;
+            for (int b = 0; b < 21; ++b) for (int k = 0; k < 4; ++k) { const int nt[4] = {45, 52, 57, 60}; ev.push_back(on(0.05 + 2.4 * b, nt[k], 90)); ev.push_back(off(0.05 + 2.4 * b + 1.1, nt[k])); }
+            a.run(51.0, ev);
+            std::vector<double> br, lv;
+            for (int b = 1; b < 21; ++b)
+            {
+                const size_t i0 = S(0.05 + 2.4 * b), i1 = i0 + S(1.1); double e = 0, d = 0;
+                for (size_t i = i0; i < i1; ++i) { e += a.L[i] * a.L[i] + a.R[i] * a.R[i]; d += std::pow(a.L[i] - a.L[i - 1], 2) + std::pow(a.R[i] - a.R[i - 1], 2); }
+                br.push_back(std::sqrt(d / e) * SR / 6.2831853); lv.push_back(10 * std::log10(e / (2 * (i1 - i0))));
+            }
+            // The start, the top and the end of this program's own LFO cycle, three bars each
+            const double half = 0.5 / mpc::dsp::lfoRateHz(a.p->get(P::pL1Rate)) / 2.4;       // in bars
+            auto mean = [&](double bar) { const int at = std::max(0, std::min(17, (int)std::lround(bar) - 2)); double m = 0; for (int i = at; i < at + 3; ++i) m += std::log2(br[(size_t)i]) / 3; return m; };
+            travel[orig] = 12 * std::fabs(mean(half) - 0.5 * (mean(0) + mean(2 * half)));
+            if (!orig)
+            {
+                for (size_t i = 0; i < br.size(); i += 2) { char b[16]; std::snprintf(b, sizeof b, " %4.0f", br[i]); line += b; }
+                worst = *std::max_element(lv.begin(), lv.end()) - *std::min_element(lv.begin(), lv.end());
+                peak = std::max(peakOf(a.L), peakOf(a.R)); bad = a.bad;
+                std::printf("      %-19s brightness Hz%s | level %.1f dB, varies %.1f | peak %.1f dBFS\n", nm.c_str(), line.c_str(), lv[0], worst, db(peak));
+            }
+            if (orig)
+            {
+                const char* n2 = nm.c_str(); (void)name;
+                check(travel[0] > 4.0, "%s: the tone travels %.1f semitones and back under short notes", n2, travel[0]);
+                check(travel[1] < 0.5 * travel[0], "%s: the original stays near its start (%.1f)", n2, travel[1]);
+                check(worst < 8.0 && !bad && peak < 0.95, "%s: loudness within %.1f dB, peak %.1f dBFS", n2, worst, db(peak));
+            }
+        }
+    }
+
+    // ================================================================================================
     std::printf("\n== CPU ==\n");
     {
         auto measure = [&](const char* what, int uni, bool both, bool fx) {
@@ -908,12 +954,30 @@ int realMain(int argc, char** argv)
         check(!demo.bad && peakOf(demo.L) < 1.0f, "demo finite, peak %.1f dBFS", db(std::max(peakOf(demo.L), peakOf(demo.R))));
     }
 
+    if (argc > 5)
+    {
+        // The free-running programs of 1.6: a pattern of short chords, 50 s each
+        Session demo(0); demo.bpm = 100.0; demo.play(true, 0.0);
+        double t = 0.2;
+        for (int pr = 49; pr < numPrograms; ++pr)
+        {
+            demo.p->setProgram(pr); demo.p->reset();             // so each starts at the beginning of its cycle
+            std::printf("      %6.1f s  %s\n", t, demo.p->programs_[(size_t)pr].name.c_str());
+            const int ch[4][4] = {{45, 52, 57, 60}, {41, 48, 57, 60}, {48, 52, 55, 64}, {43, 50, 55, 59}};
+            std::vector<Ev> ev;
+            for (int b = 0; b < 40; ++b) for (int k = 0; k < 4; ++k) { const double at = t + 1.2 * b; ev.push_back(on(at, ch[(b / 2) % 4][k], b % 2 ? 70 : 95)); ev.push_back(off(at + 0.7, ch[(b / 2) % 4][k])); }
+            demo.run(t + 51.0, ev); t += 51.5;
+        }
+        writeWav(argv[5], demo.L, demo.R);
+        check(!demo.bad && peakOf(demo.L) < 1.0f, "free-running demo finite, peak %.1f dBFS", db(std::max(peakOf(demo.L), peakOf(demo.R))));
+    }
+
     if (argc > 4)
     {
         // The ambient programs of 1.5: one chord each, held for 30 s
         Session demo(0); demo.bpm = 90.0; demo.play(true, 0.0);
         double t = 0.2;
-        for (int pr = 41; pr < numPrograms; ++pr)
+        for (int pr = 41; pr < 49; ++pr)
         {
             demo.p->setProgram(pr);
             std::printf("      %6.1f s  %s\n", t, demo.p->programs_[(size_t)pr].name.c_str());

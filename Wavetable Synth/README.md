@@ -10,6 +10,14 @@ song), a small mod matrix and **Drift** keep it moving. One **Colour** knob move
 together, so a single Q-Link sweeps the whole sound. It is meant to be an everyday synth: leads,
 pads, plucks, basses, keys and evolving textures.
 
+## New in 1.6
+
+**Four programs that keep evolving across notes**, for patterns and loops: **Slow Dawn Free**, **Sinking Light Free**,
+**Deep Drone Free** and **Bowed Bowls Free**. The 1.5 originals start their slow movement again with every note, so they
+need long held ones. In these, LFO 1 runs free: the movement carries on through short notes and across the loop point,
+and every note of a chord moves together. They also speak faster and ring for less time. The movement keeps running while
+the song is stopped, so it does not start from the same place each time. The 49 older programs are unchanged.
+
 ## New in 1.5
 
 **Eight slow, evolving programs** for ambient beds, intros and long held chords, added after the others, so projects
@@ -228,7 +236,7 @@ change them anyway, because they only hold the synth's own settings.
 
 With MPE off (the default), Wavetable Synth plays ordinary MIDI exactly as 1.1 did, on any channel.
 
-## Programs (49)
+## Programs (53)
 
 - **1.0:** Init (a plain saw), Ink Cloud Pad, Chromatophore Lead, Reef Pluck, Deep Ink Bass, Tidal Keys, Colour
   Shift (the evolving one: song-locked LFOs walk both morphs), Siren Vowels, Glass Bells, Sunken Organ, Kelp
@@ -236,10 +244,13 @@ With MPE off (the default), Wavetable Synth plays ordinary MIDI exactly as 1.1 d
   (phase-distortion clav).
 - **1.1:** the 25 listed under New in 1.1.
 - **1.5:** the 8 listed under New in 1.5.
+- **1.6:** the 4 listed under New in 1.6.
 
 Turn **Colour** on any of them.
 
 ## Demo
+
+`build/wavetable-synth-free-demo.wav` (206 s) plays a pattern of short chords on each of the programs added in 1.6, 51.5 s apart.
 
 `build/wavetable-synth-ambient-demo.wav` (288 s) holds one chord for 30 s on each of the programs added in 1.5, in
 the order above, 36 s apart (Deep Drone plays a single note).
