@@ -705,6 +705,168 @@ int main(int argc, char** argv)
         check(mx > 9 && mn < -9, "Orbit 100 %%: the sound swings %.1f dB left to %.1f dB right", mx, mn);
     }
 
+    // ===== 1.1 ===========================================================================================
+    const float orgBars[9] = {8, 8, 8, 4, 0, 3, 0, 0, 0};
+    const Buf org11 = renderOrgan(secs(12), chords(0, 12, 2, {{48, 60, 64, 67}, {45, 57, 60, 64}, {41, 53, 57, 60}, {43, 55, 59, 62}}), orgBars, 0.5f);
+    Buf drums11 = silence(secs(12)); addDrums(drums11, 120, 0, 12, 0.6f);
+    Buf pad11 = silence(secs(12)); addPad(pad11, chords(0, 12, 3, {{48, 60, 63, 67}, {44, 56, 60, 63}}), 0.8f);
+    struct Src { const char* name; const Buf* b; }; const Src srcs[3] = {{"organ", &org11}, {"drums", &drums11}, {"pad", &pad11}};
+    auto lev = [](const Buf& l, const Buf& r, double a, double b) { const double x = rms(l, secs(a), secs(b)), y = rms(r, secs(a), secs(b)); return db(std::sqrt(0.5 * (x * x + y * y))); };
+    auto toneAt = [](const Buf& b, double hz, double a, double e) { double c = 0, s = 0; const size_t n0 = secs(a), n1 = secs(e); for (size_t i = n0; i < n1; ++i) { const double w = 0.5 - 0.5 * std::cos(TWO_PI * (double)(i - n0) / (double)(n1 - n0)); c += w * b[i] * std::cos(TWO_PI * hz * i / SR); s += w * b[i] * std::sin(TWO_PI * hz * i / SR); } return db(4.0 * std::sqrt(c * c + s * s) / (double)(n1 - n0)); };
+
+    // ===== 11b. Cabinets =================================================================================
+    std::printf("\n== Cabinets ==\n");
+    {
+        static const char* nm[4] = {"Open", "Wood", "Small", "Torn"};
+        double base[3] = {}; bool level = true; double mean[4] = {};
+        double resp[4][5]; static const double hz[5] = {70, 180, 1300, 2100, 7000};
+        for (int c = 0; c < 4; ++c)
+        {
+            for (int k = 0; k < 3; ++k)
+            {
+                fresh(p); setDefaults(p); p.set(W::kCabinet, (float)c); p.reset(); Buf l, r; runMono(p, *srcs[k].b, l, r, 128);
+                const double v = lev(l, r, 1, 12); if (c == 0) base[k] = v;
+                if (k != 1) mean[c] += (v - base[k]) / 2; info("%-6s %-6s %+5.1f dB against Open, peak %.2f", nm[c], srcs[k].name, v - base[k], std::fmax(peak(l), peak(r)));
+            }
+            if (std::fabs(mean[c]) > 1.0) level = false;
+            for (int h = 0; h < 5; ++h) { fresh(p); setDefaults(p); p.set(W::kCabinet, (float)c); p.set(W::kAmDepth, 0); p.set(W::kDoppler, 0); p.set(W::kDistance, 0); p.reset(); Buf l, r; runMono(p, sine(secs(1.5), hz[h], 0.04f), l, r, 128); resp[c][h] = lev(l, r, 0.5, 1.5); }
+        }
+        info("means: Wood %+.2f, Small %+.2f, Torn %+.2f dB", mean[1], mean[2], mean[3]);
+        check(level, "every cabinet is as loud as Open on organ and pad (within 1 dB)");
+        for (int c = 1; c < 4; ++c) info("%-6s against Open: 70 Hz %+.1f, 180 Hz %+.1f, 1.3 kHz %+.1f, 2.1 kHz %+.1f, 7 kHz %+.1f dB", nm[c], resp[c][0] - resp[0][0], resp[c][1] - resp[0][1], resp[c][2] - resp[0][2], resp[c][3] - resp[0][3], resp[c][4] - resp[0][4]);
+        auto rel = [&](int c, int a, int b) { return (resp[c][a] - resp[0][a]) - (resp[c][b] - resp[0][b]); };
+        check(rel(1, 1, 2) > 6 && rel(1, 1, 4) > 6, "Wood is chesty: 180 Hz stands over the mids and the top");
+        check(rel(2, 2, 0) > 15 && rel(2, 2, 4) > 8, "Small is all middle");
+        auto dirt = [&](float amp) { fresh(p); setDefaults(p); p.set(W::kCabinet, 3); p.set(W::kAmDepth, 0); p.set(W::kDoppler, 0); p.set(W::kDistance, 0); p.reset(); Buf l, r; runMono(p, sine(secs(2), 90, amp), l, r, 128); wp::Svf a, b; a.set(900, (float)SR, 1.414f); b.set(900, (float)SR, 1.414f); Buf h(l.size()); for (size_t i = 0; i < l.size(); ++i) h[i] = b.hp(a.hp(l[i])); return db(rms(h, secs(1))) - db(rms(l, secs(1))); };
+        const double dq = dirt(0.03f), dl = dirt(0.5f);
+        check(dl > dq + 15 && dl > -35, "Torn rattles when it is played hard: %.0f dB of buzz loud, %.0f dB quiet", dl, dq);
+    }
+
+    // ===== 11c. Tube =====================================================================================
+    std::printf("\n== Tube drive ==\n");
+    {
+        double lo = 99, hi = -99;
+        for (float d : {15.0f, 40.0f, 70.0f, 100.0f}) for (const Src& s : srcs)
+        {
+            double v[3];
+            for (int k = 0; k < 3; ++k) { fresh(p); setDefaults(p); p.set(W::kDrive, k ? d : 0); p.set(W::kDriveType, k == 2 ? 1 : 0); p.reset(); Buf l, r; runMono(p, *s.b, l, r, 128); v[k] = lev(l, r, 1, 12); }
+            info("Drive %3.0f %-6s Valve %+5.1f dB, Tube %+5.1f dB against clean", d, s.name, v[1] - v[0], v[2] - v[0]);
+            lo = std::fmin(lo, v[2] - v[0]); hi = std::fmax(hi, v[2] - v[0]);
+        }
+        check(lo > -4 && hi < 6, "Tube keeps the level: %+.1f to %+.1f dB across Drive", lo, hi);
+        auto alias = [&](int type)      // 5111 Hz: everything that is not a multiple of it is a fold-back
+        {
+            fresh(p); setDefaults(p); p.set(W::kDrive, 100); p.set(W::kDriveType, (float)type); p.set(W::kAmDepth, 0); p.set(W::kDoppler, 0); p.set(W::kDistance, 0); p.reset();
+            Buf l, r; runMono(p, sine(secs(2), 5111, 0.5f), l, r, 128);
+            double worst = -200; for (int k = 5; k <= 24; ++k) { double f = std::fmod(5111.0 * k, SR); if (f > SR / 2) f = SR - f; worst = std::fmax(worst, toneAt(l, f, 0.5, 1.5)); }
+            return worst - toneAt(l, 5111, 0.5, 1.5);
+        };
+        const double a0 = alias(0), a1 = alias(1);
+        check(a1 < a0 - 25 && a1 < -50, "Tube has no fizz: worst fold-back %.0f dB (Valve %.0f dB)", a1, a0);
+    }
+
+    // ===== 11d. Stereo input =============================================================================
+    std::printf("\n== Stereo input ==\n");
+    {
+        Buf a, b, c, d; bool same = true;
+        for (int mode : {0, 1, 2})
+        {
+            for (int st : {0, 1}) { fresh(p); setDefaults(p); p.set(W::kMode, (float)mode); p.set(W::kDrive, 40); p.set(W::kDriveType, 1); p.set(W::kCabinet, 1); p.set(W::kStereoIn, (float)st); p.reset(); runMono(p, org11, st ? c : a, st ? d : b, 128); }
+            for (size_t i = 0; i < a.size(); ++i) if (a[i] != c[i] || b[i] != d[i]) same = false;
+        }
+        check(same, "a mono track sounds exactly the same on Stereo as on Mono, in every mode");
+        fresh(p); setDefaults(p); p.set(W::kStereoIn, 1); p.set(W::kDistance, 0); p.reset(); run(p, org11, drums11, a, b, 128);
+        fresh(p); setDefaults(p); p.set(W::kDistance, 0); p.reset(); runMono(p, org11, c, d, 128);
+        double e = 0; for (size_t i = 0; i < a.size(); ++i) e = std::fmax(e, std::fabs(a[i] - c[i]));
+        check(e < 1e-6, "left stays left: the left side is exactly what the left input alone gives");
+    }
+
+    // ===== 11e. Tape brake ===============================================================================
+    std::printf("\n== Tape brake ==\n");
+    {
+        // Mix 0: only the tape between in and out
+        const Buf in = sine(secs(8), 1000, 0.3f); Buf l, r;
+        auto go = [&](const Buf& x, double on, double off, float T, Buf& ol, Buf& orr, int block = 128) { fresh(p); setDefaults(p); p.set(W::kMix, 0); p.set(W::kBrakeType, 1); p.set(W::kTapeTime, T); p.reset(); runMono(p, x, ol, orr, block, Song(), [&](long long s) { p.set(W::kBrakeHold, (double)s >= on * SR && (double)s < off * SR ? 1.0f : 0.0f); }); };
+        auto pitch = [&](const Buf& b, double t) { int z = 0; size_t f = 0, la = 0; for (size_t i = secs(t - 0.02) + 1; i < secs(t + 0.02); ++i) if (b[i - 1] < 0 && b[i] >= 0) { if (!z) f = i; la = i; ++z; } return z > 1 ? (z - 1) * SR / (double)(la - f) : 0.0; };
+        go(in, 1.0, 4.0, 1.0f, l, r);
+        const double p1 = pitch(l, 1.25), p2 = pitch(l, 1.5), p3 = pitch(l, 4.5);
+        check(std::fabs(p1 - 750) < 25 && std::fabs(p2 - 500) < 25, "braking drags the pitch down evenly: %.0f Hz a quarter of the way, %.0f Hz half way", p1, p2);
+        check(db(rms(l, secs(2.2), secs(3.9))) < -120, "stopped is silent");
+        check(std::fabs(p3 - 500) < 25, "letting go winds it back up: %.0f Hz half way", p3);
+        go(drums11, 1.0, 4.0, 1.0f, l, r);
+        double e = 0; for (size_t i = secs(5.05); i < l.size(); ++i) e = std::fmax(e, std::fabs(l[i] - drums11[i]));
+        check(e == 0.0, "and lands exactly in time: from then on the output is the input");
+        double worst = -200, wp6 = 0;
+        for (double off : {1.05, 1.3, 1.6, 1.99, 2.5}) for (float T : {0.1f, 1.0f, 4.0f})
+        {
+            const Buf low = sine(secs(12), 220, 0.4f); go(low, 1.0, off, T, l, r, 97);
+            worst = std::fmax(worst, db(rms(hp6k(l), secs(0.5)))); wp6 = std::fmax(wp6, db(peak(hp6k(l))));
+            double q = 0; for (size_t i = secs(off + 2 * T + 0.2); i < l.size(); ++i) q = std::fmax(q, std::fabs(l[i] - low[i])); if (q != 0.0) worst = 99;
+        }
+        check(worst < -60, "let go at any moment, any time: no clicks (above 6 kHz %.0f dBFS) and always back in time", worst);
+        go(in, 1.0, 1.0, 1.0f, l, r); double q = 0; for (size_t i = 0; i < l.size(); ++i) q = std::fmax(q, std::fabs(l[i] - in[i]));
+        check(q == 0.0, "until you brake, it does nothing at all");
+        fresh(p); setDefaults(p); p.set(W::kBrake, 1); p.set(W::kBrakeType, 1); p.reset(); runMono(p, org11, l, r, 128, Song(), [&](long long s) { if (s > (long long)secs(3)) p.set(W::kBrake, 0); });
+        check(rms(l, 0, secs(2.9)) < 1e-7 && db(rms(l, secs(5), secs(8))) > -30, "a song that opens with the tape stopped opens silent, and starts when the brake is let go");
+    }
+
+    // ===== 11f. Plunge ===================================================================================
+    std::printf("\n== Plunge ==\n");
+    {
+        Song s; s.playing = true; s.bpm = 120;
+        fresh(p); setDefaults(p); p.set(W::kPlungeTime, 3); p.set(W::kPlungeTo, 90); p.reset();
+        Trace tr; traceRun(p, 9, tr, s, [&](long long i) { p.set(W::kPlunge, (double)i >= 2 * SR && (double)i < 5 * SR ? 1.0f : 0.0f); });
+        const double top = wp::spinHz(90), half = avgSpeed(tr, 2, 2.95, 3.05), full = avgSpeed(tr, 2, 4.2, 4.8), back = avgSpeed(tr, 2, 8.4, 9.0), drum = avgSpeed(tr, 0, 8.4, 9.0);
+        check(std::fabs(full / top - 1) < 0.02, "one bar down it is at the bottom: %.1f of %.1f rev/s", full, top);
+        check(std::fabs(half / std::sqrt(0.8 * top) - 1) < 0.15, "half way it is at %.1f rev/s: an even climb to the ear", half);
+        check(std::fabs(back - 0.8) < 0.08 && drum < 1.2, "let go and it is back at chorale: horn %.2f, drum %.2f rev/s", back, drum);
+        double lo = 0, hi = 0, land = 0, burst = -99, pk = 0, clk = -200; std::string wl, wh, wa, wb;
+        for (int pr = 0; pr < p.numPrograms(); ++pr) for (const Src& in : srcs)
+        {
+            Buf a, b, x, y;
+            for (int k = 0; k < 2; ++k)
+            {
+                fresh(p); program(p, pr); p.set(W::kPlungeTime, 2); p.set(W::kAuto, 0); p.reset();
+                runMono(p, *in.b, k ? x : a, k ? y : b, 128, s, [&](long long i) { p.set(W::kPlunge, k && (double)i >= 3 * SR && (double)i < 6 * SR ? 1.0f : 0.0f); });
+            }
+            const std::string who = p.programs_[(size_t)pr].name + "/" + in.name;
+            const bool silentProg = lev(a, b, 3, 12) < -70; if (silentProg) continue;
+            const double h = lev(x, y, 4.2, 6) - lev(a, b, 4.2, 6), e = lev(x, y, 9, 12) - lev(a, b, 9, 12);
+            const double g = db(std::fmax(peak(Buf(x.begin() + secs(6), x.begin() + secs(8))), peak(Buf(y.begin() + secs(6), y.begin() + secs(8))))) - db(std::fmax(peak(a), peak(b)));
+            if (h < lo) { lo = h; wl = who; } if (h > hi) { hi = h; wh = who; } if (std::fabs(e) > std::fabs(land)) { land = e; wa = who; } if (g > burst) { burst = g; wb = who; }
+            pk = std::fmax(pk, std::fmax(peak(x), peak(y)));
+        }
+        info("held %+.1f (%s) to %+.1f dB (%s); after %+.1f (%s); loudest on the way back %+.1f dB over the program's own peak (%s); peak %.2f", lo, wl.c_str(), hi, wh.c_str(), land, wa.c_str(), burst, wb.c_str(), pk);
+        check(lo > -5 && hi < 5, "Plunge keeps the level on every program");
+        check(std::fabs(land) < 1.0, "and leaves it where it was");
+        check(burst < 3.0, "no burst on the way back");
+        for (int mode : {0, 1, 2})
+        {
+            fresh(p); setDefaults(p); p.set(W::kMode, (float)mode); p.set(W::kPlungeTime, 0); p.set(W::kPlungeTo, 70); p.reset(); Buf l, r;
+            runMono(p, sine(secs(8), 220, 0.4f), l, r, 128, s, [&](long long i) { p.set(W::kPlunge, (i / (long long)secs(0.7)) & 1 ? 1.0f : 0.0f); p.set(W::kBrake, (i / (long long)secs(1.9)) & 1 ? 1.0f : 0.0f); });
+            clk = std::fmax(clk, db(rms(hp6k(l), secs(0.5))));
+        }
+        check(clk < -60, "no clicks, mashed together with the Brake (above 6 kHz %.0f dBFS)", clk);
+        // the switches that rebuild the cabinet
+        fresh(p); setDefaults(p); p.set(W::kDrive, 20); p.reset(); Buf l, r;
+        runMono(p, sine(secs(8), 220, 0.4f), l, r, 128, s, [&](long long i) { const int q = (int)(i / (long long)secs(0.5)); p.set(W::kCabinet, (float)(q % 4)); p.set(W::kDriveType, (float)((q / 2) & 1)); p.set(W::kStereoIn, (float)((q / 3) & 1)); });
+        const double ck = db(rms(hp6k(l), secs(0.5)));
+        check(ck < -50 && finite(l), "changing Cabinet, Drive Type and Input while it plays is click-free (above 6 kHz %.0f dBFS)", ck);
+        // held buttons are not saved
+        p.set(W::kPlunge, 1); p.set(W::kFastHold, 1); p.set(W::kBrakeHold, 1); const std::vector<uint8_t> st = p.internalSaveState();
+        W q; q.prepare(SR, 512); q.internalLoadState(st.data(), st.size());
+        check(!q.getBool(W::kPlunge) && !q.getBool(W::kFastHold) && !q.getBool(W::kBrakeHold), "a song never opens with a button held");
+    }
+
+    // ===== 11g. The picture ==============================================================================
+    {
+        auto turns = [&](double sec, int& n) { double u = 0; float pv = p.get(W::kTurn); n = 0; const Buf z = silence(secs(sec)); Buf l, r; runMono(p, z, l, r, 128, Song(), [&](long long) { const float v = p.get(W::kTurn); if (v != pv) { double d = (v - pv) * 23.0 / 24.0; d -= std::floor(d + 0.5); u += d; ++n; pv = v; } }); return u / sec; };
+        int n1, n2, n3; fresh(p); setDefaults(p); p.reset(); const double slow = turns(5, n1);
+        p.set(W::kSpeed, 1); p.reset(); const double fast = turns(5, n2);
+        p.set(W::kBrake, 1); p.reset(); turns(0.2, n3); const double still = turns(2, n3);
+        check(std::fabs(slow - 0.8) < 0.05 && fast > 3 && fast < 4.2 && still == 0 && n2 / 5 < 36, "the picture turns with the horn: %.2f a second slow, %.2f fast (levelled off), still when braked; %d updates a second at most", slow, fast, n2 / 5);
+    }
+
     // ===== 12. CPU ======================================================================================
     std::printf("\n== CPU (desktop, one core, 44.1 kHz, blocks of 128) ==\n");
     {
@@ -714,6 +876,9 @@ int main(int argc, char** argv)
             {"Classic", [](W& q) { q.set(W::kSpeed, 1); }},
             {"Spiral", [](W& q) { q.set(W::kMode, W::kModeSpiral); }},
             {"Vortex 80 Hz", [](W& q) { q.set(W::kMode, W::kModeVortex); q.set(W::kSpin, 100); }},
+            {"1.1 Everything", [](W& q) { q.set(W::kMode, W::kModeSpiral); q.set(W::kDrive, 50); q.set(W::kDriveType, 1); q.set(W::kCabinet, 3); q.set(W::kStereoIn, 1); q.set(W::kOrbit, 70); q.set(W::kSubmerge, 70); q.set(W::kBubbles, 100); q.set(W::kDistance, 80); q.set(W::kSync, 1); }},
+            {"Tube, Wood", [](W& q) { q.set(W::kDrive, 50); q.set(W::kDriveType, 1); q.set(W::kCabinet, 1); }},
+            {"Stereo input", [](W& q) { q.set(W::kStereoIn, 1); }},
             {"Everything", [](W& q) { q.set(W::kMode, W::kModeSpiral); q.set(W::kDrive, 50); q.set(W::kOrbit, 70); q.set(W::kSubmerge, 70); q.set(W::kBubbles, 100); q.set(W::kDistance, 80); q.set(W::kSync, 1); }},
         };
         double worst = 0;

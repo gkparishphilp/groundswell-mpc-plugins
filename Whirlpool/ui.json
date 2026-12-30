@@ -1,181 +1,199 @@
 {
+  "layout": "banks",
   "kit": {
     "theme": "cyan",
-    "accent": "FF3FB8FF"
+    "accent": "ff74d4cc"
   },
+  "style": {
+    "text": "fff6f0e2",
+    "muted": "ffb4c6c0"
+  },
+  "header": {
+    "image": "wordmark.png"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "internal": [
+    "Turn"
+  ],
   "pages": [
     {
-      "name": "ROTOR",
-      "controls": [
+      "name": "PLAY",
+      "art": [
         {
-          "param": "Drive",
-          "widget": "knob"
+          "image": "swirl.png",
+          "x": 1024,
+          "y": 388,
+          "w": 240,
+          "h": 232,
+          "param": "Turn",
+          "frames": 24
+        }
+      ],
+      "banks": [
+        {
+          "name": "Rotor",
+          "controls": [
+            "Speed",
+            "Brake",
+            "Mode",
+            "Mix"
+          ]
         },
         {
-          "param": "Crossover",
-          "widget": "knob"
+          "name": "Hold",
+          "controls": [
+            {
+              "param": "Fast Hold",
+              "widget": "hold"
+            },
+            {
+              "param": "Brake Hold",
+              "widget": "hold"
+            },
+            {
+              "param": "Plunge",
+              "widget": "hold"
+            },
+            "Plunge Time"
+          ]
         },
         {
-          "param": "Balance",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Mix",
-          "widget": "fader"
-        },
-        {
-          "param": "Speed",
-          "widget": "switch"
-        },
-        {
-          "param": "Fast Hold",
-          "widget": "switch"
-        },
-        {
-          "param": "Brake",
-          "widget": "switch"
-        },
-        {
-          "param": "Brake Hold",
-          "widget": "switch"
-        },
-        {
-          "param": "Horn Slow",
-          "widget": "knob"
-        },
-        {
-          "param": "Horn Fast",
-          "widget": "knob"
-        },
-        {
-          "param": "Horn Accel",
-          "widget": "knob"
-        },
-        {
-          "param": "Horn Decel",
-          "widget": "knob"
-        },
-        {
-          "param": "Drum Slow",
-          "widget": "knob"
-        },
-        {
-          "param": "Drum Fast",
-          "widget": "knob"
-        },
-        {
-          "param": "Drum Accel",
-          "widget": "knob"
-        },
-        {
-          "param": "Drum Decel",
-          "widget": "knob"
+          "name": "Feel",
+          "controls": [
+            "Surge",
+            "Response",
+            "Submerge",
+            "Bubbles"
+          ]
         }
       ]
     },
     {
-      "name": "TWIST",
-      "controls": [
+      "name": "SPEED",
+      "art": [
         {
-          "param": "Spin",
-          "widget": "knob"
+          "image": "swirl.png",
+          "x": 1024,
+          "y": 388,
+          "w": 240,
+          "h": 232,
+          "param": "Turn",
+          "frames": 24
+        }
+      ],
+      "banks": [
+        {
+          "name": "Horn",
+          "controls": [
+            "Horn Slow",
+            "Horn Fast",
+            "Horn Accel",
+            "Horn Decel"
+          ]
         },
         {
-          "param": "Surge",
-          "widget": "knob"
+          "name": "Drum",
+          "controls": [
+            "Drum Slow",
+            "Drum Fast",
+            "Drum Accel",
+            "Drum Decel"
+          ]
         },
         {
-          "param": "Response",
-          "widget": "knob"
-        },
-        {
-          "param": "Submerge",
-          "widget": "knob"
-        },
-        {
-          "param": "Mode",
-          "widget": "switch"
-        },
-        {
-          "param": "Spiral",
-          "widget": "knob",
-          "overlay": "menu"
-        },
-        {
-          "param": "Auto",
-          "widget": "knob",
-          "overlay": "menu"
-        },
-        {
-          "param": "Quantise",
-          "widget": "switch"
-        },
-        {
-          "param": "Sync",
-          "widget": "switch"
-        },
-        {
-          "param": "Slow Div",
-          "widget": "knob",
-          "overlay": "menu"
-        },
-        {
-          "param": "Fast Div",
-          "widget": "knob",
-          "overlay": "menu"
-        },
-        {
-          "param": "Orbit Div",
-          "widget": "knob",
-          "overlay": "menu"
+          "name": "Vortex and spiral",
+          "controls": [
+            "Spin",
+            "Plunge To",
+            "Spiral",
+            "Park"
+          ]
         }
       ]
     },
     {
-      "name": "SPACE",
-      "controls": [
+      "name": "CAB",
+      "art": [
         {
-          "param": "Mic Angle",
-          "widget": "knob"
+          "image": "swirl.png",
+          "x": 1024,
+          "y": 388,
+          "w": 240,
+          "h": 232,
+          "param": "Turn",
+          "frames": 24
+        }
+      ],
+      "banks": [
+        {
+          "name": "Cabinet",
+          "controls": [
+            "Cabinet",
+            "Drive",
+            "Drive Type",
+            "Input"
+          ]
         },
         {
-          "param": "Distance",
-          "widget": "knob"
+          "name": "Mics",
+          "controls": [
+            "Mic Angle",
+            "Distance",
+            "Crossover",
+            "Balance"
+          ]
         },
         {
-          "param": "Doppler",
-          "widget": "knob"
+          "name": "Motion",
+          "controls": [
+            "Doppler",
+            "AM Depth",
+            "Brake Type",
+            "Tape Time"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SYNC",
+      "art": [
+        {
+          "image": "swirl.png",
+          "x": 1024,
+          "y": 388,
+          "w": 240,
+          "h": 232,
+          "param": "Turn",
+          "frames": 24
+        }
+      ],
+      "banks": [
+        {
+          "name": "Song",
+          "controls": [
+            "Sync",
+            "Slow Div",
+            "Fast Div",
+            "Quantise"
+          ]
         },
         {
-          "param": "AM Depth",
-          "widget": "knob"
+          "name": "Orbit",
+          "controls": [
+            "Orbit",
+            "Orbit Rate",
+            "Orbit Div",
+            "Auto"
+          ]
         },
         {
-          "param": "Orbit",
-          "widget": "knob"
-        },
-        {
-          "param": "Orbit Rate",
-          "widget": "knob"
-        },
-        {
-          "param": "Bubbles",
-          "widget": "knob"
-        },
-        {
-          "param": "Park",
-          "widget": "knob"
-        },
-        "empty",
-        "empty",
-        "empty",
-        {
-          "param": "Output",
-          "widget": "fader"
+          "name": "Level",
+          "controls": [
+            "Output"
+          ]
         }
       ]
     }
-  ],
-  "qlinkGroups": "rows"
+  ]
 }

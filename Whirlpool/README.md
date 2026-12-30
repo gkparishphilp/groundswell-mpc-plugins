@@ -10,18 +10,24 @@ whole sound circles you).
 An effect, by Groundswell. MIT licence. Made for organ first, and just as useful on keys, guitar, pads, drums
 and loops.
 
+**New in 1.1:** three **Cabinets** besides the bare rotors (Wood, Small, Torn); a smooth **Tube** drive; a **Stereo**
+input; **Plunge**, a button to hold that winds the rotors up into the vortex; a **Tape** brake that drags the pitch down
+to a stop; 24 programs; and the standard layout, with the painted whirlpool turning as the horn does. Songs made with 1.0
+sound exactly the same. The old programs do too, apart from the level of seven of them, which were too loud or too quiet.
+
 Pairs with Driftwood's organ voice (Driftwood has no rotary speaker of its own) and Breakwater's clean amp.
 
 ## How it works
 
 ```
-in L+R -> mono -> Valve drive -> crossover -+-> DRUM rotor (bass) ---+-> two mics -> room -> Orbit -> Submerge -> Mix -> Output
-                  (optional)    (LR4, 800 Hz)+-> [MID rotor: Spiral]+    (Mic Angle,
+in L+R -> mono -> Drive -> Cabinet -> crossover -+-> DRUM rotor (bass) ---+-> two mics -> room -> Orbit -> Submerge -> Mix -> Output
+                 (optional) (optional) (LR4, 800 Hz)+-> [MID rotor: Spiral]+    (Mic Angle,
                                              +-> HORN rotor (treble) +     Distance)
 ```
 
 The cabinet takes a mono input, as a real one does: left and right are summed before the drive. The dry signal
-stays stereo for the Mix control.
+stays stereo for the Mix control. With **Input** on Stereo, left and right each go through the drive, cabinet and rotors, and
+each mic hears its own side; a mono track sounds exactly the same either way.
 
 Each rotor is a short delay line. Each mic reads it with a delay and a gain worked out from the rotor's angle
 relative to that mic:
@@ -54,6 +60,26 @@ Brake and they spin back up with their Accel times.
 
 **Valve drive.** A tightened low end, an asymmetric soft clip and an amp-like top roll-off. Low settings add
 warmth when you dig in, high settings growl. At 0 the drive stage is bypassed completely.
+
+**Tube** (Drive Type). A second kind of drive: a softer, lopsided clip that sags when you dig in and swells back. It is
+oversampled and anti-aliased, so it stays free of the digital fizz the Valve drive has on bright sounds when pushed (on a
+5 kHz tone at full Drive the worst fold-back is 55 dB down, against 19 dB). Valve is the 1.0 drive, unchanged.
+
+**Cabinet.** **Open** is the bare rotors of 1.0. **Wood** is a big box: chesty, scooped and closed on top. **Small** is a
+little combo: all middle, no lows (drums lose their kick, about 10 dB). **Torn** is a tired cone that rattles when it is
+played hard and stays fairly clean when it isn't. They are filters and a little cone behaviour voiced by ear and
+measurement, not copies of real cabinets.
+
+## Plunge and the Tape brake
+
+**Plunge** (hold) takes the rotors from wherever they are, even stopped or braked, down to **Plunge To** (2 to 80 rev/s, on the
+same scale as Vortex's Spin) over **Plunge Time** (Instant, 1/4 note to 4 bars). The climb is even to the ear, and the Mix
+and the throb go to full with it. Let go and the rotors slow down again, the drum within a couple of seconds. It works in
+every mode; in Spiral a band that turns backwards plunges backwards.
+
+**Brake Type: Tape.** The Brake (and Brake Hold) also slows the whole sound down, dry part included, until it stops, over
+**Tape Time** (0.1 to 4 s). Let go and it winds back up in the same time and lands exactly on the song, to the sample,
+whenever you let go. **Rotor** is the 1.0 brake: only the rotors stop.
 
 ## Modes
 
@@ -122,34 +148,26 @@ Orbit works on speakers.
 
 ## The panel
 
-Your cabinet artwork: the Whirlpool title and the painted whirlpool stay in view in the middle, and the controls
-sit in four darkened columns, two over each grille. Each column is one Q-Link column (bank direction Column), so
-the Q-Link focus rectangle wraps one set of four.
+The standard Groundswell layout (`docs/ui-banks.md`), written in `ui.json`. The side panel is the cabinet's grille with the
+painted whirlpool in a porthole under it. It turns with the horn, at the horn's real speed up to about 3 turns a second; above
+that it levels off at about 4, because a screen could only show it flicker. It stops when the rotors do.
 
-| Tab | Column 1 | Column 2 | Column 3 | Column 4 |
-|---|---|---|---|---|
-| ROTOR | **PLAY**: Speed (FAST pill), Fast Hold (HOLD), Brake (BRAKE pill), Brake Hold (HOLD) | **CABINET**: Drive, Crossover, Balance, Mix | **HORN**: Slow, Fast, Accel, Decel | **DRUM**: Slow, Fast, Accel, Decel |
-| TWIST | **MODE**: Mode, Spiral, Spin | **SWITCHING**: Surge, Response, Auto, Quantise | **SYNC**: Sync (pill), Slow Div, Fast Div, Orbit Div | **SUBMERGE**: Submerge, Bubbles |
-| SPACE | **MICS**: Mic Angle, Distance, Doppler, AM Depth | **ORBIT**: Orbit, Rate | **PARK & LEVEL**: Park, Output | (the right horn left in view) |
+| Page | Q-Link banks |
+|---|---|
+| **PLAY** | Rotor: Speed, Brake, Mode, Mix. Hold: Fast Hold, Brake Hold, Plunge, Plunge Time. Feel: Surge, Response, Submerge, Bubbles |
+| **SPEED** | Horn: Slow, Fast, Accel, Decel. Drum: the same. Vortex and spiral: Spin, Plunge To, Spiral, Park |
+| **CAB** | Cabinet: Cabinet, Drive, Drive Type, Input. Mics: Mic Angle, Distance, Crossover, Balance. Motion: Doppler, AM Depth, Brake Type, Tape Time |
+| **SYNC** | Song: Sync, Slow Div, Fast Div, Quantise. Orbit: Orbit, Orbit Rate, Orbit Div, Auto. Level: Output |
 
-- Choice parameters are rotary selectors, with a dot for each choice and a pop-up list on a double tap. Balance has
-  a copper arc that grows from 12 o'clock. Everything else has a teal arc.
-- **Fast Hold** and **Brake Hold** are momentary on the touch screen: hold the button and the cabinet goes fast
-  (or brakes), lift your finger and it goes back. They use the skin format's `ResetOnGestureEnd` binding, the same
-  one Plankton's HOLD uses, which **has not been tried on hardware yet**. If it latches on your MPC, tap it again
-  to release; Speed and Brake are ordinary toggles anyway.
-- **On a Q-Link**, every switch flips at the halfway point: turn up for Fast (or Brake), back down to release.
-  That is the hands-on way to play the speed change.
-- **Pads cannot reach it.** Effects get no MIDI on the MPC, so a pad can't press Fast or Brake. Use the touch
-  buttons or a Q-Link.
-- **Program-mode Q-Links** (when the screen is not on the plugin): Speed, Brake, Drive, Mix; Spin, Surge,
-  Submerge, Orbit; Horn Slow/Fast, Drum Slow/Fast; Mic Angle, Distance, Balance, Output.
-- `art/make_skin.py` draws the panel into `skins/` from `art/plate-src.webp`. build.py copies `skins/` as it
-  is, so after changing the layout or the parameters, run `python3 plugins/Whirlpool/art/make_skin.py`
-  **before** `python3 tools/build.py plugins/Whirlpool`. It checks its parameter table against
-  `build/params.json` and writes previews to `build/skin-preview-1..3.png`.
-- `ui.json` is the fallback: delete `skins/` and rebuild to get the plain UI-kit layout (rows of four, cyan),
-  for example if the custom panel shows no tabs on your MPC.
+The three hold buttons work while your finger is on them, are never saved as held, and can be automated. Effects get no MIDI
+on the MPC, so a pad can't press them.
+
+`art/make_art.py` cuts the pictures from `art/plate-src.webp` (your cabinet painting):
+
+```
+/usr/bin/python3 plugins/Whirlpool/art/make_art.py
+python3 tools/build.py plugins/Whirlpool
+```
 
 ## MPC Sample (Knob FX)
 
@@ -202,11 +220,32 @@ card on the computer, then leave SD Card Access. Whirlpool appears at the bottom
 | 34 | Orbit | 0–100 % (0) | How much of the sound circles the listener |
 | 35 | Orbit Rate | 0.05–4 Hz (0.25) | Circles per second (Sync off) |
 | 36 | Orbit Div | 8 Bars .. 1/4 (1 Bar) | One circle per this (Sync on) |
+| 37 | Cabinet | Open / Wood / Small / Torn (Open) | The box and cone |
+| 38 | Drive Type | Valve / Tube (Valve) | Which drive |
+| 39 | Input | Mono / Stereo (Mono) | Keep left and right apart while they spin |
+| 40 | Brake Type | Rotor / Tape (Rotor) | Tape drags the pitch down too |
+| 41 | Tape Time | 0.1–4 s (0.8) | How long the tape takes to stop, and to wind back up |
+| 42 | Plunge | hold | Wind up into the vortex. Not saved |
+| 43 | Plunge Time | Instant .. 4 Bars (1 Bar) | How long the wind-up takes |
+| 44 | Plunge To | 2–80 Hz (28.5 Hz) | The speed at the bottom |
+| 45 | Turn | display | The angle of the whirlpool on the panel |
 
 ## Programs
 
 | Program | Sound |
 |---|---|
+| Wooden Box | Wood cabinet, a little Tube: warm chorale |
+| Tube Growl | Wood, Tube 65 %, tremolo |
+| Electric Keys | Stereo, 65 % wet, playing harder spins it up a little |
+| Little Combo | Small cabinet, Tube: guitars and leads |
+| Broken Speaker | Torn cabinet, Tube |
+| Wide Pad | Stereo, very slow, wide mics |
+| Whole Mix | Stereo, under half wet, gentle: for a whole beat |
+| Worn Loop | Torn, Stereo, one turn a bar |
+| Down The Drain | Hold Plunge: two bars down to 43 rev/s |
+| Tape Stop | Hold the Brake: a 0.8 s tape-stop, and back in time |
+| Power Cut | Tremolo in a Wood box; the Brake takes two seconds to die |
+| Shipwreck | Torn, half underwater, bands turning against each other |
 | Classic Chorale | The defaults: slow, 120° mics, a little room |
 | Classic Tremolo | The same at Fast |
 | Gospel Swell | Surge 85 % with a little drive: swells spin it up, soft passages coast down |
@@ -239,7 +278,7 @@ organ (nine sine footages, key click), a drum loop and a pad:
 
 ## Testing
 
-`tests/whirlpooltest.cpp` includes the plugin source directly and checks it (70 checks; the log is
+`tests/whirlpooltest.cpp` includes the plugin source directly and checks it (107 checks; the log is
 `build/whirlpooltest.log`):
 
 ```
@@ -268,7 +307,13 @@ tests/build/whirlpooltest
 - **Levels:** every program within 3 dB of dry on organ chords (Classic exactly 0 dB); Mix 0 is bit-exact; Mic
   Angle 0 is mono; Submerge takes 54 dB off above 4 kHz; Orbit swings ±33 dB left to right.
 
-The SDK host simulator passes too (`host_sim test`, 20 passed, 0 warnings, at 44.1, 48 and 96 kHz and with
+- **1.1:** every cabinet as loud as Open on organ and pad, with its own response, and Torn's rattle only when loud; Tube within
+  4 dB of clean at any Drive, and its fold-back; a mono track identical on Stereo, and left staying left; the tape's pitch on
+  the way down and up, silence when stopped, and landing to the sample from any moment; Plunge's speeds and timing, and its level
+  and landing on every program with organ, drums and pad; no clicks while Plunge, Brake, Cabinet, Drive Type and Input are
+  switched; no button saved as held; the picture's speed.
+
+The SDK host simulator passes too (`host_sim test`, with one expected warning: Turn is a display, so it is not saved; at 44.1, 48 and 96 kHz and with
 blocks of 32 and 512 while playing).
 
 ## CPU
@@ -277,30 +322,30 @@ Measured on a desktop (Apple silicon), 44.1 kHz, blocks of 128:
 
 | Setting | Desktop |
 |---|---|
-| Classic | 0.12 % of a core |
-| Spiral | 0.13 % |
-| Vortex at 80 rev/s | 0.11 % |
-| Everything (Spiral, drive, room, Orbit, Submerge, bubbles, Sync) | 0.17 % |
+| Classic | 0.14 % of a core |
+| Spiral | 0.15 % |
+| Vortex at 80 rev/s | 0.13 % |
+| Everything (Spiral, drive, room, Orbit, Submerge, bubbles, Sync) | 0.20 % |
+| Tube and a Wood cabinet | 0.21 % |
+| All of that with Tube, Torn and a Stereo input | 0.40 % |
 
 The siblings' measurements put the MPC's cores at roughly ten times slower than the desktop, so expect about
-1–2 % of one MPC core. This has **not been measured on hardware**. All sin/cos comes from a table, all exp/pow
+1–2 % of one MPC core for the 1.0 sounds, and up to about 4 % with everything on. This has **not been measured on hardware**. All sin/cos comes from a table, all exp/pow
 runs at control rate (every 16 samples), and Orbit and Submerge cost nothing while they are at 0.
 
 ## What is not modelled
 
-- **No cabinet resonance or speaker cone.** The drum's woofer and the cabinet's box sound are not modelled,
-  only the rotors, mics and a small room. Put Breakwater's cab or an EQ after it if you want more box.
-- **The valve drive is not oversampled.** Very high Drive on bright material aliases a little.
-- **Mono input.** Left and right are summed into the cabinet, as with the real thing; only the dry path keeps
-  its stereo.
+- **The cabinets are voicings, not measurements** of real boxes, and Open has no box at all.
+- **The Valve drive is not oversampled**, so that 1.0 songs stay the same. High Drive on bright material aliases; use Tube.
+- **Mono input by default.** Left and right are summed into the cabinet, as with the real thing. Set Input to Stereo to keep
+  them apart. Orbit still sums what it circles.
 - **One horn.** A real horn assembly has a dummy horn on the back for balance. Here the cabinet reflection
   stands in for everything the horn sends away from the mics.
 - **The rotors' acceleration is a smooth exponential curve**, not a motor-and-belt model. There is no slipping
   belt and no motor noise.
 - **The synced drum ratio (7/8) is fixed.** Changing modes (Classic/Spiral/Vortex) dips the wet signal for
   about 12 ms to hide the restructure.
-- **Momentary buttons are untested on hardware**, and pads can't reach an effect: see The panel. The
-  MPC Sample mapping is untested on the device too.
+- **Not tried on hardware yet:** the hold buttons, the CPU figures and the MPC Sample mapping.
 
 ## Installing
 
@@ -311,7 +356,7 @@ Support** switched on. Whirlpool then appears among the External Plugins in an i
 ## Build
 
 ```
-python3 plugins/Whirlpool/art/make_skin.py        # only after changing the layout or parameters
+/usr/bin/python3 plugins/Whirlpool/art/make_art.py   # only after changing the artwork
 python3 tools/build.py plugins/Whirlpool
 python3 tools/package.py plugins/Whirlpool
 ```
@@ -319,10 +364,10 @@ python3 tools/package.py plugins/Whirlpool
 ## Project layout
 
 - `plugin.json`: the manifest (name, manufacturer, uid `GB7F`, which matches the C++ `MPC_FOURCC`).
-- `src/Whirlpool.cpp`: the parameters and DSP, in one file, with the signal flow described at the top.
-- `art/`: the panel art (`plate-src.webp`, from your cabinet painting), the shared knob and pill images,
-  and `make_skin.py`, which renders `skins/`.
-- `ui.json`: the fallback UI-kit layout, used only if `skins/` is deleted.
+- `src/Whirlpool.cpp`: the parameters and the main DSP, with the signal flow described at the top.
+- `src/WhirlpoolParts.h`: the 1.1 parts: Tube drive, cabinets, tape brake.
+- `art/`: your cabinet painting (`plate-src.webp`), the shared knob, and `make_art.py`, which cuts `assets/` from them.
+- `ui.json`: the layout.
 - `tests/whirlpooltest.cpp`: the render test and demo.
 - `build/`: build output, the log and the demo. `dist/`: zips from `package.py`.
 

@@ -104,7 +104,8 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   when synced); Vortex (one Spin control from 0.05 to 80 rev/s, into ring-mod shimmer); Surge (input
   level spins it up) and Auto; Submerge (underwater, with bubbles); Orbit (speaker-friendly circling,
   simpler than Bearings). Momentary Fast/Brake on screen. Pairs with Driftwood's organ. Custom
-  panel from the user's cabinet art; MPC Sample Knob FX mapping.
+  panel from the user's cabinet art; MPC Sample Knob FX mapping. 1.1: cabinets, Tube drive, Stereo input,
+  Plunge, a Tape brake, the standard layout, 24 programs.
 - **Jellyfish**: the all-in-one modulation box. Two slots, each any of twelve engines built
   properly (chorus 1-3 voices, four-button dimension, string-machine ensemble, jet, through-zero and
   barber-pole flangers, 4/6/8/12-stage and barber-pole phasers, vibrato, tremolo, auto-pan and a

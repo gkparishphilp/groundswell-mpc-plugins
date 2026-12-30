@@ -40,11 +40,17 @@
 // alternates on a bar cycle), Submerge (sinks the cabinet underwater), Orbit (the whole sound circles the
 // listener; speaker-friendly amplitude/phase panning, not Bearings' binaural head model).
 //
+// 1.1 (WhirlpoolParts.h): a Tube drive beside the Valve one; a cabinet (Wood, Small, Torn) between the drive and the
+// crossover; a Stereo input, where each mic hears its own side through a second set of rotor lines; Plunge (hold), which
+// winds the rotors up into the vortex and lets them go; and a Tape brake after the Mix, which drags the pitch down to a
+// stop and winds back up to land in time. All of them are off or neutral by default.
+//
 // CPU: Classic ~3 SVF ticks + 6 delay reads + 6 one-poles + 8 room taps per sample; Spiral adds one rotor.
 
 #include "mpc_plugin.h"
 #include "dsp/math.h"
 #include "dsp/tempo.h"
+#include "WhirlpoolParts.h"
 
 #include <cmath>
 #include <cstdint>
@@ -138,6 +144,7 @@ struct Svf
         k = damp;
         a1 = 1.0f / (1.0f + g * (g + k)); a2 = g * a1; a3 = g * a2;
     }
+    void copyFrom(const Svf& o) { a1 = o.a1; a2 = o.a2; a3 = o.a3; k = o.k; }      // coefficients only
     void reset() { s1 = s2 = 0.0f; }
     inline void run(float x, float& lp, float& hp)
     {
@@ -156,6 +163,7 @@ struct Split
 {
     Svf a, lo2, hi2;
     void set(float hz, float sr) { a.set(hz, sr, 1.41421356f); lo2.set(hz, sr, 1.41421356f); hi2.set(hz, sr, 1.41421356f); }
+    void copyFrom(const Split& o) { a.copyFrom(o.a); lo2.copyFrom(o.lo2); hi2.copyFrom(o.hi2); }
     void reset() { a.reset(); lo2.reset(); hi2.reset(); }
     inline void run(float x, float& lo, float& hi)
     {
@@ -345,6 +353,16 @@ public:
         kOrbit,        // %, how much of the sound circles the listener
         kOrbitRate,    // Hz (free)
         kOrbitDiv,     // one circle per ... (Sync on)
+        // 1.1
+        kCabinet,      // Open (the bare rotors of 1.0) / Wood / Small / Torn
+        kDriveType,    // Valve (1.0) / Tube
+        kStereoIn,     // Mono (like a real cabinet) / Stereo: left and right spin side by side
+        kBrakeType,    // Rotor / Tape: braking drags the pitch down to a stop as well
+        kTapeTime,     // s, how long the tape takes to stop, and to wind back up
+        kPlunge,       // hold button: the rotors wind up into the vortex; let go and they slow down
+        kPlungeTime,   // how long the wind-up takes
+        kPlungeTo,     // %, the speed at the bottom (same scale as Spin)
+        kTurn,         // display: the angle of the whirlpool on the panel
         kNumParams
     };
     enum { kModeClassic = 0, kModeSpiral, kModeVortex };
@@ -361,9 +379,13 @@ public:
         addParam(floatParam("output", "Output", -24.0f, 12.0f, 0.0f, "dB", 1));
         addParam(floatParam("mix", "Mix", 0.0f, 100.0f, 100.0f, "%", 0));
         addParam(choiceParam("speed", "Speed", {"Slow", "Fast"}, 0));
-        addParam(boolParam("fasthold", "Fast Hold", false));
+        auto hold = [this](const char* id, const char* name)
+        {   // a hold button: a song never loads with a finger on it
+            Param b = boolParam(id, name, false); b.saved = false; addParam(b);
+        };
+        hold("fasthold", "Fast Hold");
         addParam(boolParam("brake", "Brake", false));
-        addParam(boolParam("brakehold", "Brake Hold", false));
+        hold("brakehold", "Brake Hold");
         addParam(floatParam("park", "Park", 0.0f, 360.0f, 0.0f, "deg", 0));
         addParam(choiceParam("mode", "Mode", {"Classic", "Spiral", "Vortex"}, 0));
         addParam(logParam("hornslow", "Horn Slow", 0.1f, 3.0f, 0.80f, "Hz", 2));
@@ -396,6 +418,21 @@ public:
         addParam(logParam("orbitrate", "Orbit Rate", 0.05f, 4.0f, 0.25f, "Hz", 2));
         addParam(choiceParam("orbitdiv", "Orbit Div", odivs, 3));
 
+        addParam(choiceParam("cabinet", "Cabinet", {"Open", "Wood", "Small", "Torn"}, 0));
+        addParam(choiceParam("drivetype", "Drive Type", {"Valve", "Tube"}, 0));
+        addParam(choiceParam("stereoin", "Input", {"Mono", "Stereo"}, 0));
+        addParam(choiceParam("braketype", "Brake Type", {"Rotor", "Tape"}, 0));
+        addParam(logParam("tapetime", "Tape Time", 0.1f, 4.0f, 0.8f, "s", 2));
+        hold("plunge", "Plunge");
+        addParam(choiceParam("plungetime", "Plunge Time", {"Instant", "1/4", "1/2", "1 Bar", "2 Bars", "4 Bars"}, 3));
+        addParam(floatParam("plungeto", "Plunge To", 50.0f, 100.0f, 86.0f, "", 0));   // shown in Hz by formatValue
+        {
+            Param m = floatParam("turn", "Turn", 0.0f, 1.0f, 0.0f, "", 2);
+            m.automatable = false; m.saved = false;
+            addParam(m);
+        }
+        hb_.design();
+
         wobAm_.minT = 0.06f; wobAm_.maxT = 0.25f;
         rng_.s = 0x2545F491u;
         addPrograms();
@@ -407,7 +444,8 @@ public:
         (void)maxBlockSize;
         sr_ = (float)sampleRate;
         setDerivedConstants();
-        for (auto& l : rotorLine_) l.prepare((int)(0.012f * sr_) + 8);
+        for (auto& r : rotorLine_) for (auto& l : r) l.prepare((int)(0.012f * sr_) + 8);
+        tape_.prepare(sr_);
         roomLine_.prepare((int)(0.045f * sr_) + 8);
         orbitLine_.prepare((int)(0.008f * sr_) + 8);
         for (auto& l : wobLine_) l.prepare((int)(0.016f * sr_) + 8);
@@ -418,12 +456,11 @@ public:
 
     void reset() override
     {
-        for (auto& l : rotorLine_) l.clear();
+        for (auto& r : rotorLine_) for (auto& l : r) l.clear();
         roomLine_.clear(); orbitLine_.clear();
         for (auto& l : wobLine_) l.clear();
-        splitA_.reset(); splitB_.reset();
+        for (int c = 0; c < 2; ++c) resetChannel(c);
         for (auto& r : tap_) for (auto& t : r) t.reset();
-        drvHp_ = drvLp_ = 0.0f;
         roomLp_[0] = roomLp_[1] = 0.0f;
         orbLp_[0] = orbLp_[1] = 0.0f;
         subSvf_[0].reset(); subSvf_[1].reset();
@@ -435,6 +472,10 @@ public:
         fastState_ = fast; pendingFast_ = false;
         const int mode = getInt(kMode);
         activeMode_ = mode; modeFade_ = 1.0f;
+        cab_ = getInt(kCabinet); driveType_ = getInt(kDriveType); stereo_ = getInt(kStereoIn) == 1;
+        setCabinet();
+        plunge_ = 0.0f; plunging_ = false; plungeEase_ = 0.0f;
+        shownTurn_ = -1; turnWait_ = 0.0f; turnAngle_ = 0.0;
         lastPlaying_ = false; freeBeat_ = 0.0; lastBar_ = -1; autoFast_ = false;
 
         // start the rotors at their resting speed for the current settings, so a fresh load spins at once
@@ -447,6 +488,7 @@ public:
             rot_[i].reset(brake ? park : startAngle[i], brake ? 0.0f : rot_[i].target);
             if (brake) rot_[i].parked = true;
         }
+        tape_.reset(brake && getInt(kBrakeType) == 1);
         orbit_.reset(0.0, 0.0f);
 
         // control smoothers snap to the current values
@@ -486,9 +528,15 @@ public:
         const int autoMode = getInt(kAuto);
         const bool reqLatched = getInt(kSpeed) == 1;
         const bool fastHold = getBool(kFastHold);
-        const bool brake = getBool(kBrake) || getBool(kBrakeHold);
+        const bool brakeOn = getBool(kBrake) || getBool(kBrakeHold);
         const double park = wp::frac(get(kPark) / 360.0);
         const int wantMode = getInt(kMode);
+        const int wantCab = getInt(kCabinet), wantType = getInt(kDriveType);
+        const bool wantStereo = getInt(kStereoIn) == 1;
+        const bool tapeOn = getInt(kBrakeType) == 1 || !tape_.idle();
+        if (!tapeOn) tape_.filled = 0;
+        const bool tapeBrake = brakeOn && getInt(kBrakeType) == 1;
+        const float tapeStep = 1.0f / (get(kTapeTime) * sr_), tapeFade = 1.0f / (0.005f * sr_);
         const float surgeAmt = get(kSurge) * 0.01f;
         const float respMs = get(kResponse);
         const float atk = 1.0f - std::exp(-1.0f / (0.25f * respMs * 0.001f * sr_));
@@ -547,12 +595,25 @@ public:
 
             // ---- Mode change: a short dip in the wet signal hides the restructure -------------------------
             if (wantMode != activeMode_ && modeFade_ <= 0.0f) { activeMode_ = wantMode; xfInit_ = false; }
+            if (modeFade_ <= 0.0f && (wantCab != cab_ || wantType != driveType_ || wantStereo != stereo_))
+            {
+                if (wantStereo && !stereo_)
+                    for (int r = 0; r < 3; ++r) rotorLine_[r][1].clear();
+                cab_ = wantCab; driveType_ = wantType; stereo_ = wantStereo;
+                for (int c = 0; c < 2; ++c) { cabinet_[c].reset(); tube_[c].reset(); if (c) resetChannel(c); }
+                setCabinet();
+            }
+
+            // ---- Plunge ------------------------------------------------------------------------------------
+            movePlunge(bpm, barBeats, dt);
+            const bool brake = brakeOn && plunge_ <= 0.0f;
 
             // ---- smoothed controls, targets, rotor motion --------------------------------------------------
             sm_.tick(this, dt);
             const float lvlDb = 20.0f * std::log10(envIn_ + 1.0e-9f);
             const float surgeT = surgeAmt * mpc::clamp((lvlDb + 45.0f) / 30.0f, 0.0f, 1.0f);
             computeTargets(bpm, barBeats, ppqS, playing, surgeT);
+            if (plunge_ > 0.0f || settling_ > 0.0f) aimPlunge(dt);
             for (int i = 0; i < 3; ++i) rot_[i].update(dt, brake, park);
             updateOrbit(bpm, barBeats, ppqS, playing, dt);
             updateSplits(dt);
@@ -561,10 +622,15 @@ public:
             aimSubmerge(dt, invN);
 
             outGain_.to(wetGainTarget, invN);
-            mixR_.to(mixTarget, invN);
+            mixR_.to(plungeEase_ > 0.0f ? mixTarget + plungeEase_ * (1.0f - mixTarget) : mixTarget, invN);
             drvWetR_.to(mpc::clamp(sm_.drive * 12.0f, 0.0f, 1.0f), invN);
             const float drvPre = mpc::dsp::dbToGain(sm_.drive * 30.0f);
             const float drvPost = 1.0f / std::pow(drvPre, 0.42f);
+            const float tubePre = mpc::dsp::dbToGain(2.0f + sm_.drive * 32.0f);
+            const float tubePost = kTubeGain / std::pow(tubePre, 0.28f);
+            const bool tube = driveType_ == 1;
+            const int cab = cab_, nCh = stereo_ ? 2 : 1;
+            const float cabGain = kCabGain[cab];
             const float roomLvl = 0.55f * sm_.dist;
             const float directLvl = kWetGain * (1.0f - 0.3f * sm_.dist);
             const float hornG = std::fmin(1.0f, 1.0f + sm_.balance) * directLvl;
@@ -572,7 +638,7 @@ public:
             const int mode = activeMode_;
             const bool spiral = mode == kModeSpiral;
             const float fadeStep = 1.0f / (0.006f * sr_);
-            const bool fadeDown = wantMode != activeMode_;
+            const bool fadeDown = wantMode != activeMode_ || wantCab != cab_ || wantType != driveType_ || wantStereo != stereo_;
             const bool doOrbit = orbitR_.v > 1.0e-5f || orbitR_.inc != 0.0f;
             const bool doSub = subR_.v > 1.0e-5f || subR_.inc != 0.0f;
 
@@ -581,36 +647,47 @@ public:
             {
                 const float xl = inL ? inL[i] : 0.0f;
                 const float xr = inR ? inR[i] : xl;
-                float x = 0.5f * (xl + xr);
-                const float ax = std::fabs(x);
+                const float xm = 0.5f * (xl + xr);
+                const float ax = std::fabs(xm);
                 envIn_ += (ax > envIn_ ? atk : rel) * (ax - envIn_);
 
-                // valve drive: tightened low end, asymmetric soft clip, amp-like top roll-off
                 const float dw = drvWetR_.next();
-                if (dw > 0.0f)
+                const float noise = cab == wp::kCabTorn ? cabRng_.bi() : 0.0f;
+                for (int c = 0; c < nCh; ++c)
                 {
-                    drvHp_ += kDrvHpC * (x - drvHp_);
-                    float v = (x - 0.7f * drvHp_) * drvPre;
-                    v = mpc::dsp::fastTanh(v + 0.18f) - kTanhBias;
-                    drvLp_ += kDrvLpC * (v - drvLp_);
-                    x += dw * (drvLp_ * drvPost * 1.1f - x);
-                }
+                    float x = nCh == 1 ? xm : (c == 0 ? xl : xr);
+                    // valve drive: tightened low end, asymmetric soft clip, amp-like top roll-off
+                    if (dw > 0.0f)
+                    {
+                        if (tube) x += dw * (tube_[c].process(x, tubePre, tubeC_, hb_) * tubePost - x);
+                        else
+                        {
+                            drvHp_[c] += kDrvHpC * (x - drvHp_[c]);
+                            float v = (x - 0.7f * drvHp_[c]) * drvPre;
+                            v = mpc::dsp::fastTanh(v + 0.18f) - kTanhBias;
+                            drvLp_[c] += kDrvLpC * (v - drvLp_[c]);
+                            x += dw * (drvLp_[c] * drvPost * 1.1f - x);
+                        }
+                    }
+                    if (cab != wp::kCabOpen) x = cabGain * cabinet_[c].process(cab, x, noise, coneC_, flapC_);
 
-                // crossover into the rotors
-                float lo, hi, mid = 0.0f;
-                if (spiral)
-                {
-                    float rest; splitA_.run(x, lo, rest); splitB_.run(rest, mid, hi);
+                    // crossover into the rotors
+                    float lo, hi, mid = 0.0f;
+                    if (spiral)
+                    {
+                        float rest; splitA_[c].run(x, lo, rest); splitB_[c].run(rest, mid, hi);
+                    }
+                    else splitA_[c].run(x, lo, hi);
+                    rotorLine_[0][c].write(lo); rotorLine_[1][c].write(mid); rotorLine_[2][c].write(hi);
                 }
-                else splitA_.run(x, lo, hi);
-                rotorLine_[0].write(lo); rotorLine_[1].write(mid); rotorLine_[2].write(hi);
 
                 float mic[2];
                 for (int m = 0; m < 2; ++m)
                 {
+                    const int c = nCh == 1 ? 0 : m;                 // Stereo: each mic hears its own side, spinning
                     // drum / low band
                     wp::Tap& td = tap_[0][m];
-                    float y = rotorLine_[0].readLin(td.d.next());
+                    float y = rotorLine_[0][c].readLin(td.d.next());
                     td.lp += td.k.next() * (y - td.lp);
                     float acc = td.lp * td.g.next() * drumG;
                     td.dr.next(); td.gr.next();
@@ -618,7 +695,7 @@ public:
                     wp::Tap& tm = tap_[1][m];
                     if (spiral)
                     {
-                        y = rotorLine_[1].readLin(tm.d.next());
+                        y = rotorLine_[1][c].readLin(tm.d.next());
                         tm.lp += tm.k.next() * (y - tm.lp);
                         acc += tm.lp * tm.g.next() * directLvl;
                     }
@@ -626,9 +703,9 @@ public:
                     tm.dr.next(); tm.gr.next();
                     // horn / high band, with its reflection
                     wp::Tap& th = tap_[2][m];
-                    y = rotorLine_[2].readHerm(th.d.next());
+                    y = rotorLine_[2][c].readHerm(th.d.next());
                     th.lp += th.k.next() * (y - th.lp);
-                    const float yr = rotorLine_[2].readLin(th.dr.next());
+                    const float yr = rotorLine_[2][c].readLin(th.dr.next());
                     th.lpr += kReflLpC * (yr - th.lpr);
                     acc += (th.lp * th.g.next() + th.lpr * th.gr.next()) * hornG;
                     mic[m] = acc;
@@ -696,8 +773,9 @@ public:
                 cl *= modeFade_; cr *= modeFade_;
 
                 const float mx = mixR_.next(), g = outGain_.next();
-                const float ol = g * (xl + mx * (cl - xl));
-                const float orr = g * (xr + mx * (cr - xr));
+                float ol = xl + mx * (cl - xl), orr = xr + mx * (cr - xr);
+                if (tapeOn) tape_.process(ol, orr, tapeBrake, tapeStep, tapeFade);      // only listens until you brake
+                ol *= g; orr *= g;
                 outL[i] = ol;
                 if (outR) outR[i] = orr;
             }
@@ -705,12 +783,14 @@ public:
             if (!playing) freeBeat_ += (double)len * beatsPerSample;
             s += len;
         }
+        for (int c = 0; c < 2; ++c) { cabinet_[c].flush(); tube_[c].flush(); }
+        showTurn((float)n / sr_);
     }
 
     bool formatValue(int index, float v, std::string& out) override
     {
         char b[48];
-        if (index == kSpin) { const float hz = wp::spinHz(v); std::snprintf(b, sizeof b, hz < 10.0f ? "%.2f Hz" : "%.1f Hz", hz); out = b; return true; }
+        if (index == kSpin || index == kPlungeTo) { const float hz = wp::spinHz(v); std::snprintf(b, sizeof b, hz < 10.0f ? "%.2f Hz" : "%.1f Hz", hz); out = b; return true; }
         if (index == kBalance)
         {
             const int p = (int)std::lround(v);
@@ -724,6 +804,9 @@ public:
     // ------------------------------------------------------------------------------------------------------
 private:
     static constexpr float kWetGain = 1.33f;   // overall cabinet level, calibrated so Classic ~= unity loudness
+    static constexpr float kTubeGain = 1.0f;   // Tube against Valve
+    static constexpr float kCabGain[wp::kNumCabs] = {1.0f, 0.75f, 0.9f, 0.94f};    // as loud as Open
+    static constexpr int kTurnFrames = 24;     // steps of the picture's film strip
 
     float outputGain() const { const float d = get(kOutput); return std::fabs(d) < 0.01f ? 1.0f : mpc::dsp::dbToGain(d); }
 
@@ -733,7 +816,7 @@ private:
         i.name = "Whirlpool";
         i.vendor = "Groundswell";                    // == plugin.json "manufacturer"
         i.uniqueId = MPC_FOURCC('G', 'B', '7', 'F');  // == "uid" in plugin.json. Never change.
-        i.version = 1000;
+        i.version = 1100;
         i.isInstrument = false;
         i.numInputs = 2; i.numOutputs = 2;
         i.tailSamples = 4410;                        // ~0.1 s: delay lines and the little room
@@ -831,6 +914,75 @@ private:
         }
     }
 
+    void resetChannel(int c) { splitA_[c].reset(); splitB_[c].reset(); drvHp_[c] = drvLp_[c] = 0.0f; cabinet_[c].reset(); tube_[c].reset(); }
+    void setCabinet() { for (auto& c : cabinet_) if (cab_ != wp::kCabOpen) c.set(cab_, sr_); }
+
+    // -------- Plunge: from wherever the rotors are, along a log curve, to the speed at the bottom --------
+    void movePlunge(double bpm, double barBeats, float dt)
+    {
+        static const double beats[3] = {0.0, 1.0, 2.0};
+        const bool want = getBool(kPlunge);
+        if (want && !plunging_)
+        {
+            for (int i = 0; i < 3; ++i)
+            {
+                const float v = std::fabs(rot_[i].speed);
+                plungeFrom_[i] = std::fmax(v, 0.3f);
+                plungeDir_[i] = rot_[i].speed < 0.0f ? -1.0f : 1.0f;
+            }
+            plunge_ = 0.0f;
+        }
+        else if (!want && plunging_) { settling_ = 3.0f; plunge_ = 0.0f; }
+        plunging_ = want;
+        settling_ = std::fmax(0.0f, settling_ - dt);
+        if (want)
+        {
+            const int t = mpc::clamp(getInt(kPlungeTime), 0, 5);
+            const double b = t < 3 ? beats[t] : barBeats * (double)(1 << (t - 3));
+            const float secs = b > 0.0 ? (float)(b * 60.0 / bpm) : 0.05f;
+            plunge_ = std::fmin(1.0f, plunge_ + dt / secs);
+        }
+        // the mix and the throb go to full with it, and come back with the rotors
+        const float to = want ? plunge_ : 0.0f;
+        plungeEase_ += (1.0f - std::exp(-dt / (want ? 0.02f : 0.15f))) * (to - plungeEase_);
+        if (!want && plungeEase_ < 1.0e-4f) plungeEase_ = 0.0f;
+    }
+    void aimPlunge(float dt)
+    {
+        static const float ratio[3] = {0.86f, 0.93f, 1.0f};
+        (void)dt;
+        for (int i = 0; i < 3; ++i)
+        {
+            wp::Rotor& r = rot_[i];
+            r.logRamp = true;
+            if (plunging_)
+            {
+                const float hz = wp::spinHz(get(kPlungeTo)) * ratio[i];
+                r.target = plungeDir_[i] * plungeFrom_[i] * std::pow(hz / plungeFrom_[i], plunge_);
+                if (r.speed == 0.0f) r.speed = 0.05f * plungeDir_[i];
+                r.accel = r.decel = 0.03f; r.lock = false;
+            }
+            else r.decel = std::fmin(r.decel, 1.6f);           // even the heavy drum is back within a couple of seconds
+        }
+    }
+
+    // -------- the whirlpool on the panel turns with the horn --------
+    // Up to about 3 turns a second it is the horn's own angle and speed. Faster than that the eye (and the screen) could
+    // only see it flicker, so the picture levels off at about 4.
+    void showTurn(float dt)
+    {
+        const float v = rot_[2].used, a = std::fabs(v);
+        const float seen = a <= 3.0f ? a : 3.0f + (1.0f - std::exp(-(a - 3.0f) * 0.5f));
+        turnAngle_ = wp::frac(turnAngle_ + (v < 0.0f ? -1.0 : 1.0) * (double)seen * dt);
+        turnWait_ -= dt;
+        if (turnWait_ > 0.0f) return;
+        const int step = (int)(turnAngle_ * kTurnFrames) % kTurnFrames;
+        if (step == shownTurn_) return;
+        shownTurn_ = step; turnWait_ = 0.03f;
+        set(kTurn, (float)step / (float)(kTurnFrames - 1));
+        notifyHostParameterChanged(kTurn);
+    }
+
     void updateOrbit(double bpm, double barBeats, double ppq, bool playing, float dt)
     {
         const bool sync = getBool(kSync);
@@ -854,7 +1006,8 @@ private:
         if (!xfInit_) { xfLo_ = lo; xfHi_ = hi; xfInit_ = true; }
         const float c = 1.0f - std::exp(-dt / 0.03f);
         xfLo_ += c * (lo - xfLo_); xfHi_ += c * (hi - xfHi_);
-        splitA_.set(xfLo_, sr_); splitB_.set(xfHi_, sr_);
+        splitA_[0].set(xfLo_, sr_); splitB_[0].set(xfHi_, sr_);
+        if (stereo_) { splitA_[1].copyFrom(splitA_[0]); splitB_[1].copyFrom(splitB_[0]); }
     }
 
     // -------- what one mic hears of one rotor, at the rotor's new angle --------
@@ -875,19 +1028,20 @@ private:
         const float vortexScale = spd > 20.0f ? std::sqrt(20.0f / spd) : 1.0f;   // keep the FM sane at 80 Hz
         const float swing = (float)(radius[r] / wp::kC) * sr_ * sm_.doppler * vortexScale;
         const float base = 0.0005f * sr_ + 3.0f;
-        const float am = std::fmin(1.0f, amScale[r] * sm_.am * (1.0f - 0.5f * sm_.dist));
+        const float smAm = plungeEase_ > 0.0f ? sm_.am + plungeEase_ * std::fmax(0.0f, 1.0f - sm_.am) : sm_.am;
+        const float am = std::fmin(1.0f, amScale[r] * smAm * (1.0f - 0.5f * sm_.dist));
         const float shape = r == 0 ? 0.25f + 0.75f * beam : 0.15f + 0.85f * beam * beam;
         TapVals v;
         v.d = base + swing * (1.0f - c);
         v.g = 1.0f - am * (1.0f - shape);
         // the low-pass follows the beam (two octaves on the horn); depth scales with AM Depth
-        const float bt = 1.0f - std::fmin(1.0f, sm_.am) * (1.0f - beam);
+        const float bt = 1.0f - std::fmin(1.0f, smAm) * (1.0f - beam);
         const float fc = fcLo[r] * std::exp2(fcOct[r] * bt);
         v.k = 1.0f - std::exp(-wp::kTwoPi * std::fmin(fc, 0.45f * sr_) / sr_);
         if (r == 2)
         {
             v.dr = base + 0.0011f * sr_ + swing * (1.0f + c);
-            v.gr = 0.34f * (1.0f - beam) * std::fmin(1.0f, sm_.am * 1.3f);
+            v.gr = 0.34f * (1.0f - beam) * std::fmin(1.0f, smAm * 1.3f);
         }
         else { v.dr = base; v.gr = 0.0f; }
         return v;
@@ -915,10 +1069,10 @@ private:
         orbGL_.to(std::sqrt(0.5f * (1.0f - p)) * rear * 1.41421356f, invN);
         orbGR_.to(std::sqrt(0.5f * (1.0f + p)) * rear * 1.41421356f, invN);
         // the circle sits a little off-centre: nearer in front, farther behind (a slight Doppler bend)
-        const float near = 0.0012f * sr_ * 0.5f * (1.0f - f);
+        const float nearer = 0.0012f * sr_ * 0.5f * (1.0f - f);
         const float itd = 0.00045f * sr_;
-        orbDL_.to(2.0f + near + (p > 0.0f ? p * itd : 0.0f), invN);
-        orbDR_.to(2.0f + near + (p < 0.0f ? -p * itd : 0.0f), invN);
+        orbDL_.to(2.0f + nearer + (p > 0.0f ? p * itd : 0.0f), invN);
+        orbDR_.to(2.0f + nearer + (p < 0.0f ? -p * itd : 0.0f), invN);
         const float fcF = 4000.0f * std::exp2(2.2f * 0.5f * (1.0f + f));
         const float fcL = fcF * (p > 0.0f ? 1.0f - 0.35f * p : 1.0f);
         const float fcR = fcF * (p < 0.0f ? 1.0f + 0.35f * p : 1.0f);
@@ -975,20 +1129,37 @@ private:
             for (auto& kv : v) vals[(size_t)kv.first] = kv.second;
             addProgram(name, vals);
         };
+        // Organs and keys
         P("Classic Chorale", {});
         P("Classic Tremolo", {{kSpeed, 1}});
         P("Gospel Swell", {{kSurge, 85}, {kResponse, 450}, {kDrive, 18}, {kHornAccel, 0.7f}, {kDrumAccel, 3.5f}});
+        P("Wooden Box", {{kCabinet, 1}, {kDrive, 22}, {kDriveType, 1}});
+        P("Tube Growl", {{kCabinet, 1}, {kDrive, 65}, {kDriveType, 1}, {kSpeed, 1}, {kDistance, 12}, {kOutput, -4.5f}});
+        P("Growl Cabinet", {{kDrive, 62}, {kSpeed, 1}, {kBalance, 15}, {kDistance, 10}, {kMicAngle, 100}, {kOutput, -4}});
+        P("Electric Keys", {{kStereoIn, 1}, {kMix, 65}, {kAmDepth, 70}, {kMicAngle, 150}, {kSurge, 40}, {kResponse, 600}, {kOutput, 1}});
+        // Guitars
+        P("Little Combo", {{kCabinet, 2}, {kDrive, 35}, {kDriveType, 1}, {kDistance, 15}, {kOutput, -4}});
+        P("Broken Speaker", {{kCabinet, 3}, {kDrive, 28}, {kDriveType, 1}, {kHornSlow, 1.1f}, {kDistance, 10}, {kOutput, -4}});
+        P("Brake Stop", {{kBrake, 1}, {kPark, 150}, {kDistance, 15}, {kOutput, 2}});
+        // Pads, loops and mixes
         P("Synced Spin", {{kSync, 1}, {kSlowDiv, 2}, {kFastDiv, 7}, {kQuantise, 2}, {kDistance, 20}});
         P("Spiral Pad", {{kMode, kModeSpiral}, {kSpiral, 5}, {kSync, 1}, {kSlowDiv, 1}, {kMicAngle, 170}, {kDistance, 45},
-                         {kAmDepth, 80}, {kOrbit, 25}, {kOrbitDiv, 1}});
-        P("Vortex Shimmer", {{kMode, kModeVortex}, {kSpin, 88}, {kMix, 70}, {kHornAccel, 0.5f}, {kHornDecel, 0.8f},
-                             {kDrumAccel, 1.0f}, {kDrumDecel, 1.5f}, {kDoppler, 140}, {kMicAngle, 150}});
-        P("Seasick", {{kMode, kModeVortex}, {kSpin, 12}, {kDoppler, 200}, {kAmDepth, 60}, {kSubmerge, 25}, {kBubbles, 0}});
-        P("Submerged Organ", {{kSubmerge, 70}, {kBubbles, 45}, {kDistance, 40}, {kSpeed, 0}});
-        P("Orbiting Loop", {{kSync, 1}, {kOrbit, 85}, {kOrbitDiv, 3}, {kSlowDiv, 1}, {kAmDepth, 45}, {kDoppler, 50}, {kMix, 85}});
-        P("Brake Stop", {{kBrake, 1}, {kPark, 150}, {kDistance, 15}});
-        P("Growl Cabinet", {{kDrive, 62}, {kSpeed, 1}, {kBalance, 15}, {kDistance, 10}, {kMicAngle, 100}});
+                         {kAmDepth, 80}, {kOrbit, 25}, {kOrbitDiv, 1}, {kOutput, 2}});
+        P("Wide Pad", {{kStereoIn, 1}, {kMicAngle, 160}, {kDistance, 35}, {kHornSlow, 0.45f}, {kDrumSlow, 0.38f}, {kOutput, 1}});
+        P("Whole Mix", {{kStereoIn, 1}, {kMix, 45}, {kAmDepth, 60}, {kDoppler, 50}, {kDistance, 20}});
+        P("Worn Loop", {{kCabinet, 3}, {kStereoIn, 1}, {kSync, 1}, {kSlowDiv, 1}, {kMix, 80}, {kAmDepth, 70}});
+        P("Orbiting Loop", {{kSync, 1}, {kOrbit, 85}, {kOrbitDiv, 3}, {kSlowDiv, 1}, {kAmDepth, 45}, {kDoppler, 50}, {kMix, 85}, {kOutput, 2.5f}});
         P("Wandering Rotor", {{kAuto, 1}, {kSync, 1}, {kQuantise, 1}, {kDrive, 10}});
+        // Made for the Plunge and Brake buttons
+        P("Down The Drain", {{kStereoIn, 1}, {kPlungeTime, 4}, {kPlungeTo, 92}, {kDistance, 20}});
+        P("Tape Stop", {{kStereoIn, 1}, {kBrakeType, 1}, {kTapeTime, 0.8f}, {kMix, 55}, {kAmDepth, 70}, {kOutput, 1.5f}});
+        P("Power Cut", {{kCabinet, 1}, {kDrive, 30}, {kDriveType, 1}, {kSpeed, 1}, {kBrakeType, 1}, {kTapeTime, 2.0f}, {kPlungeTime, 3}, {kOutput, -2.5f}});
+        // Strange water
+        P("Vortex Shimmer", {{kMode, kModeVortex}, {kSpin, 88}, {kMix, 70}, {kHornAccel, 0.5f}, {kHornDecel, 0.8f},
+                             {kDrumAccel, 1.0f}, {kDrumDecel, 1.5f}, {kDoppler, 140}, {kMicAngle, 150}, {kOutput, 2}});
+        P("Seasick", {{kMode, kModeVortex}, {kSpin, 12}, {kDoppler, 200}, {kAmDepth, 60}, {kSubmerge, 25}, {kBubbles, 0}, {kOutput, 1.5f}});
+        P("Submerged Organ", {{kSubmerge, 70}, {kBubbles, 45}, {kDistance, 40}, {kSpeed, 0}, {kOutput, 4}});
+        P("Shipwreck", {{kCabinet, 3}, {kStereoIn, 1}, {kSubmerge, 45}, {kBubbles, 60}, {kMode, kModeSpiral}, {kSpiral, 7}, {kOutput, 2}});
     }
 
     // ---- constants derived from the sample rate (set in prepare via setters below) ----
@@ -1007,19 +1178,29 @@ public:
         auto c = [this](float hz) { return 1.0f - std::exp(-wp::kTwoPi * hz / sr_); };
         kDrvHpC = c(100.0f); kDrvLpC = c(6500.0f); kReflLpC = c(4000.0f); kRoomLpC = c(5000.0f); kBubLpC = c(2500.0f);
         kTanhBias = mpc::dsp::fastTanh(0.18f);
+        tubeC_ = {c(90.0f), c(6500.0f), c(12.0f), 1.0f - std::exp(-1.0f / (0.004f * sr_)), 1.0f - std::exp(-1.0f / (0.12f * sr_))};
+        coneC_ = c(220.0f); flapC_ = c(60.0f);
     }
 
 private:
     wp::Rotor rot_[3];    // 0 = drum / low, 1 = mid (Spiral), 2 = horn / high
     wp::Rotor orbit_;
-    wp::Line rotorLine_[3], roomLine_, orbitLine_, wobLine_[2];
+    wp::Line rotorLine_[3][2], roomLine_, orbitLine_, wobLine_[2];
     wp::Tap tap_[3][2];
-    wp::Split splitA_, splitB_;
+    wp::Split splitA_[2], splitB_[2];             // [1] and the second lines are only used with a Stereo input
+    wp::HalfbandTaps hb_;
+    wp::TubeStage tube_[2]; wp::TubeStage::Coefs tubeC_{};
+    wp::Cabinet cabinet_[2]; float coneC_ = 0, flapC_ = 0;
+    wp::TapeStop tape_;
+    wp::Rng cabRng_;                              // its own, so the wobble and the bubbles of old songs stay as they were
+    int cab_ = 0, driveType_ = 0; bool stereo_ = false;
+    float plunge_ = 0, plungeEase_ = 0, settling_ = 0, plungeFrom_[3] = {1, 1, 1}, plungeDir_[3] = {1, 1, 1}; bool plunging_ = false;
+    double turnAngle_ = 0; float turnWait_ = 0; int shownTurn_ = -1;
     float xfLo_ = 0, xfHi_ = 0; bool xfInit_ = false;
     wp::Svf subSvf_[2];
     float roomTap_[2][4] = {};
     float roomLp_[2] = {}, orbLp_[2] = {};
-    float drvHp_ = 0, drvLp_ = 0;
+    float drvHp_[2] = {}, drvLp_[2] = {};
     float envIn_ = 0, envFast_ = 0, envSlow_ = 0, bubLp_ = 0;
     Bubble bub_[4];
     wp::Rng rng_;
