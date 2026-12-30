@@ -1,89 +1,114 @@
 {
+  "layout": "banks",
   "kit": {
     "theme": "cyan",
-    "accent": "FF8FE3CF"
+    "accent": "ff8fe3cf"
   },
+  "style": {
+    "text": "fff0fafa",
+    "muted": "ffb4c8d2"
+  },
+  "header": {
+    "image": "wordmark.png"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "internal": [
+    "Interval",
+    "Layers"
+  ],
   "pages": [
     {
-      "name": "SEA",
-      "controls": [
+      "name": "PLAY",
+      "art": [
         {
-          "param": "Mix",
-          "widget": "fader"
+          "image": "layers.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 544,
+          "param": "Layers",
+          "frames": 7
+        }
+      ],
+      "banks": [
+        {
+          "name": "Reverb",
+          "controls": [
+            "Mix",
+            "Decay",
+            "Pre-Delay",
+            "Tone"
+          ]
         },
         {
-          "param": "Decay",
-          "widget": "knob"
+          "name": "Freeze",
+          "controls": [
+            "Freeze",
+            {
+              "param": "Hold",
+              "widget": "hold"
+            },
+            {
+              "param": "Add",
+              "widget": "tap"
+            },
+            "Live"
+          ]
         },
         {
-          "param": "Pre-Delay",
-          "widget": "knob"
-        },
-        {
-          "param": "Tone",
-          "widget": "knob"
-        },
-        {
-          "param": "Freeze",
-          "widget": "switch"
-        },
-        {
-          "param": "Add",
-          "widget": "slider"
-        },
-        {
-          "param": "Fade",
-          "widget": "knob"
-        },
-        {
-          "param": "Live",
-          "widget": "fader"
-        },
-        {
-          "param": "Shimmer",
-          "widget": "fader"
-        },
-        {
-          "param": "Shift",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Swell",
-          "widget": "fader"
-        },
-        {
-          "param": "Rise",
-          "widget": "knob"
-        },
-        {
-          "param": "Low Cut",
-          "widget": "knob"
-        },
-        {
-          "param": "Motion",
-          "widget": "knob"
-        },
-        {
-          "param": "Width",
-          "widget": "knob"
-        },
-        {
-          "param": "Output",
-          "widget": "fader"
+          "name": "Shimmer and Swell",
+          "controls": [
+            "Shimmer",
+            {
+              "param": "Shift",
+              "polarity": "bipolar"
+            },
+            "Swell",
+            "Rise"
+          ]
         }
       ]
     },
     {
       "name": "DETAIL",
-      "controls": [
+      "art": [
         {
-          "param": "Sense",
-          "widget": "knob"
+          "image": "layers.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 544,
+          "param": "Layers",
+          "frames": 7
+        }
+      ],
+      "banks": [
+        {
+          "name": "Colour",
+          "controls": [
+            "Low Cut",
+            "Motion",
+            "Width",
+            "Output"
+          ]
         },
-        "empty",
-        "empty",
-        "empty"
+        {
+          "name": "Space and Tail FX",
+          "controls": [
+            "Space",
+            "Tail FX",
+            "FX Amount",
+            "FX Rate"
+          ]
+        },
+        {
+          "name": "Freeze and Swell",
+          "controls": [
+            "Fade",
+            "Sense"
+          ]
+        }
       ]
     }
   ]

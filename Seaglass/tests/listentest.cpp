@@ -380,7 +380,7 @@ int main(int argc, char** argv)
         auto p = make(pr);
         Stereo out = render(*p, mixIn);
         const float tailDb = db(rmsOf(out, 6.7, 7.2));
-        check(finite(out) && peakOf(out) < 1.0f && tailDb > -60.0f,
+        check(finite(out) && peakOf(out) < 1.0f && tailDb > -60.0f - std::max(0.0f, 60.0f / p->get(SG::kDecay) - 25.0f),
               "program %-14s finite, peak %.2f dBFS, tail %.1f dBFS 1 s after the input stops",
               p->programs_[(size_t)pr].name.c_str(), db(peakOf(out)), tailDb);
     }
@@ -409,8 +409,13 @@ int main(int argc, char** argv)
             {SG::kAdd, 0, 0, {{SG::kMix, 60}, {SG::kLive, 0}}, {{1.0, SG::kFreeze, 1}}, {{4.0, SG::kAdd, 1}}},
             {SG::kLive, 0, 100, {{SG::kMix, 60}}, {{1.0, SG::kFreeze, 1}}},
             {SG::kShift, 0.0f, shiftForSemis(7), {{SG::kMix, 60}, {SG::kShimmer, 70}}, {}},
+            {SG::kHold, 0, 0, {{SG::kMix, 60}, {SG::kLive, 0}}, {}, {{3.0, SG::kHold, 1}}},
+            {SG::kSpace, kSpHall, kSpRoom, {{SG::kMix, 60}}, {}},
+            {SG::kTailFx, TailFx::kOff, TailFx::kChorus, {{SG::kMix, 60}}, {}},
+            {SG::kFxAmount, 10, 90, {{SG::kMix, 60}, {SG::kTailFx, TailFx::kFlange}}, {}},
+            {SG::kFxRate, 0.05f, 2, {{SG::kMix, 60}, {SG::kTailFx, TailFx::kPhaser}}, {}},
         };
-        check((int)ctls.size() == SG::kNumParams, "the control list covers all %d parameters", (int)SG::kNumParams);
+        check((int)ctls.size() == SG::kNumParams - 1, "the control list covers all %d parameters (and Layers is a display)", (int)SG::kNumParams);
         for (const Ctl& c : ctls)
         {
             Stereo outs[2];
@@ -634,6 +639,18 @@ int main(int argc, char** argv)
         auto ps = make(0, {{SG::kMix, 100}, {SG::kDecay, 2}});
         Stereo sd = render(*ps, in, {{1.2, SG::kFreeze, 1}, {6.0, SG::kFreeze, 0}});
         check(!ps->pad_.active && !ps->stage_.active, "once released and silent, the pad network stops running");
+        // Hold is Freeze under a finger.
+        {
+            auto pf = make(0, {{SG::kLive, 60}}), ph = make(0, {{SG::kLive, 60}}), pb = make(0, {{SG::kLive, 60}});
+            const Stereo f = render(*pf, in, {{1.2, SG::kFreeze, 1}, {3.2, SG::kAdd, 1}, {6.0, SG::kFreeze, 0}});
+            const Stereo h = render(*ph, in, {{1.2, SG::kHold, 1}, {3.2, SG::kAdd, 1}, {6.0, SG::kHold, 0}});
+            check(f.L == h.L && f.R == h.R, "holding Hold is exactly Freeze on, letting go is exactly Freeze off, and Add works while it is held");
+            render(*pb, in, {{1.2, SG::kHold, 1}, {2.0, SG::kFreeze, 1}, {2.5, SG::kHold, 0}});
+            check(pb->held_ && pb->layers_.load() == 1, "Freeze switched on during a Hold keeps the pad after the finger lifts");
+            check(std::lround(pb->get(SG::kLayers)) == 1, "the panel's Layers display reads 1");
+            render(*pb, silence(0.5), {{0.1, SG::kFreeze, 0}});
+            check(std::lround(pb->get(SG::kLayers)) == 0, "and goes back to 0 when the pad is let go");
+        }
         // A project loaded with Freeze and Add already on holds an empty pad and adds nothing.
         auto pz = make(0, {{SG::kFreeze, 1}, {SG::kAdd, 1}});
         Stereo z = render(*pz, silence(1.0));
@@ -819,6 +836,140 @@ int main(int argc, char** argv)
             Seaglass q; q.prepare(rate, 512); loadProgram(q, 3); q.reset();
             Stereo o = render(q, mixIn);   // the material is just numbers here
             check(finite(o) && peakOf(o) < 1.0f, "prepared at %.0f Hz: finite, peak %.2f dBFS", rate, db(peakOf(o)));
+        }
+    }
+
+    // ---- 8. Space ------------------------------------------------------------------------------------
+    std::printf("\n== 8. Space ==\n");
+    {
+        Stereo burst = silence(9.0); addNoise(burst, 0.1, 2.0, 0.1f);
+        Stereo chord = silence(16.0); addChord(chord, {48, 55, 60, 64, 67}, 0.0, 12.0, 0.07f);
+        Stereo loud = silence(30.0); addChord(loud, {48, 55, 60, 64, 67, 71}, 0.0, 5.0, 0.06f); addDrums(loud, 0.0, 5.0, 96.0, 0.7f);
+        float hall = 0.0f;
+        for (int sp : {(int)kSpHall, (int)kSpRoom, (int)kSpPlate, (int)kSpCathedral})
+        {
+            const char* n = kSpaceNames[sp];
+            // Level of a held noise, and the slope of the tail (T30, from 5 to 35 dB down) against Decay.
+            auto p = make(0, {{SG::kMix, 100}, {SG::kDecay, 4}, {SG::kTone, 16000}, {SG::kMotion, 20}, {SG::kSpace, (float)sp}});
+            const Stereo o = render(*p, burst);
+            const float level = db(rmsOf(o, 1.4, 2.0));
+            if (sp == kSpHall) hall = level;
+            auto lp = make(0, {{SG::kMix, 100}, {SG::kDecay, 4}, {SG::kTone, 16000}, {SG::kLowCut, 20}, {SG::kSpace, (float)sp}});
+            Stereo tone = silence(9.0); addChord(tone, {45, 52, 57, 61, 64, 69}, 0.0, 2.0, 0.05f);
+            const Stereo d = render(*lp, tone);
+            const double rt = 60.0 * 2.0 / (db(rmsOf(d, 2.5, 2.9)) - db(rmsOf(d, 4.5, 4.9)));
+            check(std::fabs(level - hall) < 1.5f, "%-9s held noise sits %+.1f dB from Hall", n, level - hall);
+            check(rt > 3.0 && rt < 5.0, "%-9s Decay 4 s falls 60 dB in %.1f s", n, rt);
+            // Freeze holds.
+            auto pf = make(0, {{SG::kMix, 100}, {SG::kLive, 0}, {SG::kSpace, (float)sp}});
+            const Stereo f = render(*pf, chord, {{2.0, SG::kFreeze, 1}});
+            float lo = 99, hi = -99;
+            for (double t = 3.0; t < 15.0; t += 1.0) { const float v = db(rmsOf(f, t, t + 1.0)); lo = std::min(lo, v); hi = std::max(hi, v); }
+            check(hi - lo < 2.0f, "%-9s Freeze holds (1 s windows within %.2f dB over 12 s)", n, hi - lo);
+            // The shimmer loop stays bounded.
+            for (float u : {0.0f, shiftForSemis(12)})
+            {
+                auto ps = make(0, {{SG::kMix, 100}, {SG::kDecay, 30}, {SG::kShimmer, 100}, {SG::kShift, u}, {SG::kSpace, (float)sp}});
+                const Stereo b = render(*ps, loud);
+                const float a = db(rmsOf(b, 15, 20)), z = db(rmsOf(b, 25, 30));
+                check(finite(b) && peakOf(b) < 1.0f && z < a + 1.0f && z < -3.0f, "%-9s Shimmer 100%%, Decay 30 s, Shift %s: bounded (%.1f then %.1f dBFS)", n, u == 0.0f ? "0" : "+12", a, z);
+            }
+        }
+        // Changing it: no clicks under a held chord or in a bare tail, and the old tail rings out.
+        for (int to : {(int)kSpRoom, (int)kSpPlate, (int)kSpCathedral})
+        {
+            auto p = make(0, {{SG::kMix, 100}, {SG::kDecay, 6}});
+            const Stereo o = render(*p, chord, {{5.0, SG::kSpace, (float)to}, {8.0, SG::kSpace, (float)kSpHall}});
+            char what[80]; std::snprintf(what, sizeof(what), "Hall -> %s -> Hall under a held chord", kSpaceNames[to]);
+            checkClicks(o, what);
+            check(maxStepDb(o, 4.0, 11.5) < 4.0f, "...and no jump in level (largest 100 ms step %.1f dB)", maxStepDb(o, 4.0, 11.5));
+        }
+        Stereo shortChord = silence(9.0); addChord(shortChord, {48, 55, 60, 64, 67}, 0.0, 2.0, 0.07f);
+        {
+            auto a = make(0, {{SG::kMix, 100}, {SG::kDecay, 6}, {SG::kMotion, 0}}), b = make(0, {{SG::kMix, 100}, {SG::kDecay, 6}, {SG::kMotion, 0}});
+            const Stereo oa = render(*a, shortChord), ob = render(*b, shortChord, {{4.0, SG::kSpace, (float)kSpRoom}});
+            checkClicks(ob, "Hall -> Room while only the tail sounds");
+            check(diffRatioDb(oa, ob, 4.2, 8.0) < -40.0, "the old tail rings out as if nothing had changed (difference %.0f dB)", diffRatioDb(oa, ob, 4.2, 8.0));
+        }
+        // Frozen: the change waits, then applies on release.
+        {
+            auto a = make(0, {{SG::kMix, 100}}), b = make(0, {{SG::kMix, 100}});
+            const Stereo oa = render(*a, chord, {{2.0, SG::kFreeze, 1}}), ob = render(*b, chord, {{2.0, SG::kFreeze, 1}, {5.0, SG::kSpace, (float)kSpPlate}});
+            check(oa.L == ob.L && b->space_ == kSpHall, "a change of Space while frozen changes nothing yet");
+            const Stereo oc = render(*b, chord, {{1.0, SG::kFreeze, 0}});
+            check(b->space_ == kSpPlate, "and takes effect when the pad is let go");
+            checkClicks(oc, "letting go with a new Space waiting");
+        }
+        // Freeze straight after a change, with the shortest Fade; the pad must be in the new space and hold.
+        {
+            auto p = make(0, {{SG::kMix, 100}, {SG::kLive, 0}, {SG::kFade, 20}});
+            const Stereo o = render(*p, chord, {{3.0, SG::kSpace, (float)kSpCathedral}, {3.3, SG::kFreeze, 1}});
+            checkClicks(o, "Freeze 0.3 s after a change of Space, Fade 20 ms");
+            check(p->pad_.space == kSpCathedral && !p->padKill_ && maxStepDb(o, 5.0, 15.0, 1.0) < 1.5f, "...and the pad holds in the new space (largest 1 s step %.2f dB)", maxStepDb(o, 5.0, 15.0, 1.0));
+        }
+        // Scrolling through them quickly, with freezes thrown in.
+        {
+            auto p = make(0, {{SG::kMix, 100}, {SG::kDecay, 10}, {SG::kFade, 20}});
+            std::vector<Pc> pcs;
+            for (int k = 0; k < 120; ++k) pcs.push_back({1.0 + 0.09 * k, SG::kSpace, (float)((k * 7 + k / 5) % 4)});
+            for (int k = 0; k < 8; ++k) { pcs.push_back({2.0 + 1.2 * k, SG::kFreeze, 1}); pcs.push_back({2.5 + 1.2 * k, SG::kFreeze, 0}); }
+            const Stereo o = render(*p, chord, pcs);
+            check(finite(o) && peakOf(o) < 1.0f, "120 quick changes with 8 freezes: finite, peak %.1f dBFS", db(peakOf(o)));
+            checkClicks(o, "120 quick changes with 8 freezes");
+        }
+        {
+            Seaglass q; q.prepare(SR, 512); loadProgram(q, 0); q.set(SG::kSpace, (float)kSpPlate); q.set(SG::kFreeze, 1);
+            render(q, silence(0.3));
+            check(q.space_ == kSpPlate && q.held_, "a project loaded with Freeze on and another Space starts in that space");
+        }
+    }
+
+    // ---- 9. Tail FX ----------------------------------------------------------------------------------
+    std::printf("\n== 9. Tail FX ==\n");
+    {
+        Stereo chord = silence(16.0); addChord(chord, {48, 55, 60, 64, 67}, 0.0, 12.0, 0.07f);
+        Stereo nz = silence(12.0); addNoise(nz, 0.0, 11.5, 0.1f);
+        auto run = [&](const Stereo& in, float mix, int type, float amount, float rate, std::vector<Pc> pcs = {}) {
+            auto p = make(0, {{SG::kMix, mix}, {SG::kDecay, 6}, {SG::kTailFx, (float)type}, {SG::kFxAmount, amount}, {SG::kFxRate, rate}});
+            return render(*p, in, pcs);
+        };
+        const Stereo plain = run(nz, 100, 0, 50, 0.25f), plainC = run(chord, 100, 0, 50, 0.25f);
+        const char* names[] = {"Off", "Chorus", "Flange", "Phaser"};
+        for (int t = 1; t < 4; ++t)
+        {
+            for (float amount : {50.0f, 100.0f})
+            {
+                const Stereo o = run(nz, 100, t, amount, 0.25f);
+                const float lv = db(rmsOf(o, 3, 11)) - db(rmsOf(plain, 3, 11));
+                check(std::fabs(lv) < 1.5f, "%-6s at %3.0f%%: level %+.1f dB, changes the tail by %.1f dB", names[t], (double)amount, lv, diffRatioDb(plain, o, 3, 11));
+            }
+            const Stereo o0 = run(chord, 100, t, 0, 1.0f), dry = run(chord, 0, t, 100, 1.0f);
+            check(diffRatioDb(plainC, o0, 0, 12) < -100.0, "%-6s at 0%% is the plain tail", names[t]);
+            check(dry.L == run(chord, 0, 0, 100, 1.0f).L, "%-6s never touches the dry sound", names[t]);
+            for (float rate : {0.02f, 5.0f})
+            {
+                const Stereo o = run(chord, 100, t, 100, rate);
+                char what[60]; std::snprintf(what, sizeof(what), "%s 100%% at %.2f Hz", names[t], (double)rate);
+                check(finite(o) && peakOf(o) < 1.0f, "%s: finite, peak %.1f dBFS", what, db(peakOf(o)));
+                checkClicks(o, what);
+            }
+        }
+        const Stereo sw = run(chord, 100, 0, 80, 0.4f, {{2, SG::kTailFx, 1}, {4, SG::kTailFx, 2}, {6, SG::kTailFx, 3}, {8, SG::kTailFx, 0}, {8.01, SG::kTailFx, 2}, {9, SG::kFxAmount, 0}, {10, SG::kFxAmount, 100}});
+        checkClicks(sw, "switching between all of them under a chord");
+        // On a frozen pad: moving, and the pad itself is not worn.
+        auto a = make(0, {{SG::kMix, 100}, {SG::kLive, 0}}), b = make(0, {{SG::kMix, 100}, {SG::kLive, 0}, {SG::kTailFx, 3}, {SG::kFxAmount, 80}});
+        const Stereo oa = render(*a, chord, {{2.0, SG::kFreeze, 1}}), ob = render(*b, chord, {{2.0, SG::kFreeze, 1}});
+        check(diffRatioDb(oa, ob, 4, 15) > -15.0, "a frozen pad moves (%.1f dB of change)", diffRatioDb(oa, ob, 4, 15));
+        check(a->pad_.line[3].buf == b->pad_.line[3].buf, "and what is held is untouched, bit for bit");
+        std::string t1, t2; a->formatValue(SG::kFxRate, 0.25f, t1); a->formatValue(SG::kFxRate, 3.0f, t2);
+        check(t1 == "0.25 Hz" && t2 == "3.0 Hz", "FX Rate reads %s, %s", t1.c_str(), t2.c_str());
+        // CPU, all in seconds per 60 s of audio.
+        Stereo minute = silence(60.0); addChord(minute, {48, 55, 60, 64, 67}, 0.0, 59.0, 0.07f);
+        for (int k = 0; k < 7; ++k)
+        {
+            auto p = make(0, {{SG::kSpace, (float)(k < 4 ? k : kSpHall)}, {SG::kTailFx, (float)(k < 4 ? 0 : k - 3)}});
+            double cpu = 0; render(*p, minute, {}, &cpu);
+            std::printf("INFO  CPU %-9s %-7s %.3f%%\n", kSpaceNames[k < 4 ? k : kSpHall], names[k < 4 ? 0 : k - 3], cpu / 60.0 * 100.0);
         }
     }
 

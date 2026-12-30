@@ -27,8 +27,9 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   lets it bloom back in the gaps, the way Tidepools waits for you. Built on Abyss's FDN reverb.
   1.1 added Add (layer note after note onto the frozen pad: a frozen chord) and Live (the normal
   reverb keeps playing beside the pad). 1.2 added Shift (the shimmer by any interval up to two
-  octaves either way, or by cents for a drifting wash). Still to come: a Size control, per-layer
-  release, and an on-screen hold-to-freeze button.
+  octaves either way, or by cents for a drifting wash). 1.4 added Hold (freeze while a finger is
+  down) and the standard layout. 1.5 added Space (Room, Plate, Hall, Cathedral) and
+  Tail FX (chorus, flange, phaser). Still to come: a filter on the pad, undo layer, synced pre-delay.
 - **Hammerhead** (was "Kelp"): struck and plucked physical modelling, built to be percussive:
   marimba, vibes, xylophone and glock bars, kalimba, bell, glass, steel pan (8-mode resonator bank
   plus a tuned tube) and plucked or hammered strings (waveguide). Mallet hardness, strike position,

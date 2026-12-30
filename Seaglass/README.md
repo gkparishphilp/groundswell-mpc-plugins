@@ -2,7 +2,7 @@
 
 **A lush reverb you can freeze.** A stereo reverb effect for Akai MPC standalone hardware, by Groundswell.
 
-Seaglass is a smooth hall-style reverb with three extra tricks. **Freeze** holds whatever is in the tail as an
+Seaglass is a smooth reverb in four spaces (Room, Plate, Hall, Cathedral) with three extra tricks. **Freeze** holds whatever is in the tail as an
 endless pad and lets it go without a click; **Add** layers the next note on top, so you can build a frozen chord
 one note at a time, and **Live** keeps the normal reverb playing beside the pad. **Shimmer** pitch-shifts the tail inside
 the feedback loop, so every pass rises and the tail sparkles: by any interval up to two octaves up or down
@@ -11,6 +11,25 @@ Tidepools waits for you to stop.
 
 It picks up where Abyss left off: Abyss's README lists a reverb freeze and a true shimmer tail as still to come,
 and Seaglass is built on Abyss's reverb.
+
+## New in 1.5
+
+- **Space**: Room, Plate, Hall or Cathedral. Hall is the reverb Seaglass always had, and the default. Change it while
+  a tail is ringing and the old tail rings out in its own space while the new one starts.
+- **Tail FX**: chorus, flange or phaser on the reverb only, never on the dry sound, with **FX Amount** and **FX Rate**.
+  It works on a frozen pad too, so a held chord can keep moving; the pad underneath is not worn away.
+- **Six programs** for them: Rock Pool, Silver Sheet, Sea Cave, Living Glass, Choir Loft and Jet Foam.
+- Projects saved with earlier versions load as they were: Hall, no Tail FX, and exactly the same sound.
+
+## New in 1.4
+
+- **Hold**: freeze while your finger is on the button, and let go when it lifts. Catch a chord for a bar, or a snare
+  for a beat, without reaching for Freeze twice.
+- **The panel** is in the standard Groundswell layout: rows of four on two pages, PLAY and DETAIL. The beach moved to
+  the side, where **a piece of sea glass lights up for every layer** on the pad.
+- **The programs** are in order (everyday, freeze, shimmer, swell) and sit at about one level: within 2 dB of each
+  other, where they were up to 4 dB apart. Only their Output changed.
+- Projects saved with 1.3 load as they were.
 
 ## New in 1.3: the MPC Sample (Knob FX)
 
@@ -76,14 +95,23 @@ Card Access mode, and turn on MIDI Config → Dev Enhancements (Beta) → Custom
 in -+------------------------------------------------------------------- dry ---+
     +-> Low Cut -> Pre-Delay -> (+ shimmer) -> 4 diffusers -> 8-line FDN -> wet  +-> Mix -> Output
                                     ^                                    |
-                                    +-- pitch shifter <- filters <-------+  (Width, Swell duck on the wet)
+                                    +-- pitch shifter <- filters <-------+  (Tail FX, Width, Swell duck on the wet)
 ```
 
-- **The reverb** is an 8-line feedback delay network (delays of 35–93 ms, a Hadamard mix, a low-pass on each
+- **The reverb** is an 8-line feedback delay network (delays of 35–93 ms in the Hall, a Hadamard mix, a low-pass on each
   line for **Tone**, a gain on each line for **Decay**). Four of the lines drift slowly in length (**Motion**),
   which gives the tail a gentle chorus and stops it ringing metallically. Four allpass diffusers per side in
   front of it smear drum hits into a wash instead of a flutter of echoes. The input is scaled with the decay so a
   held sound comes out at about the same level whatever the Decay.
+- **Space** swaps the delay lengths and the diffusers: Room 9–27 ms, Plate 12–41 ms with the thickest diffusion, Hall
+  35–93 ms, Cathedral 62–169 ms with long diffusers. From a single click the sound gathers for about 35, 60, 90 and
+  170 ms before it is loudest. Decay means the same in all four, and so does the level (within 0.5 dB), so a Room with a
+  long Decay is a very live small room: turn Decay down to 0.5–1.5 s for a natural one. Tone is corrected for the line
+  lengths, so it stays about as bright, with a little extra for Plate. On a change, the tail so far moves into the PAD
+  network (see below) and rings out there in its own space, while LIVE starts empty in the new one.
+- **Tail FX** comes after the reverb, outside every loop, so it cannot change how long anything lasts. Chorus is two
+  taps a side sweeping against each other, Flange one short tap with feedback, Phaser six stages with feedback. The
+  right side runs a quarter turn behind the left, and the level stays within 1 dB of the plain tail.
 - **Freeze and Add** use up to three copies of the reverb network, sharing the same delay lines' timing and
   modulation: **LIVE** (the normal reverb, always running), **PAD** (lossless: feedback exactly 1, no damping, no
   input) and, while a capture is happening, **STAGE**. Freeze (and each Add) *moves* everything the live reverb is
@@ -121,8 +149,13 @@ in -+------------------------------------------------------------------- dry ---
 | | Motion | 0–100 % (40) | Slow movement of four delay lines: a gentle chorus in the tail. 0 = still. |
 | | Width | 0–100 % (100) | Stereo width of the tail. 0 = mono reverb. |
 | | Output | -24 to +6 dB (0) | Level after the mix. |
+| SPACE | Space | Room / Plate / Hall / Cathedral (Hall) | The kind of space. While something is frozen a change waits until you let go. |
+| TAIL FX | Tail FX | Off / Chorus / Flange / Phaser (Off) | Movement on the reverb and the frozen pad. The dry sound is never touched. |
+| | FX Amount | 0–100 % (50) | How much of it. 0 = the plain tail. |
+| | FX Rate | 0.02–5 Hz (0.25) | How fast it sweeps. |
 | FREEZE / PAD | Freeze | Off / On | Hold what the reverb is sounding as an endless pad. Off lets the whole pad die away. |
-| | Add | tap | Every tap (every change, either way) layers what the reverb is sounding now onto the pad. Shows the layer count. Does nothing while Freeze is off. |
+| | Hold | hold | Freeze under a finger: on while you hold the button, off when you let go. Turning its Q-Link latches it, and it can be automated. Never saved, so a project cannot load with it held. |
+| | Add | tap | Every tap (every change, either way) layers what the reverb is sounding now onto the pad. The side picture shows the layer count. Does nothing while nothing is frozen. |
 | | Fade | 20 ms–4 s (250 ms) | How long a capture keeps soaking up what you play, and how long the pad takes to let go. Long values swell into the freeze. |
 | | Live | 0–100 % (100) | How loud the normal reverb is beside the pad while Freeze is on. 0 % = only the pad. |
 | SHIMMER | Shimmer | 0–100 % (0) | How strongly the pitch-shifted tail is fed back. 30–60 % is a classic shimmer. |
@@ -137,16 +170,18 @@ their settings in later versions.
 
 ## Freeze, Add and the Q-Links
 
-Effects on the MPC receive no MIDI, so Freeze and Add are parameters, not notes. On the SEA tab they are
-**Q-Link 9** (Freeze) and **Q-Link 10** (Add), with Fade and Live beside them on 11 and 12.
+Effects on the MPC receive no MIDI, so Freeze and Add are parameters, not notes. They share
+a row on the PLAY page: Freeze, Hold, Add and Live, one bank of Q-Links. Fade is on DETAIL.
 
 **Building a frozen chord:**
 1. Play the first note (or chord). While it rings, turn Freeze on.
 2. Play the next note. While it rings, tap Add.
-3. Repeat. Add's value shows how many layers the pad holds. Turn Live down if you want to hear only the pad.
+3. Repeat. A piece of sea glass lights for each layer, with the count above it (six and more read "6+"). Turn Live down if you want to hear only the pad.
 4. Turn Freeze off to let the whole chord fade away at the Decay time.
 
 - **On the screen**, tap the Freeze buttons (Off / On) and the Add button. Every tap of Add adds a layer.
+- **Hold** freezes for as long as you touch it. Add works while it is held. To keep a pad you caught with Hold, switch
+  Freeze on before you let go.
 - **On a Q-Link**, a switch is on in the top half of the knob's travel and off in the bottom half. For Freeze,
   turn up to freeze and down to let go. For Add, every crossing of the half-way point adds a layer, in either
   direction, so a small turn back and forth adds one note at a time.
@@ -161,46 +196,55 @@ shimmer is sounding when you capture is held in the pad.
 
 ## The panel
 
-Two tabs drawn over your own artwork: the Seaglass title over a sunset beach, with glowing sea glass on the
-pebbles. The controls sit in dark glass boxes down each side, so the title, the wave and the glass stay in view
-in the middle. Knob arcs are seafoam and headings lavender, taken from the glass. Each row is one row of Q-Links:
+Two pages in the standard Groundswell layout. Each row is one bank of Q-Links:
 
-| Tab | Row | Left box | Right box | Q-Links |
-|---|---|---|---|---|
-| SEA | 1 | SPACE: Mix, Decay | TAIL: Pre-Delay, Tone | 13–16 |
-| | 2 | FREEZE: Freeze (Off / On buttons), Add (tap button + layer count) | PAD: Fade, Live | 9–12 |
-| | 3 | SHIMMER: Shimmer, Shift (bipolar knob) | SWELL: Swell, Rise | 5–8 |
-| | 4 | COLOUR: Low Cut, Motion | OUTPUT: Width, Output | 1–4 |
-| DETAIL | 1 | SWELL: Swell, Rise | SENSE: Sense | 13–15 |
-| | 2 | COLOUR: Low Cut, Motion | OUTPUT: Width, Output | 9–12 |
+| Page | Row | Controls |
+|---|---|---|
+| PLAY | Reverb | Mix, Decay, Pre-Delay, Tone |
+| | Freeze | Freeze, Hold, Add, Live |
+| | Shimmer and Swell | Shimmer, Shift, Swell, Rise |
+| DETAIL | Colour | Low Cut, Motion, Width, Output |
+| | Space and Tail FX | Space, Tail FX, FX Amount, FX Rate |
+| | Freeze and Swell | Fade, Sense |
 
-The skin is rendered by `art/make_skin.py` into `skins/`; run it before `tools/build.py` whenever the art or the
-layout changes (the build copies `skins/` as it is). `ui.json` is a stock-kit fallback layout and is not used while
-`skins/` exists.
+The side panel is the shore at dusk. It follows a display parameter, Layers, which the plugin writes when the count
+changes; it is not automatable and not saved.
+
+`ui.json` lays the pages out and the build generates the skin from it. The pictures in `assets/` are cut from the
+artwork in `art/` by `art/make_art.py`; after changing either, run
+`/usr/bin/python3 plugins/Seaglass/art/make_art.py` and build. The panel up to 1.3 is in the git history.
 
 ## Programs
 
 | Program | Character |
 |---|---|
 | Seaglass | The default: a 5 s hall at 35 %. |
+| Rock Pool | Room, 0.9 s: close walls round a drum kit. |
+| Silver Sheet | Plate, 2.2 s, 25 ms pre-delay: vocals and snares. |
 | Frosted Shore | Short, bright and airy (2.8 s), for drums and vocals. |
 | Wave-Worn | Long and dark (12 s, Tone 2.6 kHz), lots of motion. |
+| Sea Cave | Cathedral, 9 s: huge, and slow to gather. |
+| Glass Chord | Built for Freeze + Add: 6 s decay, 400 ms Fade, Mix 70 %, Live 60 %. |
+| Endless Shoal | Ready to freeze: 20 s decay, 1.2 s Fade, Mix 60 %, Live 30 %. |
+| Shore Layers | Freeze + Add with the reverb fully live and a touch of shimmer: 10 s, 900 ms Fade, Mix 55 %. |
+| Living Glass | Freeze + Add through a slow phaser, so the held chord keeps moving. |
 | Tumbled Light | Classic octave shimmer (55 %), 10 s. |
 | Moon Pool | Shimmer up a fifth (Shift +7) over a long, wide 14 s tail with 60 ms pre-delay. |
+| Bell Buoy | Shift +19 st (an octave and a fifth), Shimmer 45 %, bright, Low Cut 250 Hz: bell-like overtones. |
 | Kelp Shadow | Shimmer an octave down (Shift -12): a dark tail that sinks. |
+| Drift Glass | Shift +14 ct, Shimmer 70 %, 16 s: the tail slowly rises and smears like a detuned chorus. |
+| Choir Loft | Cathedral with octave shimmer (40 %) and chorus: a wide, slow choir. |
+| Jet Foam | Plate, 4 s, through a slow deep flanger. |
 | Cobalt Bloom | Swell 85 %: the tail waits for gaps, with a touch of shimmer. |
 | Ghost Tide | Swell 100 % with a slow 4 s rise over an 18 s shimmering tail. |
-| Endless Shoal | Ready to freeze: 20 s decay, 1.2 s Fade, Mix 60 %, Live 30 %. |
-| Glass Chord | Built for Freeze + Add: 6 s decay, 400 ms Fade, Mix 70 %, Live 60 %. |
-| Shore Layers | Freeze + Add with the reverb fully live and a touch of shimmer: 10 s, 900 ms Fade, Mix 55 %. |
-| Drift Glass | Shift +14 ct, Shimmer 70 %, 16 s: the tail slowly rises and smears like a detuned chorus. |
-| Bell Buoy | Shift +19 st (an octave and a fifth), Shimmer 45 %, bright, Low Cut 250 Hz: bell-like overtones. |
+
+The two Swell programs keep their tail down while you play, on purpose.
 
 ## Tips
 
-- **Build a chord**: in Glass Chord, play a bass note, Freeze (Q-Link 9); play a fifth above, nudge Add (Q-Link 10);
+- **Build a chord**: in Glass Chord, play a bass note, Freeze; play a fifth above, tap Add;
   then a third, a seventh... Then play a melody over it: Live puts the reverb on the melody too.
-- **Freeze a chord, then play over it**: play a chord into Endless Shoal, turn Q-Link 9 up, keep playing. Drop Mix
+- **Freeze a chord, then play over it**: play a chord into Endless Shoal, switch Freeze on, keep playing. Drop Mix
   for less pad, or put Seaglass on a return so the frozen pad sits under several tracks.
 - **Freeze a drum hit** for a drone: freeze just after a snare with Tone low and Motion up.
 - **Shimmer on a return**, fed a little of pads or keys, gives the "choir in the rafters" sound without cluttering
@@ -217,7 +261,8 @@ Shimmer on, which runs all three networks at once (for at most one Fade). By the
 Groundswell plugins that should be roughly **1–2 % of one MPC core** normally and **up to about 5 %** during a
 capture. These are estimates from the desktop, not yet measured on the hardware. The pad network runs only while
 there is a pad (it stops once a released pad has died away), the capture network only during a capture, and a
-capture or merge copies about 22,000 samples once.
+capture or merge copies about 22,000 samples once (39,000 in Cathedral). Room and Plate cost less than Hall,
+Cathedral the same, and Tail FX adds about a tenth.
 
 How it stays cheap: everything that needs `exp`, `pow` or `log` (loop gains, damping, filter coefficients, the
 modulation, the swell detector) is worked out once per block and ramped through it. Per sample it does 8 delay
@@ -226,9 +271,9 @@ allpasses, and, only while Shimmer is above 0, the shimmer path (6 one-pole filt
 
 ## What is not in this version
 
-- **No Size control.** The delay lengths are fixed (35–93 ms, a medium-large hall); Decay sets the reverb time and
-  Pre-Delay the distance. Changing the room size live without artefacts would need interpolated reads on all eight
-  lines.
+- **No continuous Size control.** Space picks one of four. Sweeping the size live would bend the pitch of the tail.
+- **The space cannot change under a frozen pad.** The pad lives in the delay lengths it was caught in, so the change
+  waits until you let go. Changing twice quickly fades the first old tail out (30 ms) to make room for the second.
 - **One pad, not separate slots.** All the layers live in one pad, so they can only be let go together (Freeze
   off). Releasing notes one by one would need a network per layer, at a CPU cost each.
 - **Add captures what the reverb is sounding, not the dry note.** Tap it while the note is still ringing in the
@@ -238,9 +283,6 @@ allpasses, and, only while Shimmer is above 0, the shimmer path (6 one-pole filt
   several dB (the plain reverb does the same). Rich sounds even this out; Motion smooths it over time.
 - **With Live below 100 %, Freeze off brings the live reverb back** with whatever you played while frozen (it kept
   listening). A short Fade makes that a quick swell.
-- **No hold-to-freeze button yet**: Freeze is a toggle on the screen and a half-way threshold on the knob. The MPC's
-  skin format documents a momentary handle (`ResetOnGestureEnd`) that could make an on-screen button freeze only
-  while held; not tried yet.
 - **Shimmer is a simple two-grain shifter**, not a formant-preserving one. Its grains flutter lightly (at 14 Hz
   for an octave), its two heads act as a gentle comb (a few dB of ripple every ~28 Hz), and its output comes in
   lines spaced at the grain rate, the strongest within about half that rate of the exact interval (for an octave
@@ -262,12 +304,12 @@ All checks run on the computer:
 - `python3 tools/build.py plugins/Seaglass`: native, arm32 and arm64 builds and the folder validation, 0 errors,
   0 warnings.
 - `.sdk-tools/host_sim plugins/Seaglass/build/native/seaglass.dylib test --seconds 6` (and `--block 32`, `--block 512`):
-  20 pass, 0 warn, 0 fail. host_sim has no option to feed a file, so it uses its own test signal (a 220 Hz sine
+  21 pass, 0 fail, 1 warning (Layers is written by the plugin, so it is not saved). host_sim has no option to feed a file, so it uses its own test signal (a 220 Hz sine
   and a noise burst, mono); the stereo material is in the listen test below.
-- `tests/listentest.cpp` (115 checks) feeds synthesised stereo material: a pad chord detuned between left and
+- `tests/listentest.cpp` (193 checks) feeds synthesised stereo material: a pad chord detuned between left and
   right, a sine, steady noise and a drum loop with hats panned left and right. It checks:
   - every program is finite, under 0 dBFS and leaves a tail;
-  - every one of the 18 controls changes the sound on its own (Freeze and Add switched during the render);
+  - every one of the 23 controls changes the sound on its own (Freeze, Hold and Add switched during the render);
   - Freeze (Live 0 %) holds a chord for 31 s (1 s windows within 1.5 dB, no drift, spectrum steady). With noise
     playing straight through, engaging holds the level and releasing is smooth (Fade 250 ms and 20 ms); with
     Live 100 % the pad and the refilling live reverb settle about 2.6 dB above the reverb alone, reached smoothly.
@@ -280,6 +322,8 @@ All checks run on the computer:
     against 0 %); Add does nothing while Freeze is off; quick taps during a capture are smooth; eleven layers of a
     loud chord are held down to about -12 dBFS; a released pad stops running; a project loaded with Freeze and
     Add on adds nothing;
+  - Hold is bit for bit the same as switching Freeze on and off, Add works during it, and Freeze switched on during a
+    Hold keeps the pad;
   - Shimmer puts energy at 440 Hz (Octave), 330 Hz (Fifth), 880 Hz (2 Oct) and 110 Hz (Oct Down) from a 220 Hz
     tone (the old Interval, still honoured), and the octave keeps climbing to 880 Hz. Shift: the pitch shifter on
     its own lands within its grain tolerance of the exact interval for +3, +5, +7, +12, +19, -5, -7 and -12 st and
@@ -290,6 +334,11 @@ All checks run on the computer:
   - Swell 100 % keeps the tail down while a chord plays (gone), 50 % ducks part way, the tail blooms back over
     Rise after the chord stops, and on drums with gaps it is held 58 dB down under the hits and fully back in
     the gaps;
+  - Space: each one's level, decay time, freeze and shimmer loop; changes under a held chord, in a bare tail, while
+    frozen, just before a freeze, and 120 in a row with freezes thrown in, all without clicks; the old tail rings out
+    exactly as if nothing had changed;
+  - Tail FX: each one's level, no clicks at the slowest and fastest rates or when switching, 0 % is the plain tail, the
+    dry sound is untouched, and a frozen pad underneath stays the same bit for bit;
   - random parameter changes every 50 ms stay finite and under 0 dBFS, at 44.1, 48 and 96 kHz;
   - an 80 s demo: drums and chords → a chord built one note at a time with Freeze and Add → a melody over it
     with the live reverb → release → shimmer → swell on chord stabs → a +14 ct drifting wash.
@@ -308,10 +357,11 @@ Not yet tried on the MPC itself.
 | Path | What |
 |---|---|
 | `plugin.json` | Name, manufacturer, uid `GvXf`, version |
-| `src/Seaglass.cpp` | All the DSP, parameters and programs |
-| `art/` | Your plate (`plate-src.webp`), the shared knob and pill art, and `make_skin.py` |
-| `skins/` | The rendered panel (TUI.json, Q-Links.json, images); copied into the build as is |
-| `ui.json` | A stock-kit fallback layout (unused while `skins/` exists) |
+| `src/Seaglass.cpp` | The reverb, freeze, shimmer and swell, parameters and programs |
+| `src/TailFx.h` | Chorus, flange and phaser |
+| `art/` | Your plate (`plate-src.webp`), the shared knob art, and `make_art.py` |
+| `assets/` | The pictures `make_art.py` cuts for the panel |
+| `ui.json` | The panel's two pages |
 | `tests/listentest.cpp` | The offline listen test and demo render |
 
 ## Licence

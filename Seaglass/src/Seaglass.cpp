@@ -7,12 +7,19 @@
 //            beside the normal one. "Add" puts whatever the reverb is sounding now on top of the pad
 //            (freeze a note, play the next, tap Add, and so on: a frozen chord). "Live" sets how much
 //            of the normal reverb you still hear while the pad holds. Switching Freeze off lets the
-//            whole pad die away at the Decay time.
+//            whole pad die away at the Decay time. "Hold" is Freeze under a finger: on while the button
+//            is held, off when it lifts. "Layers" (written by the plugin, never saved) counts what the
+//            pad holds, for the lights in the panel's side picture.
 //   SHIMMER  a pitch shifter in the feedback loop: the tail is shifted by "Shift" (up or down by up
 //            to two octaves in semitones, or by a few cents near the centre of the dial) and fed
 //            back in, so every pass rises (or sinks, or slowly drifts) and sparkles.
 //   SWELL    ducks the tail while you play and lets it bloom back in the gaps ("Rise" seconds,
 //            S-shaped), the way Tidepools waits for you to stop.
+//
+// "Space" picks the network's line lengths and input diffusion: Room, Plate, Hall (what Seaglass always was) or
+// Cathedral. Changing it moves the tail so far into PAD, where it rings out in its own space while LIVE starts in the
+// new one, so nothing is cut. A frozen pad is tied to its space, so a change waits until it is let go.
+// "Tail FX" (TailFx.h) is chorus, flange or phaser on the finished tail, frozen pad included.
 //
 // SIGNAL FLOW
 //
@@ -22,7 +29,7 @@
 //               allpass diffusers per side -> x input gain x (1 - freeze) ->        |
 //               8-line feedback delay network (Hadamard mix, per-line damping       |
 //               "Tone", per-line gain from "Decay", 4 lines modulated by "Motion")  |
-//                 -> wet L/R -> Width (M/S) -> x swell duck --------------- wet ----+-> Mix -> Output
+//                 -> wet L/R -> Tail FX -> Width (M/S) -> x swell duck --------------- wet ----+-> Mix -> Output
 //                      |                                                               -> soft ceiling
 //                      +-> shimmer path: 2 low-passes + high-pass -> pitch shifter (two
 //                          crossfaded grains per side) -> x Shimmer x limiter -> back into the loop
@@ -52,6 +59,7 @@
 #include "mpc_plugin.h"
 #include "dsp/math.h"
 #include "dsp/smoother.h"
+#include "TailFx.h"
 
 #include <algorithm>
 #include <atomic>
@@ -63,18 +71,33 @@ using namespace mpc::dsp;
 
 namespace seaglass {
 
-// Reverb delay lengths in samples at 44.1 kHz (35..93 ms, mutually prime), from Abyss.
-static const int kFdnLen[8] = {1559, 1907, 2243, 2467, 2851, 3307, 3637, 4111};
+// The four spaces. Lengths are samples at 44.1 kHz with no common factors. Hall is Abyss's reverb, and what Seaglass
+// always was. "bright" makes up for how often a tail passes the damping filters: short lines pass more often, so the
+// same Tone would sound darker (and Plate gets a little extra, as a steel sheet has).
+enum SpaceChoice { kSpRoom = 0, kSpPlate, kSpHall, kSpCathedral, kNumSpaces };
+static const char* const kSpaceNames[] = {"Room", "Plate", "Hall", "Cathedral"};
+struct SpaceSpec
+{
+    int len[8];                 // the network's lines
+    int diffL[4], diffR[4];     // input diffusers (allpasses) per side
+    float coef[4];
+    float bright, level;
+};
+static const SpaceSpec kSpaces[kNumSpaces] = {
+    // 9..27 ms: close walls
+    {{397, 487, 577, 691, 809, 929, 1049, 1193}, {113, 83, 211, 157}, {127, 89, 199, 151}, {0.7f, 0.7f, 0.6f, 0.6f}, 1.9f, 1.0f},
+    // 12..41 ms, thick diffusion: dense from the first moment
+    {{523, 641, 797, 947, 1117, 1301, 1523, 1789}, {241, 173, 397, 307}, {229, 181, 419, 293}, {0.75f, 0.75f, 0.7f, 0.7f}, 2.1f, 1.0f},
+    // 35..93 ms
+    {{1559, 1907, 2243, 2467, 2851, 3307, 3637, 4111}, {210, 159, 562, 410}, {227, 168, 547, 397}, {0.75f, 0.75f, 0.625f, 0.625f}, 1.0f, 1.0f},
+    // 62..169 ms, long diffusers: the sound gathers before it fades
+    {{2749, 3343, 3943, 4507, 5189, 5881, 6637, 7451}, {433, 337, 1187, 863}, {461, 349, 1151, 839}, {0.78f, 0.78f, 0.72f, 0.72f}, 0.75f, 1.0f},
+};
 // The four lines whose length is slowly modulated ("Motion"), with their rates (Hz) and phases.
 static const int kModLine[4] = {0, 2, 5, 7};
 static const float kModRate[4] = {0.13f, 0.21f, 0.17f, 0.29f};
 static const float kModPhase[4] = {0.0f, 0.37f, 0.61f, 0.83f};
 constexpr float kModMaxDepth = 14.0f;    // samples at 44.1 kHz, peak
-
-// Input diffusers: allpass lengths (samples at 44.1 kHz) and coefficients, per side.
-static const int kDiffLenL[4] = {210, 159, 562, 410};
-static const int kDiffLenR[4] = {227, 168, 547, 397};
-static const float kDiffCoef[4] = {0.75f, 0.75f, 0.625f, 0.625f};
 
 // Shimmer intervals. Internal names carry the kIv prefix so they can never collide with the
 // parameter enum inside the class (Abyss 1.0 shipped two dead knobs because of exactly that).
@@ -201,9 +224,13 @@ struct Loop
     Ring line[8];
     float lp[8] = {};
     float ap[4] = {};
+    int len[8] = {};      // each network has its own lengths: an old space's tail can ring out beside a new one
+    int mask[8] = {};     // just big enough for len, inside a buffer big enough for any space
+    int space = kSpHall;
     bool active = false;
 };
 
+constexpr int kMaxLayersShown = 6;        // the panel has six pieces of sea glass to light
 constexpr float kPadCeiling = 0.3f;      // pad RMS above which the loudness guard eases it down
 
 } // namespace seaglass
@@ -225,6 +252,10 @@ public:
         kAdd, kLive,
         // 1.2
         kShift,
+        // 1.4
+        kHold, kLayers,
+        // 1.5
+        kSpace, kTailFx, kFxAmount, kFxRate,
         kNumParams
     };
 
@@ -234,7 +265,7 @@ public:
         i.name = "Seaglass";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'v', 'X', 'f');   // == "uid" in plugin.json. Never change.
-        i.version = 1300;
+        i.version = 1500;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -286,6 +317,27 @@ public:
         // The shimmer's shift on each trip round the loop: cents near the centre, semitones beyond.
         addParam(floatParam ("shift",    "Shift", -1.0f, 1.0f, kShiftDefault, "", 3));   // text from formatValue
 
+        // ---- 1.4 ----
+        // Freeze while a finger is on the button. Never saved: a project cannot load with it held.
+        mpc::Param hold = boolParam("hold", "Hold", false);
+        hold.saved = false;
+        addParam(hold);
+        // Display only: how many layers the pad holds (the last step means "that many or more").
+        mpc::Param layers = intParam("layers", "Layers", 0, kMaxLayersShown, 0);
+        layers.automatable = false;
+        layers.saved = false;
+        addParam(layers);
+
+        // ---- 1.5 ----
+        // The kind of space. A frozen pad stays in the space it was caught in, so a change waits for it to be let go.
+        std::vector<std::string> spaces;
+        for (const char* n : kSpaceNames) spaces.push_back(n);
+        addParam(choiceParam("space",    "Space", spaces, kSpHall));
+        // Movement on the tail (live reverb and frozen pad), never on the dry sound: how much, and how fast.
+        addParam(choiceParam("tailfx",   "Tail FX", {"Off", "Chorus", "Flange", "Phaser"}, TailFx::kOff));
+        addParam(floatParam ("fxamount", "FX Amount", 0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(logParam   ("fxrate",   "FX Rate", 0.02f, 5.0f, 0.25f, "", 2));      // text from formatValue
+
         if (numParams() != kNumParams) mpc::log("Seaglass: parameter count mismatch (%d vs %d)", numParams(), (int)kNumParams);
 
         auto program = [this](const char* name, std::initializer_list<std::pair<int, float>> overrides)
@@ -295,21 +347,31 @@ public:
             for (const auto& o : overrides) v[(size_t)o.first] = o.second;
             addProgram(name, std::move(v));
         };
+        // Output makes up for the dry signal that a high Mix takes away, so programs sit at about one level.
+        // Everyday reverbs.
         program("Seaglass", {});
+        program("Rock Pool", {{kSpace, kSpRoom}, {kMix, 32}, {kDecay, 0.9f}, {kPreDelay, 5}, {kTone, 8000}, {kMotion, 25}, {kLowCut, 150}});
+        program("Silver Sheet", {{kSpace, kSpPlate}, {kMix, 35}, {kDecay, 2.2f}, {kPreDelay, 25}, {kTone, 9000}, {kMotion, 30}, {kLowCut, 200}});
         program("Frosted Shore", {{kMix, 30}, {kDecay, 2.8f}, {kPreDelay, 30}, {kTone, 9500}, {kMotion, 30}, {kLowCut, 180}});
-        program("Wave-Worn", {{kMix, 45}, {kDecay, 12}, {kTone, 2600}, {kLowCut, 70}, {kMotion, 60}, {kPreDelay, 40}});
-        program("Tumbled Light", {{kMix, 45}, {kDecay, 10}, {kTone, 8000}, {kShimmer, 55}, {kMotion, 45}});
-        program("Moon Pool", {{kMix, 50}, {kDecay, 14}, {kTone, 6500}, {kShimmer, 45}, {kShift, shiftForSemis(7)}, {kMotion, 55}, {kPreDelay, 60}});
+        program("Wave-Worn", {{kMix, 45}, {kDecay, 12}, {kTone, 2600}, {kLowCut, 70}, {kMotion, 60}, {kPreDelay, 40}, {kOutput, 0.5f}});
+        program("Sea Cave", {{kSpace, kSpCathedral}, {kMix, 45}, {kDecay, 9}, {kPreDelay, 30}, {kTone, 5000}, {kMotion, 35}, {kLowCut, 90}, {kOutput, 0.5f}});
+        // Freeze: hold a chord, or build one with Add.
+        program("Glass Chord", {{kMix, 70}, {kDecay, 6}, {kFade, 400}, {kLive, 60}, {kTone, 7000}, {kMotion, 45}, {kOutput, 2.0f}});
+        program("Endless Shoal", {{kMix, 60}, {kDecay, 20}, {kFade, 1200}, {kTone, 6000}, {kMotion, 45}, {kPreDelay, 10}, {kLive, 30}, {kOutput, 2.0f}});
+        program("Shore Layers", {{kMix, 55}, {kDecay, 10}, {kFade, 900}, {kLive, 100}, {kShimmer, 25}, {kTone, 6500}, {kMotion, 50}, {kOutput, 1.5f}});
+        program("Living Glass", {{kMix, 60}, {kDecay, 8}, {kFade, 600}, {kLive, 60}, {kTone, 6500}, {kTailFx, TailFx::kPhaser}, {kFxAmount, 70}, {kFxRate, 0.12f}, {kOutput, 2.0f}});
+        // Shimmer: an octave, a fifth, a fifth over an octave, an octave down, a few cents (+14).
+        program("Tumbled Light", {{kMix, 45}, {kDecay, 10}, {kTone, 8000}, {kShimmer, 55}, {kMotion, 45}, {kOutput, 0.5f}});
+        program("Moon Pool", {{kMix, 50}, {kDecay, 14}, {kTone, 6500}, {kShimmer, 45}, {kShift, shiftForSemis(7)}, {kMotion, 55}, {kPreDelay, 60}, {kOutput, 1.0f}});
+        program("Bell Buoy", {{kMix, 45}, {kDecay, 9}, {kShimmer, 45}, {kShift, shiftForSemis(19)}, {kTone, 9500}, {kLowCut, 250}, {kPreDelay, 35}, {kOutput, 0.5f}});
         program("Kelp Shadow", {{kMix, 40}, {kDecay, 9}, {kTone, 3800}, {kShimmer, 40}, {kShift, shiftForSemis(-12)}, {kLowCut, 60}, {kWidth, 85}});
-        program("Cobalt Bloom", {{kMix, 50}, {kDecay, 8}, {kSwell, 85}, {kRise, 2.5f}, {kShimmer, 20}, {kTone, 7500}});
-        program("Ghost Tide", {{kMix, 60}, {kDecay, 18}, {kSwell, 100}, {kRise, 4.0f}, {kShimmer, 30}, {kTone, 5500}, {kMotion, 55}});
-        program("Endless Shoal", {{kMix, 60}, {kDecay, 20}, {kFade, 1200}, {kTone, 6000}, {kMotion, 45}, {kPreDelay, 10}, {kLive, 30}});
-        // 1.1: built for Freeze + Add.
-        program("Glass Chord", {{kMix, 70}, {kDecay, 6}, {kFade, 400}, {kLive, 60}, {kTone, 7000}, {kMotion, 45}});
-        program("Shore Layers", {{kMix, 55}, {kDecay, 10}, {kFade, 900}, {kLive, 100}, {kShimmer, 25}, {kTone, 6500}, {kMotion, 50}});
-        // 1.2: Shift.
-        program("Drift Glass", {{kMix, 55}, {kDecay, 16}, {kShimmer, 70}, {kShift, 0.075f}, {kTone, 6000}, {kMotion, 30}, {kWidth, 100}});   // +14 ct
-        program("Bell Buoy", {{kMix, 45}, {kDecay, 9}, {kShimmer, 45}, {kShift, shiftForSemis(19)}, {kTone, 9500}, {kLowCut, 250}, {kPreDelay, 35}});
+        program("Drift Glass", {{kMix, 55}, {kDecay, 16}, {kShimmer, 70}, {kShift, 0.075f}, {kTone, 6000}, {kMotion, 30}, {kWidth, 100}, {kOutput, 1.5f}});
+        program("Choir Loft", {{kSpace, kSpCathedral}, {kMix, 50}, {kDecay, 12}, {kShimmer, 40}, {kTone, 6500}, {kLowCut, 180}, {kTailFx, TailFx::kChorus}, {kFxAmount, 60}, {kFxRate, 0.3f}, {kOutput, 1.0f}});
+        // Movement: the tail through a flanger (Living Glass and Choir Loft have the other two).
+        program("Jet Foam", {{kSpace, kSpPlate}, {kMix, 45}, {kDecay, 4}, {kTone, 9000}, {kLowCut, 180}, {kTailFx, TailFx::kFlange}, {kFxAmount, 75}, {kFxRate, 0.15f}, {kOutput, 0.5f}});
+        // Swell: the tail waits for the gaps.
+        program("Cobalt Bloom", {{kMix, 50}, {kDecay, 8}, {kSwell, 85}, {kRise, 2.5f}, {kShimmer, 20}, {kTone, 7500}, {kOutput, 1.5f}});
+        program("Ghost Tide", {{kMix, 60}, {kDecay, 18}, {kSwell, 100}, {kRise, 4.0f}, {kShimmer, 30}, {kTone, 5500}, {kMotion, 55}, {kOutput, 3.0f}});
     }
 
     // ----- lifecycle ------------------------------------------------------------------------------
@@ -319,37 +381,37 @@ public:
         scale_ = sr_ / 44100.0f;
         for (int k = 0; k < 8; ++k)
         {
-            fdnLen_[k] = (int)std::lround((float)kFdnLen[k] * scale_);
-            for (Loop* L : {&live_, &pad_, &stage_}) L->line[k].allocate(fdnLen_[k] + 8);
+            int longest = 0;
+            for (const SpaceSpec& sp : kSpaces) longest = std::max(longest, scaled(sp.len[k]));
+            for (Loop* L : {&live_, &pad_, &stage_}) L->line[k].allocate(longest + 8);
         }
-        for (int j = 0; j < 4; ++j)
-        {
-            diffL_[j].len = std::max(1, (int)std::lround((float)kDiffLenL[j] * scale_));
-            diffR_[j].len = std::max(1, (int)std::lround((float)kDiffLenR[j] * scale_));
-            diffL_[j].g = diffR_[j].g = kDiffCoef[j];
-            diffL_[j].r.allocate(diffL_[j].len + 2);
-            diffR_[j].r.allocate(diffR_[j].len + 2);
-        }
+        for (int b = 0; b < 2; ++b)
+            for (int j = 0; j < 4; ++j)
+            {
+                int longest = 0;
+                for (const SpaceSpec& sp : kSpaces) longest = std::max({longest, scaled(sp.diffL[j]), scaled(sp.diffR[j])});
+                diffL_[b][j].r.allocate(longest + 2);
+                diffR_[b][j].r.allocate(longest + 2);
+            }
+        fx_.prepare(sr_);
         preL_.allocate((int)(0.26f * sr_) + 8);
         preR_.allocate((int)(0.26f * sr_) + 8);
         shiftL_.r.allocate((int)(kGrainMaxSec * sr_) + 8);
         shiftR_.r.allocate((int)(kGrainMaxSec * sr_) + 8);
         envAtt_ = 1.0f - std::exp(-1.0f / (0.003f * sr_));
         envRel_ = 1.0f - std::exp(-1.0f / (0.12f * sr_));
-        // Loudness guard: 6 dB per second. A line's gain applies once per trip round it, so the per-line
-        // factor depends on the line's length (like the Decay gains).
-        for (int k = 0; k < 8; ++k)
-        {
-            padDuckG_[k] = std::pow(10.0f, -6.0f * (float)fdnLen_[k] / (20.0f * sr_));
-            ones_[k] = 1.0f;
-        }
+        for (int k = 0; k < 8; ++k) ones_[k] = 1.0f;
         reset();
     }
 
     void reset() override
     {
-        for (Loop* L : {&live_, &pad_, &stage_}) clearLoop(*L);
-        for (int j = 0; j < 4; ++j) { diffL_[j].r.clear(); diffR_[j].r.clear(); diffL_[j].pos = diffR_[j].pos = 0; }
+        space_ = clamp(getInt(kSpace), 0, kNumSpaces - 1);
+        for (Loop* L : {&live_, &pad_, &stage_}) { setSpace(*L, space_); clearLoop(*L); }
+        bank_ = 0;
+        setDiffusers(bank_, space_);
+        switchT_ = 1.0f;
+        padKill_ = false; padGain_ = 1.0f;
         preL_.clear(); preR_.clear();
         shiftL_.r.clear(); shiftR_.r.clear();
         shiftL_.pos = shiftR_.pos = 0;
@@ -365,7 +427,7 @@ public:
 
         // Snap every smoothed value to its target, so a reset does not glide.
         decaySm_ = get(kDecay);
-        computeLoop(decaySm_, get(kTone), gTarget_, dTarget_, inGTarget_);
+        computeLoop(live_, decaySm_, gTarget_, dTarget_, inGTarget_);
         for (int k = 0; k < 8; ++k) g_[k] = gTarget_[k];
         d_ = dTarget_; inG_ = inGTarget_;
         modDepth_ = modDepthTarget();
@@ -388,6 +450,8 @@ public:
         dry_.snap(dg); wet_.snap(wg);
         out_.snap(dbToGain(get(kOutput)));
         width_.snap(get(kWidth) * 0.01f);
+        fx_.set(getInt(kTailFx), get(kFxAmount) * 0.01f, get(kFxRate));
+        fx_.reset(getInt(kTailFx));
     }
 
     // ----- audio ----------------------------------------------------------------------------------
@@ -403,10 +467,21 @@ public:
         const float invN = 1.0f / fn;
 
         // ---- per-block control: everything with exp/pow/log happens here ----
+        // Space: a change waits while something is frozen. A tail still ringing out from the space before that
+        // one is faded first (30 ms), because there is one network to ring out in.
+        const int spaceT = clamp(getInt(kSpace), 0, kNumSpaces - 1);
+        if (spaceT != space_ && !held_ && !stage_.active && switchT_ >= 1.0f)
+        {
+            if (pad_.active && pad_.space != space_) padKill_ = true;
+            else changeSpace(spaceT);
+        }
+
         // Decay glides (in about 80 ms) so turning it never steps the loop gain.
         const float decayT = get(kDecay);
         decaySm_ += (decayT - decaySm_) * std::min(1.0f, fn / (0.08f * sr_));
-        computeLoop(decaySm_, get(kTone), gTarget_, dTarget_, inGTarget_);
+        computeLoop(live_, decaySm_, gTarget_, dTarget_, inGTarget_);
+        const bool padOwn = pad_.active && pad_.space != space_;     // the pad is an old space ringing out
+        if (padOwn) { float unused; computeLoop(pad_, decaySm_, gPad_, dPad_, unused); }
         float gStep[8];
         for (int k = 0; k < 8; ++k) gStep[k] = (gTarget_[k] - g_[k]) * invN;
         const float dStep = (dTarget_ - d_) * invN;
@@ -433,12 +508,13 @@ public:
         // Content only ever moves between networks that are processing it the same way, so a tap
         // (or Freeze off) that arrives while a capture is still fading in waits until it has joined
         // the pad (at most one Fade). Taps that pile up meanwhile count as one.
-        const bool freezeOn = getBool(kFreeze);
+        const bool freezeOn = getBool(kFreeze) || getBool(kHold);
         if (freezeOn && !held_)
         {
             held_ = true;
             addPending_ = false;
-            if (!pad_.active) { clearWindow(pad_); pad_.active = true; }
+            if (!pad_.active) { setSpace(pad_, space_); clearWindow(pad_); pad_.active = true; }
+            else if (pad_.space != space_) padKill_ = true;    // gone before the capture joins the pad
             if (stage_.active) addPending_ = true;   // (only after an off/on inside one Fade)
             else { capture(); layers_.store(1); }
         }
@@ -460,8 +536,20 @@ public:
             capture();
             layers_.store(layers_.load() + 1);
         }
+        // Tell the panel when the layer count changes (a few times a minute at most, so it costs nothing).
+        const int shown = std::min(layers_.load(), kMaxLayersShown);
+        if (shown != layersShown_)
+        {
+            layersShown_ = shown;
+            setNormalised(kLayers, (float)shown / (float)kMaxLayersShown);
+            notifyHostParameterChanged(kLayers);
+        }
         const float holdTarget = held_ ? 1.0f : 0.0f;
         const float liveTarget = held_ ? get(kLive) * 0.01f : 1.0f;
+        const float killStep = 1.0f / ((held_ ? 0.012f : 0.03f) * sr_);
+        const float switchStep = 1.0f / (0.03f * sr_);
+        fx_.set(getInt(kTailFx), get(kFxAmount) * 0.01f, get(kFxRate));
+        const bool fxOn = fx_.running();
         const float* padGuard = padGuardOn_ ? padDuckG_ : ones_;
         double padSq = 0.0;
 
@@ -537,7 +625,20 @@ public:
             }
 
             // Input diffusion.
-            for (int j = 0; j < 4; ++j) { sl = diffL_[j].process(sl); sr = diffR_[j].process(sr); }
+            // Just after a change of space (30 ms) the input fades from the old one, now ringing out in PAD, to the new.
+            float oldL = 0.0f, oldR = 0.0f, toNew = 1.0f;
+            if (switchT_ < 1.0f)
+            {
+                switchT_ = std::min(1.0f, switchT_ + switchStep);
+                toNew = smooth01(switchT_);
+                oldL = sl; oldR = sr;
+                for (int j = 0; j < 4; ++j) { oldL = diffL_[bank_ ^ 1][j].process(oldL); oldR = diffR_[bank_ ^ 1][j].process(oldR); }
+                const float og = padOwn ? oldInG_ * (1.0f - toNew) : 0.0f;
+                oldL *= og; oldR *= og;
+                sl *= toNew; sr *= toNew;     // before the new diffusers: they start empty, so a hard edge would echo in them
+            }
+            Diffuser* dl = diffL_[bank_]; Diffuser* dr = diffR_[bank_];
+            for (int j = 0; j < 4; ++j) { sl = dl[j].process(sl); sr = dr[j].process(sr); }
             inG_ += inGStep;
             const float il = sl * inG_, ir = sr * inG_;
 
@@ -545,13 +646,14 @@ public:
             // positions and allpass coefficients are the same for every network.
             d_ += dStep;
             for (int k = 0; k < 8; ++k) g_[k] += gStep[k];
-            int m[4]; float c[4];
+            int m[4]; float c[4];     // m = read position relative to the line's nominal length
             for (int j = 0; j < 4; ++j)
             {
                 modNow_[j] += modStep[j];
-                const float dly = (float)fdnLen_[kModLine[j]] - modNow_[j];
+                const float dly = (float)live_.len[kModLine[j]] - modNow_[j];
                 m[j] = (int)(dly - 0.5f);
                 const float delta = dly - (float)m[j];            // 0.5 .. 1.5: keeps the allpass well behaved
+                m[j] -= live_.len[kModLine[j]];
                 c[j] = (1.0f - delta) / (1.0f + delta);
             }
 
@@ -591,12 +693,19 @@ public:
             {
                 float pwl, pwr;
                 const float fz = smooth01(padHold_);
+                const float* gp = padOwn ? gPad_ : g_;
+                const float dp = padOwn ? dPad_ : d_;
                 if (fz >= 1.0f) runLoop(pad_, m, c, padGuard, 1.0f, true, 0.0f, 0.0f, pwl, pwr);
                 else
                 {
                     float gb[8];
-                    for (int k = 0; k < 8; ++k) gb[k] = g_[k] + fz * (1.0f - g_[k]);
-                    runLoop(pad_, m, c, gb, d_ + fz * (1.0f - d_), false, 0.0f, 0.0f, pwl, pwr);
+                    for (int k = 0; k < 8; ++k) gb[k] = gp[k] + fz * (1.0f - gp[k]);
+                    runLoop(pad_, m, c, gb, dp + fz * (1.0f - dp), false, oldL, oldR, pwl, pwr);
+                }
+                if (padKill_)
+                {
+                    padGain_ = std::max(0.0f, padGain_ - killStep);
+                    pwl *= padGain_; pwr *= padGain_;
                 }
                 wl += pwl; wr += pwr;
                 padSq += (double)(pwl * pwl + pwr * pwr);
@@ -614,6 +723,8 @@ public:
                 shOutR_ = shiftR_.process(shLp2R_ - shHpR_, shRate, win);
             }
 
+            if (fxOn) fx_.process(wl, wr);
+
             // Wet: width, swell duck, mix, output, ceiling.
             const float w = width_.next();
             const float mid = 0.5f * (wl + wr), side = 0.5f * (wl - wr) * w;
@@ -628,13 +739,22 @@ public:
         env_ = env;
         fdnPos_ &= 0x3FFFFFFF;
         prePos_ &= 0x3FFFFFFF;
-        for (int j = 0; j < 4; ++j) { diffL_[j].pos &= 0x3FFFFFFF; diffR_[j].pos &= 0x3FFFFFFF; }
+        for (int b = 0; b < 2; ++b)
+            for (int j = 0; j < 4; ++j) { diffL_[b][j].pos &= 0x3FFFFFFF; diffR_[b][j].pos &= 0x3FFFFFFF; }
         shiftL_.pos &= 0x3FFFFFFF; shiftR_.pos &= 0x3FFFFFFF;
 
         // Tail level for the shimmer limiter (about 50 ms smoothing).
         const float rms = std::sqrt((float)(wetSq / (2.0 * fn)));
         wetRms_ += (rms - wetRms_) * (1.0f - std::exp(-fn / (0.05f * sr_)));
 
+        // An old space's tail that has been faded out leaves the pad network free, in the space of now.
+        if (padKill_ && (padGain_ <= 0.0f || !pad_.active))
+        {
+            padKill_ = false; padGain_ = 1.0f;
+            setSpace(pad_, space_);
+            clearWindow(pad_);
+            pad_.active = held_;
+        }
         // A finished capture joins the pad.
         if (stage_.active && capT_ >= 1.0f) { mergeLoop(stage_, pad_, 1.0f); stage_.active = false; }
 
@@ -652,7 +772,9 @@ public:
         if (!std::isfinite(wetRms_) || !std::isfinite(padRms) || !std::isfinite(live_.lp[0]) || !std::isfinite(shOutL_))
         {
             for (Loop* L : {&live_, &pad_, &stage_}) clearLoop(*L);
+            setSpace(pad_, space_); padKill_ = false; padGain_ = 1.0f;
             pad_.active = held_; stage_.active = false;
+            fx_.reset(getInt(kTailFx));
             shiftL_.r.clear(); shiftR_.r.clear();
             shOutL_ = shOutR_ = 0.0f; wetRms_ = 0.0f;
             shLp1L_ = shLp2L_ = shHpL_ = shLp1R_ = shLp2R_ = shHpR_ = 0.0f;
@@ -682,6 +804,9 @@ public:
         case kLowCut:
             if (v >= 1000.0f) std::snprintf(buf, sizeof(buf), "%.1f kHz", (double)v * 0.001);
             else std::snprintf(buf, sizeof(buf), "%.0f Hz", (double)v);
+            break;
+        case kFxRate:
+            std::snprintf(buf, sizeof(buf), v < 1.0f ? "%.2f Hz" : "%.1f Hz", (double)v);
             break;
         case kShift:
         {
@@ -719,12 +844,13 @@ private:
                         float il, float ir, float& wl, float& wr)
     {
         float y[8];
-        for (int k = 0; k < 8; ++k) y[k] = L.line[k].buf[(size_t)((fdnPos_ - fdnLen_[k]) & L.line[k].mask)];
+        for (int k = 0; k < 8; ++k) y[k] = L.line[k].buf[(size_t)((fdnPos_ - L.len[k]) & L.mask[k])];
         for (int j = 0; j < 4; ++j)
         {
             const Ring& rb = L.line[kModLine[j]];
-            const float x0 = rb.buf[(size_t)((fdnPos_ - m[j]) & rb.mask)];
-            const float x1 = rb.buf[(size_t)((fdnPos_ - m[j] - 1) & rb.mask)];
+            const int at = fdnPos_ - L.len[kModLine[j]] - m[j], mask = L.mask[kModLine[j]];
+            const float x0 = rb.buf[(size_t)(at & mask)];
+            const float x1 = rb.buf[(size_t)((at - 1) & mask)];
             const float v = c[j] * (x0 - L.ap[j]) + x1;
             L.ap[j] = v;
             y[kModLine[j]] = v;
@@ -756,13 +882,60 @@ private:
         {
             float v = y[k] * kNorm + ((k & 1) ? ((k & 2) ? -ir : ir) : ((k & 2) ? -il : il));
             v = clamp(v, -8.0f, 8.0f);   // safety only: never reached in normal use
-            L.line[k].buf[(size_t)(fdnPos_ & L.line[k].mask)] = v;
+            L.line[k].buf[(size_t)(fdnPos_ & L.mask[k])] = v;
         }
     }
 
     // The samples a network can still read: its last len + a few per line (everything older is
     // never read again, everything newer is written before it is read).
-    int windowLen(int k) const { return fdnLen_[k] + 4; }
+    static int windowLen(const Loop& L, int k) { return L.len[k] + 4; }
+
+    int scaled(int samples) const { return std::max(1, (int)std::lround((float)samples * scale_)); }
+
+    // Give a network a space's line lengths. What is in its lines is meaningless after this: clear or overwrite it.
+    void setSpace(Loop& L, int space)
+    {
+        L.space = space;
+        for (int k = 0; k < 8; ++k)
+        {
+            L.len[k] = scaled(kSpaces[space].len[k]);
+            int size = 16;
+            while (size < L.len[k] + 8) size <<= 1;
+            L.mask[k] = size - 1;
+            // The pad's loudness guard: 6 dB per second. A line's gain applies once per trip round it, so the
+            // per-line factor depends on the line's length (like the Decay gains).
+            if (&L == &pad_) padDuckG_[k] = std::pow(10.0f, -6.0f * (float)L.len[k] / (20.0f * sr_));
+        }
+    }
+    void setDiffusers(int bank, int space)
+    {
+        const SpaceSpec& sp = kSpaces[space];
+        for (int j = 0; j < 4; ++j)
+        {
+            Diffuser& a = diffL_[bank][j]; Diffuser& b = diffR_[bank][j];
+            a.len = scaled(sp.diffL[j]); b.len = scaled(sp.diffR[j]);
+            a.g = b.g = sp.coef[j];
+            a.r.clear(); b.r.clear();
+            a.pos = b.pos = 0;
+        }
+    }
+    // Change the space (nothing held, no capture running, PAD empty or in the same space as LIVE). The tail so far
+    // moves into PAD at the level it is heard at, and rings out there at the Decay time in its own space; LIVE starts
+    // empty in the new one. The networks are linear, so the output does not change at that instant.
+    void changeSpace(int space)
+    {
+        if (!pad_.active) { setSpace(pad_, space_); clearWindow(pad_); padHold_ = 0.0f; pad_.active = true; }
+        mergeLoop(live_, pad_, liveGain_);
+        padQuiet_ = 0;
+        oldInG_ = inG_;
+        bank_ ^= 1;
+        setDiffusers(bank_, space);
+        for (Loop* L : {&live_, &stage_}) setSpace(*L, space);
+        clearWindow(live_);
+        space_ = space;
+        computeLoop(live_, decaySm_, g_, d_, inG_);
+        switchT_ = 0.0f;
+    }
 
     static void clearLoop(Loop& L)
     {
@@ -773,20 +946,21 @@ private:
     {
         for (int k = 0; k < 8; ++k)
         {
-            float* b = L.line[k].buf.data(); const int mask = L.line[k].mask;
-            for (int i = 0; i <= windowLen(k); ++i) b[(fdnPos_ - i) & mask] = 0.0f;
+            float* b = L.line[k].buf.data(); const int mask = L.mask[k];
+            for (int i = 0; i <= windowLen(L, k); ++i) b[(fdnPos_ - i) & mask] = 0.0f;
             L.lp[k] = 0.0f;
         }
         for (int j = 0; j < 4; ++j) L.ap[j] = 0.0f;
     }
+    // Both must be in the same space.
     // to = from, from = empty (a move: the sum of the two networks' outputs does not change).
     void moveLoop(Loop& from, Loop& to)
     {
         for (int k = 0; k < 8; ++k)
         {
             float* a = from.line[k].buf.data(); float* b = to.line[k].buf.data();
-            const int mask = from.line[k].mask;
-            for (int i = 0; i <= windowLen(k); ++i) { const int x = (fdnPos_ - i) & mask; b[x] = a[x]; a[x] = 0.0f; }
+            const int mask = from.mask[k];
+            for (int i = 0; i <= windowLen(from, k); ++i) { const int x = (fdnPos_ - i) & mask; b[x] = a[x]; a[x] = 0.0f; }
             to.lp[k] = from.lp[k]; from.lp[k] = 0.0f;
         }
         for (int j = 0; j < 4; ++j) { to.ap[j] = from.ap[j]; from.ap[j] = 0.0f; }
@@ -797,8 +971,8 @@ private:
         for (int k = 0; k < 8; ++k)
         {
             const float* a = from.line[k].buf.data(); float* b = to.line[k].buf.data();
-            const int mask = from.line[k].mask;
-            for (int i = 0; i <= windowLen(k); ++i) { const int x = (fdnPos_ - i) & mask; b[x] += gain * a[x]; }
+            const int mask = from.mask[k];
+            for (int i = 0; i <= windowLen(from, k); ++i) { const int x = (fdnPos_ - i) & mask; b[x] += gain * a[x]; }
             to.lp[k] += gain * from.lp[k];
         }
         for (int j = 0; j < 4; ++j) to.ap[j] += gain * from.ap[j];
@@ -830,16 +1004,16 @@ private:
 
     // Loop gains for a decay time (RT60) and the damping coefficient for Tone; the input gain keeps a
     // held sound at about the same level whatever the decay (from Abyss).
-    void computeLoop(float decay, float toneHz, float* g, float& d, float& inG) const
+    void computeLoop(const Loop& L, float decay, float* g, float& d, float& inG) const
     {
         float sumG2 = 0.0f;
         for (int k = 0; k < 8; ++k)
         {
-            g[k] = std::pow(10.0f, -3.0f * (float)fdnLen_[k] / (sr_ * std::max(0.1f, decay)));
+            g[k] = std::pow(10.0f, -3.0f * (float)L.len[k] / (sr_ * std::max(0.1f, decay)));
             sumG2 += g[k] * g[k];
         }
-        inG = 0.75f * std::sqrt(std::max(0.02f, 1.0f - sumG2 / 8.0f));
-        d = 1.0f - std::exp(-kTwoPi * clamp(toneHz, 200.0f, 0.45f * sr_) / sr_);
+        inG = 0.75f * std::sqrt(std::max(0.02f, 1.0f - sumG2 / 8.0f)) * kSpaces[L.space].level;
+        d = 1.0f - std::exp(-kTwoPi * clamp(get(kTone) * kSpaces[L.space].bright, 200.0f, 0.45f * sr_) / sr_);
     }
 
     float modDepthTarget() const { return get(kMotion) * 0.01f * kModMaxDepth * scale_; }
@@ -858,7 +1032,13 @@ private:
     float sr_ = 44100.0f, scale_ = 1.0f;
 
     Loop live_, pad_, stage_;
-    int fdnLen_[8] = {};
+    int space_ = kSpHall;            // the space LIVE is in
+    float switchT_ = 1.0f;           // 0..1 over the 30 ms after a change of space
+    float oldInG_ = 0.0f;
+    float gPad_[8] = {}, dPad_ = 0.5f;   // decay and damping of an old space ringing out in PAD
+    bool padKill_ = false;           // that tail is being faded out, to free the network
+    float padGain_ = 1.0f;
+    TailFx fx_;
     int fdnPos_ = 0;
     float g_[8] = {}, gTarget_[8] = {};
     float d_ = 0.5f, dTarget_ = 0.5f;
@@ -867,7 +1047,8 @@ private:
     float modPhase_[4] = {}, modNow_[4] = {};
     float modDepth_ = 0.0f;
 
-    Diffuser diffL_[4], diffR_[4];
+    Diffuser diffL_[2][4], diffR_[2][4];     // two banks: the old space's and the new one's
+    int bank_ = 0;
     Ring preL_, preR_;
     int prePos_ = 0;
     float preDelay_ = 0.0f;
@@ -888,6 +1069,7 @@ private:
     float padDuckG_[8] = {}, ones_[8] = {};
     int padQuiet_ = 0;
     std::atomic<int> layers_{0};
+    int layersShown_ = -1;       // what the panel was last told; -1 = nothing yet
     float env_ = 0.0f, envAtt_ = 0.01f, envRel_ = 0.001f;
     float swellState_ = 0.0f;
 
