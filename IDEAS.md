@@ -54,7 +54,8 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   Bite transistor, Valve variable-mu, Bus console glue); Implode for crushed, exploding drum rooms;
   Tape/Tube/Iron saturation that growls harder as it compresses; Tide release in ms or note values
   with Bloom; Blend for parallel smash, a sidechain high-pass, Link, Mid/Side and a Breath noise
-  floor. Custom porthole panel; the caged lamp burns brighter with the gain reduction.
+  floor. Custom porthole panel; the caged lamp burns brighter with the gain reduction. 1.2:
+  Dive (hold to plunge into a full crush, let go for the drop), the standard layout, 21 programs.
 - **Driftwood**: one pad, one chord. Set a key and scale and each note plays the chord on that
   degree (triad to 9th, sus, add9; close, open or spread; voice leading near a register; bass), on
   a Keys map or a 16-pad degree map. Strum with direction, velocity speed and humanize, or let a

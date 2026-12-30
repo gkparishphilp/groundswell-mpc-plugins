@@ -80,6 +80,9 @@ enum ParamIndex
     kStereo,       // L/R or Mid/Side: which pair of signals is compressed
     kBreath,       // % old-gear noise floor that rises as it compresses
     kGrMeter,      // meter: gain reduction in dB (written by the plugin, not saved, not automatable)
+    // 1.2
+    kDive,         // momentary: hold to plunge: Depth, Growl and Blend up, Implode in; let go to surface. Never saved
+    kDiveTime,     // how long the plunge takes: Instant, or 1/2 note .. 4 bars. Surfacing is always quick
     kNumParams
 };
 
@@ -155,6 +158,16 @@ inline float attackPos(float ms) { return kAttackAutoBelow + (1.0f - kAttackAuto
 constexpr float kScOffBelow = 59.5f;   // SC HPF knob: below this it is Off
 constexpr float kMeterMaxDb = 20.0f;
 
+// ---- Dive --------------------------------------------------------------------------------------
+constexpr float kDiveBeats[5] = {0.0f, 2.0f, 4.0f, 8.0f, 16.0f};
+constexpr float kDiveMs = 80.0f;        // Instant, and the way back up
+constexpr float kDiveGrowl = 0.70f;     // Growl goes at least this high
+constexpr float kDiveDepth = 0.80f;        // and Depth this deep (all the way if Implode is already on)
+constexpr float kDiveMakeup = 0.75f;       // how much of the predicted squeeze comes straight back
+constexpr float kDiveLiftDb = 6.0f;       // a head start for the loudness match: the saturator's ceiling holds the crush down
+constexpr float kDiveMatchDb = 20.0f;   // the loudness match may reach further down there
+constexpr float kImplodeSlope = 1.0f - 1.0f / 20.0f;
+
 // Per-sample one-pole glide for gains, so knob moves never zipper.
 struct Glide
 {
@@ -193,18 +206,45 @@ public:
             addParam(m);
         }
 
-        const float aA = 0.0f;                  // Attack: Auto
-        const float r14 = syncPos(8), r18 = syncPos(5), r12 = syncPos(11);
-        const float rF = freeReleasePos(90.0f), rB = freeReleasePos(140.0f);
-        //                               Out   Depth Hull    Impl Colour Growl Attack          Tide       Rel  Bloom Blend SC    Link Stereo Breath
-        addProgram("Gentle Glue",       { 0.0f, 38,  kBus,   0,  kIron,  20,   aA,              kTideAuto, 0.5f,  0,  100,  90,  100, 0,  0 });
-        addProgram("Drum Smash",        { 0.0f, 75,  kBite,  1,  kTube,  55,   aA,              kTideFree, rF,   30,   50,  40,  100, 0, 10 });
-        addProgram("Pumping Bus",       { 0.0f, 65,  kBus,   0,  kTape,  30,   attackPos(8.0f), kTideSync, r14,  45,  100,  40,  100, 0,  0 });
-        addProgram("Vocal Glass",       { 0.0f, 50,  kGlass, 0,  kTube,  25,   aA,              kTideAuto, 0.5f,  0,  100, 120,  100, 0,  0 });
-        addProgram("Bass Grip",         { 0.0f, 55,  kBite,  0,  kIron,  45,   attackPos(3.0f), kTideFree, rB,    0,  100,  40,  100, 0,  0 });
-        addProgram("Warm Valve Tape",   { 0.0f, 45,  kValve, 0,  kTape,  50,   aA,              kTideAuto, 0.5f, 10,  100,  70,  100, 0, 20 });
-        addProgram("Deep Trench",       { 0.0f, 100, kGlass, 0,  kTube,  85,   aA,              kTideSync, r12,  60,  100,  60,   70, 1, 35 });
-        addProgram("Loop Crush",        { 0.0f, 85,  kBite,  1,  kTape,  70,   attackPos(5.0f), kTideSync, r18,  40,   80,  40,  100, 0, 25 });
+        mpc::Param dive = mpc::boolParam("dive", "Dive", false);
+        dive.saved = false;                     // a song never loads with a finger on it
+        addParam(dive);
+        addParam(mpc::choiceParam("divetime", "Dive Time", {"Instant", "1/2", "1 Bar", "2 Bars", "4 Bars"}, 0));
+
+        // Every program starts from the defaults (Bus, Depth 40, Tape, Growl 35, all Auto) and changes what it needs.
+        const float r14 = syncPos(8), r18 = syncPos(5), r12 = syncPos(11), r116 = syncPos(2);
+        auto ms = [](float v) { return freeReleasePos(v); };
+        // Glue. Program 0 is also what the MPC Sample loads.
+        prog("Gentle Glue",     {{kDepth, 38}, {kColour, kIron}, {kGrowl, 20}, {kScHpf, 90}});
+        prog("Master Warmth",   {{kDepth, 28}, {kHull, kValve}, {kGrowl, 28}, {kScHpf, 80}});
+        prog("Console Punch",   {{kDepth, 52}, {kColour, kTube}, {kGrowl, 25}, {kAttack, attackPos(25.0f)}, {kTide, kTideFree}, {kRelease, ms(180.0f)}, {kScHpf, 80}});
+        // Drums
+        prog("Drum Smash",      {{kDepth, 75}, {kHull, kBite}, {kImplode, 1}, {kColour, kTube}, {kGrowl, 55}, {kTide, kTideFree}, {kRelease, ms(90.0f)},
+                                 {kBloom, 30}, {kBlend, 50}, {kBreath, 10}});
+        prog("Loop Crush",      {{kDepth, 85}, {kHull, kBite}, {kImplode, 1}, {kGrowl, 70}, {kAttack, attackPos(5.0f)}, {kTide, kTideSync}, {kRelease, r18},
+                                 {kBloom, 40}, {kBlend, 80}, {kBreath, 25}});
+        prog("Snap Back",       {{kDepth, 60}, {kHull, kBite}, {kColour, kIron}, {kGrowl, 30}, {kAttack, attackPos(18.0f)}, {kTide, kTideFree}, {kRelease, ms(110.0f)}});
+        prog("Exploding Room",  {{kDepth, 100}, {kHull, kBite}, {kImplode, 1}, {kColour, kTape}, {kGrowl, 45}, {kBloom, 70}, {kBlend, 40}, {kBreath, 20}});
+        prog("Dirt Underneath", {{kDepth, 90}, {kHull, kBite}, {kColour, kIron}, {kGrowl, 95}, {kTide, kTideFree}, {kRelease, ms(70.0f)}, {kBlend, 38}});
+        prog("Dusty Break",     {{kDepth, 72}, {kHull, kValve}, {kGrowl, 75}, {kBreath, 45}, {kBloom, 15}});
+        // Pumping with the song
+        prog("Pumping Bus",     {{kDepth, 65}, {kGrowl, 30}, {kAttack, attackPos(8.0f)}, {kTide, kTideSync}, {kRelease, r14}, {kBloom, 45}});
+        prog("Eighth Breather", {{kDepth, 82}, {kGrowl, 40}, {kAttack, attackPos(2.0f)}, {kTide, kTideSync}, {kRelease, r18}, {kBloom, 80}});
+        prog("Nervous Sixteens",{{kDepth, 80}, {kHull, kBite}, {kColour, kTube}, {kGrowl, 50}, {kTide, kTideSync}, {kRelease, r116}, {kBloom, 60}, {kBlend, 75}});
+        prog("Half Note Swell", {{kDepth, 75}, {kGrowl, 25}, {kAttack, attackPos(1.0f)}, {kTide, kTideSync}, {kRelease, r12}, {kBloom, 80}});
+        // Voices and instruments
+        prog("Vocal Glass",     {{kDepth, 50}, {kHull, kGlass}, {kColour, kTube}, {kGrowl, 25}, {kScHpf, 120}});
+        prog("Vocal Up Front",  {{kDepth, 72}, {kHull, kBite}, {kColour, kTube}, {kGrowl, 35}, {kAttack, attackPos(2.0f)}, {kTide, kTideFree}, {kRelease, ms(160.0f)},
+                                 {kBlend, 60}, {kScHpf, 130}});
+        prog("Bass Grip",       {{kDepth, 55}, {kHull, kBite}, {kColour, kIron}, {kGrowl, 45}, {kAttack, attackPos(3.0f)}, {kTide, kTideFree}, {kRelease, ms(140.0f)}});
+        prog("Rusty Bass",      {{kDepth, 70}, {kHull, kValve}, {kColour, kIron}, {kGrowl, 85}});
+        prog("Warm Valve Tape", {{kDepth, 45}, {kHull, kValve}, {kGrowl, 50}, {kBloom, 10}, {kScHpf, 70}, {kBreath, 20}});
+        // Extreme
+        prog("Deep Trench",     {{kDepth, 100}, {kHull, kGlass}, {kColour, kTube}, {kGrowl, 85}, {kTide, kTideSync}, {kRelease, r12}, {kBloom, 60},
+                                 {kScHpf, 60}, {kLink, 70}, {kStereo, 1}, {kBreath, 35}});
+        // Made for the Dive button
+        prog("Two Bar Plunge",  {{kDepth, 30}, {kColour, kIron}, {kGrowl, 20}, {kScHpf, 80}, {kDiveTime, 3}});
+        prog("Crush Depth",     {{kDepth, 45}, {kHull, kBite}, {kColour, kTube}, {kGrowl, 40}, {kTide, kTideSync}, {kRelease, r18}, {kBloom, 35}, {kBlend, 70}, {kBreath, 15}});
     }
 
     void prepare(double sampleRate, int maxBlockSize) override
@@ -237,7 +277,7 @@ public:
             dryDelay_[c].reset(); driveDelay_[c].reset();
             dcBlock_[c].reset(); tapeHp1_[c].reset(); tapeHp2_[c].reset(); ironLp_[c].reset();
             breathLp_[c].reset(); measHp_[c].reset();
-            scHp_[c].reset();
+            scHp_[c].reset(); scHpI_[c].reset();
             ms_[c] = 0.0f; gr_[c] = 0.0f; slow_[c] = 0.0f; bloomF_[c] = 0.0f; fbPrev_[c] = 0.0f; implEnv_[c] = 0.0f;
         }
         breathNoise_[0].reseed(0x51A7u); breathNoise_[1].reseed(0x2B0Du);
@@ -247,8 +287,8 @@ public:
         msTrack_ = dbToGain(-20.0f) * dbToGain(-20.0f);
         peakEnv_ = -10.0f;
         refDb_ = refFromTrackers();
-        msIn_ = msOut_ = 0.0f;
-        corrDb_ = 0.0f;
+        match_[0] = match_[1] = Match();
+        dive_ = getBool(kDive) ? 1.0f : 0.0f; matchHold_ = 0.0f; letGo_ = 0.0f;
         vu_ = 0.0f;
         meterCountdown_ = 0;
         lastMeter_ = -1.0f;
@@ -264,6 +304,42 @@ public:
 
     void process(mpc::ProcessContext& ctx) override
     {
+        // The controls are worked out once per block. While Dive moves them quickly, the block is cut into pieces
+        // short enough that no step is heard; a slow Dive needs no cutting.
+        const float want = getBool(kDive) ? 1.0f : 0.0f;
+        const int total = ctx.numFrames;
+        if (dive_ == want || total <= 16 || ctx.numInputs > 2 || ctx.numOutputs > 2) { processBlock(ctx); return; }
+        bpm_ = (float)safeBpm(ctx.transport.bpm);
+        const int piece = mpc::clamp((int)(0.01f / diveStep(want)), 16, total);
+        const float* in[2] = {nullptr, nullptr};
+        float* out[2] = {nullptr, nullptr};
+        mpc::ProcessContext part = ctx;
+        for (int pos = 0; pos < total; pos += part.numFrames)
+        {
+            part.numFrames = std::min(piece, total - pos);
+            for (int c = 0; c < ctx.numInputs && ctx.inputs; ++c) in[c] = ctx.inputs[c] ? ctx.inputs[c] + pos : nullptr;
+            for (int c = 0; c < ctx.numOutputs; ++c) out[c] = ctx.outputs[c] + pos;
+            part.inputs = ctx.inputs ? in : nullptr;
+            part.outputs = out;
+            processBlock(part);
+        }
+    }
+
+private:
+    // On the way up the extra gain leaves ahead of everything else: the saturator's ceiling opens as its drive
+    // falls, and gain that is still there at that moment would come out as a burst.
+    float surfaceGain() const { const float a = std::max(0.0f, (dive_ - 0.7f) / 0.3f); return a * a; }
+
+    // How far Dive moves in one sample.
+    float diveStep(float want) const
+    {
+        const float beats = want > 0.5f ? kDiveBeats[mpc::clamp(getInt(kDiveTime), 0, 4)] : 0.0f;
+        const float seconds = beats > 0.0f ? beatsToSeconds(beats, bpm_) : kDiveMs * 0.001f;
+        return 1.0f / std::max(1.0f, seconds * sr_);
+    }
+
+    void processBlock(mpc::ProcessContext& ctx)
+    {
         const int n = ctx.numFrames;
         if (n <= 0 || ctx.numOutputs < 1) return;
 
@@ -275,6 +351,7 @@ public:
         // ---- the level tracker: read the whole block first (only reading, so in-place is safe) ----
         trackLevel(inL, inR, n);
         bpm_ = (float)safeBpm(ctx.transport.bpm);
+        moveDive(n);
         updateControls();
 
         const HullDef& hd = kHulls[hull_];
@@ -283,6 +360,8 @@ public:
         const bool rmsDet = rmsDet_;
         const float link = link_, invLink = 1.0f - link_;
         const int curve = curve_;
+        const bool mixI = diving_;            // Dive: the Hull's own curve and Implode's run side by side
+        const float im = implodeMix_;
         float measInSum = 0.0f, measOutSum = 0.0f;
 
         for (int i = 0; i < n; ++i)
@@ -302,18 +381,30 @@ public:
                 else lvl[c] = pr::fastPowerToDb(s * s + 1.0e-12f);
             }
             const float lmax = std::max(lvl[0], lvl[1]);
+            float lvlI[2] = {0.0f, 0.0f}, lmaxI = 0.0f;
+            if (mixI)
+            {
+                for (int c = 0; c < 2; ++c)
+                {
+                    float s = c == 0 ? a : b;
+                    if (scOn_) s = scHpI_[c].process(s);
+                    lvlI[c] = pr::fastPowerToDb(s * s + 1.0e-12f);
+                }
+                lmaxI = std::max(lvlI[0], lvlI[1]);
+            }
             float gain[2], grNow[2];
             for (int c = 0; c < 2; ++c)
             {
                 const float L = link * lmax + invLink * lvl[c];
-                const float target = gainComputer(L - thr_, curve);
+                float target = gainComputer(L - thr_, curve);
+                if (mixI) target += im * (implodeCurve(link * lmaxI + invLink * lvlI[c] - thrI_, kImplodeSlope) - target);
                 float g = gr_[c];
                 if (target > g) g += attCoeff_ * (target - g);
                 else
                 {
                     // Two-stage release: let go quickly down to what the long-term memory holds.
                     const float floorDb = std::max(target, memory_ * slow_[c]);
-                    g += relCoeff_ * (floorDb - g);
+                    g += (g > gr0_ ? letGoCoeff_ : relCoeff_) * (floorDb - g);     // the same thing, except just after a Dive
                 }
                 gr_[c] = g;
                 // The memory charges from the gain reduction and lets go towards the target, at its
@@ -326,14 +417,15 @@ public:
                 // Bloom: a slower follower; when the release outruns it, the gain overshoots above
                 // unity and swells back as the follower catches up.
                 bloomF_[c] += bloomCoeff_ * (g - bloomF_[c]);
+                bloomF_[c] = std::min(bloomF_[c], std::max(g, bloomCap_));     // no swell from a Dive that is over
                 float eff = g - bloomAmt_ * std::max(0.0f, bloomF_[c] - g);
                 eff = std::max(eff, -6.0f);
                 // What the saturator reacts to: the smoothed gain reduction, or with Implode the
                 // instantaneous one, so a transient is crushed the moment it arrives.
                 // (a peak-hold of the target: instant up, 20 ms down, so the drive never wobbles at
                 // audio rate).
-                if (implode_) implEnv_[c] += (target > implEnv_[c] ? 1.0f : implRel_) * (target - implEnv_[c]);
-                grNow[c] = implode_ ? std::max(g, implEnv_[c]) : g;
+                if (implode_ || mixI) implEnv_[c] += (target > implEnv_[c] ? 1.0f : implRel_) * (target - implEnv_[c]);
+                grNow[c] = implode_ ? std::max(g, implEnv_[c]) : (mixI ? g + im * std::max(0.0f, implEnv_[c] - g) : g);
                 gain[c] = pr::fastDbToGain(-eff);
             }
             float ga = a * gain[0], gb = b * gain[1];
@@ -429,7 +521,7 @@ private:
         info.name           = "Pressure";
         info.vendor         = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId       = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version        = 1100;            // 1.1.0.0
+        info.version        = 1200;            // 1.2.0.0
         info.isInstrument   = false;
         info.numInputs      = 2;
         info.numOutputs     = 2;
@@ -438,6 +530,48 @@ private:
         return info;
     }
     static constexpr char kUid[5] = "GKp3";
+
+    static float implodeCurve(float over, float slope)
+    {
+        if (over <= -0.5f) return 0.0f;
+        const float o = over + 0.5f;
+        return slope * o + 0.55f * std::max(0.0f, over - 6.0f);
+    }
+
+    struct PV { int i; float v; };
+    void prog(const char* name, std::initializer_list<PV> changes)
+    {
+        std::vector<float> v((size_t)kNumParams);
+        for (int i = 0; i < kNumParams; ++i) v[(size_t)i] = param(i).def;
+        for (const PV& c : changes) v[(size_t)c.i] = c.v;
+        addProgram(name, v);
+    }
+
+    // ---- Dive: where between the knobs (0) and the bottom (1) we are ----
+    void moveDive(int n)
+    {
+        const float want = getBool(kDive) ? 1.0f : 0.0f;
+        if (dive_ == want) { letGo_ = std::max(0.0f, letGo_ - (float)n / sr_); return; }
+        letGo_ = 0.0f;
+        if (dive_ <= 0.0f)
+        {
+            // Going under. The loudness match keeps a second set of books for the dive, starting from where it is,
+            // so what it learns down there cannot upset the level once we surface.
+            match_[1] = match_[0];
+            gr0_ = vu_;
+            for (int c = 0; c < 2; ++c) { implEnv_[c] = 0.0f; scHpI_[c].reset(); slow0_[c] = slow_[c]; }
+        }
+        const float step = diveStep(want) * (float)n;
+        dive_ = want > dive_ ? std::min(want, dive_ + step) : std::max(want, dive_ - step);
+        if (want < 0.5f)
+        {
+            // What comes after the dive must land at full strength: the long memory forgets the dive, and the
+            // squeeze lets go quickly (updateControls) however slow the Hull or the Release is.
+            for (int c = 0; c < 2; ++c) slow_[c] = std::min(slow_[c], slow0_[c]);
+            letGo_ = 0.12f;
+        }
+        if (dive_ <= 0.0f) matchHold_ = 0.6f;       // let the squeeze let go before measuring again
+    }
 
     // ---- gain computer: level over the threshold (dB) -> gain reduction (dB, >= 0) ----
     float gainComputer(float over, int curve) const
@@ -457,9 +591,7 @@ private:
             {
                 // Nearly a limiter, and past 6 dB over it folds back: the louder the hit, the
                 // quieter it comes out, so the room and the tail explode around it.
-                if (over <= -0.5f) return 0.0f;
-                const float o = over + 0.5f;
-                return slope_ * o + 0.55f * std::max(0.0f, over - 6.0f);
+                return implodeCurve(over, slope_);
             }
             default:
             {
@@ -565,16 +697,24 @@ private:
     void matchLoudness(float inSum, float outSum, int n)
     {
         const float dt = (float)n / sr_;
-        const float k = 1.0f - std::exp(-dt / 0.4f);
-        msIn_ += k * (inSum / (float)n - msIn_);
-        msOut_ += k * (outSum / (float)n - msOut_);
-        msIn_ = flushDenormal(msIn_); msOut_ = flushDenormal(msOut_);
-        if (msIn_ > 1.0e-6f && msOut_ > 1.0e-9f)
+        const bool under = dive_ > 0.0f;
+        if (!under && matchHold_ > 0.0f) matchHold_ -= dt;
+        else
         {
-            const float err = clamp(10.0f * std::log10(msIn_ / msOut_), -6.0f, 6.0f);
-            corrDb_ = clamp(corrDb_ + err * dt / 1.5f, -9.0f, 9.0f);
+            Match& m = match_[under ? 1 : 0];
+            const float k = 1.0f - std::exp(-dt / (under ? 0.2f : 0.4f));
+            m.in += k * (inSum / (float)n - m.in);
+            m.out += k * (outSum / (float)n - m.out);
+            m.in = flushDenormal(m.in); m.out = flushDenormal(m.out);
+            if (m.in > 1.0e-6f && m.out > 1.0e-9f)
+            {
+                const float err = clamp(10.0f * std::log10(m.in / m.out), -6.0f, 6.0f);
+                m.corrDb = under ? clamp(m.corrDb + err * dt / 0.4f, -kDiveMatchDb, kDiveMatchDb) : clamp(m.corrDb + err * dt / 1.5f, -9.0f, 9.0f);
+            }
         }
-        corrT_ = dbToGain(corrDb_);
+        const float upDb = match_[0].corrDb, downDb = match_[1].corrDb + diveLift_;
+        const bool surfacing = under && !getBool(kDive);
+        corrT_ = dbToGain(!under ? upDb : (surfacing ? upDb + surfaceGain() * (downDb - upDb) : downDb));
     }
 
     // ---- meter: about 25 times a second, only when it moved ----
@@ -599,7 +739,14 @@ private:
         hull_ = hull;
         colour_ = getInt(kColour);
         const HullDef& hd = kHulls[hull_];
-        const float d = get(kDepth) * 0.01f;
+        // Dive takes Depth and Growl up to at least 80 and 70 %, Blend to 100 %, and fades Implode in. Eased, so it starts and lands softly.
+        const float x = dive_ * dive_ * (3.0f - 2.0f * dive_);
+        diving_ = x > 0.0f && !implode;
+        implodeMix_ = diving_ ? x : 0.0f;
+        diveLift_ = x * (kDiveLiftDb + 5.0f * (1.0f - get(kBlend) * 0.01f));    // a parallel sound loses its dry half too
+        const float iv = implodeMix_;
+        float d = get(kDepth) * 0.01f;
+        if (x > 0.0f) d += std::max(0.0f, (implode ? 1.0f : kDiveDepth) - d) * x;
         const float dc = std::pow(d, 0.8f);
 
         // Detector and curve. Implode always listens with the Bite-style peak detector, feed-forward.
@@ -611,28 +758,33 @@ private:
         ratio_ = implode ? 20.0f : hd.ratioLo * std::pow(hd.ratioHi / hd.ratioLo, dc);
         slope_ = feedback_ ? (ratio_ - 1.0f) : (1.0f - 1.0f / ratio_);
         thr_ = refDb_ + hd.thrLo + (hd.thrHi - hd.thrLo) * dc + (implode ? -6.0f : 0.0f);
+        thrI_ = thr_ - 6.0f;
         rmsCoeff_ = coeffMs(hd.rmsMs, sr_);
 
         // Timing. Attack: Auto follows Hull and Depth.
         const float atkKnob = get(kAttack);
         float att = attackIsAuto(atkKnob) ? hd.attLo * std::pow(hd.attHi / hd.attLo, d) : attackMs(atkKnob);
-        if (implode) att = std::max(att, 0.1f);
+        if (implode || diving_) att = std::max(att, 0.1f);
         const int tide = getInt(kTide);
         float rel;
         if (tide == kTideSync) rel = beatsToSeconds(kSyncDivs[syncIndex(get(kRelease))].beats, bpm_) * 1000.0f;
         else if (tide == kTideFree) rel = freeReleaseMs(get(kRelease));
         else rel = hd.relLo * std::pow(hd.relHi / hd.relLo, d);
         if (implode && tide == kTideAuto) rel *= 0.45f;
+        if (diving_ && tide == kTideAuto) rel *= 1.0f - 0.55f * iv;
         const float relTau = rel / 3.0f;
         attCoeff_ = coeffMs(att, sr_);
         relCoeff_ = coeffMs(relTau, sr_);
+        letGoCoeff_ = letGo_ > 0.0f ? std::max(relCoeff_, coeffMs(25.0f, sr_)) : relCoeff_;
+        bloomCap_ = letGo_ > 0.0f ? gr0_ : 1000.0f;
         // The two-stage memory is part of the Hull's own release; a synced release is exactly the
         // note value (so the pump stays in time), and Implode lets go at once.
         memory_ = (implode || tide == kTideSync) ? 0.0f : hd.memory;
+        if (diving_) memory_ *= 1.0f - iv;
         memCharge_ = coeffMs(hd.memChargeMs, sr_);
         memRelease_ = coeffMs(relTau * hd.memSlow, sr_);
         bloomCoeff_ = coeffMs(relTau * 2.5f, sr_);
-        bloomAmt_ = clamp(get(kBloom) * 0.01f + (implode ? 0.35f : 0.0f), 0.0f, 1.2f);
+        bloomAmt_ = clamp(get(kBloom) * 0.01f + (implode ? 0.35f : 0.35f * iv), 0.0f, 1.2f);
 
         // Sidechain high-pass (detector only).
         const float sc = get(kScHpf);
@@ -641,6 +793,7 @@ private:
         {
             const BiquadCoeffs co = BiquadCoeffs::highpass(sr_, sc, 0.7071f);
             scHp_[0].setCoeffs(co); scHp_[1].setCoeffs(co);
+            scHpI_[0].setCoeffs(co); scHpI_[1].setCoeffs(co);
         }
         if (!scOn && scOn_) { scHp_[0].reset(); scHp_[1].reset(); }
         scOn_ = scOn; scHz_ = sc;
@@ -656,21 +809,29 @@ private:
 
         // Saturation. Normalised to the reference level, so the colour does not depend on how hot
         // the track arrives; the predicted makeup has already put the wet path at that loudness.
-        const float growl = get(kGrowl) * 0.01f;
+        float growl = get(kGrowl) * 0.01f;
+        if (x > 0.0f && growl < kDiveGrowl) growl += (kDiveGrowl - growl) * x;
         const ColourDef& cd = kColours[colour_];
-        satBaseDb_ = -20.0f + 8.0f * dc + 15.0f * growl + hd.satDb + cd.satDb + (implode ? 10.0f : 0.0f);
-        satGrowlK_ = 0.75f * growl + (implode ? 0.3f : 0.0f);
-        asymBase_ = cd.asym + hd.asym + (implode ? 0.45f : 0.0f);
-        implodeDirt_ = implode ? 0.06f : 0.0f;
+        satBaseDb_ = -20.0f + 8.0f * dc + 15.0f * growl + hd.satDb + cd.satDb + (implode ? 10.0f : 10.0f * iv);
+        satGrowlK_ = 0.75f * growl + (implode ? 0.3f : 0.3f * iv);
+        asymBase_ = cd.asym + hd.asym + (implode ? 0.45f : 0.45f * iv);
+        implodeDirt_ = implode ? 0.06f : 0.06f * iv;
         invRef_ = 1.0f / dbToGain(refDb_);
 
         // Predicted makeup: most of the static gain reduction at the reference level comes back at
         // once; the measured loudness match trims the rest slowly.
-        const float pm = staticGr(refDb_ - thr_) * (implode ? 0.5f : 0.6f);
+        float pm = staticGr(refDb_ - thr_) * (implode ? 0.5f : 0.6f);
+        if (diving_)
+        {
+            const float o = refDb_ - thrI_;
+            const float pi = o > 0.0f ? (0.95f * o + 0.55f * std::max(0.0f, o - 6.0f)) * kDiveMakeup : 0.0f;
+            pm += (getBool(kDive) ? iv : surfaceGain()) * (pi - pm);
+        }
         makeupT_ = dbToGain(clamp(pm, 0.0f, 24.0f));
 
         // Blend: 0 dry, 50 full dry + full compressed (parallel smash), 100 compressed only.
-        const float bl = get(kBlend) * 0.01f;
+        float bl = get(kBlend) * 0.01f;
+        if (x > 0.0f) bl += (1.0f - bl) * x;
         dryGT_ = std::min(1.0f, 2.0f * (1.0f - bl));
         wetGT_ = std::min(1.0f, 2.0f * bl);
 
@@ -683,7 +844,7 @@ private:
 
         if (snapControls_)
         {
-            makeup_.v = makeupT_; dryG_.v = dryGT_; wetG_.v = wetGT_; corr_.v = corrT_ = dbToGain(corrDb_);
+            makeup_.v = makeupT_; dryG_.v = dryGT_; wetG_.v = wetGT_; corr_.v = corrT_ = dbToGain(match_[0].corrDb);
             breath_.v = breathT_; outGain_.v = outGainT_;
         }
     }
@@ -718,7 +879,16 @@ private:
 
     // level tracker and loudness match
     float msTrack_ = 1.0e-4f, peakEnv_ = -10.0f, refDb_ = -14.0f;
-    float msIn_ = 0.0f, msOut_ = 0.0f, corrDb_ = 0.0f;
+    struct Match { float in = 0.0f, out = 0.0f, corrDb = 0.0f; };
+    Match match_[2];               // [1] is Dive's own
+    float letGo_ = 0.0f, letGoCoeff_ = 0.001f, bloomCap_ = 1000.0f;    // the quick release while surfacing
+    float slow0_[2] = {}, gr0_ = 0.0f;           // the memory and the squeeze from before the dive
+    float matchHold_ = 0.0f;       // seconds to wait after surfacing
+
+    // Dive
+    float dive_ = 0.0f, diveLift_ = 0.0f, implodeMix_ = 0.0f, thrI_ = -20.0f;
+    bool  diving_ = false;
+    Biquad scHpI_[2];              // Implode's own sidechain filter while both curves run
 
     // meter
     float vu_ = 0.0f, vuCoeff_ = 0.001f, lastMeter_ = -1.0f;

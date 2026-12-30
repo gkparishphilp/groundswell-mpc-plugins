@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -634,25 +635,131 @@ int main(int argc, char** argv)
         check(peakDb(ol, ol.size() - (size_t)(0.5 * SR)) < -60.0, "silence in, (near) silence out after the release");
     }
 
+    // ---- 12b: Dive ----
+    {
+        const double bpm = 120.0, spb = SR * 60.0 / bpm;
+        const Buf dr = drums(bpm, 10), mx = mixOf(dr, bass(bpm, 10), pad(bpm, 10), 0.7f, 0.6f, 1.0f);
+        // Render with the button pressed over [from, to) seconds.
+        auto dive = [&](Pressure& p, const Buf& in, int block, std::function<bool(double)> held, std::vector<float>* pos = nullptr)
+        {
+            Buf o(in.size()), l((size_t)block), r((size_t)block);
+            mpc::ScopedDenormalsOff ftz;
+            for (size_t at = 0; at < in.size(); at += (size_t)block)
+            {
+                const int n = (int)std::min((size_t)block, in.size() - at);
+                for (int i = 0; i < n; ++i) l[(size_t)i] = r[(size_t)i] = in[at + (size_t)i];
+                const float* ins[2] = {l.data(), r.data()}; float* outs[2] = {l.data(), r.data()};
+                mpc::ProcessContext ctx; ctx.inputs = ins; ctx.outputs = outs; ctx.numInputs = ctx.numOutputs = 2; ctx.numFrames = n; ctx.sampleRate = SR;
+                ctx.transport.valid = ctx.transport.tempoValid = ctx.transport.playing = ctx.transport.ppqValid = true; ctx.transport.bpm = bpm; ctx.transport.ppqPos = (double)at / spb;
+                p.set(kDive, held((double)at / SR) ? 1.0f : 0.0f); p.process(ctx);
+                for (int i = 0; i < n; ++i) o[at + (size_t)i] = l[(size_t)i];
+                if (pos) pos->push_back(p.dive_);
+            }
+            return o;
+        };
+        auto lev = [](const Buf& b, double a, double e) { double x = 0; size_t n = 0; for (size_t i = (size_t)(a * SR); i < (size_t)(e * SR) && i < b.size(); ++i, ++n) x += (double)b[i] * b[i]; return 10.0 * std::log10(x / (double)std::max<size_t>(n, 1) + 1e-12); };
+        auto pk = [](const Buf& b, double a, double e) { double x = 0; for (size_t i = (size_t)(a * SR); i < (size_t)(e * SR) && i < b.size(); ++i) x = std::max(x, (double)std::fabs(b[i])); return x; };
+        auto never = [](double) { return false; };
+        char msg[240];
+        bool levelOk = true, back = true, peakOk = true, squeezed = true; double wHold = 0, wFirst = 0, wBack = 0, wPk = 0; float least = 99;
+        for (const Buf* in : {&dr, &mx})
+            for (int hull = 0; hull < 4; ++hull)
+            {
+                Settings st; st.hull = hull; st.depth = 35;
+                Pressure p, q; p.prepare(SR, 512); q.prepare(SR, 512); apply(p, st); apply(q, st); p.reset(); q.reset();
+                float gr = 0;
+                const Buf a = dive(p, *in, 128, [&](double t) { if (t > 8 && t < 9.9) gr = std::max(gr, p.vu_); return t >= 6 && t < 10; }), b = dive(q, *in, 128, never);
+                const double first = lev(a, 6.0, 7.0) - lev(b, 6.0, 7.0), hold = lev(a, 8, 10) - lev(b, 8, 10), after = lev(a, 11, 12) - lev(b, 11, 12);
+                wFirst = std::max(wFirst, std::fabs(first)); wHold = std::max(wHold, std::fabs(hold)); wBack = std::max(wBack, std::fabs(after)); wPk = std::max(wPk, pk(a, 6, 10)); least = std::min(least, gr);
+                std::printf("Dive %s %-5s: first second %+.1f dB, then %+.1f dB, a second after letting go %+.2f dB; squeeze %.1f dB, peak %.2f (%.2f without)\n", in == &dr ? "drums" : "mix  ", p.param(kHull).choices[(size_t)hull].c_str(), first, hold, after, gr, pk(a, 6, 10), pk(b, 6, 10));
+            }
+        levelOk = wFirst < 4.0 && wHold < 2.5; back = wBack < 0.3; peakOk = wPk < 1.0; squeezed = least > 8.0f;
+        std::snprintf(msg, sizeof msg, "Dive: squeezes hard on every Hull (at least %.1f dB), stays near the level (worst %.1f dB at first, %.1f dB held), peak %.2f", least, wFirst, wHold, wPk); check(levelOk && peakOk && squeezed, msg);
+        std::snprintf(msg, sizeof msg, "Dive: a second after letting go the level is back (worst %.2f dB)", wBack); check(back, msg);
+        // Held for good it is the same sound as Depth 80 + Implode + Growl 70 set by hand (at its own level).
+        {
+            Settings st; st.depth = 35; Settings full = st; full.depth = 80; full.implode = true; full.growl = 70;
+            Pressure p, q; p.prepare(SR, 512); q.prepare(SR, 512); apply(p, st); apply(q, full); p.reset(); q.reset();
+            const Buf a = dive(p, mx, 128, [](double t) { return t >= 2; }), b = dive(q, mx, 128, never);
+            double ab = 0, aa = 0, bb = 0; for (size_t i = (size_t)(14 * SR); i < mx.size(); ++i) { ab += (double)a[i] * b[i]; aa += (double)a[i] * a[i]; bb += (double)b[i] * b[i]; }
+            const double same = ab / std::sqrt(aa * bb);
+            std::snprintf(msg, sizeof msg, "Dive held sounds like Depth 80, Implode, Growl 70 (%.1f %% alike)", 100 * same); check(same > 0.95, msg);
+        }
+        for (int dt = 0; dt < 5; ++dt)
+        {
+            Pressure p; p.prepare(SR, 512); p.set(kDiveTime, (float)dt); p.reset(); std::vector<float> pos;
+            dive(p, mx, 64, [](double t) { return t >= 1 && t < 12; }, &pos);
+            double bottom = -1, up = -1; for (size_t i = 0; i < pos.size(); ++i) { const double t = (double)(i * 64) / SR; if (bottom < 0 && pos[i] >= 1) bottom = t - 1; if (t > 12 && up < 0 && pos[i] <= 0) up = t - 12; }
+            const double want = kDiveBeats[dt] > 0 ? kDiveBeats[dt] * 0.5 : 0.08;
+            std::snprintf(msg, sizeof msg, "Dive Time %-7s at 120 bpm: down in %.2f s (want %.2f), up in %.2f s", p.param(kDiveTime).choices[(size_t)dt].c_str(), bottom, want, up); check(std::fabs(bottom - want) < 0.01 && std::fabs(up - 0.08) < 0.01, msg);
+        }
+        // Clicks: a steady tone, pressed, let go and stabbed at. The sharpest corner anywhere, against flipping the
+        // Implode switch by hand on the same tone (which does click).
+        for (int hull = 0; hull < 4; ++hull)
+        {
+            Buf tn((size_t)(7 * SR)); for (size_t i = 0; i < tn.size(); ++i) tn[i] = 0.3f * (float)std::sin(6.283185307 * 110.0 * (double)i / SR);
+            Settings st; st.hull = hull; st.depth = 35; st.sc = 90;
+            Pressure p, q; p.prepare(SR, 512); q.prepare(SR, 512); apply(p, st); apply(q, st); p.reset(); q.reset();
+            auto press = [](double t) { return (t >= 3 && t < 4) || (t >= 5 && t < 6 && std::fmod(t, 0.11) < 0.05); };
+            const Buf a = dive(p, tn, 512, press), b = dive(q, tn, 512, [&](double t) { q.set(kImplode, press(t) ? 1.0f : 0.0f); return false; });
+            auto corner = [](const Buf& x, double s0, double e) { double m = 0; for (size_t i = (size_t)(s0 * SR) + 2; i < (size_t)(e * SR); ++i) m = std::max(m, (double)std::fabs(x[i] - 2 * x[i - 1] + x[i - 2])); return m; };
+            const double c = corner(a, 2.5, 7), ref = corner(b, 2.5, 7);
+            std::snprintf(msg, sizeof msg, "Dive on %s does not click (sharpest corner %.4f; the Implode switch %.4f)", p.param(kHull).choices[(size_t)hull].c_str(), c, ref); check(c < 0.025 && c < 0.1 * ref, msg);
+            const double up = std::max(pk(a, 4, 4.5), pk(a, 5, 6.5));
+            std::snprintf(msg, sizeof msg, "Dive on %s: letting go does not burst (peak %.2f, %.2f before)", p.param(kHull).choices[(size_t)hull].c_str(), up, pk(a, 2, 3)); check(up < 1.6 * pk(a, 2, 3), msg);
+        }
+        // Every program: near its own level going down, held, and above all when it lands.
+        {
+            double wf = 0, wh = 0, wa = 0, low = 0;
+            for (int pi = 0; pi < (int)Pressure().programs_.size(); ++pi)
+                for (const Buf* in : {&dr, &mx})
+                {
+                    Pressure p, q; p.prepare(SR, 512); q.prepare(SR, 512); p.setProgram(pi); q.setProgram(pi); p.set(kDiveTime, 0); q.set(kDiveTime, 0); p.reset(); q.reset();
+                    const Buf a = dive(p, *in, 128, [](double t) { return t >= 6 && t < 10; }), b = dive(q, *in, 128, never);
+                    auto df = [&](double x, double y) { return lev(a, x, y) - lev(b, x, y); };
+                    wf = std::max(wf, std::fabs(df(6, 7))); wh = std::max(wh, std::fabs(df(8, 10))); wa = std::max(wa, std::fabs(df(11, 12))); low = std::min(low, df(10, 10.5));
+                }
+            std::snprintf(msg, sizeof msg, "Dive on every program: worst %.1f dB in the first second, %.1f dB held; lands at most %.1f dB down, %.1f dB off a second later", wf, wh, -low, wa);
+            check(wf < 7.5 && wh < 3.0 && low > -3.0 && wa < 1.0, msg);
+        }
+        bool clean = true; double wp = 0;
+        for (int pi = 0; pi < (int)Pressure().programs_.size(); ++pi)
+        {
+            Pressure p; p.prepare(SR, 512); p.setProgram(pi); p.reset();
+            const Buf a = dive(p, mx, 32, [](double t) { return std::fmod(t, 3.0) > 1.2; });
+            for (float v : a) clean = clean && std::isfinite(v);
+            const double k = pk(a, 1, 20); if (k > wp) wp = k;
+        }
+        std::snprintf(msg, sizeof msg, "Dive on every program: finite, highest peak %.2f", wp); check(clean && wp < 1.6, msg);
+    }
+
     // ---- 13: CPU ----
     std::printf("\n== CPU ==\n");
     {
         Settings s; s.hull = kGlass; s.colour = kIron; s.depth = 80; s.growl = 70; s.bloom = 50; s.sc = 120; s.stereo = 1; s.link = 50; s.breath = 30; s.blend = 60;
-        Pressure p; p.prepare(SR, 512); apply(p, s); p.reset();
         Buf big; for (int k = 0; k < 4; ++k) big.insert(big.end(), mx.begin(), mx.end());
         Render o;
-        const auto t0 = std::chrono::steady_clock::now();
-        render(p, big, big, bpm, 128, o);
-        const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
         const double audio = (double)big.size() / SR;
+        // The best of three: anything else the computer is doing only ever makes it slower.
+        auto cost = [&](const Settings* st, bool dive)
+        {
+            double best = 1e9;
+            for (int k = 0; k < 3; ++k)
+            {
+                Pressure p; p.prepare(SR, 512); if (st) apply(p, *st); p.set(kDive, dive ? 1.0f : 0.0f); p.reset();
+                const auto t0 = std::chrono::steady_clock::now();
+                render(p, big, big, bpm, 128, o);
+                best = std::min(best, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+            }
+            return best;
+        };
+        const double secs = cost(&s, false);
         const double pct = 100.0 * secs / audio;
         std::printf("worst case (Glass feedback, Iron, M/S, SC, Bloom, Breath, Blend): %.3f %% of one desktop core\n", pct);
         std::printf("MPC estimate (x15 to x30 slower per core): %.1f to %.1f %%\n", pct * 15.0, pct * 30.0);
         check(pct < 0.3, "CPU under 0.3 % of a desktop core (a few percent of an MPC core)");
-        Pressure q; q.prepare(SR, 512); q.reset();
-        const auto t1 = std::chrono::steady_clock::now();
-        render(q, big, big, bpm, 128, o);
-        const double pctDef = 100.0 * std::chrono::duration<double>(std::chrono::steady_clock::now() - t1).count() / audio;
+        std::printf("the same with Dive held: %.3f %%\n", 100.0 * cost(&s, true) / audio);
+        const double pctDef = 100.0 * cost(nullptr, false) / audio;
         std::printf("default settings (Bus, Tape): %.3f %% of one desktop core\n", pctDef);
     }
 

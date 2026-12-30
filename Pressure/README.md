@@ -9,6 +9,14 @@ blows a drum loop apart, and the saturation **growls** harder the more it compre
 
 Insert effect, stereo in / stereo out. MIT licence.
 
+## New in 1.2
+
+- **Dive**, a button to hold: the sound plunges into a full Implode crush, and comes up exactly where it was when
+  you let go. **Dive Time** makes the way down last from an instant to 4 bars. See "Dive" below.
+- The panel is on the standard Groundswell layout, with the caged lamp in the side panel still burning with the squeeze.
+- 21 programs (there were 8), grouped by use. The 1.1 programs keep their names and sound exactly the same, but their
+  numbers have changed. Songs made with 1.1 open and sound as they did.
+
 ## How it works
 
 ```
@@ -64,6 +72,23 @@ to recover 90 %).
   The attack is fast, the Auto release shortens and overshoots (extra Bloom), and the saturator is driven
   about 10 dB harder with extra asymmetry, reacting to each hit the moment it arrives. On the test drums
   it more than doubles the gain reduction and takes a 110 Hz tone from 3 % to 20 % distortion.
+
+## Dive
+
+Hold **Dive** and, over the **Dive Time**, Depth goes to at least 80 %, Growl to at least 70 %, Blend to 100 % and
+Implode's curve is faded in over the Hull's own. The knobs do not move. Let go and it surfaces in 80 ms.
+
+- **Dive Time**: Instant (80 ms), 1/2, 1 Bar, 2 Bars or 4 Bars at the song's tempo. The way up is always quick.
+- **Level**: Dive makes it denser, not louder. Held, every program stays within about 2 dB of its normal level on
+  drums and a mix. In the first second it can be up to 5 dB away (nearly 7 dB down on Deep Trench), while the
+  loudness match learns the new sound.
+- **Letting go** is made for a drop. The squeeze lets go quickly however slow the Hull or the Release is, down to
+  where it was before the dive, so the next hit lands at close to full strength: at most 2.5 dB down over the first
+  half second, and within about 0.5 dB a second later. Deep Trench is the exception: on bare drums it lands about
+  8 dB loud. A held pure tone can jump up to about 5 dB for a few hundredths of a second.
+- With **Implode already on**, Dive takes Depth to 100 % and Blend to fully crushed, so it does most on the parallel
+  programs (Drum Smash, Exploding Room).
+- It can be automated. It is never saved, so a song cannot open with it stuck down.
 
 ## Saturation: Colour and Growl
 
@@ -130,6 +155,8 @@ Bite (and Implode) add asymmetry in proportion to the gain reduction: a dirty ga
 | 13 | Stereo | L/R / Mid/Side | Which pair is compressed |
 | 14 | Breath | 0..100 % | Noise floor that rises as it compresses |
 | 15 | GR | 0..20 dB | Meter: gain reduction (not saved, not automatable) |
+| 16 | Dive | Off / On | Hold it to plunge (not saved) |
+| 17 | Dive Time | Instant / 1/2 / 1 Bar / 2 Bars / 4 Bars | How long the way down takes |
 
 The parameter IDs and order are permanent; new parameters will be appended.
 
@@ -138,39 +165,54 @@ The parameter IDs and order are permanent; new parameters will be appended.
 The plugin writes the gain reduction (the louder side, or mid/side) about 25 times a second, only when it
 changes, with `setNormalised` and a host notification. It has VU-like ballistics (90 ms) and is quantised
 to 1/128 of its 0–20 dB scale, so any film strip up to 129 frames can follow it (frame = normalised value ×
-(frames − 1); 0 = no gain reduction). The panel's lamp uses 21 frames; a needle meter could use 128.
+(frames − 1); 0 = no gain reduction). The panel's lamp and its dB readout use 21 frames.
 
 ## The panel
 
-The controls sit inside a rusted brass porthole under water. Each row of four is one Q-Link bank, on a soft dark band
-so the light rays in the glass do not wash out the lettering. Depth has the big knob. Hull, Colour and Tide are
-rotary selectors (detent dots, the value shows the choice); Implode and Mid/Side are lit pills.
+| Page | Row 1 | Row 2 | Row 3 |
+|---|---|---|---|
+| **PLAY** | Depth, Dive, Dive Time, Growl | Hull, Colour, Implode, Breath | Blend, Output |
+| **TIDE** | Tide, Release, Attack, Bloom | SC HPF, Link, Stereo | |
 
-| Page | Q-Links 1–4 | Q-Links 5–8 |
-|---|---|---|
-| **PRESSURE** | Depth, Growl, Blend, Output | Hull, Colour, Implode, Breath |
-| **TIDE** | Attack, Release, Tide, Bloom | SC HPF, Link, Mid/Side, (empty) |
+**The caged lamp is the gain-reduction meter**, in the side panel of both pages: an ember at rest, burning brighter
+the harder Pressure squeezes, with the value in dB under it (it tops out at 20 dB, which a Dive goes past).
 
-**The caged lamp is the gain-reduction meter**, on both pages. The background has it turned down to an ember. A
-21-frame film strip on the GR parameter (1 dB per frame) brings the real lit lamp back through a soft mask, with a
-halo on the wall, so it burns brighter the harder Pressure squeezes. The value is printed under it as SQUEEZE.
-
-`art/make_skin.py` renders `skins/` from `art/plate-src.webp` (the porthole art, 1774×887) and the shared knob and
-pill images. Run it before `tools/build.py`, which copies `skins/` as it finds it. It also writes
-`build/skin-preview-1.png` and `-2.png`. `ui.json` is only the stock-kit fallback.
+`ui.json` describes the pages (the SDK's banks layout, `docs/ui-banks.md`). `art/make_art.py` cuts the pictures in
+`assets/` from `art/plate-src.webp`; run it before `tools/build.py` if you change the art.
 
 ## Programs
 
-| Program | For | Settings |
-|---|---|---|
-| **Gentle Glue** | The master | Bus, Depth 38, Iron, SC HPF 90 Hz: about 1.5 dB of glue |
-| **Drum Smash** | Drum bus | Bite + Implode, Depth 75, Tube, Blend 50 (parallel), Bloom 30 |
-| **Pumping Bus** | Pumping to the beat | Bus, Depth 65, release synced to 1/4, Bloom 45, sidechain open so the kick drives it |
-| **Vocal Glass** | Vocals, leads | Glass, Depth 50, Tube, SC HPF 120 Hz |
-| **Bass Grip** | Bass | Bite, Depth 55, 3 ms attack, Iron |
-| **Warm Valve Tape** | Pads, keys, a soft master | Valve, Depth 45, Tape, Growl 50, a little Breath |
-| **Deep Trench** | Extreme | Glass at Depth 100, Growl 85, 1/2 synced release, Bloom 60, Mid/Side with Link 70, Breath 35 |
-| **Loop Crush** | Sampled loops | Bite + Implode, Depth 85, Tape, 1/8 synced release, Blend 80, Breath 25 |
+All within about 1 dB of the dry sound on drums, plucks and pads.
+
+| Program | Settings |
+|---|---|
+| **Glue** | |
+| Gentle Glue | The master: Bus, Depth 38, Iron, SC HPF 90 Hz, about 1.5 dB of glue |
+| Master Warmth | Valve, Depth 28, Tape: rounder and softer |
+| Console Punch | Bus with a 25 ms attack, so hits jump out |
+| **Drums** | |
+| Drum Smash | Bite + Implode, half in parallel |
+| Loop Crush | Bite + Implode, Tape, 1/8 release |
+| Snap Back | Bite with an 18 ms attack: hard snap, short body |
+| Exploding Room | Depth 100 + Implode, lots of Bloom, 40 % in parallel |
+| Dirt Underneath | Clean drums with a filthy Iron crush under them |
+| Dusty Break | Valve, Tape, hiss: an old record |
+| **Pumping with the song** | |
+| Pumping Bus | Bus, 1/4 release, sidechain open so the kick drives it |
+| Eighth Breather | Bus, 1/8 release, deep Bloom |
+| Nervous Sixteens | Bite, Tube, 1/16 release |
+| Half Note Swell | Bus, 1/2 release, deep Bloom: slow swells |
+| **Voices and instruments** | |
+| Vocal Glass | Glass, Tube, SC HPF 120 Hz |
+| Vocal Up Front | Bite in parallel: every word at the front |
+| Bass Grip | Bite, 3 ms attack, Iron |
+| Rusty Bass | Valve, Iron, Growl 85 |
+| Warm Valve Tape | Valve, Tape, a little hiss: pads, keys, a soft master |
+| **Extreme** | |
+| Deep Trench | Glass at Depth 100, Growl 85, 1/2 release, Mid/Side |
+| **Made for the Dive button** | |
+| Two Bar Plunge | Almost clean until you hold Dive, which sinks over 2 bars |
+| Crush Depth | Bite, Tube, 1/8 release; Dive drops at once |
 
 ## On the MPC Sample (Knob FX)
 
@@ -194,15 +236,15 @@ Card Access mode, and turn on MIDI Config → Dev Enhancements (Beta) → Custom
 
 ## CPU
 
-About 0.21 % of one desktop core with the defaults and 0.25 % with everything on (a feedback Hull, Iron,
-Mid/Side, the sidechain filter, Bloom, Breath and Blend). By the usual 15–30x factor, that is roughly
-3–7 % of one core on an older 32-bit MPC and less on newer units. Not yet measured on hardware. Most of
+About 0.22 % of one desktop core with the defaults and 0.26 % with everything on (a feedback Hull, Iron,
+Mid/Side, the sidechain filter, Bloom, Breath and Blend); holding Dive adds nothing measurable. By the usual 15–30x
+factor, that is roughly 3–8 % of one core on an older 32-bit MPC and less on newer units. Not yet measured on hardware. Most of
 the cost is the 2x oversampled saturator. There are no per-sample transcendental functions: levels and
 gains use fast log2/exp2 polynomials, and coefficients are computed once per block.
 
 ## Tests
 
-`tests/listentest.cpp` renders synthetic drums, bass and a mix and checks 38 things, including:
+`tests/listentest.cpp` renders synthetic drums, bass and a mix and checks 56 things, including:
 - gain reduction grows with Depth on every Hull and source, from under 3 dB at Depth 0 to over 6 dB at
   Depth 100;
 - the loudness match (worst 0.3 dB across all Hulls, Depths and sources);
@@ -212,6 +254,7 @@ gains use fast log2/exp2 polynomials, and coefficients are computed once per blo
 - Blend 0 nulling against the dry signal;
 - the SC HPF, Link, Mid/Side, Implode, Growl, Bloom, Breath and the meter;
 - no NaN or denormals for every program at 44.1, 48 and 96 kHz and under random settings;
+- Dive: the squeeze, the level going down, held and after, every Dive Time, no clicks and no burst on letting go;
 - the CPU.
 
 ```
@@ -221,7 +264,7 @@ tests/build/listentest build/pressure-demo.wav
 
 The second line also renders `build/pressure-demo.wav` (2 min 35 s at 100 BPM). It plays drums, then bass,
 then a mix, each dry and then through Glass, Bite, Valve and Bus at Depth 65 and Bite + Implode. Then a
-Depth sweep from 0 to 100 % over 8 bars, and all eight programs on the mix.
+Depth sweep from 0 to 100 % over 8 bars, and all the programs on the mix.
 
 ## Not implemented / honest notes
 
