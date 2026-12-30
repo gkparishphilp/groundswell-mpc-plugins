@@ -1,37 +1,203 @@
 {
-  "kit": "cyan",
+  "layout": "banks",
+  "kit": {
+    "theme": "cyan",
+    "accent": "ff40e0e8"
+  },
+  "style": {
+    "text": "fff0fafc",
+    "muted": "ffa8c4cc"
+  },
+  "header": {
+    "image": "wordmark.png"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "internal": [
+    "Now",
+    "Ride"
+  ],
   "pages": [
     {
       "name": "PLAY",
-      "controls": [
-        { "param": "Chance",     "widget": "knob" },
-        { "param": "Hold",       "widget": "switch" },
-        { "param": "Slice",      "widget": "slider", "overlay": "menu" },
-        { "param": "Length",     "widget": "slider", "overlay": "menu" },
-
-        { "param": "Reverse",    "widget": "knob" },
-        { "param": "Half Speed", "widget": "knob" },
-        { "param": "Tape Stop",  "widget": "knob" },
-        { "param": "Gate",       "widget": "knob" },
-
-        { "param": "Roll",       "widget": "knob" },
-        { "param": "Decay",      "widget": "knob" },
-        { "param": "Vary",       "widget": "knob" },
-        { "param": "Pattern",    "widget": "slider", "overlay": "menu" },
-
-        { "param": "Grid",       "widget": "slider", "overlay": "menu" },
-        { "param": "Offset",     "widget": "knob" },
-        { "param": "Mix",        "widget": "fader" },
-        { "param": "Output",     "widget": "fader" }
+      "art": [
+        {
+          "image": "eye.png",
+          "x": 1024,
+          "y": 186,
+          "w": 240,
+          "h": 240,
+          "param": "Ride",
+          "frames": 11
+        },
+        {
+          "image": "now.png",
+          "x": 1024,
+          "y": 540,
+          "w": 240,
+          "h": 80,
+          "param": "Now",
+          "frames": 8
+        }
+      ],
+      "banks": [
+        {
+          "name": "Moves",
+          "controls": [
+            {
+              "param": "Stutter",
+              "widget": "hold"
+            },
+            {
+              "param": "Stop Now",
+              "widget": "hold"
+            },
+            {
+              "param": "Reverse Now",
+              "widget": "hold"
+            },
+            {
+              "param": "Half Now",
+              "widget": "hold"
+            }
+          ]
+        },
+        {
+          "name": "More moves",
+          "controls": [
+            {
+              "param": "Gate Now",
+              "widget": "hold"
+            },
+            {
+              "param": "Scratch Now",
+              "widget": "hold"
+            },
+            {
+              "param": "Shuffle Now",
+              "widget": "hold"
+            },
+            "Stop Time"
+          ]
+        },
+        {
+          "name": "Scene",
+          "controls": [
+            "Scene",
+            "Slice",
+            "Length",
+            {
+              "param": "Chance",
+              "polarity": "unipolar"
+            }
+          ]
+        }
       ]
     },
     {
-      "name": "MORE",
-      "controls": [
-        { "param": "Scene",      "widget": "slider", "overlay": "menu" },
-        { "param": "Smooth",     "widget": "knob" },
-        "empty",
-        "empty"
+      "name": "DICE",
+      "art": [
+        {
+          "image": "eye.png",
+          "x": 1024,
+          "y": 186,
+          "w": 240,
+          "h": 240,
+          "param": "Ride",
+          "frames": 11
+        },
+        {
+          "image": "now.png",
+          "x": 1024,
+          "y": 540,
+          "w": 240,
+          "h": 80,
+          "param": "Now",
+          "frames": 8
+        }
+      ],
+      "banks": [
+        {
+          "name": "Chance of",
+          "controls": [
+            "Shuffle",
+            "Scratch",
+            "Tape Stop",
+            "Gate"
+          ]
+        },
+        {
+          "name": "Chance of a twist",
+          "controls": [
+            "Reverse",
+            "Half Speed",
+            "Roll",
+            "Vary"
+          ]
+        },
+        {
+          "name": "When",
+          "controls": [
+            "Grid",
+            "Offset",
+            "Pattern"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SHAPE",
+      "art": [
+        {
+          "image": "eye.png",
+          "x": 1024,
+          "y": 186,
+          "w": 240,
+          "h": 240,
+          "param": "Ride",
+          "frames": 11
+        },
+        {
+          "image": "now.png",
+          "x": 1024,
+          "y": 540,
+          "w": 240,
+          "h": 80,
+          "param": "Now",
+          "frames": 8
+        }
+      ],
+      "banks": [
+        {
+          "name": "Build",
+          "controls": [
+            {
+              "param": "Climb",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "Rush",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "Sweep",
+              "polarity": "bipolar"
+            },
+            "Sweep Type"
+          ]
+        },
+        {
+          "name": "Level",
+          "controls": [
+            "Decay",
+            "Smooth",
+            {
+              "param": "Mix",
+              "polarity": "unipolar"
+            },
+            "Output"
+          ]
+        }
       ]
     }
   ]

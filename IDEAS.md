@@ -10,7 +10,8 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
 - **Wipeout** (was "Riptide"): an audio mangler locked to tempo, for fills, glitches, breaks,
   ratchets, rolls, timewarps, reverses and transitions, by chance or by hand: repeats (1/4 to 1/32
   and triplets), reverse, half speed, tape stop and gate rolls, plus Roll, Hold and a pattern lock.
-  Built for playing live on the Q-Links. Undertow handles echoes; this cuts the audio up.
+  Built for playing live on the Q-Links. Undertow handles echoes; this cuts the audio up. 1.2: seven
+  buttons to hold, Shuffle, Scratch, Climb, Rush and Sweep, the standard layout, 21 programs.
 - **Krill**: tiny, everywhere, and chirpy. An old-school home-computer / game-console instrument:
   stepped pulse, 4-bit triangle and LFSR noise, ring mod and sync, bit and sample-rate crunch, a
   lo-fi talking voice, the frame-rate chord arpeggio plus tempo arps, 16 pitch-sweep drums on the

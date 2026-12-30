@@ -2,7 +2,7 @@
   "name": "Wipeout",
   "shortName": "Wipeout",
   "manufacturer": "Groundswell",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "format": "vst2",
   "kind": "effect",
   "uid": "G0BG",
@@ -11,7 +11,7 @@
   "category": "Effect",
   "file32": "VST/wipeout-arm32.so",
   "file64": "VST/wipeout-arm64.so",
-  "description": "An audio mangler locked to the song: fills, glitches, breaks, ratchets, rolls, timewarps, reverses and transitions. On a grid it rolls the dice and repeats a slice (1/4 to 1/32 and triplets), plays it backwards or at half speed, tape-stops it or gates it, with Roll, Vary, Hold, a pattern lock and four scenes (A-D) for playing live.",
+  "description": "An audio mangler locked to the song: fills, glitches, breaks, scratches, rolls, reverses and transitions. On a grid it rolls the dice and repeats a slice, shuffles the last bar, scratches the last beat, tape-stops or gates, with Climb, Rush and Sweep to build tension. Seven buttons to hold for playing each move live, a pattern lock, and 21 programs with four scenes (A-D) each.",
   "author": "Groundswell",
   "url": "",
   "license": "MIT",
@@ -26,7 +26,7 @@
     },
     {
       "parameter": 12,
-      "label": "Hold"
+      "label": "Stutter"
     }
   ],
   "shiftKnobs": [

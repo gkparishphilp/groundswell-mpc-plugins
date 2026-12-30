@@ -76,6 +76,30 @@ static double maxAbsDiffAfter(const std::vector<float>& a, const std::vector<flo
 //                               Out Chnc Slc Len Mix Rev Half Tape Gate Vary Roll Dcy Hold Grid Off Smth Pat
 static void setAll(Wipeout& p, std::vector<float> v) { for (int i = 0; i < (int)v.size(); ++i) p.set(i, v[(size_t)i]); }
 
+// A song as an older version saved it: its first n parameters, and from 1.1 the scenes. Hold was saved then.
+static std::vector<uint8_t> songChunk(Wipeout& p, int n, bool scenes)
+{
+    std::vector<uint8_t> o;
+    auto u32 = [&](uint32_t v) { for (int i = 0; i < 4; ++i) o.push_back((uint8_t)(v >> (8 * i))); };
+    auto f32 = [&](float f) { uint32_t v; std::memcpy(&v, &f, 4); u32(v); };
+    for (char c : {'M', 'P', 'C', 'P'}) o.push_back((uint8_t)c);
+    u32(2); u32((uint32_t)n);
+    for (int i = 0; i < n; ++i)
+    {
+        const std::string& id = p.param(i).id;
+        o.push_back((uint8_t)id.size()); for (char c : id) o.push_back((uint8_t)c);
+        f32(p.get(i)); f32(p.getNormalised(i));
+    }
+    u32(scenes ? (uint32_t)(12 + kNumScenes * n * 4) : 0u);
+    if (scenes)
+    {
+        for (char c : {'W', 'S', 'C', '1'}) o.push_back((uint8_t)c);
+        u32((uint32_t)n); u32((uint32_t)p.scene_.load());
+        for (int s = 0; s < kNumScenes; ++s) for (int i = 0; i < n; ++i) f32(p.scenes_[s][i].load());
+    }
+    return o;
+}
+
 int main(int argc, char** argv)
 {
     const int bars = 16;
@@ -439,7 +463,7 @@ int main(int argc, char** argv)
 
     // ---- 12. Transitions: an 8-bar grid, a 2-bar roll into the next phrase (the "Transitions" program) ----
     {
-        Wipeout p; p.prepare(SR, 512); setAll(p, p.programs_[7].plainValues); p.reset();
+        Wipeout p; p.prepare(SR, 512); setAll(p, p.programs_[9].plainValues); p.reset();
         render(p, in, 128, true, oL, oR);
         const bool placed = g_events.size() == 2 && std::llabs(g_events[0].sample - (long long)(24 * SPB)) <= 1
                             && std::llabs(g_events[1].sample - (long long)(56 * SPB)) <= 1;
@@ -453,7 +477,7 @@ int main(int argc, char** argv)
         }
         const double back = maxAbsDiffAfter(oL, in, (long long)(32 * SPB) + F + 2, (long long)(56 * SPB) - 1);
         std::printf("transitions (program \"%s\"): events at beats %.3f and %.3f (want 24 and 56); %d/%d repeats 1/8 -> 1/16 -> 1/32; dry between: max |out - in| %.1e\n",
-                    p.programs_[7].name.c_str(), g_events.empty() ? -1.0 : g_events[0].sample / SPB,
+                    p.programs_[9].name.c_str(), g_events.empty() ? -1.0 : g_events[0].sample / SPB,
                     g_events.size() < 2 ? -1.0 : g_events[1].sample / SPB, ok, n, back);
         check(placed, "Grid 8 Bars + Offset 7.1.1: a 2-bar event on the last two bars of each 8");
         check(n > 20 && ok == n, "a 2-bar roll: 1/8 for its first third, then 1/16, then 1/32");
@@ -514,17 +538,14 @@ int main(int argc, char** argv)
         check(same && same2, "scenes: saved and restored with the project, the scene in play too");
 
         // a 1.0 project (no Scene parameter, no scene data) loads as before
-        std::vector<uint8_t> old(st.begin(), st.end() - 4 - (long)(12 + kNumScenes * kNumParams * 4));
-        old.resize(old.size() - (1 + 5 + 8));                    // drop the "scene" entry (last parameter)
-        const uint32_t n16 = 17; std::memcpy(old.data() + 8, &n16, 4);
-        old.insert(old.end(), {0, 0, 0, 0});                     // no extra state
+        std::vector<uint8_t> old = songChunk(p, 17, false);
         Wipeout o; o.prepare(SR, 512); o.reset();
         const bool oldOk = o.internalLoadState(old.data(), old.size()) && o.getInt(kScene) == 0 && near(o.get(kChance), p.get(kChance))
                            && near(o.scenes_[0][kChance].load(), p.getNormalised(kChance));
         check(oldOk, "scenes: a 1.0 project loads into scene A");
 
         // programs bring four scenes and start on A
-        p.setProgram(7);   // Transitions
+        p.setProgram(9);   // Transitions
         const bool progA = p.getInt(kScene) == 0 && p.getInt(kOffset) == 96 && p.getInt(kLength) == 4 && near(p.get(kRoll), 100);
         p.set(kScene, 2.0f);
         const bool progC = near(p.get(kTape), 100) && near(p.get(kRoll), 0) && p.getInt(kLength) == 3 && p.getInt(kOffset) == 112;
@@ -546,7 +567,7 @@ int main(int argc, char** argv)
         check(aN > 0 && aOk == aN && dN == 3 && dOk == 3, "scenes: switching A -> D changes what plays from the next roll");
 
         // no clicks when scenes change mid-event (Glitch Storm: D changes Mix, Slice, Half, Roll)
-        Wipeout c; c.prepare(SR, 512); c.setProgram(1); c.reset();
+        Wipeout c; c.prepare(SR, 512); c.setProgram(17); c.reset();
         render(c, sine, 64, true, oL, oR, [&](Wipeout& w, long long pos) { w.set(kScene, (float)((pos / 9600) % 4)); });
         double maxD = 0.0;
         for (int i = 1; i < total; ++i) maxD = std::fmax(maxD, std::fabs(oL[(size_t)i] - oL[(size_t)i - 1]));
@@ -554,10 +575,271 @@ int main(int argc, char** argv)
         check(maxD <= 2.0 * maxDin, "no clicks when scenes change mid-event");
     }
 
+    // ==== 1.2 ====
+    // A ramp as the input: every output sample says which sample of the song it is playing.
+    std::vector<float> ramp((size_t)total);
+    const double RK = 0.5 / total;
+    for (int i = 0; i < total; ++i) ramp[(size_t)i] = (float)(0.25 + i * RK);
+    auto posAt = [&](long long i) { return (oL[(size_t)i] - 0.25) / RK; };
+    auto with = [&](Wipeout& p, std::vector<std::pair<int, float>> ch) {
+        fresh(p, {0, 100, 4, 3, 100, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 3, 0});       // a bar long, every 2 bars, 1/16
+        for (auto& c : ch) p.set(c.first, c.second);
+        p.reset();
+    };
+    const double S16 = 0.25 * SPB;
+
+    // ---- 15. Shuffle: whole slices of the last bar, on the grid, in another order ----
+    {
+        Wipeout p; with(p, {{kShuffle, 100}, {kOffset, 16}});                      // bars 2, 4, 6...
+        render(p, ramp, 128, true, oL, oR);
+        int ok = 0, n = 0, moved = 0, lags[17] = {};
+        for (const EventLog& e : g_events)
+            for (int k = 0; k < 16; ++k)
+            {
+                const long long a = e.sample + (long long)std::ceil(k * S16), m = a + (long long)(S16 / 2);
+                const double lag = ((double)m - posAt(m)) / S16; const int l = (int)std::lround(lag);
+                ++n; if (e.type == kTypeShuffle && l >= 1 && l <= 15 && std::fabs(lag - l) < 0.01) { ++ok; ++lags[l]; }
+                if (l != 16) ++moved;
+            }
+        int kinds = 0; for (int l = 1; l < 16; ++l) if (lags[l]) ++kinds;
+        std::printf("shuffle: %d/%d pieces are whole slices from the last bar, %d different places\n", ok, n, kinds);
+        check(n >= 100 && ok == n && moved == n && kinds >= 8, "Shuffle plays whole slices of the last bar in a new order");
+        render(p, in, 128, true, oL, oR);
+        double diff = 0; for (const EventLog& e : g_events) diff += rms(oL, e.sample, (long long)(4 * SPB)) / rms(in, e.sample, (long long)(4 * SPB));
+        std::printf("shuffle: average level %.2f of the dry track's\n", diff / (double)g_events.size());
+        check(std::fabs(diff / (double)g_events.size() - 1.0) < 0.2, "Shuffle keeps the level of the track");
+        Wipeout r; with(r, {{kShuffle, 100}, {kOffset, 16}, {kReverse, 100}});
+        render(r, ramp, 128, true, oL, oR);
+        int back = 0; n = 0;
+        for (const EventLog& e : g_events) for (int k = 0; k < 16; ++k)
+        { const long long m = e.sample + (long long)((k + 0.5) * S16); ++n; if (std::fabs((posAt(m + 300) - posAt(m - 300)) / 600.0 + 1.0) < 0.02) ++back; }
+        check(n > 0 && back == n, "Shuffle with Reverse 100% plays its pieces backwards");
+        Wipeout q; with(q, {{kShuffle, 100}, {kGrid, 2}});                         // from the very first beat
+        render(q, in, 128, true, oL, oR);
+        check(maxAbsDiffAfter(oL, in, 0, (long long)S16 - F - 2) < 1e-6 && rms(oL, 0, (long long)(4 * SPB)) > 0.5 * rms(in, 0, (long long)(4 * SPB)),
+              "Shuffle on the song's first bar uses what there is, not silence");
+    }
+
+    // ---- 16. Scratch: around the last beat, in time, then the record thrown back ----
+    {
+        Wipeout p; with(p, {{kScratch, 100}, {kOffset, 16}});
+        render(p, ramp, 128, true, oL, oR);
+        int ok = 0, n = 0, spin = 0, spins = 0; double fwd = 0, bwd = 0;
+        for (const EventLog& e : g_events)
+        {
+            const double B = e.sample - SPB;                                       // one beat ago
+            for (long long i = e.sample + 2 * F; i < e.sample + (long long)(3 * SPB) - 2 * F; i += 50)
+            {
+                if (oL[(size_t)i] < 0.2499f + (float)(RK * (B - 2)) ) continue;    // inside a fade or a cut
+                const double x = posAt(i) - B; ++n; if (x > -3 && x < 1.5 * S16 + 3) ++ok;
+                const double v = posAt(i + 1) - posAt(i - 1); fwd = std::fmax(fwd, v / 2); bwd = std::fmin(bwd, v / 2);
+            }
+            ++spins; const long long m = e.sample + (long long)(3.25 * SPB);
+            const double v = (posAt(m + 200) - posAt(m - 200)) / 400.0; if (v < -2.7 && v > -3.3) ++spin;
+        }
+        std::printf("scratch: %d/%d samples within 1.5 slices of the last beat's hit; fastest push %.1fx, pull %.1fx; %d/%d spin-backs\n", ok, n, fwd, bwd, spin, spins);
+        check(n > 500 && ok >= n * 99 / 100, "Scratch rocks the last beat, a slice or so each way");
+        check(fwd > 1.5 && bwd < -1.5, "Scratch goes both ways, faster than the record");
+        check(spins > 0 && spin == spins, "Scratch of half a bar or more ends with a spin-back");
+    }
+
+    // ---- 17. Climb: each repeat a step higher or lower; the grid stays ----
+    {
+        auto zcrHz = [&](long long a, long long n) { int z = 0; for (long long i = a + 1; i < a + n; ++i) if ((oL[(size_t)i - 1] < 0) != (oL[(size_t)i] < 0)) ++z; return z * 0.5 * SR / (double)n; };
+        double worst = 0; bool grid = true;
+        for (float st : {2.0f, -2.0f, 7.0f})
+        {
+            Wipeout p; with(p, {{kClimb, st}, {kSlice, 2}});
+            render(p, sine, 128, true, oL, oR);
+            for (int k = 0; k < 8; ++k)
+            {
+                const double semis = std::fmax(-24.0, std::fmin(24.0, st * k)), want = 330.0 * std::pow(2.0, semis / 12.0);
+                const double play = std::fmin(0.5 * SPB, 0.5 * SPB * 330.0 / want);        // the slice is over sooner when it is higher
+                const double hz = zcrHz(g_events[0].sample + (long long)(k * 0.5 * SPB) + F, (long long)play - 2 * F);
+                worst = std::fmax(worst, std::fabs(hz / want - 1.0));
+            }
+            for (const RepLog& r : g_reps) grid = grid && std::fabs(r.len - 0.5 * SPB) < 1.0;
+        }
+        std::printf("climb +2, -2, +7 st: pitch of every repeat off by %.1f%% at worst\n", worst * 100);
+        check(worst < 0.04 && grid, "Climb moves every repeat by its semitones, up to two octaves, on the same grid");
+    }
+
+    // ---- 18. Sweep ----
+    {
+        std::vector<float> noise((size_t)total); unsigned q = 5; for (float& v : noise) { q = q * 1664525u + 1013904223u; v = ((float)(q >> 8) / 16777216.0f * 2.0f - 1.0f) * 0.3f; }
+        auto level = [&](float amount, float type, double at) {
+            Wipeout p; with(p, {{kSweep, amount}, {kSweepType, type}, {kGate, 100}, {kSlice, 0}});
+            const std::vector<float>& src = type > 0 ? sine : noise;             // a high pass shows on a low tone
+            render(p, src, 128, true, oL, oR);
+            const long long a = g_events[1].sample + (long long)(at * SPB);
+            return rms(oL, a + 200, 4000) / rms(src, a + 200, 4000);
+        };
+        const double lu0 = level(100, 0, 0), lu1 = level(100, 0, 3), ld0 = level(-100, 0, 0), ld1 = level(-100, 0, 3);
+        const double hu0 = level(100, 1, 0), hu1 = level(100, 1, 3), hd0 = level(-100, 1, 0), hd1 = level(-100, 1, 3);
+        std::printf("sweep, first beat -> last beat: low pass + %.2f -> %.2f, - %.2f -> %.2f; high pass + %.2f -> %.2f, - %.2f -> %.2f\n", lu0, lu1, ld0, ld1, hu0, hu1, hd0, hd1);
+        check(lu0 < 0.2 && lu1 > 0.4 && ld0 > 0.7 && ld1 < 0.3, "Sweep, low pass: + opens, - closes");
+        check(hu0 > 0.9 && hu1 < 0.3 && hd0 < 0.1 && hd1 > 0.7, "Sweep, high pass: + thins out, - fills back in");
+    }
+
+    // ---- 19. Rush ----
+    {
+        bool up = true, down = true; double first = 0, last = 0, first2 = 0, last2 = 0;
+        Wipeout p; with(p, {{kRush, 100}, {kSlice, 0}});
+        render(p, in, 128, true, oL, oR);
+        std::vector<RepLog> a; for (const RepLog& r : g_reps) if (r.sample < (long long)(4 * SPB)) a.push_back(r);
+        for (size_t i = 1; i < a.size(); ++i) up = up && a[i].len < a[i - 1].len;
+        first = a.front().len; last = a.back().len;
+        const double back = maxAbsDiffAfter(oL, in, (long long)(4 * SPB) + F + 2, (long long)(8 * SPB) - 1);
+        Wipeout q; with(q, {{kRush, -100}, {kSlice, 0}});
+        render(q, in, 128, true, oL, oR);
+        std::vector<RepLog> b; for (const RepLog& r : g_reps) if (r.sample < (long long)(4 * SPB)) b.push_back(r);
+        for (size_t i = 1; i < b.size(); ++i) down = down && b[i].len > b[i - 1].len;
+        first2 = b.front().len; last2 = b.back().len;
+        std::printf("rush +100: %zu repeats, %.0f -> %.0f ms; -100: %zu repeats, %.0f -> %.0f ms\n", a.size(), first / SR * 1e3, last / SR * 1e3, b.size(), first2 / SR * 1e3, last2 / SR * 1e3);
+        check(up && last < 0.3 * first && back < 1e-6, "Rush + : every repeat shorter than the last, and the song is back on the beat");
+        check(down && last2 > 3.0 * first2, "Rush - : every repeat longer than the last");
+    }
+
+    // ---- 20. The buttons ----
+    {
+        const long long onAt = 128 * 1400, offAt = 128 * 2300;                     // beats 8.127 and 13.35
+        const long long want = (long long)std::ceil(8.25 * SPB);
+        auto press = [&](int param, const std::vector<float>& src, std::vector<std::pair<int, float>> ch = {}) {
+            Wipeout p; ch.push_back({kChance, 0}); with(p, ch);
+            render(p, src, 128, true, oL, oR, [&](Wipeout& q, long long pos) { q.set(param, (pos >= onAt && pos < offAt) ? 1.0f : 0.0f); });
+        };
+        bool onGrid = true, dryAfter = true, dryBefore = true;
+        for (int m = 0; m < kNumMoves; ++m)
+        {
+            press(kMoveParam[m], in);
+            onGrid = onGrid && g_events.size() == (m == 1 ? 2u : 1u) && std::llabs(g_events[0].sample - want) <= 1;
+            const long long back = offAt + F + 2 + (m == 1 ? (long long)S16 + F : 0);
+            dryBefore = dryBefore && maxAbsDiffAfter(oL, in, 0, want - 1) < 1e-6;
+            dryAfter = dryAfter && maxAbsDiffAfter(oL, in, back, total) < 1e-6;
+        }
+        check(onGrid && dryBefore, "every button starts on the next 1/16");
+        check(dryAfter, "let go of any button and the song is exactly where it should be");
+
+        press(kNowRev, ramp);
+        double w1 = 0; for (long long i = want + 2 * F; i < want + (long long)(4 * SPB) - 2 * F; i += 77) w1 = std::fmax(w1, std::fabs(posAt(i) - (double)(2 * want - i)));
+        press(kNowHalf, ramp);
+        double w2 = 0; for (long long i = want + 2 * F; i < want + (long long)(4 * SPB) - 2 * F; i += 77) w2 = std::fmax(w2, std::fabs(posAt(i) - (want + 0.5 * (double)(i - want))));
+        std::printf("reverse button off by %.1f samples, half speed by %.1f, over a bar\n", w1, w2);
+        check(w1 < 3 && w2 < 3, "Reverse Now plays the song backwards, Half Now at half speed");
+
+        press(kNowStop, ramp, {{kStopTime, 1}});
+        const long long spin = g_events.size() > 1 ? g_events[1].sample : 0;
+        const double stopped = rms(oL, want + (long long)SPB + 100, offAt - want - (long long)SPB - 200);
+        bool never = true; double lastPos = -1e9; bool forwards = true;
+        for (long long i = spin + F * 3; i < spin + (long long)S16; ++i) { if (posAt(i) > (double)i + 3) never = false; }
+        for (long long i = spin + (long long)(S16 * 0.4); i < spin + (long long)S16 + 500; ++i) { const double x = posAt(i); if (x < lastPos - 3) forwards = false; lastPos = std::fmax(lastPos, x); }
+        const double joined = std::fabs(posAt(spin + (long long)(S16 * 0.97)) - (double)(spin + (long long)(S16 * 0.97)));
+        std::printf("stop: silent after a beat (%.1e); spins back up, %.0f samples behind the song just before the end\n", stopped, joined);
+        check(stopped < 1e-6 && std::llabs(spin - offAt) <= 1, "Stop Now stops within Stop Time and starts again when let go");
+        check(never && forwards && joined < 20, "the tape runs up to speed and lands on the song");
+
+        // Mix belongs to the dice: a button does all of its move
+        press(kNowRev, in, {{kMix, 0}});
+        check(maxAbsDiffAfter(oL, in, want + F, offAt) > 0.05, "the buttons ignore Mix");
+        press(kNowRev, in, {{kSweep, 100}, {kClimb, 12}, {kRush, 100}, {kDecay, 0}});
+        std::vector<float> plain = oL; press(kNowRev, in);
+        check(maxAbsDiffAfter(oL, plain, 0, total) == 0.0, "Climb, Rush and Sweep leave the other buttons alone");
+
+        // two at once: the last one wins, and the first is back when it is let go
+        Wipeout p; with(p, {{kChance, 0}});
+        render(p, in, 128, true, oL, oR, [&](Wipeout& q, long long pos) {
+            q.set(kNowGate, pos >= 128 * 700 && pos < 128 * 3000 ? 1.0f : 0.0f); q.set(kNowRev, pos >= 128 * 1400 && pos < 128 * 2100 ? 1.0f : 0.0f); });
+        check(g_events.size() == 3 && g_events[0].type == kTypeGate && g_events[1].type == kTypeReverse && g_events[2].type == kTypeGate
+              && maxAbsDiffAfter(oL, in, 128 * 3000 + F + 2, total) < 1e-6, "two buttons: the last wins, the first takes over again");
+        // held for a long time: Reverse and Scratch must not run out of recording
+        double quiet = 1;
+        for (int m : {kNowRev, kNowHalf, kNowScratch, kNowShuffle})
+        {
+            Wipeout h; with(h, {{kChance, 0}});
+            render(h, sine, 128, true, oL, oR, [&](Wipeout& q, long long pos) { q.set(m, pos >= 128 * 1400 ? 1.0f : 0.0f); });
+            for (long long i = 128 * 1500; i + 22050 < total; i += 22050) quiet = std::fmin(quiet, rms(oL, i, 22050) / rms(sine, i, 22050));
+        }
+        std::printf("held to the end of the song: quietest half second %.2f of the track\n", quiet);
+        check(quiet > 0.4, "a button can be held for as long as you like");
+    }
+
+    // ---- 21. Clicks, with everything new ----
+    {
+        double worst = 0; int types[8] = {};
+        const float sweeps[4] = {0, 0, 60, -60};
+        for (int run = 0; run < 4; ++run)
+        {
+            Wipeout p; with(p, {{kShuffle, 40}, {kScratch, 60}, {kReverse, 30}, {kHalf, 20}, {kVary, 60}, {kRoll, 30}, {kLength, 2}, {kGrid, 1},
+                                {kClimb, run == 1 ? -3.0f : 0.0f}, {kRush, run == 2 ? 80.0f : run == 3 ? -80.0f : 0.0f}, {kSweep, sweeps[run]}, {kSweepType, run == 3 ? 1.0f : 0.0f}});
+            unsigned z = 77 + (unsigned)run;
+            render(p, sine, 64, true, oL, oR, [&](Wipeout& q, long long pos) {
+                if (run < 1 || pos % (64 * 50)) return;
+                z = z * 1664525u + 1013904223u; q.set(kMoveParam[(z >> 20) % kNumMoves], (z >> 12) % 3 == 0 ? 1.0f : 0.0f); });
+            for (const EventLog& e : g_events) ++types[e.type];
+            double m = 0; for (int i = 1; i < total; ++i) m = std::fmax(m, std::fabs(oL[(size_t)i] - oL[(size_t)i - 1]));
+            std::printf("clicks, run %d: %zu events, max step %.4f (%.2fx the sine's own)\n", run, g_events.size(), m, m / maxDin);
+            worst = std::fmax(worst, m);
+        }
+        int seen = 0; for (int t : types) if (t) ++seen;
+        // a spin-back moves four times as fast as the song, so its own slope is four times the sine's
+        check(seen == 8 && worst <= 4.3 * maxDin, "no clicks from the new events and buttons, however they are mashed");
+    }
+
+    // ---- 22. A locked pattern repeats the new dice; the old dice are the same with them ----
+    {
+        Wipeout p; with(p, {{kChance, 60}, {kShuffle, 40}, {kScratch, 40}, {kTape, 10}, {kReverse, 40}, {kLength, 0}, {kGrid, 0}});
+        const long long bar = (long long)(4 * SPB), lockAt = (long long)(2.5 * 4 * SPB) / 128 * 128;       // bar 3 has both
+        render(p, ramp, 128, true, oL, oR, [&](Wipeout& q, long long pos) { q.set(kPattern, pos >= lockAt ? 1.0f : 0.0f); });
+        auto sig = [&](int b, int& n) { std::string t; for (const EventLog& e : g_events) if (e.sample >= b * bar && e.sample < (b + 1) * bar)
+            { t += std::to_string(e.sample - b * bar) + ":" + std::to_string(e.type) + "|"; if (e.type >= kTypeShuffle) ++n; } return t; };
+        int n = 0, m = 0; const std::string ref = sig(2, n); bool same = !ref.empty();
+        for (int b = 3; b < bars; ++b) same = same && sig(b, m) == ref;
+        long long off = 0, all = 0;                                                 // and the very same pieces: positions move on by a bar
+        for (long long i = 4 * bar; i < 5 * bar; ++i) if (oL[(size_t)i] > 0.3f && oL[(size_t)(i + bar)] > 0.3f) { ++all; if (std::fabs(posAt(i + bar) - posAt(i) - (double)bar) > 5) ++off; }     // (inside a 3 ms fade a ramp says nothing)
+        std::printf("locked bar 3: %s in every bar after it, %.1f%% of the samples from the same place in it\n", ref.c_str(), 100.0 - 100.0 * (double)off / (double)all);
+        check(same && n > 0 && all > bar / 2 && off * 12 < all, "a locked pattern repeats shuffles and scratches too, piece for piece");
+    }
+
+    // ---- 23. Songs from 1.1 ----
+    {
+        Wipeout a; a.prepare(SR, 512); a.setProgram(0); a.set(kChance, 77); a.set(kScene, 2.0f); a.set(kHold, 1.0f);
+        const std::vector<uint8_t> st = songChunk(a, 18, true);
+        Wipeout b; b.prepare(SR, 512); b.setProgram(b.numPrograms() - 1);         // busy with something else
+        for (int i : kSceneParams) if (i >= kShuffle) b.set(i, b.param(i).max);
+        const bool ok = b.internalLoadState(st.data(), st.size());
+        bool off = true; for (int s2 = 0; s2 < kNumScenes; ++s2) for (int i : kSceneParams) if (i >= kShuffle) off = off && std::fabs(b.scenes_[s2][i].load() - b.param(i).toNormalised(b.param(i).def)) < 1e-6;
+        for (int i : kSceneParams) if (i >= kShuffle) off = off && std::fabs(b.get(i) - b.param(i).def) < 1e-4;
+        check(ok && off && b.getInt(kScene) == 2 && b.getBool(kHold), "a 1.1 song opens with the new controls off in all four scenes");
+        a.set(kNowRev, 1.0f); const std::vector<uint8_t> now = a.internalSaveState();
+        Wipeout c; c.prepare(SR, 512); c.internalLoadState(now.data(), now.size());
+        check(!c.getBool(kHold) && !c.getBool(kNowRev), "a new song never opens with a button held");
+    }
+
+    // ---- 24. Every program, every scene, every button: peaks, and back to the song ----
+    {
+        std::vector<float> shortIn(in.begin(), in.begin() + (long)(12 * 4 * SPB));
+        float worstPk = 0; std::string who; bool back = true, finite = true; Wipeout names;
+        for (int pr = 0; pr < names.numPrograms(); ++pr) for (int sc = 0; sc < kNumScenes; ++sc)
+        {
+            Wipeout p; p.prepare(SR, 512); p.setProgram(pr); p.set(kScene, (float)sc); const float out = p.get(kOutput); p.set(kOutput, 0); p.reset();
+            render(p, shortIn, 256, true, oL, oR, [&](Wipeout& q, long long pos) {
+                const int k = (int)(pos / (long long)(2 * SPB));                    // from bar 5 a button for a beat, then a beat off; bar 12 alone
+                for (int m = 0; m < kNumMoves; ++m) q.set(kMoveParam[m], k >= 8 && k < 22 && (k - 8) % 7 == m && pos % (long long)(2 * SPB) < (long long)SPB ? 1.0f : 0.0f);
+                if (k >= 21) q.set(kChance, 0); });
+            for (float v : oL) { if (!std::isfinite(v)) finite = false; if (std::fabs(v) > worstPk) { worstPk = std::fabs(v); who = p.programs_[(size_t)pr].name + " " + "ABCD"[sc]; } }
+            const long long L = (long long)shortIn.size(); (void)out;
+            if (!(p.slots_[p.cur_].active && !p.slots_[p.cur_].releasing) && maxAbsDiffAfter(oL, shortIn, L - 2000, L) > 1e-6) { back = false; std::printf("  not back: %s %d\n", p.programs_[(size_t)pr].name.c_str(), sc); }
+        }
+        std::printf("%d programs x 4 scenes x 7 buttons: highest peak %.2f (%s), the drums' own 0.50\n", names.numPrograms(), worstPk, who.c_str());
+        check(finite && worstPk < 0.75f, "no program, scene or button is much louder than the track");
+        check(back, "and every one of them comes back to the song");
+    }
+
     // ---- CPU, roughly ----
     {
         Wipeout p;
         fresh(p, {0, 80, 4, 1, 100, 50, 30, 20, 25, 60, 40, 20, 0, 0, 0, 3, 0});
+        p.set(kShuffle, 40); p.set(kScratch, 40); p.set(kClimb, 2); p.set(kRush, 60); p.set(kSweep, 60);
         const auto t0 = std::chrono::steady_clock::now();
         render(p, in, 128, true, oL, oR);
         const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
@@ -568,7 +850,7 @@ int main(int argc, char** argv)
     if (argc > 1)
     {
         Wipeout p; p.prepare(SR, 512); p.reset();
-        const int progs[4] = {0, 3, 2, 1};      // Bar Fills, Snare Rolls, Tape Breaks, Glitch Storm
+        const int progs[4] = {0, 1, 4, 17};      // Bar Fills, Snare Rolls, Tape Breaks, Glitch Storm
         std::vector<float> dL, dR;
         render(p, in, 128, true, dL, dR, [&](Wipeout& q, long long pos) {
             const int want = progs[(int)(pos / (16 * SPB)) % 4];

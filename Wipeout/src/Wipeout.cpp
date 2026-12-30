@@ -2,13 +2,14 @@
 //
 // Wipeout cuts the track's audio up in time with the song: on a grid it rolls the dice and, when the
 // dice say so, grabs a slice of what is playing and repeats it, plays it backwards or at half speed,
-// stops it like a tape machine losing power, or chops it with a gate. Built for playing live on the
-// Q-Links: the chances are knobs, Hold is a switch that stutters for as long as it is on.
+// stops it like a tape machine losing power, chops it with a gate, shuffles the last bar or scratches
+// the last beat. Built for playing live: the chances are knobs, and seven buttons do a move for as long
+// as they are held.
 //
 // Signal flow
 // -----------
 //   input ──┬──────────────────────────────────────────── dry ──┐
-//           ├─> history ring (10 s; the Tape Stop reads it)      ├─> Mix ─> Output
+//           ├─> history ring (10 s; stops, shuffles, scratches) ├─> Mix ─> Output
 //           └─> event slots (2) ──────────────────────── wet ────┘
 //
 //   * Clock. With the transport playing, beats come from the host's song position (ppq), so events land
@@ -18,7 +19,8 @@
 //   * Rolls. Every Grid (moved later by Offset), Wipeout draws from its random generator: one draw for
 //     Chance (does an event happen?) and one each for the event's type and options. An event lasts
 //     Length. While one is running, the rolls that fall inside it are skipped.
-//   * Event types, in order of precedence: Tape Stop (chance) → Gate (chance) → Repeat.
+//   * Event types, in order of precedence: Tape Stop → Gate → Shuffle → Scratch (a chance each) → Repeat.
+//     Shuffle and Scratch (1.2) have dice of their own, seeded from the pattern's, so older songs are unchanged.
 //       Repeat:    the first slice plays through as it is captured into the slot's own buffer, then the
 //                  slice repeats until the event ends. Each repeat after the first may play reversed
 //                  (Reverse chance). Half Speed (chance per event) plays half the slice at half speed
@@ -30,26 +32,36 @@
 //     Roll (chance per Repeat/Gate event) halves the slice after the first third of the event and again
 //     after the second third: 1/8 → 1/16 → 1/32, the classic build-up. Vary (chance per event) picks a
 //     random slice size instead of the Slice setting. Decay makes each repeat quieter than the last.
-//   * Hold (switch) starts a Repeat on the next Slice boundary and keeps it going until it is switched
-//     off; it overrides the dice. Its reverse draws use a separate generator so they do not disturb a
-//     locked pattern.
+//       Shuffle:   every slice is a piece from 1 slice to 1 bar back in the history ring.
+//       Scratch:   the last beat is pushed and pulled, one Slice each way, in four gestures. Half a bar or
+//                  more ends with a spin-back.
+//   * Shaping over an event (1.2). Climb: every repeat is some semitones above or below the one before (a
+//     repeat pitched up is over sooner; the grid stays). Rush: the slices get steadily shorter or longer.
+//     Sweep: a low- or high-pass filter moves over the event, its cutoff set every 16 samples.
+//   * Buttons (hold). Stutter (the parameter "hold") starts a Repeat on the next Slice boundary; the others
+//     start on the next 1/16 and ignore Mix, Climb, Rush and Sweep. The last one pressed wins, and the dice
+//     wait. Reverse and Half Speed start again from the song every bar, so they never outrun the ring. When
+//     Stop Now is let go, a short "spin up" event brings the tape up to speed and level with the song. The
+//     buttons' dice are separate, so they do not disturb a locked pattern.
 //   * Pattern. "Free" draws new dice forever. Choosing 1, 2, 4 or 8 Bars freezes the pattern of the last
 //     1, 2, 4 or 8 complete bars and replays it from the next bar on (the generator is reseeded at the
 //     start of each cycle). Changing other parameters while locked changes what the dice mean, not the
 //     dice themselves.
 //   * Scenes A-D (1.1). Each scene is a snapshot of the controls you play (Chance, Slice, Length, Mix,
-//     the event chances, Decay, Grid, Offset, Pattern; not Output, Hold or Smooth). Turning a knob edits
+//     the event chances, Decay, Grid, Offset, Pattern, Climb, Rush, Sweep; not Output, Smooth, Stop Time or the buttons). Turning a knob edits
 //     the scene in play; switching scenes puts the other scene's values on the knobs. Every program comes
 //     with four scenes. Mix is ramped over a block so a scene change mid-event does not click.
 //   * Clicks. Every slice is windowed with a short smoothstep fade (Smooth, ms) at its edges, and every
 //     event fades in and out against the dry signal over the same time. Two slots let a new event fade
 //     in while the old one fades out.
+//   * Display. Now and Ride tell the panel what is playing and how far through it is, only when they change.
 //
 // Realtime: all buffers are allocated in prepare(); process() does no allocation, locking or I/O, and
-// no transcendental functions per sample (a few multiplies, a linear interpolation, a smoothstep).
+// no transcendental functions per sample (a few multiplies, a linear interpolation, a smoothstep, a filter if Sweep is on).
 
 #include "mpc_plugin.h"
 #include "dsp/smoother.h"
+#include "dsp/svf.h"
 
 #include <array>
 #include <atomic>
@@ -85,21 +97,45 @@ enum ParamIndex
     kVary,         // %: chance that an event uses a random slice size
     kRoll,         // %: chance that the slice halves as the event goes on (1/8 → 1/16 → 1/32)
     kDecay,        // %: each repeat quieter than the last
-    kHold,         // switch: repeat now (from the next slice boundary) until switched off
+    kHold,         // hold button, "Stutter": repeat now (from the next slice boundary) until let go
     kGrid,         // choice: how often the dice are rolled (1/4, 1/2, 1, 2, 4 or 8 bars)
     kOffset,       // 16ths (0..127, shown bar.beat.16th): moves the roll points later inside the grid; wraps at the grid
                    //   (12 = 1.4.1 = beat 4; with an 8-bar grid, 96 = 7.1.1 = the last two bars)
     kSmooth,       // ms: fade at every slice edge and event edge
     kPattern,      // choice: Free, or lock the last 1/2/4/8 bars of dice and replay them
     kScene,        // choice: A-D, the scene in play (switching recalls its settings; turning a knob edits it)
+    // 1.2
+    kShuffle,      // %: chance that an event plays pieces of the last bar in a new order
+    kScratch,      // %: chance that an event rocks the last beat back and forth like a record
+    kClimb,        // semitones: every repeat is this much higher (or lower) than the one before
+    kSweep,        // %: a filter that opens (+) or closes (-) over the length of an event
+    kSweepType,    // choice: Low Pass or High Pass
+    kRush,         // %: repeats get steadily shorter (+) or longer (-) over the event
+    kStopTime,     // choice: how long Stop Now takes to stop the tape
+    kNowStop,      // hold buttons, one per move
+    kNowRev,
+    kNowHalf,
+    kNowGate,
+    kNowScratch,
+    kNowShuffle,
+    kNow,          // display: what is playing (0 = the dry track)
+    kRide,         // display: how far through the event it is
     kNumParams
 };
 
-enum EventType { kTypeRepeat = 0, kTypeTape = 1, kTypeGate = 2 };
+// The first three are the dice's 1.0 types; the display shows type + 1.
+enum EventType { kTypeRepeat = 0, kTypeTape = 1, kTypeGate = 2, kTypeShuffle = 3, kTypeScratch = 4,
+                 kTypeReverse = 5, kTypeHalf = 6, kTypeSpinUp = 7 };
 
-// What a scene holds: every control you play, but not Output, Hold, Smooth or the Scene switch itself.
+// The hold buttons, and the event each one starts.
+constexpr int kNumMoves = 7;
+constexpr int kMoveParam[kNumMoves] = {kHold, kNowStop, kNowRev, kNowHalf, kNowGate, kNowScratch, kNowShuffle};
+constexpr int kMoveType[kNumMoves]  = {kTypeRepeat, kTypeTape, kTypeReverse, kTypeHalf, kTypeGate, kTypeScratch, kTypeShuffle};
+
+// What a scene holds: every control you play, but not Output, Smooth, Stop Time, the buttons or the Scene switch itself.
 constexpr int kSceneParams[] = {kChance, kSlice, kLength, kMix, kReverse, kHalf, kTape, kGate,
-                                kVary, kRoll, kDecay, kGrid, kOffset, kPattern};
+                                kVary, kRoll, kDecay, kGrid, kOffset, kPattern,
+                                kShuffle, kScratch, kClimb, kSweep, kSweepType, kRush};
 constexpr int kNumScenes = 4;
 inline bool inScene(int i) { for (int k : kSceneParams) if (k == i) return true; return false; }
 
@@ -109,6 +145,10 @@ constexpr double kSliceBeats[kNumSlices] = {1.0, 2.0 / 3.0, 0.5, 1.0 / 3.0, 0.25
 constexpr double kMinBpm = 40.0, kMaxBpm = 300.0;
 constexpr double kRingSeconds = 10.0;                 // Tape Stop history (a stop lags by up to half its length)
 constexpr double kMinRepBeats = 0.0625;               // Roll never goes below a 1/64 note
+constexpr double kMoveGrid = 0.25;                    // beats: a move starts on the next 1/16 (Stutter: the next Slice)
+constexpr double kSpinUpBeats = 0.25;                 // Stop Now lets go: the tape is back up to speed in a 1/16
+constexpr float  kMaxClimb = 24.0f;                   // semitones, up or down
+constexpr int    kSweepEvery = 16;                    // samples between filter updates
 
 inline float smoothstep01(float x)
 {
@@ -126,6 +166,8 @@ struct Rng
 struct Slot
 {
     bool   active = false, releasing = false, hold = false;
+    int    move = -1;             // the button that started it, or -1 for the dice
+    bool   full = false;          // ignores Mix: a button does all of its move
     int    type = kTypeRepeat;
     double startBeat = 0.0, endBeat = 0.0, lengthBeats = 1.0;
     long long t = 0;              // samples since the event started
@@ -145,6 +187,21 @@ struct Slot
 
     // Tape Stop
     double tapeLen = 1.0, readAbs = 0.0;
+
+    // 1.2
+    double shapeSamps = 1.0;      // what Rush and Sweep are spread over: the event, or Length for a held Stutter
+    double rate = 1.0;            // playback speed of this repetition (Half Speed, Climb)
+    double srcLen = 1.0;          // how much of the slice a repetition may use
+    Rng    dice;                  // Shuffle and Scratch: their own dice, seeded from the pattern's
+    long long startAbs = 0, srcAbs = 0;    // ring positions: the event's start, this repetition's source
+    int    lag = 0;               // Shuffle: how many slices back the piece comes from
+    int    gesture = 0;           // Scratch: the hand movement
+    double spinFrom = 1.0e18;     // Scratch: sample the spin-back starts at
+    double spinLen = 1.0;
+    long long spinAbs = -1;
+    bool   sweeping = false, sweepHigh = false;
+    float  sweepA = 1000.0f, sweepRatio = 0.0f;    // cutoff at the start; log2 of end / start
+    mpc::dsp::SVF filt[2];
 };
 
 } // namespace
@@ -154,6 +211,9 @@ class Wipeout : public mpc::Plugin
 public:
     Wipeout() : mpc::Plugin(makeInfo())
     {
+        // Momentary buttons: a song never loads with a finger on one. (A 1.1 song saved with Hold on still opens with it on.)
+        auto hold = [this](const char* id, const char* name) { mpc::Param b = mpc::boolParam(id, name, false); b.saved = false; addParam(b); };
+        auto show = [this](mpc::Param m) { m.automatable = false; m.saved = false; addParam(m); };
         addParam(mpc::floatParam ("output",  "Output",     -24.0f, 6.0f,   0.0f,  "dB", 1));
         addParam(mpc::floatParam ("chance",  "Chance",       0.0f, 100.0f, 50.0f, "%",  0));
         addParam(mpc::choiceParam("slice",   "Slice",      {"1/4", "1/4T", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/32T"}, 4));
@@ -166,49 +226,31 @@ public:
         addParam(mpc::floatParam ("vary",    "Vary",         0.0f, 100.0f, 0.0f,  "%",  0));
         addParam(mpc::floatParam ("roll",    "Roll",         0.0f, 100.0f, 0.0f,  "%",  0));
         addParam(mpc::floatParam ("decay",   "Decay",        0.0f, 100.0f, 0.0f,  "%",  0));
-        addParam(mpc::boolParam  ("hold",    "Hold",       false));
+        hold("hold", "Stutter");
         addParam(mpc::choiceParam("grid",    "Grid",       {"1/4", "1/2", "1 Bar", "2 Bars", "4 Bars", "8 Bars"}, 2));
         addParam(mpc::intParam   ("offset",  "Offset",       0, 127, 12));
         addParam(mpc::logParam   ("smooth",  "Smooth",       0.5f, 20.0f, 3.0f, "ms", 1));
         addParam(mpc::choiceParam("pattern", "Pattern",    {"Free", "1 Bar", "2 Bars", "4 Bars", "8 Bars"}, 0));
         addParam(mpc::choiceParam("scene",   "Scene",      {"A", "B", "C", "D"}, 0));      // 1.1
 
-        // Programs: the values are scene A; B, C and D change only what is listed. The Scene switch is not
-        // part of a program (a program starts on A).
-        //                                 Out Chnc Slc Len  Mix  Rev Half Tape Gate Vary Roll Dcy Hold Grid Off Smth Pat
-        addSceneProgram("Bar Fills",    {0,  50,  4,  1,  100,  0,   0,   0,   0,   0,   0,   0,  0,   2,  12, 3,   0},
-            {{kLength, 2}, {kRoll, 50}, {kOffset, 8}},                                     // B: half-bar fill from beat 3, rolling
-            {{kChance, 80}, {kSlice, 2}, {kLength, 2}, {kRoll, 100}, {kGrid, 3}, {kOffset, 24}},   // C: a roll-up every 2 bars
-            {{kChance, 100}, {kLength, 2}, {kTape, 100}, {kGrid, 4}, {kOffset, 56}});      // D: tape stop at the end of 4 bars
-        addSceneProgram("Glitch Storm", {0,  60,  6,  0,  100,  40,  25,  0,   20,  60,  0,   0,  0,   0,  0,  2,   0},
-            {{kChance, 30}, {kVary, 30}},                                                  // B: sparser
-            {{kChance, 90}, {kReverse, 60}, {kDecay, 40}},                                 // C: nearly constant
-            {{kSlice, 5}, {kHalf, 50}, {kRoll, 60}, {kMix, 80}});                          // D: triplets, lower, rolling
-        addSceneProgram("Tape Breaks",  {0,  45,  4,  2,  100,  0,   0,   80,  0,   0,   0,   0,  0,   2,  8,  3,   0},
-            {{kTape, 40}, {kRoll, 40}},                                                    // B: tape stops and rolls
-            {{kChance, 70}, {kLength, 3}, {kGrid, 3}, {kOffset, 16}},                      // C: a whole-bar stop on bar 2
-            {{kChance, 100}, {kTape, 100}, {kLength, 4}, {kGrid, 5}, {kOffset, 96}});      // D: a 2-bar stop ending 8 bars
-        addSceneProgram("Snare Rolls",  {0,  70,  2,  1,  100,  0,   0,   0,   0,   0,   100, 0,  0,   2,  12, 3,   0},
-            {{kLength, 2}, {kOffset, 8}},                                                  // B: half-bar roll
-            {{kChance, 100}, {kLength, 3}, {kGrid, 3}, {kOffset, 16}},                     // C: a bar of roll every 2 bars
-            {{kChance, 100}, {kLength, 3}, {kDecay, 30}, {kGrid, 4}, {kOffset, 48}});      // D: bar 4 of every 4 rolls
-        addSceneProgram("Reverse Wash", {0,  40,  2,  1,  80,   80,  30,  0,   0,   20,  0,   30, 0,   1,  0,  6,   0},
-            {{kChance, 70}},                                                               // B: more often
-            {{kReverse, 100}, {kHalf, 70}},                                                // C: all backwards, mostly low
-            {{kLength, 2}, {kDecay, 60}, {kMix, 60}});                                     // D: long, fading tails
-        addSceneProgram("Trance Gate",  {0,  50,  5,  2,  100,  0,   0,   0,   100, 0,   30,  0,  0,   1,  4,  2,   0},
-            {{kChance, 100}, {kRoll, 0}},                                                  // B: gate all the time
-            {{kSlice, 6}, {kRoll, 60}},                                                    // C: faster chops
-            {{kChance, 100}, {kGate, 0}, {kTape, 100}, {kGrid, 4}, {kOffset, 56}});        // D: breakdown tape stop
-        addSceneProgram("Hold To Play", {0,  0,   4,  1,  100,  25,  0,   0,   0,   0,   0,   0,  0,   2,  0,  3,   0},
-            {{kSlice, 2}},                                                                 // B: 1/8 repeats
-            {{kSlice, 6}, {kReverse, 50}},                                                 // C: 1/32 buzz
-            {{kSlice, 3}, {kDecay, 40}});                                                  // D: 1/8T, fading
-        addSceneProgram("Transitions",  {0,  100, 2,  4,  100,  0,   0,   0,   0,   0,   100, 0,  0,   5,  96, 3,   0},
-            {{kLength, 3}, {kOffset, 112}},                                                // B: a 1-bar roll on bar 8
-            {{kLength, 3}, {kOffset, 112}, {kRoll, 0}, {kTape, 100}},                      // C: a 1-bar tape stop on bar 8
-            {{kLength, 5}, {kOffset, 64}});                                                // D: a 4-bar build from bar 5
+        // 1.2
+        addParam(mpc::floatParam ("shuffle", "Shuffle",      0.0f, 100.0f, 0.0f,  "%",  0));
+        addParam(mpc::floatParam ("scratch", "Scratch",      0.0f, 100.0f, 0.0f,  "%",  0));
+        addParam(mpc::floatParam ("climb",   "Climb",      -12.0f, 12.0f,  0.0f,  "st", 1));
+        addParam(mpc::floatParam ("sweep",   "Sweep",     -100.0f, 100.0f, 0.0f,  "%",  0));
+        addParam(mpc::choiceParam("sweeptype", "Sweep Type", {"Low Pass", "High Pass"}, 0));
+        addParam(mpc::floatParam ("rush",    "Rush",      -100.0f, 100.0f, 0.0f,  "%",  0));
+        addParam(mpc::choiceParam("stoptime", "Stop Time", {"1/8", "1/4", "1/2", "1 Bar"}, 1));
+        hold("nowstop",    "Stop Now");
+        hold("nowrev",     "Reverse Now");
+        hold("nowhalf",    "Half Now");
+        hold("nowgate",    "Gate Now");
+        hold("nowscratch", "Scratch Now");
+        hold("nowshuffle", "Shuffle Now");
+        show(mpc::intParam  ("now",  "Now",  0, 7, 0));
+        show(mpc::floatParam("ride", "Ride", 0.0f, 1.0f, 0.0f, "", 2));
 
+        addPrograms();
         loadBank(programScenes_[0]);   // the defaults above are Bar Fills, scene A
     }
 
@@ -264,12 +306,15 @@ public:
         const int cur = mpc::clamp((int)u32At(8), 0, kNumScenes - 1);
         if (n == 0 || n > 1024 || size < 12 + (size_t)kNumScenes * n * 4) return;
         for (int s = 0; s < kNumScenes; ++s)
+        {
+            for (int i = (int)n; i < kNumParams; ++i) scenes_[s][i].store(param(i).toNormalised(param(i).def));   // an older song: new controls off
             for (uint32_t i = 0; i < n; ++i)
             {
                 if ((int)i >= kNumParams || !inScene((int)i)) continue;
                 const uint32_t v = u32At(12 + ((size_t)s * n + i) * 4); float f; std::memcpy(&f, &v, 4);
                 if (std::isfinite(f)) scenes_[s][i].store(mpc::clamp(f, 0.0f, 1.0f));
             }
+        }
         scene_.store(cur);
         if (getInt(kScene) != cur) { recalling_.store(true); set(kScene, (float)cur); recalling_.store(false); }
         recallScene(cur);
@@ -291,12 +336,15 @@ public:
     void reset() override
     {
         for (int c = 0; c < 2; ++c) std::fill(ring_[c].begin(), ring_[c].end(), 0.0f);
-        writeAbs_ = 0;
+        writeAbs_ = 0; histStart_ = 0;
         for (Slot& s : slots_) s = Slot();
         cur_ = 0;
         beat_ = 0.0;
         wasPlaying_ = false;
-        holdPending_ = false;
+        holdPending_ = false; pendMove_ = -1; want_ = -1; pressCount_ = 0;
+        for (int i = 0; i < kNumMoves; ++i) pressed_[i] = 0;
+        shownNow_ = -1; shownRide_ = -1;
+        moveRng_.s = 0x6C078965u;
         patRng_.s = 0x2545F491u;
         holdRng_.s = 0x9E3779B9u;
         for (int i = 0; i < 16; ++i) seedRing_[i] = patRng_.s;
@@ -316,6 +364,12 @@ public:
             char buf[16];
             std::snprintf(buf, sizeof(buf), "%d.%d.%d", o / 16 + 1, (o / 4) % 4 + 1, o % 4 + 1);   // bar.beat.16th
             out = buf;
+            return true;
+        }
+        if (index == kNow)
+        {
+            static const char* const names[8] = {"Dry", "Repeat", "Tape Stop", "Gate", "Shuffle", "Scratch", "Reverse", "Half Speed"};
+            out = names[mpc::clamp((int)std::lround(plainValue), 0, 7)];
             return true;
         }
         return false;
@@ -340,6 +394,7 @@ public:
         if (playing)
         {
             const double b = tr.ppqPos;
+            if (!wasPlaying_) histStart_ = writeAbs_;         // what came before the song started is not worth shuffling
             if (!wasPlaying_ || std::fabs(b - beat_) > 0.05) { beat_ = b; needResync_ = true; }
             else beat_ = b;
         }
@@ -365,7 +420,22 @@ public:
         const float varyCh  = get(kVary) * 0.01f;
         const float rollCh  = get(kRoll) * 0.01f;
         const float decayMul = 1.0f - 0.6f * get(kDecay) * 0.01f;
-        const bool  holdOn  = getBool(kHold);
+        const float shufCh  = get(kShuffle) * 0.01f;
+        const float scrCh   = get(kScratch) * 0.01f;
+        climb_              = std::fabs(get(kClimb)) < 0.1f ? 0.0f : get(kClimb);       // a knob's centre is never quite 0
+        rush_               = std::fabs(get(kRush)) < 1.5f ? 0.0f : get(kRush) * 0.01f;
+        sweep_              = std::fabs(get(kSweep)) < 1.5f ? 0.0f : get(kSweep) * 0.01f;
+        sweepHigh_          = getInt(kSweepType) == 1;
+        barBeats_ = barBeats; spb_ = spb; shapeBeats_ = lenBeats;
+        stopBeats_          = getInt(kStopTime) == 3 ? barBeats : 0.5 * (double)(1 << mpc::clamp(getInt(kStopTime), 0, 2));
+        // the button pressed last wins; let go of it and the one still held takes over
+        want_ = -1;
+        for (int m = 0; m < kNumMoves; ++m)
+        {
+            if (!getBool(kMoveParam[m])) pressed_[m] = 0;
+            else if (pressed_[m] == 0) pressed_[m] = ++pressCount_;
+            if (pressed_[m] > 0 && (want_ < 0 || pressed_[m] > pressed_[want_])) want_ = m;
+        }
         const float fade    = (float)mpc::clamp(get(kSmooth) * 0.001 * sr_, 8.0, 0.05 * sr_);
         const int   patMode = getInt(kPattern);
         const int   patN    = patMode <= 0 ? 0 : 1 << mpc::clamp(patMode - 1, 0, 3);   // 0, 1, 2, 4, 8 bars
@@ -420,63 +490,85 @@ public:
             if (beat_ >= nextGridBeat_ - 1e-9)
             {
                 nextGridBeat_ += gridBeats;
+                const uint32_t gridSeed = patRng_.s;
                 const float rChance = patRng_.next(), rTape = patRng_.next(), rGate = patRng_.next();
                 const float rVary = patRng_.next(), rPick = patRng_.next(), rRoll = patRng_.next(), rHalf = patRng_.next();
                 const bool busy = slots_[cur_].active && !slots_[cur_].releasing;
-                if (!busy && !holdOn && !holdPending_ && rChance < chance)
+                if (!busy && want_ < 0 && !holdPending_ && rChance < chance)
                 {
-                    const int type = rTape < tapeCh ? kTypeTape : (rGate < gateCh ? kTypeGate : kTypeRepeat);
+                    int type = rTape < tapeCh ? kTypeTape : (rGate < gateCh ? kTypeGate : kTypeRepeat);
+                    // The 1.2 types draw from dice of their own, seeded here: the draws above, and the patterns they make,
+                    // are the same as before, and a locked pattern repeats these too.
+                    Rng own; own.s = (gridSeed ^ 0x5BD1E995u) * 2654435761u; if (own.s == 0) own.s = 1;
+                    for (int k = 0; k < 4; ++k) own.next();
+                    const float rShuf = own.next(), rScr = own.next();
+                    if (type == kTypeRepeat && rShuf < shufCh) type = kTypeShuffle;
+                    else if (type == kTypeRepeat && rScr < scrCh) type = kTypeScratch;
                     int si = sliceIdx;
                     if (rVary < varyCh) si = mpc::clamp((int)(rPick * kNumSlices), 0, kNumSlices - 1);
                     double sb = kSliceBeats[si];
                     if (sb > lenBeats * 0.5) sb = lenBeats * 0.5;     // at least two slices per event
-                    startEvent(i, type, sb, lenBeats, false, type == kTypeRepeat && rHalf < halfCh,
-                               type != kTypeTape && rRoll < rollCh, spb, fade, decayMul, &patRng_);
+                    startEvent(i, type, sb, lenBeats, -1, (type == kTypeRepeat || type == kTypeShuffle) && rHalf < halfCh,
+                               type != kTypeTape && rRoll < rollCh, spb, fade, decayMul, &patRng_, own.s);
                 }
             }
 
-            // Hold: start on the next slice boundary, stop when switched off
+            // the buttons: start on the next slice boundary (Stutter) or 1/16, end when let go
             {
                 Slot& h = slots_[cur_];
-                const bool holdRunning = h.active && h.hold && !h.releasing;
-                const double sb = kSliceBeats[sliceIdx];
-                if (holdOn)
+                const int running = h.active && h.move >= 0 && !h.releasing ? h.move : -1;
+                if (want_ >= 0)
                 {
-                    if (!holdRunning && !holdPending_)
+                    const double sb = want_ == 0 ? kSliceBeats[sliceIdx] : kMoveGrid;
+                    if (running != want_ && (!holdPending_ || pendMove_ != want_))
                     {
-                        holdPending_ = true;
+                        holdPending_ = true; pendMove_ = want_;
                         holdStartBeat_ = std::ceil((beat_ - 1e-6) / sb) * sb;
                     }
+                    else if (running == want_) holdPending_ = false;
                     if (holdPending_ && beat_ >= holdStartBeat_ - 1e-9)
                     {
                         holdPending_ = false;
-                        startEvent(i, kTypeRepeat, sb, 1.0e9, true, false, false, spb, fade, decayMul, &holdRng_);
+                        startEvent(i, kMoveType[want_], kSliceBeats[sliceIdx], 1.0e9, want_, false, false, spb, fade, decayMul,
+                                   &holdRng_, moveRng_.s);
+                        if (want_ > 0) moveRng_.next();
                     }
                 }
                 else
                 {
                     holdPending_ = false;
-                    if (holdRunning) release(h, fade);
+                    if (running >= 0)
+                    {
+                        // Stop Now: the tape runs back up to speed and lands on the song. The rest cut back to it.
+                        if (h.type == kTypeTape) startEvent(i, kTypeSpinUp, kSpinUpBeats, kSpinUpBeats, -1, false, false, spb, fade, 1.0f, &holdRng_, 1u);
+                        else release(h, fade);
+                    }
                 }
             }
 
             // run the slots
-            float wetL = 0.0f, wetR = 0.0f, evSum = 0.0f;
+            float wetL = 0.0f, wetR = 0.0f, evSum = 0.0f;          // the dice and Stutter: through Mix
+            float allL = 0.0f, allR = 0.0f, evAll = 0.0f;           // the other buttons: all the way
             for (int s = 0; s < 2; ++s)
-                if (slots_[s].active) runSlot(s, inL, inR, i, wetL, wetR, evSum);
+                if (slots_[s].active)
+                {
+                    if (slots_[s].full) runSlot(s, inL, inR, i, allL, allR, evAll);
+                    else runSlot(s, inL, inR, i, wetL, wetR, evSum);
+                }
             if (evSum > 1.0f) evSum = 1.0f;
 
             const float g = out_.next();
             const float mix = mix_.next();
-            const float dryAmt = 1.0f - mix * evSum;
-            const float oL = (inL * dryAmt + wetL * mix) * g;
-            const float oR = (inR * dryAmt + wetR * mix) * g;
+            const float dryAmt = std::fmax(0.0f, 1.0f - mix * evSum - evAll);
+            const float oL = (inL * dryAmt + wetL * mix + allL) * g;
+            const float oR = (inR * dryAmt + wetR * mix + allR) * g;
             ctx.outputs[0][i] = oL;
             if (stereoOut) ctx.outputs[1][i] = oR;
 
             ++writeAbs_;
             beat_ += bps;
         }
+        showNow();
     }
 
 private:
@@ -486,7 +578,7 @@ private:
         info.name         = "Wipeout";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1100;           // 1.1.0.0
+        info.version      = 1200;           // 1.2.0.0
         info.isInstrument = false;
         info.numInputs    = 2;
         info.numOutputs   = 2;
@@ -505,15 +597,128 @@ private:
 
     void addSceneProgram(const char* name, std::vector<float> a, Changes b, Changes c, Changes d)
     {
+        for (int i = (int)a.size(); i < kNumParams; ++i) a.push_back(param(i).def);   // so a program sets every control
         addProgram(name, a);
         SceneBank bank{};
         const Changes* changes[kNumScenes] = {nullptr, &b, &c, &d};
         for (int s = 0; s < kNumScenes; ++s)
         {
-            for (int i = 0; i < kNumParams; ++i) bank[(size_t)s][(size_t)i] = i < (int)a.size() ? a[(size_t)i] : 0.0f;
+            for (int i = 0; i < kNumParams; ++i) bank[(size_t)s][(size_t)i] = i < (int)a.size() ? a[(size_t)i] : param(i).def;
             if (changes[s] != nullptr) for (const auto& ch : *changes[s]) bank[(size_t)s][(size_t)ch.first] = ch.second;
         }
         programScenes_.push_back(bank);
+    }
+
+    void sceneProgram(const char* name, Changes a, Changes b, Changes c, Changes d)
+    {
+        std::vector<float> v;
+        for (int i = 0; i < kNumParams; ++i) v.push_back(param(i).def);
+        for (const auto& ch : a) v[(size_t)ch.first] = ch.second;
+        addSceneProgram(name, v, b, c, d);
+    }
+
+    void addPrograms()
+    {
+        // Programs: scene A first, then what B, C and D change. A program starts on A.
+        // The 1.0 programs are written as rows (every control after Pattern at its default); the 1.2 ones name what they set.
+        // Bar Fills must stay first: its scenes are what a new instance and a 1.0 song get.
+        //                                 Out Chnc Slc Len  Mix  Rev Half Tape Gate Vary Roll Dcy Hold Grid Off Smth Pat
+
+        // fills
+        addSceneProgram("Bar Fills",    {0,  50,  4,  1,  100,  0,   0,   0,   0,   0,   0,   0,  0,   2,  12, 3,   0},
+            {{kLength, 2}, {kRoll, 50}, {kOffset, 8}},                                     // B: half-bar fill from beat 3, rolling
+            {{kChance, 80}, {kSlice, 2}, {kLength, 2}, {kRoll, 100}, {kGrid, 3}, {kOffset, 24}},   // C: a roll-up every 2 bars
+            {{kChance, 100}, {kLength, 2}, {kTape, 100}, {kGrid, 4}, {kOffset, 56}});      // D: tape stop at the end of 4 bars
+        addSceneProgram("Snare Rolls",  {0,  70,  2,  1,  100,  0,   0,   0,   0,   0,   100, 0,  0,   2,  12, 3,   0},
+            {{kLength, 2}, {kOffset, 8}},                                                  // B: half-bar roll
+            {{kChance, 100}, {kLength, 3}, {kGrid, 3}, {kOffset, 16}},                     // C: a bar of roll every 2 bars
+            {{kChance, 100}, {kLength, 3}, {kDecay, 30}, {kGrid, 4}, {kOffset, 48}});      // D: bar 4 of every 4 rolls
+        sceneProgram("Bouncing Ball", {{kChance, 100}, {kSlice, 2}, {kLength, 2}, {kGrid, 3}, {kOffset, 24}, {kRush, 80}, {kDecay, 12}},
+            {{kLength, 3}, {kOffset, 16}, {kSlice, 0}},  // B: a whole bar of it
+            {{kRush, -80}},  // C: it slows down instead
+            {{kClimb, 2}, {kRush, 60}});  // D: bouncing upwards
+        sceneProgram("Falling Fill", {{kChance, 100}, {kSlice, 4}, {kLength, 2}, {kGrid, 3}, {kOffset, 24}, {kClimb, -2}, {kSweep, -45}},
+            {{kSlice, 2}, {kClimb, -5}},  // B: bigger steps
+            {{kLength, 3}, {kOffset, 16}, {kClimb, -1}},  // C: a bar, a semitone at a time
+            {{kClimb, 2}, {kSweep, 0}});  // D: up instead
+
+        // breaks
+        addSceneProgram("Tape Breaks",  {0,  45,  4,  2,  100,  0,   0,   80,  0,   0,   0,   0,  0,   2,  8,  3,   0},
+            {{kTape, 40}, {kRoll, 40}},                                                    // B: tape stops and rolls
+            {{kChance, 70}, {kLength, 3}, {kGrid, 3}, {kOffset, 16}},                      // C: a whole-bar stop on bar 2
+            {{kChance, 100}, {kTape, 100}, {kLength, 4}, {kGrid, 5}, {kOffset, 96}});      // D: a 2-bar stop ending 8 bars
+        sceneProgram("Breakbeat Chop", {{kChance, 100}, {kSlice, 2}, {kLength, 3}, {kGrid, 3}, {kOffset, 16}, {kShuffle, 100}},
+            {{kSlice, 4}},  // B: smaller pieces
+            {{kGrid, 2}, {kOffset, 8}, {kLength, 2}},  // C: the second half of every bar
+            {{kLength, 4}, {kGrid, 2}, {kOffset, 0}, {kReverse, 20}});  // D: all the time, some of it backwards
+        sceneProgram("Jungle Edits", {{kChance, 80}, {kSlice, 4}, {kLength, 2}, {kGrid, 1}, {kOffset, 0}, {kShuffle, 80}, {kRoll, 35}, {kReverse, 15}},
+            {{kChance, 50}},  // B: more of the break left alone
+            {{kSlice, 2}, {kRush, 60}, {kRoll, 0}},  // C: pieces that speed up
+            {{kHalf, 40}, {kShuffle, 100}, {kClimb, 3}});  // D: some of it an octave down
+        sceneProgram("Turntable", {{kChance, 70}, {kSlice, 4}, {kLength, 1}, {kGrid, 2}, {kOffset, 12}, {kScratch, 100}},
+            {{kSlice, 2}},  // B: slower hands
+            {{kLength, 2}, {kOffset, 8}},  // C: half a bar, with a spin-back
+            {{kChance, 50}, {kGrid, 0}, {kOffset, 0}, {kVary, 60}, {kLength, 0}});  // D: little scratches anywhere
+        sceneProgram("Rewind", {{kChance, 100}, {kSlice, 4}, {kLength, 2}, {kGrid, 4}, {kOffset, 56}, {kScratch, 100}},
+            {{kLength, 3}, {kOffset, 48}},  // B: a bar
+            {{kGrid, 5}, {kOffset, 112}, {kLength, 3}, {kSlice, 2}},  // C: bar 8 of every 8
+            {{kGrid, 3}, {kOffset, 24}});  // D: every 2 bars
+
+        // transitions
+        addSceneProgram("Transitions",  {0,  100, 2,  4,  100,  0,   0,   0,   0,   0,   100, 0,  0,   5,  96, 3,   0},
+            {{kLength, 3}, {kOffset, 112}},                                                // B: a 1-bar roll on bar 8
+            {{kLength, 3}, {kOffset, 112}, {kRoll, 0}, {kTape, 100}},                      // C: a 1-bar tape stop on bar 8
+            {{kLength, 5}, {kOffset, 64}});                                                // D: a 4-bar build from bar 5
+        sceneProgram("Riser", {{kChance, 100}, {kSlice, 2}, {kLength, 4}, {kGrid, 5}, {kOffset, 96}, {kRoll, 100}, {kClimb, 0.5}, {kSweep, 70}, {kSweepType, 1}},
+            {{kLength, 3}, {kOffset, 112}, {kClimb, 1}},  // B: one bar
+            {{kLength, 5}, {kOffset, 64}, {kClimb, 0.25}},  // C: four bars
+            {{kRoll, 0}, {kRush, 100}, {kSlice, 0}});  // D: speeding up smoothly
+        sceneProgram("Under Water", {{kChance, 100}, {kLength, 4}, {kSlice, 2}, {kGrid, 5}, {kOffset, 96}, {kSweep, -65}, {kShuffle, 100}},
+            {{kLength, 3}, {kOffset, 112}, {kShuffle, 0}, {kTape, 100}, {kSweep, -40}},  // B: a dark tape stop
+            {{kShuffle, 0}, {kSlice, 0}, {kClimb, -1}},  // C: sinking repeats
+            {{kSweep, 65}});  // D: coming up for air
+        sceneProgram("Build And Drop", {{kChance, 100}, {kSlice, 0}, {kLength, 4}, {kGrid, 5}, {kOffset, 96}, {kRush, 90}, {kSweep, 55}, {kSweepType, 1}},
+            {{kLength, 3}, {kOffset, 112}},  // B: shorter
+            {{kSlice, 2}, {kRush, 0}, {kRoll, 100}, {kSweep, 75}},  // C: as a roll
+            {{kLength, 2}, {kOffset, 120}, {kTape, 100}, {kSweep, 0}, {kRush, 0}});  // D: the last half bar stops
+
+        // textures
+        addSceneProgram("Trance Gate",  {0,  50,  5,  2,  100,  0,   0,   0,   100, 0,   30,  0,  0,   1,  4,  2,   0},
+            {{kChance, 100}, {kRoll, 0}},                                                  // B: gate all the time
+            {{kSlice, 6}, {kRoll, 60}},                                                    // C: faster chops
+            {{kChance, 100}, {kGate, 0}, {kTape, 100}, {kGrid, 4}, {kOffset, 56}});        // D: breakdown tape stop
+        sceneProgram("Opening Gate", {{kChance, 100}, {kSlice, 4}, {kLength, 3}, {kGrid, 2}, {kOffset, 0}, {kGate, 100}, {kSweep, 60}},
+            {{kSlice, 2}},  // B: slower
+            {{kLength, 4}, {kGrid, 3}, {kRush, 50}},  // C: two bars, faster and faster
+            {{kSweep, -60}});  // D: closing
+        addSceneProgram("Reverse Wash", {0,  40,  2,  1,  80,   80,  30,  0,   0,   20,  0,   30, 0,   1,  0,  6,   0},
+            {{kChance, 70}},                                                               // B: more often
+            {{kReverse, 100}, {kHalf, 70}},                                                // C: all backwards, mostly low
+            {{kLength, 2}, {kDecay, 60}, {kMix, 60}});                                     // D: long, fading tails
+        sceneProgram("Half Time", {{kChance, 100}, {kSlice, 0}, {kLength, 3}, {kGrid, 2}, {kOffset, 0}, {kShuffle, 100}, {kHalf, 100}},
+            {{kSlice, 2}},  // B: smaller pieces
+            {{kGrid, 3}, {kOffset, 16}, {kHalf, 50}},  // C: every other bar
+            {{kSweep, -35}, {kReverse, 30}});  // D: darker, some backwards
+
+        // glitches
+        addSceneProgram("Glitch Storm", {0,  60,  6,  0,  100,  40,  25,  0,   20,  60,  0,   0,  0,   0,  0,  2,   0},
+            {{kChance, 30}, {kVary, 30}},                                                  // B: sparser
+            {{kChance, 90}, {kReverse, 60}, {kDecay, 40}},                                 // C: nearly constant
+            {{kSlice, 5}, {kHalf, 50}, {kRoll, 60}, {kMix, 80}});                          // D: triplets, lower, rolling
+        sceneProgram("Full Mangle", {{kChance, 75}, {kSlice, 4}, {kLength, 1}, {kGrid, 0}, {kOffset, 0}, {kShuffle, 30}, {kScratch, 25}, {kTape, 10}, {kGate, 15}, {kReverse, 30}, {kVary, 50}, {kRoll, 25}},
+            {{kChance, 40}},  // B: less of it
+            {{kClimb, 3}, {kRush, 50}},  // C: and everything climbs
+            {{kClimb, -4}, {kSweep, -40}, {kHalf, 30}});  // D: and everything sinks
+
+        // played by hand: Chance is 0, the buttons do it all
+        addSceneProgram("Hold To Play", {0,  0,   4,  1,  100,  25,  0,   0,   0,   0,   0,   0,  0,   2,  0,  3,   0},
+            {{kSlice, 2}},                                                                 // B: 1/8 repeats
+            {{kSlice, 6}, {kReverse, 50}},                                                 // C: 1/32 buzz
+            {{kSlice, 3}, {kDecay, 40}});                                                  // D: 1/8T, fading
+        sceneProgram("Button Deck", {{kChance, 0}, {kSlice, 4}, {kLength, 3}, {kStopTime, 1}},
+            {{kSlice, 2}, {kClimb, 1}, {kSweep, 50}, {kSweepType, 1}},  // B: Stutter climbs and thins out over a bar
+            {{kSlice, 0}, {kRush, 100}},  // C: Stutter speeds up
+            {{kSlice, 2}, {kClimb, -2}, {kSweep, -50}, {kDecay, 5}});  // D: Stutter sinks
     }
 
     void loadBank(const SceneBank& bank)
@@ -576,21 +781,35 @@ private:
         if (k == 0) patRng_.s = lockSeed_;
     }
 
+    // Tell the panel what is playing, in 20 steps, and only when it changes.
+    void showNow()
+    {
+        const Slot& s = slots_[cur_];
+        const bool on = s.active && !s.releasing;
+        const int now = !on ? 0 : (s.type == kTypeSpinUp ? kTypeTape : s.type) + 1;
+        const double len = s.type == kTypeTape || s.type == kTypeSpinUp ? s.tapeLen : s.shapeSamps;
+        const int ride = !on ? 0 : (int)(20.0 * std::fmin(1.0, (double)s.t / std::fmax(1.0, len)));
+        if (now != shownNow_)   { shownNow_ = now;   set(kNow, (float)now);           notifyHostParameterChanged(kNow); }
+        if (ride != shownRide_) { shownRide_ = ride; set(kRide, (float)ride * 0.05f); notifyHostParameterChanged(kRide); }
+    }
+
     void release(Slot& s, float fade)
     {
         s.releasing = true;
         s.evStep = -1.0f / (fade > 1.0f ? fade : 1.0f);
     }
 
-    void startEvent(int offset, int type, double sliceBeats, double lenBeats, bool hold, bool half, bool roll,
-                    double spb, float fade, float decayMul, Rng* rng)
+    void startEvent(int offset, int type, double sliceBeats, double lenBeats, int move, bool half, bool roll,
+                    double spb, float fade, float decayMul, Rng* rng, uint32_t seed)
     {
         Slot& old = slots_[cur_];
         if (old.active && !old.releasing) release(old, fade);
         cur_ ^= 1;
         Slot& s = slots_[cur_];
         s = Slot();
+        const bool hold = move >= 0;
         s.active = true; s.hold = hold; s.type = type;
+        s.move = move; s.full = move > 0 || type == kTypeSpinUp;
         s.startBeat = beat_; s.lengthBeats = lenBeats; s.endBeat = beat_ + lenBeats;
         s.ev = 0.0f; s.fade = fade; s.evStep = 1.0f / fade;
         s.half = half; s.roll = roll; s.rng = rng; s.decayMul = decayMul;
@@ -599,13 +818,35 @@ private:
         s.minRep = std::fmax(kMinRepBeats * spb, 4.0 * fade);
         s.capTarget = (int)std::fmin(std::ceil(s.sliceSamps) + 2.0, (double)capMax_);
         s.repIndex = 0; s.repStart = 0.0;
+        s.dice.s = seed == 0 ? 1u : seed;
+        s.startAbs = writeAbs_;
+        s.srcLen = s.sliceSamps;
+        s.shapeSamps = (hold ? shapeBeats_ : lenBeats) * spb;
+        if (type == kTypeScratch)
+        {
+            // each push and each pull lasts one Slice, so a whole movement is two
+            s.sliceSamps = std::fmax(mpc::clamp(sliceBeats * 2.0, 0.25, 1.0) * spb, 4.0 * fade);
+            if (!hold && lenBeats >= 2.0)                     // half a bar or more ends with the record thrown back
+            {
+                s.spinLen = std::fmin(1.0, lenBeats * 0.5) * spb;
+                s.spinFrom = lenBeats * spb - s.spinLen;
+            }
+        }
+        else if (type == kTypeReverse || type == kTypeHalf)
+        {
+            // a bar at a time, or as much of one as the ring can hold: playing backwards falls behind twice as fast
+            s.sliceSamps = barBeats_ * spb;
+            while (s.sliceSamps * 2.0 > (double)(ringLen_ - 64)) s.sliceSamps *= 0.5;
+        }
+        startSweep(s);
         beginRep(s);
         if (type == kTypeTape)
         {
             // the read head lags by up to half the event: keep it inside the ring
-            s.tapeLen = std::fmin(lenBeats * spb, 2.0 * (ringLen_ - 16));
+            s.tapeLen = std::fmin((hold ? stopBeats_ : lenBeats) * spb, 2.0 * (ringLen_ - 16));
             s.readAbs = (double)writeAbs_;
         }
+        else if (type == kTypeSpinUp) s.tapeLen = std::fmax(1.0, lenBeats * spb);
         WIPEOUT_EVENT_HOOK(offset, type, sliceBeats, half, roll, hold);
         (void)offset;
     }
@@ -621,15 +862,82 @@ private:
             while (level > 0 && s.sliceSamps / (double)(1 << level) < s.minRep) --level;
         }
         s.repLen = s.sliceSamps / (double)(1 << level);
+        const bool pureMove = s.move > 0;                     // the buttons other than Stutter do only their own thing
+        if (rush_ != 0.0f && !pureMove && s.type != kTypeTape && s.type != kTypeSpinUp)
+        {
+            // up to three octaves of speed: a 1/8 slice ends as 1/64s (or starts as them)
+            const double q = mpc::clamp(s.repStart / s.shapeSamps, 0.0, 1.0);
+            s.repLen = std::fmax(std::fmin(s.minRep, s.repLen), s.repLen * std::exp2(-3.0 * (rush_ > 0.0f ? rush_ * q : -rush_ * (1.0 - q))));
+        }
         const double onLen = s.type == kTypeGate ? s.repLen * 0.5 : s.repLen;
         s.repFade = (float)std::fmax(1.0, std::fmin((double)s.fade, onLen * 0.25));
         if (s.type == kTypeRepeat)
         {
             const float r = s.rng->next();          // always drawn, so a locked pattern stays in step
             s.repRev = s.repIndex >= 1 && r < revChance_;
+            s.rate = s.half ? 0.5 : 1.0;
+            if (climb_ != 0.0f && s.repIndex > 0)
+                s.rate *= std::exp2((double)mpc::clamp(climb_ * (float)s.repIndex, -kMaxClimb, kMaxClimb) / 12.0);
+            // Rush the other way: early repeats can be longer than what has been recorded so far
+            if (s.repStart < s.repLen) { s.repRev = false; s.rate = std::fmin(s.rate, 1.0 + s.repStart / s.repLen); }
         }
         else s.repRev = false;
+        if (s.type == kTypeShuffle) pickPiece(s, pureMove);
+        else if (s.type == kTypeScratch) pickGesture(s);
+        else if (s.type == kTypeReverse || s.type == kTypeHalf) s.srcAbs = writeAbs_;
         s.repGain = s.repIndex == 0 ? 1.0f : s.repGain * s.decayMul;
+    }
+
+    // Shuffle: the next piece comes from 1 slice to 1 bar back, on the slice grid. A third of the time it carries on
+    // from the piece before, and on a beat half of the picks are whole beats back, so kicks and snares keep their feel.
+    void pickPiece(Slot& s, bool pureMove)
+    {
+        const float rKeep = s.dice.next(), rPick = s.dice.next(), rBeat = s.dice.next(), rRev = s.dice.next();
+        const double slice = s.sliceSamps;
+        const double base = (double)s.startAbs + std::floor(s.repStart / slice + 1e-6) * slice;
+        const double sliceBeats = slice / spb_;
+        int most = (int)(std::fmin(barBeats_ * spb_, (double)ringLen_ * 0.5) / slice + 1e-6) - 1;
+        most = std::min(most, (int)((base - (double)histStart_) / slice + 1e-6));
+        if (most < 1) s.lag = 0;                              // the song has only just begun: play it as it is
+        else if (s.lag < 1 || s.lag > most || rKeep >= 0.33f)
+        {
+            const int before = s.lag;
+            const double perBeat = 1.0 / sliceBeats, at = s.startBeat + s.repStart / spb_;
+            const int whole = (int)std::lround(perBeat);
+            const bool onBeat = std::fabs(at - std::round(at)) < 0.01 && std::fabs(perBeat - whole) < 0.01 && whole >= 1 && most >= whole;
+            if (onBeat && rBeat < 0.5f) s.lag = whole * (1 + std::min((int)(rPick * (float)(most / whole)), most / whole - 1));
+            else s.lag = 1 + std::min((int)(rPick * (float)most), most - 1);
+            if (s.lag == before && most > 1) s.lag = s.lag % most + 1;
+        }
+        s.srcAbs = std::llround(base - (double)s.lag * slice);
+        s.rate = s.half && s.lag > 0 ? 0.5 : 1.0;
+        s.repRev = s.lag > 0 && !pureMove && rRev < revChance_;
+    }
+
+    // Scratch: the record is the last beat that has played (its hit is at srcAbs); every movement starts from there.
+    void pickGesture(Slot& s)
+    {
+        const float r = s.dice.next();
+        s.gesture = s.repIndex == 0 || r < 0.4f ? 0 : (r < 0.6f ? 1 : (r < 0.8f ? 2 : 3));
+        if (s.repIndex == 0 || writeAbs_ - s.srcAbs > (long long)(ringLen_ / 2))     // held for seconds: a newer beat
+        {
+            const double back = beat_ - std::floor(beat_ - 0.5 + 1e-6);
+            s.srcAbs = std::max(histStart_, writeAbs_ - std::llround(back * spb_));
+        }
+    }
+
+    void startSweep(Slot& s)
+    {
+        s.sweeping = sweep_ != 0.0f && s.move <= 0 && s.type != kTypeSpinUp;
+        if (!s.sweeping) return;
+        const float d = std::fabs(sweep_);
+        s.sweepHigh = sweepHigh_;
+        const float open = sweepHigh_ ? 20.0f : std::fmin(18000.0f, 0.42f * (float)sr_);
+        const float shut = sweepHigh_ ? 20.0f * std::exp2(7.3f * d) : open * std::exp2(-7.0f * d);
+        const bool rising = sweep_ > 0.0f;                    // + the cutoff goes up over the event, - it goes down
+        s.sweepA = rising ? std::fmin(open, shut) : std::fmax(open, shut);
+        s.sweepRatio = std::log2((rising ? std::fmax(open, shut) : std::fmin(open, shut)) / s.sweepA);
+        for (auto& f : s.filt) { f.setSampleRate(sr_); f.reset(); }
     }
 
     inline float readCap(const std::vector<float>& b, double pos, int len) const
@@ -673,6 +981,16 @@ private:
             yR = readRing(ring_[1], s.readAbs) * g;
             s.readAbs += v;
         }
+        else if (s.type == kTypeSpinUp)
+        {
+            // from a standstill, a little too fast, and level with the song at the end: never ahead of it on the way
+            const double u = std::fmin(1.0, (double)s.t / s.tapeLen);
+            const double x = u >= 1.0 ? (double)writeAbs_ : std::fmin((double)writeAbs_, (double)s.startAbs + s.tapeLen * u * u * (2.0 - u));
+            const float g = smoothstep01((float)(u * (4.0 - 3.0 * u)) * 5.0f);
+            yL = readRing(ring_[0], x) * g;
+            yR = readRing(ring_[1], x) * g;
+        }
+        else if (s.type >= kTypeShuffle) runFromRing(s, offset, yL, yR);
         else
         {
             // capture the first slice into this slot's own buffer (it plays through as it is captured)
@@ -695,12 +1013,15 @@ private:
             const float pf = (float)p;
             if (s.type == kTypeRepeat)
             {
-                double pos = s.half ? p * 0.5 : p;
-                if (s.repRev) pos = (s.half ? s.repLen * 0.5 : s.repLen) - 1.0 - pos;
+                double pos = p * s.rate;
+                const double used = std::fmin(s.repLen * s.rate, s.srcLen);     // a repeat pitched up is over sooner
+                const double left = used - pos;
+                if (s.repRev) pos = used - 1.0 - pos;
                 float win = 1.0f;
                 if (s.repIndex > 0 && pf < f) win = smoothstep01(pf / f);
                 const float rem = (float)(s.repStart + s.repLen - (double)s.t);
                 if (rem < f) win *= smoothstep01(rem / f);
+                if (used < s.repLen * s.rate) win *= left <= 0.0 ? 0.0f : smoothstep01((float)(left / s.rate) / f);
                 win *= s.repGain;
                 yL = readCap(cap_[si][0], pos, s.capLen) * win;
                 yR = readCap(cap_[si][1], pos, s.capLen) * win;
@@ -720,17 +1041,82 @@ private:
                 yR = inR * win;
             }
         }
+        if (s.sweeping)
+        {
+            if (s.t % kSweepEvery == 0)
+            {
+                const float hz = s.sweepA * std::exp2(s.sweepRatio * (float)std::fmin(1.0, (double)s.t / s.shapeSamps));
+                s.filt[0].set(hz, 0.45f); s.filt[1].set(hz, 0.45f);
+            }
+            const auto mode = s.sweepHigh ? mpc::dsp::SVF::Mode::Highpass : mpc::dsp::SVF::Mode::Lowpass;
+            yL = s.filt[0].process(yL, mode);
+            yR = s.filt[1].process(yR, mode);
+        }
         ++s.t;
         wetL += yL * ev;
         wetR += yR * ev;
         evSum += ev;
     }
 
+    // Shuffle, Scratch, and the Reverse and Half Speed buttons: pieces of the history ring.
+    void runFromRing(Slot& s, int offset, float& yL, float& yR)
+    {
+        double x = 0.0;
+        float win = 1.0f;
+        if ((double)s.t >= s.spinFrom)
+        {
+            // the spin-back: thrown at four times speed from where the song is now, slowing to a stop
+            if (s.spinAbs < 0) s.spinAbs = writeAbs_;
+            const double k = (double)s.t - s.spinFrom, u = std::fmin(1.0, k / s.spinLen);
+            x = (double)s.spinAbs - 4.0 * s.spinLen * (u - 0.5 * u * u);
+            win = smoothstep01((float)k / s.repFade) * smoothstep01((float)(1.0 - u) * 5.0f);
+        }
+        else
+        {
+            while ((double)s.t - s.repStart >= s.repLen)
+            {
+                s.repStart += s.repLen;
+                s.repT0 = s.t;
+                ++s.repIndex;
+                beginRep(s);
+                WIPEOUT_REP_HOOK(offset, s.repIndex, s.repRev, s.repLen);
+            }
+            (void)offset;
+            const double p = (double)(s.t - s.repT0);
+            const float f = s.repFade;
+            double rem = std::fmin(s.repStart + s.repLen, s.spinFrom) - (double)s.t;
+            if (s.type == kTypeScratch)
+            {
+                // the hand slows into each turn; at the start of a push the record runs at twice its speed
+                double ph = p / s.repLen, size = s.repLen * 0.5;
+                if (s.gesture == 1) { x = 3.0 * size * ph; rem = std::fmin(rem, 0.5 * s.repLen - p); }     // push, cut the pull
+                else
+                {
+                    if (s.gesture == 2) { ph = 2.0 * ph; if (ph >= 1.0) ph -= 1.0; size *= 0.5; }          // two quick ones
+                    x = size * 4.0 * ph * (1.0 - ph);
+                    if (s.gesture == 3) x = size - x;                                                      // pull first
+                }
+                x += (double)s.srcAbs;
+            }
+            else if (s.type == kTypeReverse) x = (double)s.srcAbs - p;
+            else if (s.type == kTypeHalf)    x = (double)s.srcAbs + p * 0.5;
+            else x = (double)s.srcAbs + (s.repRev ? s.repLen * s.rate - 1.0 - p * s.rate : p * s.rate);    // Shuffle
+            if (s.repIndex > 0 && (float)p < f) win = smoothstep01((float)p / f);
+            if (rem < (double)f) win *= rem <= 0.0 ? 0.0f : smoothstep01((float)rem / f);
+            win *= s.repGain;
+        }
+        // never ahead of the song, never before its start, never past the end of the ring
+        x = std::fmin(x, (double)writeAbs_);
+        if (x < 0.0 || x < (double)(writeAbs_ - ringLen_ + 4)) return;
+        yL = readRing(ring_[0], x) * win;
+        yR = readRing(ring_[1], x) * win;
+    }
+
     // buffers (allocated in prepare)
     std::vector<float> ring_[2];
     std::vector<float> cap_[2][2];
     int       ringLen_ = 0, capMax_ = 0;
-    long long writeAbs_ = 0;
+    long long writeAbs_ = 0, histStart_ = 0;
     double    sr_ = 44100.0;
 
     Slot   slots_[2];
@@ -744,8 +1130,19 @@ private:
     float  envF_ = 0.0f, envRel_ = 0.999f;
     long long quietSamps_ = 0;
 
+    // the buttons
+    int  want_ = -1, pendMove_ = -1;
+    int  pressed_[kNumMoves] = {};       // 0 = up, otherwise the order they were pressed in
+    int  pressCount_ = 0;
+    int  shownNow_ = -1, shownRide_ = -1;
+
+    // settings read once per block
+    float  climb_ = 0.0f, rush_ = 0.0f, sweep_ = 0.0f;
+    bool   sweepHigh_ = false;
+    double barBeats_ = 4.0, spb_ = 22050.0, shapeBeats_ = 1.0, stopBeats_ = 1.0;
+
     // dice
-    Rng      patRng_, holdRng_;
+    Rng      patRng_, holdRng_, moveRng_;
     uint32_t seedRing_[16] = {};
     bool     lockActive_ = false;
     int      lockN_ = 0;
