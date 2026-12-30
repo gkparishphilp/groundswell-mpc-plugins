@@ -1,28 +1,141 @@
 {
-  "kit": "violet",
+  "layout": "banks",
+  "kit": {
+    "theme": "violet",
+    "accent": "fff078c8"
+  },
+  "style": {
+    "text": "fffaf4f8",
+    "muted": "ffccb4c8"
+  },
+  "header": {
+    "image": "wordmark.png"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "internal": [
+    "Heat"
+  ],
   "pages": [
     {
-      "name": "URCHIN",
-      "controls": [
-        { "param": "Drive",    "widget": "knob" },
-        { "param": "Spike",    "widget": "knob" },
-        { "param": "Tone",     "widget": "knob", "polarity": "bipolar" },
-        { "param": "Level",    "widget": "fader", "polarity": "bipolar" },
-
-        { "param": "Spine",    "widget": "knob", "overlay": "menu" },
-        { "param": "Bias",     "widget": "knob" },
-        { "param": "Bloom",    "widget": "knob" },
-        { "param": "Focus",    "widget": "switch" },
-
-        { "param": "Gate",     "widget": "knob" },
-        { "param": "Low Keep", "widget": "knob" },
-        { "param": "Blend",    "widget": "fader" },
-        { "param": "Output",   "widget": "fader", "polarity": "bipolar" },
-
-        { "param": "Stereo",   "widget": "switch" },
-        "empty",
-        "empty",
-        "empty"
+      "name": "PLAY",
+      "art": [
+        {
+          "image": "heat.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 440,
+          "param": "Heat",
+          "frames": 11
+        }
+      ],
+      "banks": [
+        {
+          "name": "Circuit",
+          "controls": [
+            "Spine",
+            "Drive",
+            "Spike",
+            {
+              "param": "Bias",
+              "liveText": true
+            }
+          ]
+        },
+        {
+          "name": "Hold",
+          "controls": [
+            {
+              "param": "Sting",
+              "widget": "hold"
+            },
+            {
+              "param": "Howl Now",
+              "widget": "hold"
+            },
+            "Sting Time",
+            "Blend"
+          ]
+        },
+        {
+          "name": "Feel",
+          "controls": [
+            "Tone",
+            "Focus",
+            "Bloom",
+            "Gate"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MOVE",
+      "art": [
+        {
+          "image": "heat.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 440,
+          "param": "Heat",
+          "frames": 11
+        }
+      ],
+      "banks": [
+        {
+          "name": "Howl",
+          "controls": [
+            "Howl",
+            {
+              "param": "Howl Pitch",
+              "widget": "knob"
+            }
+          ]
+        },
+        {
+          "name": "Pulse",
+          "controls": [
+            "Pulse",
+            "Pulse Rate",
+            "Pulse To",
+            "Pulse Shape"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MIX",
+      "art": [
+        {
+          "image": "heat.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 440,
+          "param": "Heat",
+          "frames": 11
+        }
+      ],
+      "banks": [
+        {
+          "name": "Level",
+          "controls": [
+            "Input",
+            "Input Level",
+            "Level",
+            "Output"
+          ]
+        },
+        {
+          "name": "Stereo and lows",
+          "controls": [
+            "Low Keep",
+            "Stereo",
+            "Spine R",
+            "Width"
+          ]
+        }
       ]
     }
   ]

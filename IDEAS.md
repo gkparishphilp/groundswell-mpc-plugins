@@ -86,6 +86,7 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   Keep for bass and kicks. 2x oversampled with anti-aliased (ADAA) shapers and an automatic level
   match; Mono core option. Custom panel from the user's urchin art. 1.1 added Split (a different
   Spine on each side, like two amps panned apart) with Width, and made Starve properly audible.
+  1.3: Sting and Howl buttons, the Wall and Chainsaw Spines, Pulse, Auto input, the standard layout, 22 programs.
 - **Wavetable Synth** (was Cuttlefish, renamed 2026-12-27): the everyday wavetable synth: two
   oscillators morphing through 17 generated, band-limited tables (analog shapes, PWM, sync, resonant
   sweep, vowels, formant, organ drawbars, EP tine, glass, metal, FM, fold, digital, hollow, brass,

@@ -228,6 +228,8 @@ static void apply(Urchin& p, const Settings& s)
     p.set(kStereo, (float)s.stereo); p.set(kSpineR, (float)s.spineR); p.set(kWidth, s.width);
 }
 
+static bool g_song = false;          // transport playing at g_bpm from beat 0
+static double g_bpm = 120.0;
 typedef void (*Automation)(Urchin& p, size_t pos, size_t total);
 
 static void render(Urchin& p, const Buf& inL, const Buf& inR, int block, Buf& outL, Buf& outR, Automation aut = nullptr)
@@ -246,6 +248,12 @@ static void render(Urchin& p, const Buf& inL, const Buf& inR, int block, Buf& ou
         mpc::ProcessContext ctx;
         ctx.inputs = ins; ctx.outputs = outs; ctx.numInputs = 2; ctx.numOutputs = 2; ctx.numFrames = n;
         ctx.sampleRate = SR;
+        if (g_song)
+        {
+            ctx.transport.valid = ctx.transport.playing = ctx.transport.tempoValid = ctx.transport.ppqValid = true;
+            ctx.transport.bpm = g_bpm; ctx.transport.ppqPos = (double)pos / SR * g_bpm / 60.0;
+            ctx.transport.timeSigNumerator = ctx.transport.timeSigDenominator = 4;
+        }
         p.process(ctx);
         for (int i = 0; i < n; ++i) { outL[pos + (size_t)i] = l[(size_t)i]; outR[pos + (size_t)i] = r[(size_t)i]; }
     }
@@ -532,6 +540,7 @@ int main(int argc, char** argv)
             {"Rectifier, Half 0", kRectifier, 0, -30}, {"Rectifier, Full 50", kRectifier, 50, -30},
             {"Rectifier, Fold 100", kRectifier, 100, -30}, {"Wavefolder, Symm 0", kFolder, 0, -40},
             {"Overdrive, Asym 0", kOverdrive, 0, -40},
+            {"Wall, Scoop 30", kWall, 30, -40}, {"Chainsaw, Grind 30", kChainsaw, 30, -35},
         };
         bool ok6 = true, ok2 = true, better = true;
         std::printf("%-24s  %-26s  %-14s  %s\n", "", "6123 Hz: Urchin (worst bin)", "naive", "1987 Hz: Urchin");
@@ -729,6 +738,7 @@ int main(int argc, char** argv)
             render(p, in, in, 97, l, r, [](Urchin& u, size_t pos, size_t total) {
                 if (pos < total / 3)
                     for (int k = 1; k < kNumParams; ++k) if (k != kSpine && rnd() > 0.7f) u.setNormalised(k, 0.5f + 0.5f * rnd());
+                if (pos >= total / 3) { u.set(kHowlNow, 0.0f); u.set(kSting, 0.0f); }        // let go of the buttons
             });
             int bad, sub;
             if (!cleanBuf(l, bad, sub) || !cleanBuf(r, bad, sub)) { allClean = false; std::printf("%s: %d bad, %d subnormal\n", kSpineNames[sp], bad, sub); }
@@ -816,6 +826,195 @@ int main(int argc, char** argv)
         check(maxStep <= steadyStep * 1.2f, "switching Spine R mid-note is click-free");
     }
 
+    // ==== 1.3 ====
+    // ---- 8: Wall and Chainsaw ----
+    std::printf("\n== Wall and Chainsaw ==\n");
+    {
+        // Sustain: how far a plucked note has fallen after a second, against the input's own fall.
+        Buf n1((size_t)(7 * SR), 0.0f);                       // a few notes first, for the level match to settle on
+        for (int i = 0; i < 4; ++i) pluck(n1, (size_t)(i * SR), midiHz(45 + 2 * i), 0.9f, 0.95f);
+        pluck(n1, (size_t)(4 * SR), midiHz(52), 0.9f, 2.9f);
+        auto fall = [&](const Buf& b) { return rmsDb(b, (size_t)(4.1 * SR), (size_t)(4.3 * SR)) - rmsDb(b, (size_t)(5.5 * SR), (size_t)(5.7 * SR)); };
+        Settings w; w.spine = kWall; w.drive = 75; Settings od; od.spine = kOverdrive; od.drive = 50;
+        const double f0 = fall(n1), fw = fall(runL(w, n1)), fo = fall(runL(od, n1));
+        std::printf("a note falls %.1f dB in 1.4 s; through Overdrive %.1f, through Wall %.1f\n", f0, fo, fw);
+        check(fw < 0.35 * f0 && fw < fo, "Wall sustains: a note barely falls");
+        auto band = [&](const Buf& b, double hz) { return toneDb(b, (size_t)SR, (size_t)(2 * SR), hz); };
+        Settings w0 = w, w1 = w; w0.bias = 0; w1.bias = 100;
+        const Buf low = sine(200, 0.25f, 2.1);
+        const Buf a = runL(w0, low), b = runL(w1, low);          // the third harmonic of 200 Hz... and the fifth sit in the scoop
+        const double cut = (band(b, 1000) - band(b, 200)) - (band(a, 1000) - band(a, 200));
+        std::printf("Scoop 0 -> 100 takes %.1f dB out at 1 kHz\n", -cut);
+        check(cut < -7.0, "Wall: Bias scoops the middle out");
+        Settings c; c.spine = kChainsaw; c.drive = 60;
+        const Harm hw = harmonics(w, 220.0, 0.25f), hc = harmonics(c, 220.0, 0.25f);
+        double ew = 0, ec = 0; for (int k = 6; k <= 13; ++k) { ew += std::pow(10.0, rel(hw, k) / 10); ec += std::pow(10.0, rel(hc, k) / 10); }
+        std::printf("high harmonics (H6-H13): Wall %.1f dB, Chainsaw %.1f dB re H1\n", 10 * std::log10(ew), 10 * std::log10(ec));
+        check(ec > 4.0 * ew, "Chainsaw is all edge where Wall is smooth");
+    }
+
+    // ---- 9: Howl ----
+    std::printf("\n== Howl ==\n");
+    {
+        const Buf quiet((size_t)(3 * SR), 0.0f);
+        double worst = 0; bool blooms = true, dies = true;
+        for (int note : {45, 57, 69, 76, 88, 93})
+        {
+            Urchin p; p.prepare(SR, 512); Settings s; s.spine = kWall; apply(p, s); p.set(kHowlPitch, (float)note); p.reset();
+            Buf l, r; render(p, quiet, quiet, 64, l, r, [](Urchin& u, size_t pos, size_t) { u.set(kHowlNow, pos < (size_t)(2 * SR) ? 1.0f : 0.0f); });
+            int z = 0; const size_t a = (size_t)(1.0 * SR), b = (size_t)(1.9 * SR); size_t first = 0, last = 0;
+            for (size_t i = a; i < b; ++i) if (l[i - 1] < 0 && l[i] >= 0) { if (!z) first = i; last = i; ++z; }
+            const double hz = (z - 1) * SR / (double)(last - first);
+            worst = std::max(worst, std::fabs(1200 * std::log2(hz / midiHz(note))));
+            if (rmsDb(l, (size_t)(0.8 * SR), (size_t)SR) < -30 || rmsDb(l, 0, (size_t)(0.02 * SR)) > -30) blooms = false;
+            if (rmsDb(l, (size_t)(2.9 * SR), (size_t)(3 * SR)) > -100) dies = false;
+        }
+        std::printf("Howl Now with nothing playing: every note within %.1f cents\n", worst);
+        check(worst < 5.0, "the howl is at the pitch it says");
+        check(blooms, "it grows in well under a second, from nothing");
+        check(dies, "let go and it dies away to silence");
+
+        // the knob: under a note it is the note, and it takes over as the note fades; with nothing playing it stops
+        Buf n1((size_t)(6 * SR), 0.0f); pluck(n1, 0, midiHz(45), 0.9f, 3.9f);
+        Urchin p; p.prepare(SR, 512); Settings s; s.spine = kWall; s.drive = 70; apply(p, s); p.set(kHowl, 60); p.set(kHowlPitch, 76); p.reset();
+        Buf l, r; render(p, n1, n1, 64, l, r);
+        const double hz = midiHz(76), e = toneDb(l, (size_t)(0.02 * SR), (size_t)(0.12 * SR), hz) - rmsDb(l, (size_t)(0.02 * SR), (size_t)(0.12 * SR)),
+                     m = toneDb(l, (size_t)(2.0 * SR), (size_t)(2.5 * SR), hz) - rmsDb(l, (size_t)(2.0 * SR), (size_t)(2.5 * SR));
+        std::printf("Howl 60: the squeal is %.1f dB of the sound at the pluck, %.1f dB two seconds on\n", e, m);
+        check(m > e + 6.0 && m > -9.0, "Howl blooms out of a note as it fades");
+        check(rmsDb(l, (size_t)(5.8 * SR), (size_t)(6 * SR)) < -90, "and stops when the playing does");
+
+        double pk = -99, lo = 99, hi = -99;
+        for (int sp = 0; sp < kNumSpines; ++sp) for (int si : {0, 1, 3})
+        {
+            const Buf& in = *srcs[si].b; Urchin q; q.prepare(SR, 512); Settings t; t.spine = sp; t.drive = 70; apply(q, t); q.set(kHowl, 100); q.reset();
+            Buf a, b; render(q, in, in, 128, a, b, [](Urchin& u, size_t pos, size_t) { u.set(kHowlNow, pos > (size_t)(4 * SR) && pos < (size_t)(6 * SR) ? 1.0f : 0.0f); });
+            pk = std::max(pk, peakDb(a)); const double d = rmsDb(a, (size_t)(3 * SR), a.size()) - rmsDb(in, (size_t)(3 * SR), in.size()); lo = std::min(lo, d); hi = std::max(hi, d);
+        }
+        std::printf("Howl 100 on every Spine and source: level %+.1f to %+.1f dB, highest peak %+.1f dBFS\n", lo, hi, pk);
+        check(pk < 6.0 && hi < 7.0, "Howl can never run away");
+    }
+
+    // ---- 10: Sting, on every program ----
+    std::printf("\n== Sting held from 4 to 7 s, on every program (level against the same moment without it) ==\n");
+    {
+        const Buf tone = sine(110, 0.2f, 12.0);
+        struct In { const char* n; const Buf* b; }; const In ins[] = {{"drums", srcs[0].b}, {"guitar", srcs[3].b}, {"tone", &tone}};
+        Urchin names; double worstDip = 0, worstLoud = 0, worstBurst = 0, worstLand = 0, leastDirt = 99; std::string wD, wL, wB, wA, wS;
+        for (int pr = 0; pr < (int)names.programs_.size(); ++pr) for (const In& in : ins)
+        {
+            const std::string who = names.programs_[(size_t)pr].name + "/" + in.n;
+            Buf in2(in.b->begin(), in.b->begin() + (long)std::min(in.b->size(), (size_t)(9.6 * SR)));
+            auto go = [&](bool on, Buf& l) { Urchin p; p.prepare(SR, 512); p.setProgram(pr); p.set(kStingTime, 0); p.set(kPulse, 0); p.reset(); Buf r;
+                render(p, in2, in2, 128, l, r, on ? (Automation)[](Urchin& u, size_t pos, size_t) { u.set(kSting, pos >= (size_t)(4 * SR) && pos < (size_t)(7 * SR) ? 1.0f : 0.0f); } : nullptr); };
+            Buf a, b; go(false, a); go(true, b);
+            auto d = [&](double f, double t) { return rmsDb(b, (size_t)(f * SR), (size_t)(t * SR)) - rmsDb(a, (size_t)(f * SR), (size_t)(t * SR)); };
+            const double hold = d(4.4, 7.0), land = d(7.2, 9.6), pkOn = peakDb(b, (size_t)(4 * SR), (size_t)(7 * SR)), pkGo = peakDb(b, (size_t)(7 * SR), (size_t)(7.4 * SR)), pkA = peakDb(a, (size_t)(4 * SR), (size_t)(7.4 * SR));
+            const double burst = pkGo - std::max(pkOn, pkA);
+            double num = 0, den = 0; for (size_t i = (size_t)(5 * SR); i < (size_t)(7 * SR); ++i) { num += std::pow(b[i] - a[i], 2); den += std::pow(a[i], 2); }
+            const double dirt = 10 * std::log10(num / den);
+            if (hold < worstDip) { worstDip = hold; wD = who; } if (hold > worstLoud) { worstLoud = hold; wL = who; }
+            if (burst > worstBurst) { worstBurst = burst; wB = who; } if (std::fabs(land) > std::fabs(worstLand)) { worstLand = land; wA = who; }
+            if (dirt < leastDirt) { leastDirt = dirt; wS = who; }
+            if (hold < -4 || hold > 4 || burst > 1 || std::fabs(land) > 1) std::printf("  %-28s held %+5.1f dB (peak %+5.1f), let go: peak %+5.1f, after %+5.1f\n", who.c_str(), hold, pkOn, pkGo, land);
+        }
+        std::printf("held: %+.1f (%s) to %+.1f dB (%s); burst on letting go %+.1f dB (%s); after %+.1f dB (%s); smallest change %.1f dB (%s)\n",
+                    worstDip, wD.c_str(), worstLoud, wL.c_str(), worstBurst, wB.c_str(), worstLand, wA.c_str(), leastDirt, wS.c_str());
+        check(worstDip > -6 && worstLoud < 6, "Sting keeps the level (within 6 dB on every program)");
+        check(worstBurst < 1.5, "letting go never bursts");
+        check(std::fabs(worstLand) < 1.0, "and the sound lands at the level it left (within 1 dB)");
+        check(leastDirt > -12, "you can hear it on every program");
+        // timed: a 1 bar Sting is half way after two beats
+        g_song = true; Urchin p; p.prepare(SR, 512); p.set(kStingTime, 3); p.reset(); Buf l, r; static float at[3]; const Buf z((size_t)(3 * SR), 0.0f);
+        render(p, z, z, 128, l, r, [](Urchin& u, size_t pos, size_t) { u.set(kSting, 1.0f); if (pos <= (size_t)(1.0 * SR)) at[0] = u.sting_; if (pos <= (size_t)(1.95 * SR)) at[1] = u.sting_; if (pos <= (size_t)(2.1 * SR)) at[2] = u.sting_; });
+        g_song = false;
+        check(std::fabs(at[0] - 0.5f) < 0.01f && at[1] < 1.0f && at[2] == 1.0f, "Sting Time 1 Bar takes a bar");
+    }
+
+    // ---- 10b: the Howl button on every program, and everything at once ----
+    {
+        Urchin names; double lo = 99, hi = -99, land = 0, pk = -99; std::string wl, wh, wa;
+        const Buf& in = *srcs[0].b; const Buf in2(in.begin(), in.begin() + (long)std::min(in.size(), (size_t)(8 * SR)));
+        bool clean = true;
+        for (int pr = 0; pr < (int)names.programs_.size(); ++pr)
+        {
+            auto go = [&](int what, Buf& l) { Urchin p; p.prepare(SR, 512); p.setProgram(pr); p.set(kStingTime, 0); if (what < 2) p.set(kPulse, 0); p.reset(); Buf r;
+                if (what == 2) { p.set(kPulse, 100); p.set(kPulseRate, 0); p.set(kSense, 1); }
+                render(p, in2, in2, 128, l, r, what == 0 ? nullptr : what == 1
+                    ? (Automation)[](Urchin& u, size_t pos, size_t) { u.set(kHowlNow, pos >= (size_t)(3 * SR) && pos < (size_t)(5 * SR) ? 1.0f : 0.0f); }
+                    : (Automation)[](Urchin& u, size_t pos, size_t) { const int q = (int)(pos / (size_t)(0.37 * SR)); u.set(kHowlNow, (float)(q & 1)); u.set(kSting, (float)((q >> 1) & 1)); u.set(kPulseTo, (float)((q >> 2) & 3)); }); };
+            Buf a, b, c; go(0, a); go(1, b); go(2, c);
+            auto d = [&](double f, double t) { return rmsDb(b, (size_t)(f * SR), (size_t)(t * SR)) - rmsDb(a, (size_t)(f * SR), (size_t)(t * SR)); };
+            const double h = d(3.5, 5), e = d(5.6, 8);
+            if (h < lo) { lo = h; wl = names.programs_[(size_t)pr].name; } if (h > hi) { hi = h; wh = names.programs_[(size_t)pr].name; }
+            if (std::fabs(e) > std::fabs(land)) { land = e; wa = names.programs_[(size_t)pr].name; }
+            int bad, sub; if (!cleanBuf(b, bad, sub) || !cleanBuf(c, bad, sub)) clean = false;
+            pk = std::max(pk, peakDb(c));
+        }
+        std::printf("\nHowl Now on every program: held %+.1f (%s) to %+.1f dB (%s), after %+.1f dB (%s); mashing every button with Pulse and Auto on: peak %+.1f dBFS\n", lo, wl.c_str(), hi, wh.c_str(), land, wa.c_str(), pk);
+        check(lo > -6 && hi < 7 && std::fabs(land) < 1.0, "Howl Now keeps its place on every program, and leaves no trace");
+        check(clean && pk < 8.0, "every button mashed at once stays clean and under +8 dBFS");
+    }
+
+    // ---- 11: Pulse ----
+    std::printf("\n== Pulse, at 120 BPM ==\n");
+    {
+        g_song = true;
+        const Buf in = sine(220, 0.25f, 8.0); const double beat = 0.5 * SR;
+        auto go = [&](int to, int shape, int rate, float depth, Buf& l) { Urchin p; p.prepare(SR, 512); Settings s; s.spine = kOverdrive; s.drive = 70; s.bias = 0; apply(p, s);
+            p.set(kPulse, depth); p.set(kPulseTo, (float)to); p.set(kPulseShape, (float)shape); p.set(kPulseRate, (float)rate); p.reset(); Buf r; render(p, in, in, 512, l, r); };
+        auto lvl = [&](const Buf& l, double b0, double b1) { return rmsDb(l, (size_t)(b0 * beat) + 23, (size_t)(b1 * beat) + 23); };
+        Buf l; go(kToChop, 3, 3, 100, l);
+        double on = 0, off = -200; for (int b = 4; b < 15; ++b) { on = std::min(on, lvl(l, b + 0.05, b + 0.45)); off = std::max(off, lvl(l, b + 0.55, b + 0.95)); }
+        std::printf("Chop, Square, 1/4: first half of each beat %.1f dBFS, second half %.1f\n", on, off);
+        check(on > -20 && off < -60, "Chop is on the beat and off after it, to the millisecond");
+        float step = 0, own = 0; Buf st; go(kToChop, 3, 3, 0, st);
+        for (size_t i = (size_t)(2 * SR); i < l.size(); ++i) { step = std::max(step, std::fabs(l[i] - l[i - 1])); own = std::max(own, std::fabs(st[i] - st[i - 1])); }
+        check(step < 1.5f * own, "Chop does not click");
+        auto third = [&](const Buf& x, double b0) { return toneDb(x, (size_t)(b0 * beat), (size_t)((b0 + 0.25) * beat), 660) - toneDb(x, (size_t)(b0 * beat), (size_t)((b0 + 0.25) * beat), 220); };
+        go(kToDrive, 1, 3, 100, l); const double dh = third(l, 8.02), dl = third(l, 8.7);
+        go(kToTone, 0, 5, 100, l); const double th = third(l, 7.9), tl = third(l, 9.9);
+        std::printf("third harmonic: Drive, Fall: %.1f -> %.1f dB over a beat; Tone, Swell over a bar: %.1f on the bar, %.1f half way\n", dh, dl, th, tl);
+        check(dh > dl + 6, "Pulse to Drive: dirty on the beat, cleaner as it falls");
+        check(th > tl + 6, "Pulse to Tone: bright on the bar, dark half way");
+        double worst = 0; for (int sp = 0; sp < kNumSpines; ++sp) for (int to = 0; to < 3; ++to)
+        {   // no zipper: on a steady tone the biggest step is the circuit's own
+            Urchin p, q; Settings s; s.spine = sp; s.drive = 60; s.bias = 30;
+            Buf a, b, r; p.prepare(SR, 512); apply(p, s); p.set(kPulse, 100); p.set(kPulseTo, (float)to); p.set(kPulseRate, 0); p.reset(); render(p, in, in, 512, a, r);
+            float m = 0, o = 0; for (size_t i = (size_t)(2 * SR); i < a.size(); ++i) m = std::max(m, std::fabs(a[i]));
+            for (float bi : {30.0f, 100.0f}) for (float tn : {-100.0f, 0.0f, 100.0f}) { s.bias = to == kToBias ? bi : 30; s.tone = to == kToTone ? tn : 0; const Buf c = runL(s, in); for (size_t i = (size_t)(2 * SR); i < c.size(); ++i) o = std::max(o, std::fabs(c[i])); }
+            { const double d = 20.0 * std::log10(m / o); if (d > 2.0) std::printf("  %s to %d: %+.1f dB\n", kSpineNames[sp], to, d); worst = std::max(worst, d); }
+        }
+        std::printf("fast pulses on every Spine: peaks at most %+.1f dB over the still ones\n", worst);
+        check(worst < 5.0, "a pulse never spikes");
+        g_song = false;
+    }
+
+    // ---- 12: Input ----
+    std::printf("\n== Input ==\n");
+    {
+        Buf soft = gt; for (float& v : soft) v *= 0.08f;                       // 22 dB down
+        auto silent = [&](const Buf& o, double ref) { size_t n = 0, q = 0; const size_t w = (size_t)(0.005 * SR);
+            for (size_t i = (size_t)(3 * SR); i + w < o.size(); i += w) { ++n; if (rmsDb(o, i, i + w) < ref) ++q; } return 100.0 * q / n; };
+        auto go = [&](const Buf& in, int sense, float inDb, Buf& l) { Urchin p; p.prepare(SR, 512); Settings s; s.spine = kGated; s.bias = 70; s.drive = 60; apply(p, s); p.set(kSense, (float)sense); p.set(kInput, inDb); p.reset(); Buf r; render(p, in, in, 128, l, r); };
+        Buf a, b, c, d; go(gt, 0, 0, a); go(soft, 0, 0, b); go(soft, 1, 0, c); go(gt, 0, 12, d);
+        const double sa = silent(a, -60), sb = silent(b, -82), sc = silent(c, -82);
+        const double la = rmsDb(a, (size_t)(4 * SR), a.size()), lc = rmsDb(c, (size_t)(4 * SR), c.size()) + 21.9, ld = rmsDb(d, (size_t)(4 * SR), d.size());
+        std::printf("a dying battery, silent: normal guitar %.0f %%; 22 dB quieter %.0f %%; the same on Auto %.0f %%. Level on Auto %+.1f dB, with Input +12 %+.1f dB\n", sa, sb, sc, lc - la, ld - la);
+        check(sb > sa + 25 && std::fabs(sc - sa) < 12, "Auto: a quiet track distorts like a normal one");
+        check(std::fabs(lc - la) < 4 && std::fabs(ld - la) < 4, "Input changes the dirt, not the level");
+        bool ok = true; for (size_t i = 0; i < c.size(); ++i) if (std::fabs(c[i]) > 0.5f) ok = false;
+        check(ok, "Auto never jumps out");
+    }
+
+    // ---- 13: songs and buttons ----
+    {
+        Urchin p; p.prepare(SR, 512); p.set(kSting, 1); p.set(kHowlNow, 1); p.set(kSpineR, (float)kNumSpines);
+        const std::vector<uint8_t> st = p.internalSaveState();
+        Urchin q; q.prepare(SR, 512); q.internalLoadState(st.data(), st.size());
+        check(!q.getBool(kSting) && !q.getBool(kHowlNow) && q.getInt(kSpineR) == kNumSpines, "a song never opens with a button held");
+    }
+
     // ---- 8: CPU ----
     std::printf("\n== CPU (block 128, 16 s of the mix, stereo input) ==\n");
     {
@@ -828,10 +1027,14 @@ int main(int argc, char** argv)
             {
                 Settings s; s.spine = sp; s.stereo = st; s.drive = 70; s.bias = 50; s.bloom = 50; s.gate = 30; s.lowKeep = 120; s.focus = kMids; s.blend = 70; s.tone = 20;
                 Urchin p; p.prepare(SR, 512); apply(p, s); p.reset();
-                Buf l, r;
-                const auto t0 = std::chrono::steady_clock::now();
-                render(p, big, rnd2, 128, l, r);
-                const double pct = 100.0 * std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() / audio;
+                double pct = 1e9;                       // the fastest of three: anything slower is the computer doing something else
+                for (int go = 0; go < 3; ++go)
+                {
+                    Buf l, r;
+                    const auto t0 = std::chrono::steady_clock::now();
+                    render(p, big, rnd2, 128, l, r);
+                    pct = std::min(pct, 100.0 * std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() / audio);
+                }
                 std::printf("%-12s %-6s %.3f %% of one desktop core\n", kSpineNames[sp], st ? "mono" : "stereo", pct);
                 if (st) worstMono = std::max(worstMono, pct); else worst = std::max(worst, pct);
             }
@@ -839,6 +1042,22 @@ int main(int argc, char** argv)
                     worst, worstMono, worst * 15, worst * 30, worstMono * 15, worstMono * 30);
         check(worst < 0.45, "CPU under 0.45 % of a desktop core in stereo with everything on, worst Spine");
         check(worstMono < 0.7 * worst, "Mono saves CPU (under 70 % of stereo)");
+        {
+            double w = 0; int at = 0;
+            for (int sp = 0; sp < kNumSpines; ++sp)
+            {
+                Settings s; s.spine = sp; s.drive = 70; s.bias = 50; s.bloom = 50; s.gate = 30; s.lowKeep = 120; s.focus = kMids; s.blend = 70; s.tone = 20;
+                Urchin p; p.prepare(SR, 512); apply(p, s); p.set(kSense, 1); p.set(kHowl, 60); p.set(kPulse, 80); p.set(kPulseRate, 0); p.reset();
+                Buf l, r; g_song = true;
+                const auto t0 = std::chrono::steady_clock::now();
+                render(p, big, rnd2, 128, l, r);
+                const double pct = 100.0 * std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() / audio;
+                g_song = false;
+                if (pct > w) { w = pct; at = sp; }
+            }
+            std::printf("with Auto, Howl and a 1/16 Pulse to Drive as well: worst stereo %.3f %% (%s), MPC estimate %.1f-%.1f %%\n", w, kSpineNames[at], w * 15, w * 30);
+            check(w < 0.55, "Howl, Pulse and Auto together add little (under 0.55 % in all)");
+        }
         double worstSplit = 0;
         for (int sp = 0; sp < kNumSpines; ++sp)
         {

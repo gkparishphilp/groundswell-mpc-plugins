@@ -1,6 +1,6 @@
 // Urchin - a spiky fuzz and distortion box with real character. Groundswell, MIT.
 //
-// Six Spines, each its own little circuit rather than another curve:
+// Eight Spines, each its own little circuit rather than another curve:
 //   Gated Fuzz    a starved transistor fuzz: asymmetric hard clipping, a crossover dead zone that
 //                 widens as the "battery" dies (Bias = Starve), and a bias point that chokes after
 //                 loud notes, so decays sputter and gate.
@@ -16,6 +16,8 @@
 //                 and again, for synthy spikes (Bias = symmetry offset, even harmonics).
 //   Overdrive     a smooth, mid-focused soft clipper with a clean path beside it: the sane one
 //                 (Bias = asymmetry).
+//   Wall          two soft clippers in a row, a low-pass between them: thick, smooth, endless (Bias = mid scoop).
+//   Chainsaw      two hard clippers, the lows kept out, a peak in the upper mids: tight and grinding (Bias = grind).
 //
 // Signal flow (per sample unless noted):
 //
@@ -35,6 +37,9 @@
 //                                         Blend: dry x min(1, 2(1-b)) + wet x min(1, 2b)
 //                                                                            │
 //                                                                         Output -> L, R
+//
+// 1.3: Input (and its Auto) is a gain before all of this, taken back after the circuit. Howl adds a tuned squeal at the
+// circuit's input. Sting (hold) swells Spike, Drive and Blend to the top. Pulse moves Drive, Bias or Tone, or chops, in time.
 //
 // Split: set Spine R to a circuit and the (mono-summed) input runs through Spine on the left and
 // Spine R on the right, like two amps panned apart; Width brings them back towards the middle.
@@ -80,13 +85,27 @@ enum ParamIndex
     kStereo,       // Stereo (two cores) or Mono (one core on L+R, half the CPU)
     kSpineR,       // Same, or a second Spine for the right side: Split mode (L+R into two circuits, one per side)
     kWidth,        // % width of the distorted signal: 0 = both sides in the middle, 100 = as is
+    // 1.3
+    kInput,        // dB into the circuit, taken back after it: how hard the track hits it, not how loud it is
+    kSense,        // Manual, or Auto: the input is brought to the level the circuits are made for
+    kHowl,         // % feedback: a squeal that blooms under the notes
+    kHowlPitch,    // the note it squeals at
+    kHowlNow,      // hold button: full howl, whatever is playing
+    kSting,        // hold button: swell into full ruin, let go to snap back
+    kStingTime,    // how long the swell takes
+    kPulse,        // % how far the pulse moves its target, in time with the song
+    kPulseRate,    // 1/16 .. 4 bars
+    kPulseTo,      // Drive, Bias, Tone or Chop
+    kPulseShape,   // Swell, Fall, Rise or Square
+    kHeat,         // display: how hard the circuit is being hit
     kNumParams
 };
 
-enum Spine { kGated = 0, kOctave, kSpeaker, kRectifier, kFolder, kOverdrive, kNumSpines };
+enum Spine { kGated = 0, kOctave, kSpeaker, kRectifier, kFolder, kOverdrive, kWall, kChainsaw, kNumSpines };
+enum PulseTo { kToDrive = 0, kToBias, kToTone, kToChop };
 enum Focus { kFlat = 0, kMids, kLows };
 
-const char* const kSpineNames[kNumSpines] = {"Gated Fuzz", "Octave Fuzz", "Torn Speaker", "Rectifier", "Wavefolder", "Overdrive"};
+const char* const kSpineNames[kNumSpines] = {"Gated Fuzz", "Octave Fuzz", "Torn Speaker", "Rectifier", "Wavefolder", "Overdrive", "Wall", "Chainsaw"};
 
 // Per-Spine voicing: the drive range, the coupling high-pass before it, and the filters after it
 // that stand in for the rest of the circuit (tone caps, speaker, output stage).
@@ -109,15 +128,32 @@ const SpineDef kSpines[kNumSpines] = {
     {  0.0f, 22.0f,  8.0f,  40.0f, 9000.0f, 0.70f,    0.0f, 0.0f, 0.7f, 15.0f,  0.5f },   // Rectifier (drive = folds)
     {  6.0f, 30.0f, 10.0f,  25.0f, 12000.0f, 0.70f,   0.0f, 0.0f, 0.7f, 15.0f,  0.0f },   // Wavefolder
     {  0.0f, 36.0f, 18.0f, 250.0f, 6500.0f, 0.70f,    0.0f, 0.0f, 0.7f, 15.0f,  3.5f },   // Overdrive
+    { 14.0f, 58.0f, 10.0f,  70.0f, 4200.0f, 0.60f,  800.0f, -6.0f, 0.6f, 20.0f, 4.5f },   // Wall (Bias sets the scoop's depth)
+    { 16.0f, 60.0f,  8.0f, 180.0f, 5600.0f, 0.90f, 1200.0f, 7.0f, 0.9f, 50.0f, -2.0f },   // Chainsaw (Bias moves the peak up)
 };
 
 constexpr float kOdClean = 0.35f;        // Overdrive: the clean path beside the clipper
 constexpr float kOctFront = 2.0f;        // Octave Fuzz: fixed gain into the first (soft) stage
+constexpr float kSawLpHz = 5000.0f;      // Chainsaw: the same place, only to keep the second stage from aliasing
+constexpr float kWallLpHz = 2800.0f;     // Wall: the low-pass between its two stages, which makes it smooth
 constexpr float kFoldLpHz = 2500.0f;     // Rectifier, Wavefolder: one-pole low-pass in front of the fold
 constexpr int kDynEvery = 16;            // Bloom/sputter shaper parameters update every 16 samples
 constexpr float kRefAmp = 0.25f;         // the auto level is matched for a sine at this peak (-12 dBFS)
 constexpr float kLowKeepOff = 20.5f;     // Low Keep at (or below) this is Off
 constexpr int kLatency = ur::kOversampleLatency;
+
+// ---- 1.3: the buttons, the pulse and the howl ----
+constexpr float kStingBeats[6] = {0.0f, 1.0f, 2.0f, 4.0f, 8.0f, 16.0f};
+constexpr float kStingMs = 30.0f, kStingBackMs = 60.0f;       // Instant, and the way back
+constexpr float kStingDrive = 0.75f;                          // Drive goes at least this high
+constexpr float kStingLiftDb = 18.0f;                         // how far the lift may go
+constexpr double kPulseBeats[5] = {0.25, 1.0 / 3.0, 0.5, 1.0, 2.0};     // then 1, 2 and 4 bars
+constexpr int   kPulsePiece = 128, kStingPiece = 64;          // samples between control updates while they move
+constexpr float kHowlLevel = 0.5f;                            // the squeal at the circuit's input, Howl 100
+constexpr float kHowlNow100 = 0.9f;                           // the button is Howl at 90 %
+constexpr float kSenseRef = 0.3f;                             // Auto brings peaks to about -10 dBFS
+
+inline float ease(float x) { return x * x * (3.0f - 2.0f * x); }
 
 struct Glide
 {
@@ -141,7 +177,7 @@ public:
     {
         addParam(mpc::floatParam ("output",   "Output",   -24.0f, 12.0f, 0.0f, "", 1));     // "dB" from formatValue
         addParam(mpc::choiceParam("spine",    "Spine",    {kSpineNames[0], kSpineNames[1], kSpineNames[2],
-                                                           kSpineNames[3], kSpineNames[4], kSpineNames[5]}, kGated));
+                                                           kSpineNames[3], kSpineNames[4], kSpineNames[5], kSpineNames[6], kSpineNames[7]}, kGated));
         addParam(mpc::floatParam ("drive",    "Drive",    0.0f, 100.0f, 50.0f, "%", 0));
         addParam(mpc::floatParam ("spike",    "Spike",    0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::floatParam ("tone",     "Tone",     -100.0f, 100.0f, 0.0f, "", 0));    // text from formatValue
@@ -154,21 +190,75 @@ public:
         addParam(mpc::floatParam ("level",    "Level",    -24.0f, 12.0f, 0.0f, "", 1));      // "dB" from formatValue
         addParam(mpc::choiceParam("stereo",   "Stereo",   {"Stereo", "Mono"}, 0));
         addParam(mpc::choiceParam("spine_r",  "Spine R",  {"Same", kSpineNames[0], kSpineNames[1], kSpineNames[2],
-                                                           kSpineNames[3], kSpineNames[4], kSpineNames[5]}, 0));
+                                                           kSpineNames[3], kSpineNames[4], kSpineNames[5], kSpineNames[6], kSpineNames[7]}, 0));
         addParam(mpc::floatParam ("width",    "Width",    0.0f, 100.0f, 100.0f, "%", 0));
+
+        // 1.3
+        auto hold = [this](const char* id, const char* name) { mpc::Param b = mpc::boolParam(id, name, false); b.saved = false; addParam(b); };
+        addParam(mpc::floatParam ("input",     "Input",      -24.0f, 24.0f, 0.0f, "", 1));   // "dB" from formatValue
+        addParam(mpc::choiceParam("sense",     "Input Level", {"Manual", "Auto"}, 0));
+        addParam(mpc::floatParam ("howl",      "Howl",       0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::intParam   ("howlpitch", "Howl Pitch", 45, 93, 76));                   // a note name from formatValue
+        hold("howlnow", "Howl Now");                           // a song never loads with a finger on a button
+        hold("sting",   "Sting");
+        addParam(mpc::choiceParam("stingtime", "Sting Time", {"Instant", "1/4", "1/2", "1 Bar", "2 Bars", "4 Bars"}, 0));
+        addParam(mpc::floatParam ("pulse",     "Pulse",      0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::choiceParam("pulserate", "Pulse Rate", {"1/16", "1/8T", "1/8", "1/4", "1/2", "1 Bar", "2 Bars", "4 Bars"}, 3));
+        addParam(mpc::choiceParam("pulseto",   "Pulse To",   {"Drive", "Bias", "Tone", "Chop"}, 0));
+        addParam(mpc::choiceParam("pulseshape", "Pulse Shape", {"Swell", "Fall", "Rise", "Square"}, 0));
+        {
+            mpc::Param m = mpc::floatParam("heat", "Heat", 0.0f, 1.0f, 0.0f, "", 2);
+            m.automatable = false; m.saved = false;
+            addParam(m);
+        }
 
         // Spine R values: 0 = Same, 1 + Spine = that Spine on the right.
         //                                Out  Spine       Drive Spike Tone Focus  Bias Bloom Gate Blend LowK  Level St SpineR          Width
-        addProgram("Drum Smasher",      { 0.0f, kGated,     70,   0,   15, kMids,  15,  50,   0,   55,   20,  0.0f, 0, 0,              100 });
-        addProgram("Bass Grind",        { 0.0f, kRectifier, 60,   0,  -10, kMids,  20,  30,   0,  100,  130,  0.0f, 1, 0,              100 });
-        addProgram("Dying Battery",     { 0.0f, kGated,     75,   0,  -20, kFlat,  75,  40,  25,  100,   20,  0.0f, 1, 0,              100 });
-        addProgram("Octave Spit",       { 0.0f, kOctave,    65,   0,   10, kMids,  80,  30,  15,  100,   20,  0.0f, 1, 0,              100 });
-        addProgram("Torn Speaker",      { 0.0f, kSpeaker,   55,   0,    0, kFlat,  60,  30,   0,  100,   20,  0.0f, 0, 0,              100 });
-        addProgram("Folded Synth",      { 0.0f, kFolder,    55,   0,    5, kFlat,  20,  10,   0,  100,   20,  0.0f, 0, 0,              100 });
-        addProgram("Gentle Hair",       { 0.0f, kOverdrive, 25,   0,    0, kMids,  15,  15,   0,   70,   20,  0.0f, 0, 0,              100 });
-        addProgram("Total Urchin",      { 0.0f, kRectifier, 85,  80,   20, kMids,  90,  60,  60,  100,   20,  0.0f, 0, 0,              100 });
-        addProgram("Twin Amps",         { 0.0f, kOverdrive, 55,   0,    0, kMids,  20,  25,   0,  100,   20,  0.0f, 0, 1 + kGated,     100 });
-        addProgram("Split Spit",        { 0.0f, kOctave,    55,   0,    5, kMids,  70,  25,  10,  100,   20,  0.0f, 0, 1 + kSpeaker,    80 });
+        // Drums and whole beats
+        row("Drum Smasher",      { 0.0f, kGated,     70,   0,   15, kMids,  15,  50,   0,   55,   20,  0.0f, 0, 0,              100 });
+        prog("Glue Fuzz",        {{kSpine, kOverdrive}, {kDrive, 40}, {kBias, 20}, {kBloom, 35}, {kFocus, kMids}, {kBlend, 45}, {kLevel, -4}, {kSense, 1}});
+        prog("Crushed Room",     {{kSpine, kWall}, {kDrive, 60}, {kBias, 45}, {kBloom, 70}, {kBlend, 50}, {kLevel, -4}});
+        // Bass
+        row("Bass Grind",        { 0.0f, kRectifier, 60,   0,  -10, kMids,  20,  30,   0,  100,  130,  0.0f, 1, 0,              100 });
+        prog("Chain Bass",       {{kSpine, kChainsaw}, {kDrive, 35}, {kBias, 10}, {kTone, -10}, {kLowKeep, 120}, {kStereo, 1}});
+        // Notes: guitars, keys, synths
+        row("Dying Battery",     { 0.0f, kGated,     75,   0,  -20, kFlat,  75,  40,  25,  100,   20,  0.0f, 1, 0,              100 });
+        row("Octave Spit",       { 0.0f, kOctave,    65,   0,   10, kMids,  80,  30,  15,  100,   20,  0.0f, 1, 0,              100 });
+        row("Torn Speaker",      { 0.0f, kSpeaker,   55,   0,    0, kFlat,  60,  30,   0,  100,   20,  0.0f, 0, 0,              100 });
+        row("Folded Synth",      { 0.0f, kFolder,    55,   0,    5, kFlat,  20,  10,   0,  100,   20,  0.0f, 0, 0,              100 });
+        row("Gentle Hair",       { 0.0f, kOverdrive, 25,   0,    0, kMids,  15,  15,   0,   70,   20,  0.0f, 0, 0,              100 });
+        prog("Endless Wall",     {{kSpine, kWall}, {kDrive, 80}, {kBias, 55}, {kBloom, 10}});
+        prog("Tight Chainsaw",   {{kSpine, kChainsaw}, {kDrive, 65}, {kBias, 35}, {kBloom, 0}, {kGate, 30}, {kStereo, 1}});
+        // Two circuits
+        row("Twin Amps",         { 0.0f, kOverdrive, 55,   0,    0, kMids,  20,  25,   0,  100,   20,  0.0f, 0, 1 + kGated,     100 });
+        row("Split Spit",        { 0.0f, kOctave,    55,   0,    5, kMids,  70,  25,  10,  100,   20,  0.0f, 0, 1 + kSpeaker,    80 });
+        prog("Wall And Saw",     {{kSpine, kWall}, {kSpineR, 1 + kChainsaw}, {kDrive, 65}, {kBias, 35}, {kWidth, 80}});
+        // In time with the song
+        prog("Throb",            {{kSpine, kOverdrive}, {kDrive, 70}, {kBias, 25}, {kPulse, 85}, {kPulseRate, 3}, {kPulseTo, kToDrive}});
+        prog("Tear On The Beat", {{kSpine, kSpeaker}, {kDrive, 55}, {kBias, 10}, {kPulse, 80}, {kPulseRate, 2}, {kPulseTo, kToBias}, {kPulseShape, 1}});
+        prog("Chopped Fuzz",     {{kSpine, kGated}, {kDrive, 65}, {kBias, 15}, {kPulse, 100}, {kPulseRate, 0}, {kPulseTo, kToChop}, {kPulseShape, 3}});
+        prog("Four Bar Tide",    {{kSpine, kFolder}, {kDrive, 50}, {kBias, 20}, {kPulse, 70}, {kPulseRate, 7}, {kPulseTo, kToTone}});
+        // Made for the Sting and Howl buttons
+        prog("Feedback Solo",    {{kSpine, kWall}, {kDrive, 70}, {kBias, 40}, {kHowl, 55}, {kHowlPitch, 76}});
+        prog("One Bar Ruin",     {{kSpine, kOverdrive}, {kDrive, 25}, {kBias, 15}, {kBlend, 60}, {kLevel, -4}, {kStingTime, 3}});
+        // Everything
+        row("Total Urchin",      { 0.0f, kRectifier, 85,  80,   20, kMids,  90,  60,  60,  100,   20,  0.0f, 0, 0,              100 });
+    }
+
+    // A 1.3 program: the controls that differ from their defaults.
+    void prog(const char* name, std::initializer_list<std::pair<int, float>> sets)
+    {
+        std::vector<float> v;
+        for (int i = 0; i < kNumParams; ++i) v.push_back(param(i).def);
+        for (const auto& s : sets) v[(size_t)s.first] = s.second;
+        addProgram(name, v);
+    }
+
+    // A 1.0 program: every control it does not name is at its default, which is off for everything added since.
+    void row(const char* name, std::vector<float> v)
+    {
+        for (int i = (int)v.size(); i < kNumParams; ++i) v.push_back(param(i).def);
+        addProgram(name, v);
     }
 
     void prepare(double sampleRate, int maxBlockSize) override
@@ -179,6 +269,9 @@ public:
         hb_.design();
         for (int j = 0; j < kStaticPts; ++j) sinTab_[j] = std::sin(6.2831853f * (float)j / (float)kStaticPts);
         glide_ = coeffMs(12.0f, sr_);
+        chopC_ = coeffMs(1.0f, sr_);
+        quickGlide_ = coeffMs(1.5f, sr_);
+        howlUp_ = 1.0f / (0.07f * sr_); howlDown_ = 1.0f / (0.04f * sr_);
         fadeStep_ = 1.0f / (0.004f * sr_);
         settleN_ = (int)(0.003f * sr_);
         envFastA_ = coeffMs(2.0f, sr_);   envFastR_ = coeffMs(120.0f, sr_);
@@ -192,6 +285,7 @@ public:
             core_[c].coneHp.set(1200.0f, sr2_);
             core_[c].couple.set(60.0f, sr2_);
             core_[c].tiltLp.set(800.0f, sr_);
+            core_[c].midLp.set(kWallLpHz, sr2_);
             core_[c].foldLp.set(kFoldLpHz, sr_);
             core_[c].foldLp2.set(kFoldLpHz, sr_);
             core_[c].noise.s = 0x9E3779B9u + 7u * (uint32_t)c;
@@ -217,6 +311,10 @@ public:
         envFast_ = envSlow_ = 0.0f;
         gateEnv_ = gatePeak_ = 0.0f; gateGain_ = 1.0f; gateIsOpen_ = true; gateHold_ = 0;
         dynCountdown_ = 0; dyn_ = Dyn();
+        sting_ = getBool(kSting) ? 1.0f : 0.0f; matchHold_ = 0.0f;
+        howlCutDb_ = liftDb_ = asWasDb_ = allIn_ = allOut_ = 0.0f;
+        beat_ = 0.0; howlRe_ = howlIm_ = 0.0f; howlGrow_ = 1.0f; howlNote_ = -1.0f;
+        senseDb_ = 0.0f; sensePk_ = 0.0f; shownHeat_ = -1;
 
         snapControls_ = true;
         updateControls();
@@ -225,8 +323,42 @@ public:
 
     void process(mpc::ProcessContext& ctx) override
     {
+        const int total = ctx.numFrames;
+        if (total <= 0 || ctx.numOutputs < 1) return;
+
+        // ---- the song's clock, for Pulse and Sting Time ----
+        const mpc::Transport& tr = ctx.transport;
+        const double bpm = tr.valid && tr.tempoValid ? mpc::clamp(tr.bpm, 20.0, 400.0) : 120.0;
+        beatsPerSample_ = bpm / 60.0 / (double)sr_;
+        barBeats_ = tr.valid && tr.timeSigNumerator > 0 && tr.timeSigDenominator > 0
+                        ? mpc::clamp(tr.timeSigNumerator * 4.0 / tr.timeSigDenominator, 1.0, 16.0) : 4.0;
+        if (tr.valid && tr.playing && tr.ppqValid) beat_ = tr.ppqPos;
+
+        // The controls are worked out once per block. While Pulse or Sting moves them, the block is cut into pieces short
+        // enough that no step is heard.
+        const bool stinging = sting_ != (getBool(kSting) ? 1.0f : 0.0f);
+        const int piece = stinging ? kStingPiece : (get(kPulse) >= 0.5f ? kPulsePiece : total);
+        if (total <= piece || ctx.numInputs > 2 || ctx.numOutputs > 2) processBlock(ctx);
+        else
+        {
+            const float* in[2] = {}; float* out[2] = {};
+            for (int at = 0; at < total; at += piece)
+            {
+                mpc::ProcessContext part = ctx;
+                part.numFrames = std::min(piece, total - at);
+                for (int c = 0; c < ctx.numInputs; ++c) in[c] = ctx.inputs && ctx.inputs[c] ? ctx.inputs[c] + at : nullptr;
+                for (int c = 0; c < ctx.numOutputs; ++c) out[c] = ctx.outputs[c] ? ctx.outputs[c] + at : nullptr;
+                part.inputs = ctx.inputs ? in : nullptr; part.outputs = out;
+                processBlock(part);
+            }
+        }
+        showHeat();
+    }
+
+    void processBlock(mpc::ProcessContext& ctx)
+    {
         const int n = ctx.numFrames;
-        if (n <= 0 || ctx.numOutputs < 1) return;
+        moveSting(n);
 
         const float* inL = (ctx.inputs && ctx.numInputs > 0) ? ctx.inputs[0] : nullptr;
         const float* inR = (ctx.inputs && ctx.numInputs > 1) ? ctx.inputs[1] : inL;
@@ -239,6 +371,11 @@ public:
         const bool lk = lowKeepOn_;
         const bool gateOn = gateOn_;
         const float bloom = bloomEff_;
+        const bool chop = chopOn_, howl = howlOn_;
+        const double chopStep = beatsPerSample_ / pulseBeats_;
+        double chopPh = pulsePhase();
+        float blockPk = 0.0f, sumIn = 0.0f, sumOut = 0.0f;
+        const float quick = quick_ ? quickGlide_ : glide_;            // Pulse and Sting: the level keeps up with the circuit
 
         for (int i = 0; i < n; ++i)
         {
@@ -256,7 +393,10 @@ public:
             }
 
             // ---- Bloom: how hard you are playing (relative to -10 dBFS peaks) ----
-            const float pk = std::max(std::fabs(l), std::fabs(r));
+            const float raw = std::max(std::fabs(l), std::fabs(r));
+            blockPk = std::max(blockPk, raw);
+            const float ig = inG_.step(inT_, glide_), iv = inInvG_.step(inInvT_, glide_);     // Input, and back again
+            const float pk = raw * ig;
             envFast_ += (pk > envFast_ ? envFastA_ : envFastR_) * (pk - envFast_);
             envSlow_ += (pk > envSlow_ ? envSlowA_ : envSlowR_) * (pk - envSlow_);
             const float eF = std::min(envFast_ * (1.0f / 0.3f), 2.5f);
@@ -268,30 +408,46 @@ public:
                 dyn_.spit = spitBase_ + 0.006f * bloom * eS;               // ...and spits: a wider dead zone (input units)
                 dyn_.lean = 0.25f * bloom * eS;                            // and a bias that leans after loud notes
                 dyn_.eS = eS;                                              // (a starved fuzz leans further, per circuit)
+                if (howl) growHowl(eS);
                 ++ver_;                                                    // the shapers' curves moved
             }
 
             // ---- Gate (listens to the input, a little ahead of the wet path) ----
             float gg = 1.0f;
             if (gateOn) gg = gateStep(pk);
+            if (chop)
+            {
+                gg *= chopG_.step(1.0f - pulseDepth_ * (1.0f - pulseWave((float)chopPh)), chopC_);
+                chopPh += chopStep; if (chopPh >= 1.0) chopPh -= 1.0;
+            }
+
+            // ---- Howl: a resonator that rings at its own note, fed into the circuit with the playing ----
+            float squeal = 0.0f;
+            if (howl)
+            {
+                const float re = (howlRe_ * howlC_ - howlIm_ * howlS_) * howlGrow_;
+                howlIm_ = (howlRe_ * howlS_ + howlIm_ * howlC_) * howlGrow_;
+                howlRe_ = squeal = re;
+            }
 
             // ---- the circuits: one per side (Stereo, Split) or one for both (Mono) ----
+            hl *= ig; hr *= ig;
             const float xm = 0.5f * (hl + hr);
             float w[2];
             for (int c = 0; c < nCirc; ++c)
             {
                 Circuit& k = circ_[c];
                 switchStep(c);
-                const float drive = k.driveG.step(k.driveT, glide_) * sag;
+                const float drive = k.driveG.step(k.driveT, quick) * sag;
                 const float x = (mono || split) ? xm : (c == 0 ? hl : hr);
-                float y = runCore(core_[c], k, x, drive, dyn_);
+                float y = runCore(core_[c], k, x, drive, dyn_, squeal);
                 // Auto level: the static curve at once, a slow loudness match on top.
-                const float cg = k.compG.step(k.compT, glide_) * k.corrG.step(k.corrT, glide_);
+                const float cg = k.compG.step(k.compT, quick) * k.corrG.step(k.corrT, glide_);
                 y *= cg;
                 const float mi = k.matchHpIn.process(core_[c].measIn);
                 const float mo = k.matchHpOut.process(core_[c].measOut * cg);
                 k.measIn += mi * mi; k.measOut += mo * mo;
-                w[c] = y * k.levelG.step(k.levelT, glide_) * k.fade;
+                w[c] = y * k.levelG.step(k.levelT, glide_) * k.fade * iv;
             }
             float wl = w[0], wr = mono ? w[0] : w[1];
 
@@ -308,10 +464,14 @@ public:
             const float og = outG_.step(outGT_, glide_);
             // Filter tails ring down to nothing in silence: snap the last 1e-20 to zero.
             const float yl = (dg * dl + wg * wl) * og, yr = (dg * dr + wg * wr) * og;
+            sumIn += l * l + r * r; sumOut += yl * yl + yr * yr;
             outL[i] = std::fabs(yl) < 1.0e-20f ? 0.0f : yl;
             if (outR) outR[i] = std::fabs(yr) < 1.0e-20f ? 0.0f : yr;
         }
 
+        beat_ += beatsPerSample_ * n;
+        senseInput(blockPk, n);
+        levelSting(sumIn, sumOut, n);
         for (int c = 0; c < 2; ++c)
         {
             matchLoudness(circ_[c], n);
@@ -329,6 +489,7 @@ public:
         {
             case kOutput:
             case kLevel:
+            case kInput:
                 if (std::fabs(v) < 0.05f) out = "0.0 dB";
                 else { std::snprintf(b, sizeof(b), "%+.1f dB", (double)v); out = b; }
                 return true;
@@ -338,12 +499,20 @@ public:
                 return true;
             case kBias:
             {
-                static const char* const kBiasNames[kNumSpines] = {"Starve", "Octave", "Tear", "Rectify", "Symm", "Asym"};
+                static const char* const kBiasNames[kNumSpines] = {"Starve", "Octave", "Tear", "Rectify", "Symm", "Asym", "Scoop", "Grind"};
                 const int sp = mpc::clamp(getInt(kSpine), 0, kNumSpines - 1);
                 if (sp == kRectifier)
                     std::snprintf(b, sizeof(b), "%s %.0f", v < 25.0f ? "Half" : (v < 75.0f ? "Full" : "Fold"), (double)v);
                 else
                     std::snprintf(b, sizeof(b), "%s %.0f", kBiasNames[sp], (double)v);
+                out = b;
+                return true;
+            }
+            case kHowlPitch:
+            {
+                static const char* const kNotes[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+                const int note = (int)std::lround(v);
+                std::snprintf(b, sizeof(b), "%s%d", kNotes[note % 12], note / 12 - 1);
                 out = b;
                 return true;
             }
@@ -367,7 +536,7 @@ private:
         info.name           = "Urchin";
         info.vendor         = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId       = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version        = 1200;            // 1.2.0.0
+        info.version        = 1300;            // 1.3.0.0
         info.isInstrument   = false;
         info.numInputs      = 2;
         info.numOutputs     = 2;
@@ -390,6 +559,9 @@ private:
         ur::Folder fold;
         float coneLp = 0.5f, coneLn = 0.4f, buzzAmt = 2.0f, rattleAmt = 0.0f;
         float starve = 0.0f, starveDz = 0.0f, inScale = 1.0f;
+        float front = 1.0f, second = 1.0f;      // Wall, Chainsaw: the drive, shared between two stages
+        float heard = 0.0f;                     // Wall: seconds of playing its level match has heard
+        float voiced = -1.0f;                   // the Bias their output filter is set for
         float driveT = 1.0f, compT = 1.0f, levelT = 1.0f, lastCompKey = -1.0f;
         Glide driveG, compG, levelG, corrG;
         // loudness match
@@ -407,7 +579,9 @@ private:
         ur::Downsampler2x down;
         ur::Adaa a1, a3;
         ur::OnePoleHP preHp, postHp, couple, coneHp;
-        ur::OnePoleLP coneLp, tiltLp, foldLp, foldLp2;
+        ur::OnePoleLP coneLp, tiltLp, foldLp, foldLp2, midLp;
+        ur::DzClip s1, s3;                      // the two-stage Spines' curves, as leaned by Bloom: rebuilt when they move
+        uint32_t curveVer = 0; int curveSpine = -1;
         Biquad focusPre, focusPost, postLp, peak;
         ur::ShortDelay cleanDelay;
         ur::Lcg noise;
@@ -418,7 +592,7 @@ private:
             // The shared filters keep running (only their coefficients change); the circuit's own
             // state starts fresh.
             a1.reset(); a3.reset();
-            couple.reset(); coneHp.reset(); coneLp.reset(); foldLp.reset(); foldLp2.reset();
+            couple.reset(); coneHp.reset(); coneLp.reset(); foldLp.reset(); foldLp2.reset(); midLp.reset();
         }
         void reset()
         {
@@ -429,7 +603,7 @@ private:
         void flush()
         {
             preHp.flush(); postHp.flush(); couple.flush(); coneHp.flush();
-            coneLp.z = flushDenormal(coneLp.z); tiltLp.z = flushDenormal(tiltLp.z); foldLp.z = flushDenormal(foldLp.z); foldLp2.z = flushDenormal(foldLp2.z);
+            coneLp.z = flushDenormal(coneLp.z); tiltLp.z = flushDenormal(tiltLp.z); foldLp.z = flushDenormal(foldLp.z); foldLp2.z = flushDenormal(foldLp2.z); midLp.z = flushDenormal(midLp.z);
         }
     };
 
@@ -458,7 +632,7 @@ private:
     }
 
     // ---- one base-rate sample through one side's Spine ----
-    float runCore(Core& c, const Circuit& k, float x, float drive, const Dyn& d)
+    float runCore(Core& c, const Circuit& k, float x, float drive, const Dyn& d, float squeal)
     {
         const int sp = k.spine;
         float v = c.preHp.process(x);
@@ -469,8 +643,11 @@ private:
         // top notes (the fold puts the top back). The Rectifier doubles before it folds: two poles.
         if (sp == kFolder || sp == kOctave) v = c.foldLp.process(v);
         else if (sp == kRectifier) v = c.foldLp2.process(c.foldLp.process(v));
-        // The octave fuzz is driven after its rectifier: a fixed, sag-following gain goes in front.
-        const float front = sp == kOctave ? kOctFront * drive / std::max(k.driveT, 1.0e-6f) : drive;
+        v += squeal;
+        // The octave fuzz is driven after its rectifier: a fixed, sag-following gain goes in front. The two-stage Spines
+        // share the drive between their stages; the sag is in the first.
+        const float front = sp == kOctave ? kOctFront * drive / std::max(k.driveT, 1.0e-6f)
+                          : (sp >= kWall ? k.front * drive / std::max(k.driveT, 1.0e-6f) : drive);
         float u0, u1;
         c.up.process(v * front, hb_, u0, u1);
         const float y0 = shape(c, k, u0, d, drive);
@@ -505,13 +682,15 @@ private:
             }
             case kOctave:
             {
-                ur::DzClip s1 = k.pre;                         // soft stage, rectified (one ADAA stage)
-                s1.dz += d.spit * k.inScale;
-                const float r = c.a1.process(s1, u, v);
+                if (c.curveVer != v || c.curveSpine != kOctave)
+                {
+                    c.curveVer = v; c.curveSpine = kOctave;
+                    c.s1 = k.pre; c.s1.dz += d.spit * k.inScale;
+                    c.s3 = k.post; c.s3.b = 0.15 * lean;
+                }
+                const float r = c.a1.process(c.s1, u, v);      // soft stage, rectified (one ADAA stage)
                 const float cc = c.couple.process(r);          // coupling cap: the rectified DC drains away
-                ur::DzClip s3 = k.post;
-                s3.b = 0.15 * lean;
-                return c.a3.process(s3, (double)cc * drive, v);
+                return c.a3.process(c.s3, (double)cc * drive, v);
             }
             case kSpeaker:
             {
@@ -541,6 +720,31 @@ private:
                 f.off += 0.3 * lean;
                 return c.a1.process(f, u, v);
             }
+            case kWall:
+            {
+                // Two soft clippers with a low-pass between them: each stage rounds off what the last one squared up, so it
+                // sustains for ever and stays smooth.
+                if (c.curveVer != v || c.curveSpine != kWall)
+                {
+                    c.curveVer = v; c.curveSpine = kWall;
+                    c.s1 = k.pre; c.s1.dz += d.spit * k.inScale;
+                    c.s3 = k.post; c.s3.b += 0.1 * lean;
+                }
+                const float r = c.midLp.process(c.couple.process(c.a1.process(c.s1, u, v)));
+                return c.a3.process(c.s3, (double)r * k.second, v);
+            }
+            case kChainsaw:
+            {
+                // Two hard, lopsided clippers, with the lows kept out: tight, and all edge.
+                if (c.curveVer != v || c.curveSpine != kChainsaw)
+                {
+                    c.curveVer = v; c.curveSpine = kChainsaw;
+                    c.s1 = k.pre; c.s1.dz += d.spit * k.inScale;
+                    c.s3 = k.post; c.s3.b += 0.15 * lean;
+                }
+                const float r = c.midLp.process(c.couple.process(c.a1.process(c.s1, u, v)));
+                return c.a3.process(c.s3, (double)r * k.second, v);
+            }
             default: // kOverdrive
             {
                 ur::DzClip s = k.od;
@@ -566,6 +770,12 @@ private:
                 if (stage1) return (float)r;
                 return (float)k.post.f((r - dc) * drive);
             }
+            case kWall:
+            case kChainsaw:
+            {
+                const double r = k.pre.f((double)x * k.front * drive / k.driveT);
+                return stage1 ? (float)r : (float)k.post.f((r - dc) * k.second);
+            }
             case kSpeaker: return (float)k.amp.f(u);
             case kRectifier: return (float)k.rtri.f(u);
             case kFolder: return (float)k.fold.f(u);
@@ -579,7 +789,7 @@ private:
     {
         float ys[kStaticPts];
         float dc = 0.0f;
-        if (k.spine == kOctave)
+        if (k.spine == kOctave || k.spine >= kWall)
         {
             double m = 0.0;
             for (int j = 0; j < kStaticPts; ++j) m += shapeStatic(k, kRefAmp * sinTab_[j], k.driveT, 0.0f, true);
@@ -600,15 +810,22 @@ private:
     void matchLoudness(Circuit& k, int n)
     {
         const float dt = (float)n / sr_;
-        const float a = 1.0f - std::exp(-dt / 0.4f);
+        // A button's sound must not be learnt: what comes after it has to land at the level it left.
+        const bool frozen = sting_ > 0.0f || matchHold_ > 0.0f || getBool(kHowlNow);
+        // Wall finds its level in the first moments of playing, then hardly moves: a match as quick as the others' would
+        // pull every long note back down.
+        const bool sustains = k.spine == kWall;
+        if (sustains && frozen) { k.measIn = k.measOut = 0.0f; return; }
+        if (sustains && k.measIn > 1.0e-6f * (float)n) k.heard = std::min(k.heard + dt, 6.0f);
+        const float a = 1.0f - std::exp(-dt / (sustains ? clamp(k.heard, 0.3f, 3.0f) : 0.4f));
         k.msIn += a * (k.measIn / (float)n - k.msIn);
         k.msOut += a * (k.measOut / (float)n - k.msOut);
         k.measIn = k.measOut = 0.0f;
         k.msIn = flushDenormal(k.msIn); k.msOut = flushDenormal(k.msOut);
-        if (k.msIn > 1.0e-6f && k.msOut > 1.0e-9f)
+        if (!frozen && k.msIn > 1.0e-6f && k.msOut > 1.0e-9f)
         {
             const float err = clamp(10.0f * std::log10(k.msIn / k.msOut), -6.0f, 6.0f);
-            k.corrDb = clamp(k.corrDb + err * dt / 1.5f, -9.0f, 9.0f);
+            k.corrDb = clamp(k.corrDb + err * dt / (sustains ? clamp(k.heard, 0.4f, 5.0f) : 1.5f), -9.0f, 9.0f);
         }
         k.corrT = dbToGain(k.corrDb);
     }
@@ -640,6 +857,105 @@ private:
         if (sd.peakDb != 0.0f) core_[c].peak.setCoeffs(BiquadCoeffs::peak(sr_, sd.peakHz, sd.peakQ, sd.peakDb));
         k.peakOn = sd.peakDb != 0.0f;
         k.lastCompKey = -1.0f;
+        k.voiced = -1.0f;
+        k.heard = 0.0f;
+        core_[c].midLp.set(k.spine == kChainsaw ? kSawLpHz : kWallLpHz, sr2_);
+        voice(c);
+    }
+
+    // Wall and Chainsaw: Bias shapes the output filter. Only when it moved.
+    void voice(int c)
+    {
+        Circuit& k = circ_[c];
+        const float b = blockCtl_.biasE;
+        if (k.spine < kWall || std::fabs(b - k.voiced) < 0.004f) return;
+        k.voiced = b;
+        const SpineDef& sd = kSpines[k.spine];
+        core_[c].peak.setCoeffs(k.spine == kWall ? BiquadCoeffs::peak(sr_, sd.peakHz, sd.peakQ, -14.0f * b)
+                                                 : BiquadCoeffs::peak(sr_, sd.peakHz * std::exp2(b - 0.25f), sd.peakQ, sd.peakDb + 4.0f * b));
+    }
+
+    // ---- Sting: where between the knobs (0) and ruin (1) we are ----
+    void moveSting(int n)
+    {
+        const float want = getBool(kSting) ? 1.0f : 0.0f;
+        matchHold_ = getBool(kHowlNow) ? 1.4f : std::max(0.0f, matchHold_ - (float)n / sr_);
+        if (sting_ == want) return;
+        if (sting_ <= 0.0f) liftDb_ = 6.0f * dryGT_;           // a head start: the dry half is about to go
+        if (want < 0.5f) matchHold_ = 0.8f;                     // until the averages have forgotten the ruin
+        const int t = mpc::clamp(getInt(kStingTime), 0, 5);
+        const double beats = t >= 3 ? barBeats_ * (double)(1 << (t - 3)) : (double)kStingBeats[t];
+        const float up = beats > 0.0 ? (float)(beatsPerSample_ / beats) : 1.0f / (kStingMs * 0.001f * sr_);
+        const float down = 1.0f / (kStingBackMs * 0.001f * sr_);
+        sting_ = want > 0.5f ? std::min(1.0f, sting_ + up * (float)n) : std::max(0.0f, sting_ - down * (float)n);
+    }
+
+    // ---- Sting keeps the program's own level: how loud the finished sound is against the track is remembered from before
+    // it, and a lift on the distortion holds it there (a parallel program loses its dry half, a starved one its decays) ----
+    void levelSting(float sumIn, float sumOut, int n)
+    {
+        const float dt = (float)n / sr_;
+        const bool howling = getBool(kHowlNow);
+        if (!howling && howlCutDb_ != 0.0f) howlCutDb_ = howlCutDb_ > -0.05f ? 0.0f : howlCutDb_ * std::exp(-dt / 0.06f);
+        const float a = 1.0f - std::exp(-dt / (sting_ > 0.0f ? 0.5f : howling ? 0.2f : 0.8f));
+        allIn_ = flushDenormal(allIn_ + a * (sumIn / (float)n - allIn_));
+        allOut_ = flushDenormal(allOut_ + a * (sumOut / (float)n - allOut_));
+        if (allIn_ < 1.0e-7f || allOut_ < 1.0e-10f) return;
+        const float db = 10.0f * std::log10(allOut_ / allIn_);
+        // a squeal fills every gap between the hits: over sparse playing it is turned down, to a little over the track
+        if (howling) howlCutDb_ = clamp(howlCutDb_ + clamp(asWasDb_ + 3.0f - db, -8.0f, 8.0f) * dt / 0.25f, -15.0f, 0.0f);
+        if (sting_ <= 0.0f) { if (matchHold_ <= 0.0f && !getBool(kHowlNow)) asWasDb_ = db; }
+        else if (getBool(kSting)) liftDb_ = clamp(liftDb_ + clamp(asWasDb_ - db, -6.0f, 6.0f) * dt / 0.5f, -12.0f, kStingLiftDb);
+    }
+
+    // ---- Pulse ----
+    double pulsePhase() const { const double x = beat_ / pulseBeats_; return x - std::floor(x); }
+    float pulseWave(float ph) const                     // 1 = the knobs as set (Drive, Chop), or all the way (Bias, Tone)
+    {
+        switch (pulseShape_)
+        {
+            case 1: return 1.0f - ph;
+            case 2: return ph;
+            case 3: return ph < 0.5f ? 1.0f : 0.0f;
+            default: return ease(std::fabs(2.0f * ph - 1.0f));      // full on the beat
+        }
+    }
+
+    // ---- Howl: the squeal grows towards its level like feedback does, from next to nothing, and can never pass it ----
+    void growHowl(float eS)
+    {
+        const bool now = getBool(kHowlNow);
+        const float amount = now ? std::max(howlAmt_, kHowlNow100) : howlAmt_;
+        // it needs the playing to feed on: strong while there is any, gone soon after it stops
+        const float feed = clamp(std::min(4.0f * (eS - 0.02f), 20.0f * (envFast_ * (1.0f / kSenseRef) - 0.01f)), 0.0f, 1.0f);
+        const float t = amount * kHowlLevel * (now ? 1.0f : feed);
+        const float t2 = t * t, a2 = howlRe_ * howlRe_ + howlIm_ * howlIm_;
+        if (t > 0.001f && a2 < 1.0e-6f * t2) { howlRe_ = 0.001f * t; howlIm_ = 0.0f; }
+        const float e = (t2 - a2) / (t2 + a2 + 1.0e-12f);
+        howlGrow_ = 1.0f + e * (e > 0.0f ? howlUp_ : howlDown_);
+        if (t <= 0.001f && a2 < 1.0e-10f) { howlRe_ = howlIm_ = 0.0f; }
+    }
+
+    // ---- Auto input: how loud is the track, and what brings it to the level the circuits were voiced for? ----
+    void senseInput(float pk, int n)
+    {
+        if (getInt(kSense) == 0) { senseDb_ = 0.0f; sensePk_ = 0.0f; return; }
+        const float dt = (float)n / sr_;
+        sensePk_ = pk > sensePk_ ? sensePk_ + (1.0f - std::exp(-dt / 0.02f)) * (pk - sensePk_) : sensePk_ * std::exp(-dt / 4.0f);
+        if (sensePk_ < 0.0015f) return;                                // silence: stay where we are
+        const float want = clamp(20.0f * std::log10(kSenseRef / sensePk_), -12.0f, 30.0f);
+        senseDb_ += clamp(want - senseDb_, -80.0f * dt, 20.0f * dt);
+    }
+
+    void showHeat()
+    {
+        const float hit = std::max(envFast_, std::sqrt(howlRe_ * howlRe_ + howlIm_ * howlIm_));
+        const float db = hit > 1.0e-4f ? 20.0f * std::log10(hit * std::max(circ_[0].driveG.v, 1.0e-3f)) : -99.0f;
+        const int step = mpc::clamp((int)std::lround((db + 14.0f) * (20.0f / 48.0f)), 0, 20);
+        if (step == shownHeat_) return;
+        shownHeat_ = step;
+        set(kHeat, (float)step * 0.05f);
+        notifyHostParameterChanged(kHeat);
     }
 
     // The knob values a circuit is set up from (read once per block).
@@ -688,6 +1004,18 @@ private:
             case kFolder:
                 k.fold.off = 0.8 * biasE;
                 break;
+            case kWall:
+                k.front = std::sqrt(k.driveT) * 1.4f; k.second = k.driveT / k.front;
+                k.pre.b = 0.0; k.pre.dz = 0.0; k.pre.rect = false; k.pre.set(1.0, 1.0, 1.0);
+                k.post.b = 0.5 * b.spike * k.second; k.post.dz = 0.0; k.post.set(1.0, 1.0 - 0.4 * b.spike, 0.8 - 0.65 * b.spike);     // Spike: harder, lopsided
+                k.inScale = k.front;
+                break;
+            case kChainsaw:
+                k.front = std::sqrt(k.driveT) * 1.4f; k.second = k.driveT / k.front;
+                k.pre.b = 0.0; k.pre.dz = 0.0; k.pre.rect = false; k.pre.set(1.0, 0.8, 0.15);
+                k.post.b = 0.1 + 0.25 * biasE; k.post.dz = 0.0; k.post.set(1.0, 1.0 - 0.3 * biasE, 0.12);
+                k.inScale = k.front;
+                break;
             default:
                 k.od.b = 0.12 * biasE; k.od.dz = 0.0; k.od.set(1.0, 1.0 - 0.35 * biasE, 1.0);
                 break;
@@ -712,13 +1040,50 @@ private:
         mono_ = mono && !split;
         split_ = split;
 
-        const float spike = get(kSpike) * 0.01f;
+        // Sting takes Spike to 100 %, Drive to at least 75 % and Blend to 100 %. Eased, so it starts and lands softly.
+        const float st = ease(sting_);
+        const float spike0 = get(kSpike) * 0.01f, spike = st > 0.0f ? spike0 + (1.0f - spike0) * st : spike0;
         const float bias = get(kBias) * 0.01f;
+
+        // Pulse: Drive falls away from where it is set, Bias rises to its nastiest, Tone swings both ways, Chop mutes.
+        pulseDepth_ = get(kPulse) * 0.01f;
+        pulseShape_ = getInt(kPulseShape);
+        const int rate = mpc::clamp(getInt(kPulseRate), 0, 7), to = getInt(kPulseTo);
+        pulseBeats_ = rate < 5 ? kPulseBeats[rate] : barBeats_ * (double)(1 << (rate - 5));
+        const bool pulsing = pulseDepth_ >= 0.005f;
+        const float wave = pulsing ? pulseWave((float)pulsePhase()) : 1.0f;
+        quick_ = sting_ > 0.0f || (pulsing && (to == kToDrive || to == kToBias));
+        chopOn_ = pulsing && to == kToChop;
+        if (!chopOn_) chopG_.v = 1.0f;
         const float bloom = get(kBloom) * 0.01f;
         blockCtl_.spike = spike;
         blockCtl_.drive = get(kDrive) * 0.01f;
+        if (st > 0.0f) blockCtl_.drive += std::max(0.0f, kStingDrive - blockCtl_.drive) * st;
+        if (pulsing && to == kToDrive) blockCtl_.drive *= 1.0f - pulseDepth_ * (1.0f - wave);
         blockCtl_.biasE = bias + (1.0f - bias) * 0.65f * spike;
+        if (pulsing && to == kToBias) blockCtl_.biasE += (1.0f - blockCtl_.biasE) * pulseDepth_ * wave;
         blockCtl_.level = get(kLevel);
+
+        // Howl
+        howlAmt_ = get(kHowl) * 0.01f;
+        howlOn_ = howlAmt_ >= 0.005f || getBool(kHowlNow) || howlRe_ != 0.0f || howlIm_ != 0.0f;
+        if (howlOn_)
+        {
+            const float note = get(kHowlPitch);
+            const float was = howlNote_;
+            howlNote_ = howlNote_ < 0.0f || std::fabs(note - howlNote_) < 0.01f ? note : howlNote_ + 0.2f * (note - howlNote_);   // it slides
+            if (howlNote_ != was)
+            {
+                const float w = 6.2831853f * std::min(440.0f * std::exp2((howlNote_ - 69.0f) / 12.0f), 0.4f * sr_) / sr_;
+                howlC_ = std::cos(w); howlS_ = std::sin(w);
+            }
+        }
+        else howlNote_ = -1.0f;
+
+        // Input
+        const float inDb = get(kInput) + senseDb_;
+        inT_ = std::fabs(inDb) < 0.05f ? 1.0f : dbToGain(inDb);
+        inInvT_ = 1.0f / inT_;
         bloomEff_ = bloom + (1.0f - bloom) * 0.8f * spike;
         spitBase_ = 0.02f * spike * spike;                         // input units: up to -34 dBFS of dead zone
 
@@ -730,6 +1095,7 @@ private:
             const bool idle = c == 1 && mono_;
             if (snapControls_ || idle) { k.spine = k.pending; applySpineFilters(c); k.fade = 1.0f; k.settle = 0; }
             setupCircuit(k, blockCtl_);
+            voice(c);
             if (snapControls_) { k.driveG.v = k.driveT; k.compG.v = k.compT; k.levelG.v = k.levelT; k.corrG.v = k.corrT; }
         }
         ++ver_;                                                    // block-rate shaper changes
@@ -758,8 +1124,11 @@ private:
 
         // Tone: tilt around 800 Hz, +-9 dB at the ends; Spike leans it brighter.
         const float tilt = clamp(get(kTone) * 0.01f + 0.3f * spike, -1.0f, 1.0f);
-        tiltHi_ = dbToGain(9.0f * tilt);
-        tiltLo_ = dbToGain(-9.0f * tilt);
+        const float swing = pulsing && to == kToTone ? clamp(tilt + pulseDepth_ * (2.0f * wave - 1.0f), -1.0f, 1.0f) : tilt;
+        const bool toneMoves = swing != tilt || st > 0.0f;     // these move it block by block: half the way each time
+        const float hi = dbToGain(9.0f * swing), lo = dbToGain(-9.0f * swing);
+        tiltHi_ = toneMoves && !snapControls_ ? 0.5f * (tiltHi_ + hi) : hi;
+        tiltLo_ = toneMoves && !snapControls_ ? 0.5f * (tiltLo_ + lo) : lo;
 
         // Low Keep: Linkwitz-Riley crossover (two Butterworth stages each side).
         const float lkHz = get(kLowKeep);
@@ -796,14 +1165,18 @@ private:
         }
 
         // Blend: 0 dry, 50 full dry + full fuzz (parallel), 100 fuzz only.
-        const float bl = get(kBlend) * 0.01f;
+        float bl = get(kBlend) * 0.01f, wetCut = 1.0f;
+        if (st > 0.0f) bl += (1.0f - bl) * st;
+        if (howlCutDb_ != 0.0f) wetCut = dbToGain(howlCutDb_);
+        if (getBool(kHowlNow)) bl = std::max(bl, 0.5f);             // a howl nobody hears is no use
         dryGT_ = std::min(1.0f, 2.0f * (1.0f - bl));
-        wetGT_ = std::min(1.0f, 2.0f * bl);
+        wetGT_ = std::min(1.0f, 2.0f * bl) * wetCut;
+        if (st > 0.0f) wetGT_ *= dbToGain(liftDb_ * (getBool(kSting) ? st : st * st * st));     // on the way back the lift leaves first
         widthT_ = get(kWidth) * 0.01f;
 
         outGT_ = dbToGain(get(kOutput));
 
-        if (snapControls_) { dryG_.v = dryGT_; wetG_.v = wetGT_; outG_.v = outGT_; widthG_.v = widthT_; }
+        if (snapControls_) { dryG_.v = dryGT_; wetG_.v = wetGT_; outG_.v = outGT_; widthG_.v = widthT_; inG_.v = inT_; inInvG_.v = inInvT_; }
     }
 
     // ---- state ----
@@ -830,6 +1203,18 @@ private:
     uint32_t ver_ = 0;
     float glide_ = 0.01f, fadeStep_ = 0.005f;
     int settleN_ = 132;
+
+    // Input, Sting, Pulse, Howl
+    Glide inG_, inInvG_, chopG_;
+    float inT_ = 1.0f, inInvT_ = 1.0f, senseDb_ = 0.0f, sensePk_ = 0.0f;
+    float sting_ = 0.0f, howlCutDb_ = 0.0f, matchHold_ = 0.0f, liftDb_ = 0.0f, asWasDb_ = 0.0f, allIn_ = 0.0f, allOut_ = 0.0f, quickGlide_ = 0.02f;
+    bool quick_ = false;
+    double beat_ = 0.0, beatsPerSample_ = 2.0 / 44100.0, barBeats_ = 4.0, pulseBeats_ = 1.0;
+    float pulseDepth_ = 0.0f, chopC_ = 0.02f;
+    int pulseShape_ = 0, shownHeat_ = -1;
+    bool chopOn_ = false, howlOn_ = false;
+    float howlRe_ = 0.0f, howlIm_ = 0.0f, howlC_ = 1.0f, howlS_ = 0.0f, howlGrow_ = 1.0f, howlAmt_ = 0.0f, howlNote_ = -1.0f;
+    float howlUp_ = 0.0f, howlDown_ = 0.0f;
 
     // Bloom detector
     float envFast_ = 0.0f, envSlow_ = 0.0f, envFastA_ = 0.1f, envFastR_ = 0.001f, envSlowA_ = 0.01f, envSlowR_ = 0.0001f;
