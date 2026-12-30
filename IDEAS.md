@@ -109,7 +109,8 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   mode that keeps the centre dry, Haas Width, cross-feedback. Twists: Tentacles (each voice drifts
   on its own), Pulse (tempo-locked depth shapes and step patterns), Follow, Vintage, Duck. Rotary
   left to Whirlpool. 14 programs; custom panel from the user's jellyfish art; MPC Sample
-  Knob FX mapping.
+  Knob FX mapping. 1.1: Flip (hold for the other slot), the standard layout, 28 programs. 1.2: Low Keep,
+  Flip Time, Pulse to Morph, 33 programs.
 - **Fiddler**: an XY-pad scratch effect, and the prototype of Cutbox's scratch engine (its
   `scratch_core.h` is written to move to the Daisy). It keeps recording the last 1/2, 1 or 2 bars;
   Hold freezes them; X is a record under your hand (a servo turns the pad's UI-rate steps into a

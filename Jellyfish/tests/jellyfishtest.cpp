@@ -847,7 +847,7 @@ int main(int argc, char** argv)
         {
             setDefaults(p); p.set(kAEngine, (float)c.a); p.set(kAMode, (float)c.am); p.set(kBEngine, (float)c.b); p.set(kBMode, (float)c.bm);
             p.set(kMorph, c.morph); p.set(kRouting, (float)c.routing);
-            if (c.extras) { p.set(kTentacles, 60); p.set(kPulse, 50); p.set(kFollow, 50); p.set(kVintage, 50); p.set(kDuck, 50); p.set(kTilt, 30); p.set(kWidth, 8); p.set(kStereo, 1); p.set(kAFeedback, 50); p.set(kBFeedback, 50); }
+            if (c.extras) { p.set(kTentacles, 60); p.set(kPulse, 50); p.set(kFollow, 50); p.set(kVintage, 50); p.set(kDuck, 50); p.set(kTilt, 30); p.set(kWidth, 8); p.set(kStereo, 1); p.set(kLowKeep, 150); p.set(kAFeedback, 50); p.set(kBFeedback, 50); }
             fresh(p);
             Buf oL, oR;
             const auto t0 = std::chrono::steady_clock::now();
@@ -860,14 +860,119 @@ int main(int argc, char** argv)
         check(worst < 1.0, "worst case %.2f %% of a desktop core (MPC estimate: x15-25 -> %.0f-%.0f %%)", worst, worst * 15, worst * 25);
     }
 
+    // ===== Flip ======================================================================================
+    std::printf("\n== Flip: Morph at the far slot while held ==\n");
+    {
+        const Buf in = padChords(5.0, 100.0);
+        auto go = [&](float morph, std::function<void(long long)> f, Buf& l, Buf& r) { setDefaults(p); p.set(kMorph, morph); fresh(p); runMono(p, in, l, r, 128, Song(), f); };
+        auto at = [](double t) { return (long long)secs(t) / 128 * 128; };
+        for (float m : {0.0f, 30.0f, 50.0f, 51.0f, 100.0f})
+        {
+            const float far = m <= 50.0f ? 100.0f : 0.0f;
+            Buf fl, fr, ml, mr;
+            go(m, [&](long long s) { if (s == at(1.5)) p.set(kFlip, 1); if (s == at(3.0)) p.set(kFlip, 0); }, fl, fr);
+            const float back = p.morphS_ * 100.0f;
+            go(m, [&](long long s) { if (s == at(1.5)) p.set(kMorph, far); if (s == at(3.0)) p.set(kMorph, m); }, ml, mr);
+            check(fl == ml && fr == mr && std::fabs(back - m) < 0.01f, "Morph %3.0f %%: Flip is the same as turning it to %.0f %% and back, bit for bit", (double)m, (double)far);
+        }
+        // Rhythmic use: eighths at 120 bpm. Never a hole in the sound, never a step, and the meter follows.
+        Buf l, r; float seenLo = 1, seenHi = 0;
+        go(0, [&](long long s) { p.set(kFlip, (float)((s / (long long)secs(0.25)) & 1)); const float v = p.getNormalised(kMorphNow); if (s > at(1)) { seenLo = std::min(seenLo, v); seenHi = std::max(seenHi, v); } }, l, r);
+        Buf pl, pr; go(0, nullptr, pl, pr);
+        double dip = 0; for (size_t i = secs(0.6); i + secs(0.02) < secs(4.5); i += secs(0.02)) dip = std::min(dip, db(rms(l, i, i + secs(0.02)) / std::max(1e-9, rms(in, i, i + secs(0.02)))));
+        double dip0 = 0; for (size_t i = secs(0.6); i + secs(0.02) < secs(4.5); i += secs(0.02)) dip0 = std::min(dip0, db(rms(pl, i, i + secs(0.02)) / std::max(1e-9, rms(in, i, i + secs(0.02)))));
+        check(dip > dip0 - 6.0, "tapped in eighths: quietest 20 ms is %.1f dB against the input (%.1f dB without Flip)", dip, dip0);
+        check(seenLo < 0.05f && seenHi > 0.95f, "the A-B meter swings %.2f to %.2f", seenLo, seenHi);
+        Buf sn(secs(3.0)); for (size_t i = 0; i < sn.size(); ++i) sn[i] = 0.3f * (float)std::sin(TWO_PI * 220.0 * (double)i / SR);
+        setDefaults(p); fresh(p);
+        runMono(p, sn, l, r, 128, Song(), [&](long long s) { if (s == at(1.0)) p.set(kFlip, 1); if (s == at(2.0)) p.set(kFlip, 0); });
+        auto corner = [&](double a, double b) { double m = 0; for (size_t i = secs(a); i < secs(b); ++i) m = std::max(m, (double)std::fabs(l[i] - 2 * l[i - 1] + l[i - 2])); return m; };
+        const double steady = std::max(corner(0.5, 0.95), corner(1.4, 1.95));
+        check(corner(0.99, 1.2) < 2.0 * steady && corner(1.99, 2.2) < 2.0 * steady, "pressing and letting go do not click (corner %.2fx and %.2fx the steady tone's)", corner(0.99, 1.2) / steady, corner(1.99, 2.2) / steady);
+    }
+
+    // ===== Low Keep ==================================================================================
+    std::printf("\n== Low Keep: dry below, the full effect above ==\n");
+    {
+        auto sine = [](double f, double len) { Buf b(secs(len)); for (size_t i = 0; i < b.size(); ++i) b[i] = 0.3f * (float)std::sin(TWO_PI * f * (double)i / SR); return b; };
+        Buf l, r, l0, r0;
+        double worst = 0;
+        for (double f : {30.0, 60.0, 120.0, 200.0, 280.0, 500.0, 1000.0, 5000.0, 15000.0})
+        {
+            const Buf in = sine(f, 1.0);
+            setup(p, kOff, [](J& q) { q.set(kLowKeep, 200); }); runMono(p, in, l, r);
+            worst = std::max(worst, std::fabs(db(rms(l, secs(0.4)) / rms(in, secs(0.4)))));
+        }
+        check(worst < 0.05, "the two halves add up flat, 30 Hz to 15 kHz: worst %.3f dB", worst);
+        // How much a tone's level moves over 20 ms windows, and how far it sits from the input.
+        auto move = [&](const Buf& b, double f) { const double w = std::max(0.02, 2.0 / f); double lo = 1e9, hi = -1e9; for (double t = 0.5; t + w < 4.0; t += w) { const double v = db(rms(b, secs(t), secs(t + w)) + 1e-6); lo = std::min(lo, v); hi = std::max(hi, v); } return hi - lo; };
+        struct E { int eng; const char* n; };
+        for (const E& e : {E{kTremolo, "Tremolo"}, E{kFlanger, "Flanger"}, E{kChorus, "Chorus"}, E{kThruZero, "Thru-Zero"}})
+            for (float mix : {100.0f, 50.0f})
+            {
+                const Buf lo = sine(50, 4.2), hi = sine(3000, 4.2);
+                auto go = [&](const Buf& in, float keep, Buf& a, Buf& b) { setup(p, e.eng, [&](J& q) { q.set(kARate, 1.5f); q.set(kADepth, 90); q.set(kMix, mix); q.set(kLowKeep, keep); }); runMono(p, in, a, b); };
+                go(lo, 20, l0, r0); go(lo, 200, l, r);
+                const double off = std::max(std::fabs(db(rms(l, secs(0.5)) / rms(lo, secs(0.5)))), std::fabs(db(rms(r, secs(0.5)) / rms(lo, secs(0.5)))));
+                const double m1 = std::max(move(l, 50), move(r, 50)), m0 = std::max(move(l0, 50), move(r0, 50));
+                go(hi, 20, l0, r0); const double h0 = move(l0, 3000); go(hi, 200, l, r); const double h1 = move(l, 3000);
+                check(off < 0.3 && m1 < 0.6 && std::fabs(h1 - h0) < 0.15 * h0 + 0.5, "%-9s Mix %3.0f: 50 Hz moves %.2f dB (%.1f without), level %.2f dB off; 3 kHz still moves %.1f dB (%.1f)", e.n, (double)mix, m1, m0, off, h1, h0);
+            }
+        // Dragging and switching it: no click.
+        const Buf in = sine(220, 5.0);
+        setup(p, kVibrato, [](J& q) { q.set(kARate, 0.5f); });
+        runMono(p, in, l, r, 128, Song(), [&](long long s) { const double t = (double)s / SR; p.set(kLowKeep, t < 1 ? 20.0f : t < 2 ? 200.0f : t < 3 ? 60.0f : t < 4 ? 600.0f : 20.0f); });
+        double c = 0; for (size_t i = secs(0.3); i < l.size(); ++i) c = std::max(c, (double)std::fabs(l[i] - 2 * l[i - 1] + l[i - 2]));
+        const double sm = 0.3 * std::pow(TWO_PI * 220.0 / SR, 2);
+        check(c < 2.0 * sm, "on, off and jumping between frequencies: corner %.2fx a plain sine's", c / sm);
+    }
+
+    // ===== Flip Time and Pulse to Morph ================================================================
+    std::printf("\n== Flip Time and Pulse to Morph ==\n");
+    {
+        const Buf in = padChords(9.0, 120.0); Buf l, r;
+        for (int ft = 1; ft < 6; ++ft)
+        {
+            const double want = (double)kFlipBeats[ft] * 0.5; double there = -1, back = -1;
+            setDefaults(p); p.set(kFlipTime, (float)ft); fresh(p);
+            runMono(p, in, l, r, 32, Song(), [&](long long s) { const double t = (double)s / SR;
+                p.set(kFlip, t >= 0.2 && t < 4.5 ? 1.0f : 0.0f);
+                if (there < 0 && p.flipPos_ >= 1.0f) there = t - 0.2; if (back < 0 && t > 4.5 && p.flipPos_ <= 0.0f) back = t - 4.5; });
+            check(std::fabs(there - want) < 0.005 && std::fabs(back - want) < 0.005, "Flip Time %-6s at 120 bpm: there in %.3f s, back in %.3f s (want %.3f)", kFlipTimes[ft], there, back, want);
+        }
+        // Tapping mid-glide and turning Morph past the middle: Morph itself never jumps.
+        setDefaults(p); p.set(kFlipTime, 3); p.set(kMorph, 40); fresh(p);
+        float last = p.morphS_, jump = 0;
+        runMono(p, in, l, r, 16, Song(), [&](long long s) { const double t = (double)s / SR;
+            p.set(kFlip, std::fmod(t, 0.7) < 0.45 ? 1.0f : 0.0f); if (t > 2) p.set(kMorph, 40.0f + 20.0f * (float)std::min(1.0, t - 2));
+            jump = std::max(jump, std::fabs(p.morphS_ - last)); last = p.morphS_; });
+        check(jump < 0.005f, "tapped mid-glide while the knob crosses the middle: largest Morph step in 16 samples %.4f", (double)jump);
+
+        // Pulse to Morph follows the pattern; Flip turns it inside out.
+        for (int held = 0; held < 2; ++held)
+        {
+            setDefaults(p); p.set(kPulse, 100); p.set(kPulseShape, 6); p.set(kPulseDiv, mpc::dsp::kDivisionSixteenth); p.set(kPulseTgt, 1); p.set(kFlip, (float)held); fresh(p);
+            Song song; song.playing = true; int right = 0, steps = 0; bool awake = true;
+            runMono(p, in, l, r, 32, song, [&](long long s) { const double b = ppqAt(song, s) * 4.0; const int st = (int)b; if (st < 1) return; awake = awake && p.awake_[0] && p.awake_[1];
+                static int seen = -1; if (b - st > 0.55 && b - st < 0.65 && st != seen) { seen = st; ++steps; const bool hit = kPatterns[0][st % 8] == 'x'; if ((p.morphS_ > 0.5f) == (hit != (held == 1))) ++right; } });
+            check(steps > 60 && right == steps && awake, "Pulse to Morph, Tresillo%s: %d of %d steps on the right slot, both slots awake", held ? " with Flip held (inside out)" : "", right, steps);
+        }
+        Buf sn(secs(4.0)); for (size_t i = 0; i < sn.size(); ++i) sn[i] = 0.3f * (float)std::sin(TWO_PI * 220.0 * (double)i / SR);
+        setDefaults(p); p.set(kPulse, 100); p.set(kPulseShape, 4); p.set(kPulseDiv, mpc::dsp::kDivisionEighth); p.set(kPulseTgt, 1); fresh(p);
+        runMono(p, sn, l, r);
+        double c = 0; for (size_t i = secs(0.3); i < l.size(); ++i) c = std::max(c, (double)std::fabs(l[i] - 2 * l[i - 1] + l[i - 2]));
+        check(c < 2.0 * 0.3 * std::pow(TWO_PI * 220.0 / SR, 2), "a hard Square Pulse swapping slots does not click: corner %.2fx a plain sine's", c / (0.3 * std::pow(TWO_PI * 220.0 / SR, 2)));
+    }
+
     // ===== 15. Demo ==================================================================================
     std::printf("\n== Demo ==\n");
     {
         const double bpm = 100.0, secLen = 10.0;
         struct D { int prog; int src; bool morphSweep; };
         // sources: 0 pluck, 1 pad, 2 drums, 3 vocal, 4 pad + drums
-        const D tour[] = {{0, 0, false}, {1, 1, false}, {2, 1, false}, {3, 2, false}, {4, 4, false}, {5, 1, false}, {6, 0, false},
-                          {7, 1, false}, {8, 3, false}, {9, 1, false}, {10, 0, false}, {11, 3, false}, {12, 2, true}, {13, 0, false}};
+        auto prog = [&](const char* n) { for (size_t i = 0; i < p.programs_.size(); ++i) if (p.programs_[i].name == n) return (int)i; return 0; };
+        const D tour[] = {{prog("Warm Chorus"), 0, false}, {prog("Dimension Wide"), 1, false}, {prog("String Ensemble"), 1, false}, {prog("Jet Flange"), 2, false}, {prog("Through-Zero"), 4, false}, {prog("Barber Pole Up"), 1, false}, {prog("Six-Stage Phase"), 0, false},
+                          {prog("Swirl Phaser"), 1, false}, {prog("Shifter Spiral"), 3, false}, {prog("Tentacle Swarm"), 1, false}, {prog("Pulse Chorus"), 0, false}, {prog("Seasick Vibrato"), 3, false}, {prog("Morph Flange-to-Phase"), 2, true}, {prog("Vintage Wobble"), 0, false}};
         const Buf srcs[5] = {pluckLine(secLen, bpm), padChords(secLen, bpm), drumLoop(secLen, bpm), vocal(secLen),
                              [&] { Buf a = padChords(secLen, bpm), b = drumLoop(secLen, bpm); for (size_t i = 0; i < a.size(); ++i) a[i] = 1.6f * a[i] + 0.6f * b[i]; return a; }()};
         const char* srcName[5] = {"pluck", "pad", "drums", "vocal", "pad + drums"};

@@ -1,199 +1,228 @@
 {
+  "layout": "banks",
   "kit": {
     "theme": "violet",
-    "accent": "FFFF6EC7"
+    "accent": "ffd9a2ff"
   },
+  "style": {
+    "text": "fffaf4ff",
+    "muted": "ffc4bcd8"
+  },
+  "header": {
+    "image": "wordmark.png"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "internal": [
+    "Morph Now"
+  ],
   "pages": [
     {
-      "name": "MAIN",
-      "controls": [
+      "name": "PLAY",
+      "art": [
         {
-          "param": "Morph",
-          "widget": "knob"
+          "image": "morph.png",
+          "x": 1024,
+          "y": 529,
+          "w": 240,
+          "h": 91,
+          "param": "Morph Now",
+          "frames": 25
+        }
+      ],
+      "banks": [
+        {
+          "name": "Morph",
+          "controls": [
+            "Morph",
+            {
+              "param": "Flip",
+              "widget": "hold"
+            },
+            "Flip Time",
+            "Routing"
+          ]
         },
         {
-          "param": "Spread",
-          "widget": "knob"
+          "name": "Amount",
+          "controls": [
+            {
+              "param": "Speed",
+              "polarity": "bipolar"
+            },
+            "Intensity",
+            "Mix",
+            "Output"
+          ]
         },
         {
-          "param": "Tentacles",
-          "widget": "knob"
-        },
-        {
-          "param": "Mix",
-          "widget": "fader"
-        },
-        {
-          "param": "Routing",
-          "widget": "switch"
-        },
-        {
-          "param": "Stereo",
-          "widget": "switch"
-        },
-        {
-          "param": "Vintage",
-          "widget": "knob"
-        },
-        "empty",
-        {
-          "param": "Speed",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Width",
-          "widget": "knob"
-        },
-        {
-          "param": "Duck",
-          "widget": "knob"
-        },
-        "empty",
-        {
-          "param": "Intensity",
-          "widget": "knob"
-        },
-        {
-          "param": "Cross FB",
-          "widget": "knob"
-        },
-        {
-          "param": "Tilt",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Output",
-          "widget": "fader"
+          "name": "Character",
+          "controls": [
+            "Tentacles",
+            "Vintage",
+            "Low Keep",
+            {
+              "param": "Tilt",
+              "polarity": "bipolar"
+            }
+          ]
         }
       ]
     },
     {
-      "name": "SLOTS",
-      "controls": [
+      "name": "SLOT A",
+      "art": [
         {
-          "param": "Engine A",
-          "widget": "knob",
-          "overlay": "menu"
+          "image": "morph.png",
+          "x": 1024,
+          "y": 529,
+          "w": 240,
+          "h": 91,
+          "param": "Morph Now",
+          "frames": 25
+        }
+      ],
+      "banks": [
+        {
+          "name": "Slot A",
+          "controls": [
+            "Engine A",
+            {
+              "param": "Mode A",
+              "liveText": true
+            },
+            {
+              "param": "Feedback A",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "Tone A",
+              "polarity": "bipolar"
+            }
+          ]
         },
         {
-          "param": "Sync A",
-          "widget": "switch"
-        },
-        {
-          "param": "Engine B",
-          "widget": "knob",
-          "overlay": "menu"
-        },
-        {
-          "param": "Sync B",
-          "widget": "switch"
-        },
-        {
-          "param": "Mode A",
-          "widget": "knob"
-        },
-        {
-          "param": "Rate A",
-          "widget": "knob",
-          "visibleWhen": {
-            "param": "Sync A",
-            "choice": "Off"
-          }
-        },
-        {
-          "param": "Mode B",
-          "widget": "knob"
-        },
-        {
-          "param": "Rate B",
-          "widget": "knob",
-          "visibleWhen": {
-            "param": "Sync B",
-            "choice": "Off"
-          }
-        },
-        {
-          "param": "Tone A",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Div A",
-          "widget": "knob",
-          "overlay": "menu",
-          "visibleWhen": {
-            "param": "Sync A",
-            "choice": "On"
-          }
-        },
-        {
-          "param": "Tone B",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Div B",
-          "widget": "knob",
-          "overlay": "menu",
-          "visibleWhen": {
-            "param": "Sync B",
-            "choice": "On"
-          }
-        },
-        {
-          "param": "Feedback A",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Depth A",
-          "widget": "knob"
-        },
-        {
-          "param": "Feedback B",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Depth B",
-          "widget": "knob"
+          "name": "Motion A",
+          "controls": [
+            "Sync A",
+            {
+              "param": "Rate A",
+              "visibleWhen": {
+                "param": "Sync A",
+                "choice": "Off"
+              }
+            },
+            {
+              "param": "Div A",
+              "visibleWhen": {
+                "param": "Sync A",
+                "choice": "On"
+              }
+            },
+            "Depth A"
+          ]
         }
       ]
     },
     {
-      "name": "PULSE",
-      "controls": [
+      "name": "SLOT B",
+      "art": [
         {
-          "param": "Pulse",
-          "widget": "knob"
+          "image": "morph.png",
+          "x": 1024,
+          "y": 529,
+          "w": 240,
+          "h": 91,
+          "param": "Morph Now",
+          "frames": 25
+        }
+      ],
+      "banks": [
+        {
+          "name": "Slot B",
+          "controls": [
+            "Engine B",
+            {
+              "param": "Mode B",
+              "liveText": true
+            },
+            {
+              "param": "Feedback B",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "Tone B",
+              "polarity": "bipolar"
+            }
+          ]
         },
         {
-          "param": "Follow",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        "empty",
-        "empty",
+          "name": "Motion B",
+          "controls": [
+            "Sync B",
+            {
+              "param": "Rate B",
+              "visibleWhen": {
+                "param": "Sync B",
+                "choice": "Off"
+              }
+            },
+            {
+              "param": "Div B",
+              "visibleWhen": {
+                "param": "Sync B",
+                "choice": "On"
+              }
+            },
+            "Depth B"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MOVE",
+      "art": [
         {
-          "param": "Pulse Shape",
-          "widget": "knob",
-          "overlay": "menu"
+          "image": "morph.png",
+          "x": 1024,
+          "y": 529,
+          "w": 240,
+          "h": 91,
+          "param": "Morph Now",
+          "frames": 25
+        }
+      ],
+      "banks": [
+        {
+          "name": "Pulse",
+          "controls": [
+            "Pulse",
+            "Pulse Shape",
+            "Pulse Div",
+            "Pulse Tgt"
+          ]
         },
         {
-          "param": "Follow Tgt",
-          "widget": "switch"
+          "name": "Follow",
+          "controls": [
+            {
+              "param": "Follow",
+              "polarity": "bipolar"
+            },
+            "Follow Tgt",
+            "Duck"
+          ]
         },
-        "empty",
-        "empty",
         {
-          "param": "Pulse Div",
-          "widget": "knob",
-          "overlay": "menu"
+          "name": "Stereo",
+          "controls": [
+            "Spread",
+            "Stereo",
+            "Width",
+            "Cross FB"
+          ]
         }
       ]
     }
-  ],
-  "qlinkGroups": "columns"
+  ]
 }

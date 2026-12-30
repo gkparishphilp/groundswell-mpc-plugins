@@ -73,6 +73,11 @@ enum ParamIndex
     kVintage,      // analogue-chip character, %
     kDuck,         // wet dips on transients, %
     kTilt,         // wet tone tilt, -100 (dark) .. 100 (bright)
+    kFlip,         // momentary (1.1): Morph swings to the far slot while held. Never saved
+    kMorphNow,     // display only (1.1): where Morph is, Flip included, for the panel's A-B meter
+    kLowKeep,      // (1.2) everything below this frequency stays dry, Hz; 20 = off
+    kFlipTime,     // (1.2) how long Flip takes to get there, and back
+    kPulseTgt,     // (1.2) Pulse moves Depth / Morph / Both
     kNumParams
 };
 constexpr int kSlotParams = 8;   // offsets inside a slot block
@@ -103,6 +108,30 @@ static const char* const kPulseShapes[] = {"Swell", "Rise", "Fall", "Pump", "Squ
 constexpr int kNumPulseShapes = (int)(sizeof(kPulseShapes) / sizeof(kPulseShapes[0]));
 constexpr int kFirstPattern = 6;
 static const char* const kPatterns[] = {"x..x..x.", "x.xxx.xx", "..x.", "x..x..x...x.x...", "xxx.xx.xx.x.x..."};
+
+static const char* const kFlipTimes[] = {"Instant", "1/8", "1/4", "1/2", "1 Bar", "2 Bars"};
+static const float kFlipBeats[] = {0.0f, 0.5f, 1.0f, 2.0f, 4.0f, 8.0f};
+constexpr float kLowKeepOff = 20.5f;    // Low Keep below this is off
+
+// Low Keep's crossover: two Butterworth sections in a row (Linkwitz-Riley, 24 dB/oct), so the low and the high
+// half add up flat.
+struct Split4
+{
+    float a1 = 1.0f, a2 = 0.0f, a3 = 0.0f, ic[2][2] = {{0.0f, 0.0f}, {0.0f, 0.0f}};
+    void clear() { ic[0][0] = ic[0][1] = ic[1][0] = ic[1][1] = 0.0f; }
+    void coefs(float g) { a1 = 1.0f / (1.0f + g * (g + 1.41421356f)); a2 = g * a1; a3 = g * a2; }
+    template <bool High> float run(float x)
+    {
+        for (int k = 0; k < 2; ++k)
+        {
+            float* z = ic[k];
+            const float v3 = x - z[1], v1 = a1 * z[0] + a2 * v3, v2 = z[1] + a2 * z[0] + a3 * v3;
+            z[0] = 2.0f * v1 - z[0]; z[1] = 2.0f * v2 - z[1];
+            x = High ? x - 1.41421356f * v1 - v2 : v2;
+        }
+        return x;
+    }
+};
 
 // Pulse shape value 0..1 at a position in beats.
 static float pulseValue(int shape, double beats, float divBeats)
@@ -158,6 +187,17 @@ public:
         addParam(floatParam("vintage", "Vintage", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(floatParam("duck", "Duck", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(floatParam("tilt", "Tilt", -100.0f, 100.0f, 0.0f, "", 0));
+        // 1.1
+        mpc::Param flip = boolParam("flip", "Flip", false);
+        flip.saved = false;                       // a song never loads with a finger on it
+        addParam(flip);
+        mpc::Param now = floatParam("morph_now", "Morph Now", 0.0f, 100.0f, 0.0f, "%", 0);
+        now.automatable = false; now.saved = false;
+        addParam(now);
+        // 1.2
+        addParam(logParam("lowkeep", "Low Keep", 20.0f, 600.0f, 20.0f, "", 0));     // 20 is shown as Off
+        addParam(choiceParam("fliptime", "Flip Time", std::vector<std::string>(kFlipTimes, kFlipTimes + 6), 0));
+        addParam(choiceParam("pulsetgt", "Pulse Tgt", {"Depth", "Morph", "Both"}, 0));
         addPrograms();
     }
 
@@ -202,7 +242,13 @@ public:
             awake_[s] = false;
         }
         spreadS_ = get(kSpread) / 360.0f;
-        morphS_ = get(kMorph) * 0.01f;
+        flipPos_ = getBool(kFlip) ? 1.0f : 0.0f;
+        farB_ = get(kMorph) <= 50.0f;
+        morphS_ = morphAt(flipPos_);
+        keepRun_ = get(kLowKeep) > kLowKeepOff;
+        keepMix_ = keepRun_ ? 1.0f : 0.0f; keepWait_ = 0; keepR_.snap(keepMix_);
+        clearKeep(); setKeep(get(kLowKeep));
+        meterWait_ = 0; lastMeter_ = -1.0f;
         routing_ = getInt(kRouting); topo_ = 1.0f;
         haasS_ = get(kWidth);
         tiltS_ = get(kTilt) * 0.01f;
@@ -255,6 +301,15 @@ public:
             }
             pos += m;
         }
+
+        // The A-B meter: at most every ~30 ms, and only when it has moved a step.
+        meterWait_ -= n;
+        if (meterWait_ <= 0)
+        {
+            meterWait_ = (int)(0.03f * sr_);
+            const float v = std::round(morphS_ * 24.0f) / 24.0f;
+            if (v != lastMeter_) { lastMeter_ = v; setNormalised(kMorphNow, v); notifyHostParameterChanged(kMorphNow); }
+        }
     }
 
     // ------------------------------------------------------------------------------------------------------
@@ -262,6 +317,11 @@ public:
     {
         char b[48];
         if (index == kSpeed) { std::snprintf(b, sizeof b, "x%.2f", std::exp2(v)); out = b; return true; }
+        if (index == kLowKeep)
+        {
+            if (v <= kLowKeepOff) out = "Off"; else { std::snprintf(b, sizeof b, "%.0f Hz", v); out = b; }
+            return true;
+        }
         if (index == kTilt || index == kATone || index == kBTone)
         {
             const int iv = (int)std::lround(v);
@@ -321,6 +381,32 @@ private:
     Ramp gAd_, gBd_, gAw_, gBw_;   // parallel: dry and wet weights; series: gAw_/gBw_ are the amounts
     Ramp mixR_, outR_, duckR_, haasR_, topoR_, sidesR_, tiltGlR_, tiltGhR_;
 
+    int meterWait_ = 0; float lastMeter_ = -1.0f;
+
+    // Flip and Pulse (Pulse Tgt = Morph) both swing Morph from its knob to the slot it is further from.
+    float flipPos_ = 0.0f;     // Flip: 0 = let go, 1 = there; Flip Time long in between
+    bool farB_ = true;         // which slot that is; only decided again while Morph is at its knob, so
+                               // turning the knob past the middle during a swing never jumps
+    float morphAt(float pos) const
+    {
+        const float m = get(kMorph) * 0.01f, far = farB_ ? 1.0f : 0.0f;
+        return pos <= 0.0f ? m : (pos >= 1.0f ? far : m + (far - m) * pos);
+    }
+
+    // Low Keep
+    Split4 keepLo_[2], keepHi_[2];
+    Ramp keepR_;
+    bool keepRun_ = false;
+    float keepMix_ = 0.0f, keepHz_ = 20.0f;
+    int keepWait_ = 0;
+    void clearKeep() { for (int c = 0; c < 2; ++c) { keepLo_[c].clear(); keepHi_[c].clear(); } }
+    void setKeep(float hz)
+    {
+        keepHz_ = hz;
+        const float g = std::tan(3.14159265f * std::min(hz, 0.45f * sr_) / sr_);
+        for (int c = 0; c < 2; ++c) { keepLo_[c].coefs(g); keepHi_[c].coefs(g); }
+    }
+
     static int slotIdx(int s, int off) { return kAEngine + s * kSlotParams + off; }
 
     void addSlot(const char* id, const char* nm, int engine, float rate, float depth, int mode)
@@ -346,7 +432,7 @@ private:
         i.name = "Jellyfish";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'w', 'H', 'B');
-        i.version = 1000;
+        i.version = 1200;
         i.isInstrument = false;
         i.numInputs = 2; i.numOutputs = 2;
         i.tailSamples = 44100;    // ~1 s: high-feedback flanges and shifter spirals ring on
@@ -390,7 +476,10 @@ private:
         const float pd = get(kPulse) * 0.01f;
         const float pv = pulseValue(getInt(kPulseShape), pulseBeats_, mpc::dsp::divisionBeats(getInt(kPulseDiv)));
         pulseS_ += kPulse_ * (pv - pulseS_);
-        const float pulseF = 1.0f - pd + pd * pulseS_;
+        const int pulseT = getInt(kPulseTgt);
+        const float pulseF = pulseT != 1 ? 1.0f - pd + pd * pulseS_ : 1.0f;
+        const float pulseM = pulseT != 0 ? pd * pulseS_ : 0.0f;
+        const bool swinging = pulseT != 0 && pd > 0.0f;     // both slots stay awake, so every hit is on time
 
         // Shared smoothed values.
         spreadS_ += kSmooth_ * (get(kSpread) / 360.0f - spreadS_);
@@ -418,8 +507,15 @@ private:
         }
         cAB_ = cAA_ = cBB_ = 0.0f;
 
-        morphS_ += kMorph_ * (get(kMorph) * 0.01f - morphS_);
-        if (std::fabs(get(kMorph) * 0.01f - morphS_) < 1.0e-4f) morphS_ = get(kMorph) * 0.01f;
+        const float flipT = getBool(kFlip) ? 1.0f : 0.0f;
+        const float flipB = kFlipBeats[clampv(getInt(kFlipTime), 0, 5)];
+        const float flipStep = flipB > 0.0f ? (float)((double)m * beatsPerSample) / flipB : 1.0f;
+        flipPos_ = flipT > flipPos_ ? std::min(flipT, flipPos_ + flipStep) : std::max(flipT, flipPos_ - flipStep);
+        const float swing = flipPos_ + pulseM - 2.0f * flipPos_ * pulseM;     // Flip held turns the pattern inside out
+        if (swing < 0.05f || (flipB <= 0.0f && !swinging)) farB_ = get(kMorph) <= 50.0f;
+        const float morphT = morphAt(swing);
+        morphS_ += kMorph_ * (morphT - morphS_);
+        if (std::fabs(morphT - morphS_) < 1.0e-4f) morphS_ = morphT;
         setWeights(morphS_, false, invN);
 
         for (int s = 0; s < 2; ++s)
@@ -439,7 +535,7 @@ private:
                 wgt = s == 0 ? gAw_.v : gBw_.v;
                 wgtTarget = std::min(1.0f, 1.41421356f * (s == 0 ? mc : ms));
             }
-            const bool want = (eng != kOff || sl.active()) && (wgt > 1.0e-4f || wgtTarget > 1.0e-4f);
+            const bool want = (eng != kOff || sl.active()) && (swinging || wgt > 1.0e-4f || wgtTarget > 1.0e-4f);
             if (!want) { awake_[s] = false; continue; }
             if (!awake_[s]) { sl.wake(); awake_[s] = true; }
 
@@ -484,6 +580,20 @@ private:
 
         mixR_.to(get(kMix) * 0.01f, invN);
         outR_.to(std::pow(10.0f, get(kOutput) / 20.0f), invN);
+
+        // Low Keep. Its filters settle for 30 ms before they are heard, then fade in.
+        const float keepT = get(kLowKeep);
+        const bool keepOn = keepT > kLowKeepOff;
+        if (keepOn && !keepRun_) { keepRun_ = true; keepWait_ = (int)(0.03f * sr_); clearKeep(); setKeep(keepT); }
+        if (keepRun_)
+        {
+            if (keepOn && std::fabs(keepT - keepHz_) > 0.01f) setKeep(keepHz_ * std::exp2(kSmooth_ * std::log2(keepT / keepHz_)));
+            keepWait_ = std::max(0, keepWait_ - m);
+            const float ks = (float)m / (0.05f * sr_);
+            if (!keepOn && keepMix_ <= 0.0f && keepR_.v < 1.0e-5f) { keepRun_ = false; keepR_.snap(0.0f); }
+            keepMix_ = (keepOn && keepWait_ == 0) ? std::min(1.0f, keepMix_ + ks) : std::max(0.0f, keepMix_ - (keepOn ? 0.0f : ks));
+            keepR_.to(keepMix_ * keepMix_ * (3.0f - 2.0f * keepMix_), invN);     // eased: no corner at either end
+        }
 
         haasS_ += kHaas_ * (get(kWidth) - haasS_);
         haasR_.to(haasS_ * 0.001f * sr_, invN);
@@ -565,8 +675,15 @@ private:
 
         const float g = mixR_.next() * duckR_.next();
         const float o = outR_.next();
-        yl = (x[0] + g * (e[0] - x[0])) * o;
-        yr = (x[1] + g * (e[1] - x[1])) * o;
+        yl = x[0] + g * (e[0] - x[0]);
+        yr = x[1] + g * (e[1] - x[1]);
+        if (keepRun_)      // the lows of the input under the highs of the result
+        {
+            const float k = keepR_.next();
+            yl += k * (keepLo_[0].run<false>(x[0]) + keepHi_[0].run<true>(yl) - yl);
+            yr += k * (keepLo_[1].run<false>(x[1]) + keepHi_[1].run<true>(yr) - yr);
+        }
+        yl *= o; yr *= o;
     }
 
     // ------------------------------------------------------------------------------------------------------
@@ -582,48 +699,112 @@ private:
     }
     void addPrograms()
     {
-        // Program 0 is also the MPC Sample's whole personality (it loads program 0 and shows six knobs):
+        // Chorus. Program 0 is also the MPC Sample's whole personality (it loads program 0 and shows six knobs):
         // a warm chorus that Morph turns into a slow phaser.
         prog("Warm Chorus", {{kAEngine, kChorus}, {kAMode, 2}, {kARate, 0.6f}, {kADepth, 45}, {kATone, -20},
                              {kBEngine, kPhaser}, {kBMode, 2}, {kBRate, 0.25f}, {kBDepth, 70}, {kBFeedback, 35},
                              {kTentacles, 15}, {kVintage, 25}, {kSpread, 90}});
+        prog("Clean Sparkle", {{kAEngine, kChorus}, {kAMode, 3}, {kARate, 0.7f}, {kADepth, 38}, {kATone, 8},
+             {kBEngine, kDimension}, {kBMode, 4},
+             {kMorph, 25}, {kSpread, 150}, {kDuck, 25}});
         prog("Dimension Wide", {{kAEngine, kDimension}, {kAMode, 3}, {kADepth, 50},
                                 {kBEngine, kEnsemble}, {kBMode, 4}, {kBRate, 0.5f}, {kBDepth, 50}, {kSpread, 120}});
         prog("String Ensemble", {{kAEngine, kEnsemble}, {kAMode, 1}, {kARate, 0.6f}, {kADepth, 70}, {kATone, -10},
                                  {kBEngine, kChorus}, {kBMode, 3}, {kBRate, 0.4f}, {kBDepth, 50}, {kSpread, 120},
                                  {kTentacles, 10}});
-        prog("Jet Flange", {{kAEngine, kFlanger}, {kAMode, 1}, {kARate, 0.12f}, {kADepth, 75}, {kAFeedback, 78}, {kATone, 10},
-                            {kBEngine, kThruZero}, {kBRate, 0.15f}, {kBDepth, 60}, {kSpread, 60},
-                            {kFollow, 30}, {kFollowTgt, 0}, {kOutput, -5.0f}});
-        prog("Through-Zero", {{kAEngine, kThruZero}, {kAMode, 1}, {kARate, 0.15f}, {kADepth, 60}, {kAFeedback, 0},
-                              {kBEngine, kFlanger}, {kBRate, 0.1f}, {kBDepth, 70}, {kBFeedback, 50},
-                              {kSpread, 30}, {kDuck, 40}});
-        prog("Barber Pole Up", {{kAEngine, kBarberFlange}, {kAMode, 1}, {kARate, 0.08f}, {kADepth, 65}, {kAFeedback, 55},
-                                {kBEngine, kBarberPhase}, {kBMode, 2}, {kBRate, 0.06f}, {kBDepth, 70}, {kBFeedback, 40},
-                                {kSpread, 45}, {kOutput, -2.0f}});
-        prog("Six-Stage Phase", {{kAEngine, kPhaser}, {kAMode, 2}, {kARate, 0.35f}, {kADepth, 70}, {kAFeedback, 45},
-                                 {kBEngine, kPhaser}, {kBMode, 4}, {kBRate, 0.2f}, {kBDepth, 80}, {kBFeedback, 60},
-                                 {kSpread, 90}, {kFollow, 25}, {kFollowTgt, 1}});
-        prog("Swirl Phaser", {{kAEngine, kBarberPhase}, {kAMode, 1}, {kARate, 0.1f}, {kADepth, 75}, {kAFeedback, 50},
-                              {kBEngine, kPhaser}, {kBMode, 3}, {kBRate, 0.3f}, {kBDepth, 70}, {kSpread, 180}, {kOutput, 3.0f}});
-        prog("Shifter Spiral", {{kAEngine, kFreqShift}, {kAMode, 3}, {kARate, 0.5f}, {kADepth, 30}, {kAFeedback, 70}, {kATone, -30},
-                                {kBEngine, kFreqShift}, {kBMode, 2}, {kBRate, 2.0f}, {kBDepth, 40}, {kBFeedback, 50},
-                                {kMix, 70}, {kSpread, 90}});
         prog("Tentacle Swarm", {{kAEngine, kChorus}, {kAMode, 3}, {kARate, 0.5f}, {kADepth, 60},
                                 {kBEngine, kEnsemble}, {kBMode, 4}, {kBRate, 0.4f}, {kBDepth, 60},
                                 {kMorph, 35}, {kTentacles, 85}, {kSpread, 120}});
+        // Flangers
+        prog("Jet Flange", {{kAEngine, kFlanger}, {kAMode, 1}, {kARate, 0.12f}, {kADepth, 75}, {kAFeedback, 78}, {kATone, 10},
+                            {kBEngine, kThruZero}, {kBRate, 0.15f}, {kBDepth, 60}, {kSpread, 60},
+                            {kFollow, 30}, {kFollowTgt, 0}, {kOutput, -5.0f}});
+        prog("Tape Flange", {{kAEngine, kThruZero}, {kAMode, 2}, {kARate, 0.09f}, {kADepth, 70},
+             {kBEngine, kThruZero}, {kBMode, 1}, {kBRate, 0.09f}, {kBDepth, 70},
+             {kSpread, 0}, {kVintage, 25}});
+        prog("Through-Zero", {{kAEngine, kThruZero}, {kAMode, 1}, {kARate, 0.15f}, {kADepth, 60}, {kAFeedback, 0},
+                              {kBEngine, kFlanger}, {kBRate, 0.1f}, {kBDepth, 70}, {kBFeedback, 50},
+                              {kSpread, 30}, {kDuck, 40}});
+        prog("Metal Flange", {{kAEngine, kFlanger}, {kAMode, 2}, {kARate, 0.2f}, {kADepth, 60}, {kAFeedback, -80},
+             {kBEngine, kFlanger}, {kBMode, 1}, {kBRate, 2.5f}, {kBDepth, 35}, {kBFeedback, 55},
+             {kSpread, 90}, {kOutput, -0.5f}});
+        prog("Barber Pole Up", {{kAEngine, kBarberFlange}, {kAMode, 1}, {kARate, 0.08f}, {kADepth, 65}, {kAFeedback, 55},
+                                {kBEngine, kBarberPhase}, {kBMode, 2}, {kBRate, 0.06f}, {kBDepth, 70}, {kBFeedback, 40},
+                                {kSpread, 45}, {kOutput, -2.0f}});
+        // Phasers
+        prog("Six-Stage Phase", {{kAEngine, kPhaser}, {kAMode, 2}, {kARate, 0.35f}, {kADepth, 70}, {kAFeedback, 45},
+                                 {kBEngine, kPhaser}, {kBMode, 4}, {kBRate, 0.2f}, {kBDepth, 80}, {kBFeedback, 60},
+                                 {kSpread, 90}, {kFollow, 25}, {kFollowTgt, 1}});
+        prog("Slow Four", {{kAEngine, kPhaser}, {kAMode, 1}, {kARate, 0.18f}, {kADepth, 72},
+             {kBEngine, kPhaser}, {kBMode, 1}, {kBRate, 1.6f}, {kBDepth, 65},
+             {kSpread, 0}, {kVintage, 30}});
+        prog("Two-Bar Phase", {{kAEngine, kPhaser}, {kAMode, 3}, {kASync, 1}, {kADiv, 16}, {kADepth, 80}, {kAFeedback, 55},
+             {kBEngine, kBarberPhase}, {kBMode, 1}, {kBRate, 0.1f}, {kBDepth, 70}, {kBFeedback, 40},
+             {kSpread, 60}, {kDuck, 30}});
+        prog("Swirl Phaser", {{kAEngine, kBarberPhase}, {kAMode, 1}, {kARate, 0.1f}, {kADepth, 75}, {kAFeedback, 50},
+                              {kBEngine, kPhaser}, {kBMode, 3}, {kBRate, 0.3f}, {kBDepth, 70}, {kSpread, 180}, {kOutput, 3.0f}});
+        // Tremolo and pan
+        prog("Surf Tremolo", {{kAEngine, kTremolo}, {kAMode, 1}, {kARate, 6.2f}, {kADepth, 72},
+             {kBEngine, kTremolo}, {kBMode, 1}, {kBRate, 3.4f}, {kBDepth, 85},
+             {kSpread, 0}, {kOutput, 2.0f}});
+        prog("Ping-Pong Trem", {{kAEngine, kTremolo}, {kAMode, 1}, {kASync, 1}, {kADiv, mpc::dsp::kDivisionEighth}, {kADepth, 80},
+             {kBEngine, kTremolo}, {kBMode, 1}, {kBSync, 1}, {kBDiv, mpc::dsp::kDivisionSixteenth}, {kBDepth, 90},
+             {kSpread, 180}, {kOutput, 2.5f}});
+        prog("Chop Gate", {{kAEngine, kTremolo}, {kAMode, 3}, {kASync, 1}, {kADiv, mpc::dsp::kDivisionEighth}, {kADepth, 100},
+             {kBEngine, kTremolo}, {kBMode, 3}, {kBSync, 1}, {kBDiv, mpc::dsp::kDivisionSixteenth}, {kBDepth, 100},
+             {kSpread, 0}, {kOutput, 1.0f}});
+        prog("Slow Pan", {{kAEngine, kAutoPan}, {kAMode, 1}, {kASync, 1}, {kADiv, mpc::dsp::kDivisionBar}, {kADepth, 80},
+             {kBEngine, kAutoPan}, {kBMode, 2}, {kBSync, 1}, {kBDiv, mpc::dsp::kDivisionEighth}, {kBDepth, 70}, {kOutput, -1.0f}});
         prog("Pulse Chorus", {{kAEngine, kChorus}, {kAMode, 2}, {kARate, 1.2f}, {kADepth, 85},
                               {kBEngine, kAutoPan}, {kBSync, 1}, {kBDiv, mpc::dsp::kDivisionHalf}, {kBDepth, 60}, {kBMode, 1},
                               {kRouting, 0}, {kMorph, 50}, {kPulse, 85}, {kPulseShape, 7}, {kPulseDiv, mpc::dsp::kDivisionSixteenth}});
-        prog("Seasick Vibrato", {{kAEngine, kVibrato}, {kAMode, 3}, {kARate, 0.35f}, {kADepth, 55}, {kATone, -15},
-                                 {kBEngine, kTremolo}, {kBSync, 1}, {kBDiv, mpc::dsp::kDivisionEighth}, {kBDepth, 50},
-                                 {kTentacles, 50}, {kVintage, 40}, {kSpread, 40}});
-        prog("Morph Flange-to-Phase", {{kAEngine, kFlanger}, {kASync, 1}, {kADiv, 16}, {kADepth, 70}, {kAFeedback, 60},
-                                       {kBEngine, kPhaser}, {kBSync, 1}, {kBDiv, mpc::dsp::kDivisionBar}, {kBMode, 3}, {kBDepth, 75}, {kBFeedback, 50},
-                                       {kMorph, 50}, {kSpread, 90}});
+        // Worn and wobbly
+        prog("Dusty Warble", {{kAEngine, kVibrato}, {kAMode, 3}, {kARate, 0.9f}, {kADepth, 30}, {kATone, -35},
+             {kBEngine, kChorus}, {kBMode, 1}, {kBRate, 0.5f}, {kBDepth, 40}, {kBTone, -35},
+             {kTentacles, 45}, {kVintage, 60}, {kSpread, 15}, {kTilt, -15}});
         prog("Vintage Wobble", {{kAEngine, kChorus}, {kAMode, 1}, {kARate, 4.5f}, {kADepth, 35}, {kATone, -40},
                                 {kBEngine, kVibrato}, {kBRate, 0.4f}, {kBDepth, 30},
                                 {kVintage, 80}, {kTentacles, 30}, {kSpread, 180}, {kTilt, -20}});
+        prog("Seasick Vibrato", {{kAEngine, kVibrato}, {kAMode, 3}, {kARate, 0.35f}, {kADepth, 55}, {kATone, -15},
+                                 {kBEngine, kTremolo}, {kBSync, 1}, {kBDiv, mpc::dsp::kDivisionEighth}, {kBDepth, 50},
+                                 {kTentacles, 50}, {kVintage, 40}, {kSpread, 40}});
+        prog("Underwater", {{kAEngine, kVibrato}, {kAMode, 1}, {kARate, 0.7f}, {kADepth, 60}, {kATone, -75},
+             {kBEngine, kPhaser}, {kBMode, 3}, {kBRate, 0.25f}, {kBDepth, 80}, {kBFeedback, 50}, {kBTone, -60},
+             {kRouting, 0}, {kMorph, 50}, {kTentacles, 35}, {kSpread, 120}, {kOutput, 1.5f}});
+        // Shifters
+        prog("Shifter Spiral", {{kAEngine, kFreqShift}, {kAMode, 3}, {kARate, 0.5f}, {kADepth, 30}, {kAFeedback, 70}, {kATone, -30},
+                                {kBEngine, kFreqShift}, {kBMode, 2}, {kBRate, 2.0f}, {kBDepth, 40}, {kBFeedback, 50},
+                                {kMix, 70}, {kSpread, 90}});
+        prog("Drift Apart", {{kAEngine, kFreqShift}, {kAMode, 3}, {kARate, 0.25f}, {kADepth, 0},
+             {kBEngine, kFreqShift}, {kBMode, 3}, {kBRate, 2.0f}, {kBDepth, 0},
+             {kMix, 50}, {kSpread, 90}, {kOutput, 1.5f}});
+        prog("Ring Bell", {{kAEngine, kFreqShift}, {kAMode, 4}, {kARate, 2.2f}, {kADepth, 100},
+             {kBEngine, kFreqShift}, {kBMode, 4}, {kBRate, 6.0f}, {kBDepth, 100},
+             {kMix, 45}, {kSpread, 30}, {kOutput, 2.0f}});
+        // The low end stays dry
+        prog("Bass Chorus", {{kAEngine, kChorus}, {kAMode, 2}, {kARate, 0.5f}, {kADepth, 60},
+             {kBEngine, kPhaser}, {kBMode, 1}, {kBRate, 0.3f}, {kBDepth, 70}, {kBFeedback, 30},
+             {kLowKeep, 220}, {kSpread, 120}, {kVintage, 15}});
+        prog("Whole Mix Sweep", {{kAEngine, kPhaser}, {kAMode, 2}, {kASync, 1}, {kADiv, 16}, {kADepth, 75}, {kAFeedback, 40},
+             {kBEngine, kThruZero}, {kBMode, 2}, {kBSync, 1}, {kBDiv, 16}, {kBDepth, 65},
+             {kLowKeep, 180}, {kSpread, 40}, {kDuck, 25}, {kFlipTime, 3}});
+        // Two slots at play: hold Flip, or turn Morph
+        prog("Flip Side", {{kAEngine, kChorus}, {kAMode, 2}, {kARate, 0.5f}, {kADepth, 30},
+             {kBEngine, kFlanger}, {kBMode, 1}, {kBRate, 0.35f}, {kBDepth, 80}, {kBFeedback, 75},
+             {kSpread, 90}, {kVintage, 15}});
+        prog("Morph Flange-to-Phase", {{kAEngine, kFlanger}, {kASync, 1}, {kADiv, 16}, {kADepth, 70}, {kAFeedback, 60},
+                                       {kBEngine, kPhaser}, {kBSync, 1}, {kBDiv, mpc::dsp::kDivisionBar}, {kBMode, 3}, {kBDepth, 75}, {kBFeedback, 50},
+                                       {kMorph, 50}, {kSpread, 90}});
+        prog("Slow Build", {{kAEngine, kChorus}, {kAMode, 2}, {kARate, 0.4f}, {kADepth, 35},
+             {kBEngine, kFlanger}, {kBMode, 1}, {kBRate, 0.2f}, {kBDepth, 80}, {kBFeedback, 75},
+             {kFlipTime, 5}, {kLowKeep, 150}, {kSpread, 90}});
+        // Pulse swaps the slots in time
+        prog("Offbeat Jets", {{kAEngine, kPhaser}, {kAMode, 2}, {kARate, 0.25f}, {kADepth, 70}, {kAFeedback, 40},
+             {kBEngine, kFlanger}, {kBMode, 1}, {kBRate, 0.3f}, {kBDepth, 75}, {kBFeedback, 78},
+             {kPulse, 100}, {kPulseShape, 8}, {kPulseDiv, mpc::dsp::kDivisionSixteenth}, {kPulseTgt, 1}, {kLowKeep, 150}});
+        prog("Tresillo Swap", {{kAEngine, kDimension}, {kAMode, 3}, {kADepth, 50},
+             {kBEngine, kFreqShift}, {kBMode, 4}, {kBRate, 2.2f}, {kBDepth, 100},
+             {kPulse, 60}, {kPulseShape, 6}, {kPulseDiv, mpc::dsp::kDivisionSixteenth}, {kPulseTgt, 1}, {kLowKeep, 150}, {kSpread, 60}});
     }
 };
 

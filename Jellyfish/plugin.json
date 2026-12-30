@@ -1,7 +1,7 @@
 {
   "name": "Jellyfish",
   "manufacturer": "Groundswell",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "format": "vst2",
   "kind": "effect",
   "uid": "GwHB",
@@ -10,7 +10,7 @@
   "category": "Effect",
   "file32": "VST/jellyfish-arm32.so",
   "file64": "VST/jellyfish-arm64.so",
-  "description": "Jellyfish: an all-in-one modulation box. Two slots, each any of chorus, dimension, string ensemble, flanger, through-zero and barber-pole flanger, phaser, barber-pole phaser, vibrato, tremolo, auto-pan and frequency shifter, in series or parallel with an equal-power Morph; Tentacles (per-voice random drift), tempo-locked Pulse, Follow, Vintage, Duck, and stereo Spread, Sides-only mode, Haas Width and cross-feedback.",
+  "description": "Jellyfish: an all-in-one modulation box. Two slots, each any of chorus, dimension, string ensemble, flanger, through-zero and barber-pole flanger, phaser, barber-pole phaser, vibrato, tremolo, auto-pan and frequency shifter, in series or parallel with an equal-power Morph; Tentacles (per-voice random drift), tempo-locked Pulse, Follow, Vintage, Duck, and stereo Spread, Sides-only mode, Haas Width and cross-feedback. Hold Flip to jump or glide to the other slot, or let Pulse swap them in time; Low Keep leaves the low end dry. 33 programs.",
   "author": "Groundswell",
   "url": "",
   "license": "MIT",

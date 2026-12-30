@@ -21,6 +21,23 @@ keys, vocals and drum loops in mind. It also runs on the MPC Sample as a Knob FX
 
 The rotary speaker is not here: that is [Whirlpool](../Whirlpool/).
 
+## New in 1.2
+
+- **Low Keep**: everything below a chosen frequency (up to 600 Hz) stays dry, so bass lines, whole drum loops and mixes
+  keep a solid low end while the rest swirls.
+- **Flip Time**: Flip glides there, and back, in 1/8 note to 2 bars instead of at once.
+- **Pulse Tgt**: Pulse can move Morph instead of the depth (or both), so slots A and B swap in time with the song.
+- **Five more programs** (33). All of this is off by default: the other 28 sound exactly as they did.
+
+## New in 1.1
+
+- **Flip**: a button that swings Morph to the other slot while your finger is on it, and back when you lift. It goes to
+  whichever slot Morph is further from (from the exact middle, to B).
+- **The standard layout**: four pages, a row of four controls for each set of four Q-Links, and an A-B meter under the
+  jellyfish that shows where Morph really is, Flip included.
+- **Fourteen more programs** (28), grouped by kind. The first fourteen sound exactly as they did, and saved songs load
+  unchanged.
+
 ## How it works
 
 ```
@@ -102,7 +119,11 @@ Feedback and Spread; its Depth trims the mode (50 % = as designed).
 
 ## The Jellyfish twists
 
-- **Two slots, Morph and Routing:** see How it works.
+- **Two slots, Morph and Routing:** see How it works. **Flip** is Morph under a finger.
+- **Flip Time** (Instant, 1/8, 1/4, 1/2, 1 Bar, 2 Bars): how long Flip takes at the song tempo. Letting go takes as long;
+  letting go halfway turns back from there.
+- **Low Keep** (Off, 20–600 Hz): a 24 dB/oct crossover on the output. Below it you hear only the input, in its own stereo;
+  above it, the whole effect as Mix sets it. The two halves add up flat.
 - **Tentacles** (0–100 %): every voice of every engine, in each slot and channel, gets three smooth random
   wanderers. Each glides to a new random target over 1.2–5 s with a raised-cosine curve. They move the voice's
   LFO phase (up to ±0.12 cycles, which is felt as a wobble of rate), its depth (±50 %) and its delay centre
@@ -114,6 +135,8 @@ Feedback and Spread; its Depth trims the mode (50 % = as designed).
   `x..x..x...x.x...` and Stutter `xxx.xx.xx.x.x...`. While the song plays, Pulse follows the song position.
   When it is stopped, Pulse runs free at the song tempo. On the Freq Shift engine, Pulse moves the wet level
   rather than the shift.
+  **Pulse Tgt** picks what moves: Depth, Morph or Both. On Morph, Pulse is how far each hit swings from the Morph knob to
+  the slot it is further from. Holding Flip turns the pattern inside out. Both slots stay awake, so hits are on time.
 - **Follow** (−100 to +100 %, **Follow Tgt**: Speed, Depth or Both): an envelope follower (8 ms attack, 250 ms
   release, over −48..0 dBFS). Positive means louder is faster or deeper (Speed up to ×5.7, Depth up to ×2.5);
   negative means louder is slower or shallower. Follow → Speed only moves free rates: synced slots stay locked.
@@ -152,7 +175,7 @@ The mapping refers to parameters by index, so it is as permanent as the paramete
 
 ## Parameters
 
-35 parameters. Their IDs and order are permanent; new ones will be appended.
+40 parameters. Their IDs and order are permanent; new ones will be appended.
 
 | # | ID | Name | Range | Default |
 |---|---|---|---|---|
@@ -184,66 +207,66 @@ The mapping refers to parameters by index, so it is as permanent as the paramete
 | 32 | vintage | Vintage | 0–100 % | 0 % |
 | 33 | duck | Duck | 0–100 % | 0 % |
 | 34 | tilt | Tilt | Dark 100 .. Flat .. Bright 100 | Flat |
+| 35 | flip | Flip | Off/On, momentary: automatable, never saved | Off |
+| 36 | morph_now | Morph Now | display only: where Morph is, for the A-B meter | |
+| 37 | lowkeep | Low Keep | Off, 20–600 Hz | Off |
+| 38 | fliptime | Flip Time | Instant, 1/8, 1/4, 1/2, 1 Bar, 2 Bars | Instant |
+| 39 | pulsetgt | Pulse Tgt | Depth, Morph, Both | Depth |
 
 ## The screen
 
-The panel is a custom skin built from the user's artwork (`art/panel-src.webp`): a glowing jellyfish at the
-right, with its tentacles trailing left, under the "Jellyfish" logo and its "Modulation Suite" tagline. The
-controls sit over the darker water on the left, below the logo. Each column of four has its own dark scrim, so
-names and values read over the tentacles, and the jellyfish stays in view. Q-Link groups are columns of four,
-and each column is one set:
+| Page | Row | Controls |
+|---|---|---|
+| PLAY | Morph | Morph, Flip, Flip Time, Routing |
+| | Amount | Speed, Intensity, Mix, Output |
+| | Character | Tentacles, Vintage, Low Keep, Tilt |
+| SLOT A, SLOT B | Slot | Engine, Mode, Feedback, Tone |
+| | Motion | Sync, Rate (with Sync off) or Div (with Sync on), Depth |
+| MOVE | Pulse | Pulse, Pulse Shape, Pulse Div, Pulse Tgt |
+| | Follow | Follow, Follow Tgt, Duck |
+| | Stereo | Spread, Stereo, Width, Cross FB |
 
-- **MAIN**:
-  - MORPH: Morph, Routing, Speed, Intensity;
-  - STEREO: Spread, Stereo, Width, Cross FB;
-  - CHARACTER: Tentacles, Vintage, Duck, Tilt;
-  - LEVEL: Mix and Output.
-- **SLOTS**: two columns for A, then two for B:
-  - SLOT: Engine, Mode, Tone, Feedback;
-  - MOTION: Sync, Rate, Div, Depth.
-- **PULSE**:
-  - PULSE: Pulse, Shape, Div;
-  - FOLLOW: Follow, Target.
-
-How the controls look:
-
-- **Pills:** Routing, Stereo and the two Syncs are single pills, lit at Parallel, Sides and On; a tap flips them.
-- **Selectors:** choice parameters are rotary selectors with a detent dot per choice. Mode is a 4-position
-  selector, and its value text names what it does for the current engine.
-- **Signed arcs:** signed parameters (Speed, Tone, Feedback, Follow, Tilt) draw a magenta arc from 12 o'clock.
-- **Rate and Div:** both are always shown, unlike in the plain `ui.json` screen, where only the one in use
-  appears. Rate is used when Sync is off, Div when it is on.
-
-When Program mode is on, the 16 Q-Links are:
-
-- Morph, Speed, Intensity, Mix;
-- Engine, Rate, Depth and Feedback for slot A;
-- the same four for slot B;
-- Spread, Tentacles, Pulse, Output.
-
-**Regenerating the skin:** `art/make_skin.py` renders the skin into `skins/`, along with previews in
-`build/skin-preview-1..3.png`. Run it before `tools/build.py`, because the build copies `skins/` as it is. The
-script checks its parameter table against `build/params.json`, so re-run it if the parameters ever change. To
-fall back to the plain UI-kit screen from `ui.json`, delete `skins/` and rebuild.
+`ui.json` describes the pages (the SDK's banks layout, `docs/ui-banks.md`). `art/make_art.py` cuts the pictures in
+`assets/` from `art/panel-src.webp`; run it with `/usr/bin/python3` after changing the art, then build. Mode is a knob
+rather than a menu, because what its four positions are called depends on the engine.
 
 ## Programs
 
 | # | Program | What it does |
 |---|---|---|
 | 0 | Warm Chorus | 2-voice chorus, a little Vintage and Tentacles; Morph → slow 6-stage phaser |
-| 1 | Dimension Wide | Dimension button 3; B: wide Ensemble |
-| 2 | String Ensemble | Classic ensemble; B: 3-voice chorus |
-| 3 | Jet Flange | Slow flanger, strong positive feedback, Follow → Speed; B: through-zero |
-| 4 | Through-Zero | Negative-polarity through-zero sweep with Duck; B: feedback flanger |
-| 5 | Barber Pole Up | Endless rising flanger; B: endless falling phaser |
-| 6 | Six-Stage Phase | Classic 6-stage phaser with feedback, Follow → Depth; B: 12-stage |
-| 7 | Swirl Phaser | Barber-pole phaser with Spread 180° (left and right rising out of step) |
-| 8 | Shifter Spiral | Split frequency shifter with feedback (left spirals up, right down), darkened |
-| 9 | Tentacle Swarm | 3-voice chorus with Tentacles 85 % blended with a wide Ensemble |
-| 10 | Pulse Chorus | Deep chorus gated by the Gallop pattern on 1/16, in series into a 1/2-note auto-pan |
-| 11 | Seasick Vibrato | Drift vibrato with Tentacles and Vintage; B: 1/8 tremolo |
-| 12 | Morph Flange-to-Phase | 2/1 flanger and 1/1 8-stage phaser in parallel, Morph at 50 % |
-| 13 | Vintage Wobble | Fast 1-voice chorus warble, heavy Vintage, darkened; B: vibrato |
+| 1 | Clean Sparkle | 3-voice chorus blended with the widest Dimension button; Duck keeps the picking clear. For clean guitar and keys |
+| 2 | Dimension Wide | Dimension button 3; B: wide Ensemble |
+| 3 | String Ensemble | Classic ensemble; B: 3-voice chorus |
+| 4 | Tentacle Swarm | 3-voice chorus with Tentacles 85 % blended with a wide Ensemble |
+| 5 | Jet Flange | Slow flanger, strong positive feedback, Follow → Speed; B: through-zero |
+| 6 | Tape Flange | Through-zero that adds as it crosses, slow, with Vintage; B: the same sweep cancelling. Morph between the two |
+| 7 | Through-Zero | Negative-polarity through-zero sweep with Duck; B: feedback flanger |
+| 8 | Metal Flange | Negative feedback flanger: hollow and metallic; B: a fast, shallow one |
+| 9 | Barber Pole Up | Endless rising flanger; B: endless falling phaser |
+| 10 | Six-Stage Phase | Classic 6-stage phaser with feedback, Follow → Depth; B: 12-stage |
+| 11 | Slow Four | 4-stage phaser, very slow, no feedback, a little Vintage; B: the same pedal turned up fast |
+| 12 | Two-Bar Phase | 8-stage phaser locked to 2 bars, with Duck: for drum loops; B: barber-pole phaser |
+| 13 | Swirl Phaser | Barber-pole phaser with Spread 180° (left and right rising out of step) |
+| 14 | Surf Tremolo | 6.2 Hz sine tremolo; B: slower and deeper |
+| 15 | Ping-Pong Trem | Left and right take turns in 1/8 notes; B: 1/16 |
+| 16 | Chop Gate | A softened square gate in 1/8 notes; Flip doubles it to 1/16 |
+| 17 | Slow Pan | Once round the stereo field per bar; B: 1/8 notes |
+| 18 | Pulse Chorus | Deep chorus gated by the Gallop pattern on 1/16, in series into a 1/2-note auto-pan |
+| 19 | Dusty Warble | Random slow vibrato, dark, with Vintage and Tentacles: worn tape and old records; B: a dark 1-voice chorus |
+| 20 | Vintage Wobble | Fast 1-voice chorus warble, heavy Vintage, darkened; B: vibrato |
+| 21 | Seasick Vibrato | Drift vibrato with Tentacles and Vintage; B: 1/8 tremolo |
+| 22 | Underwater | Dark vibrato into a dark 8-stage phaser, in series |
+| 23 | Shifter Spiral | Split frequency shifter with feedback (left spirals up, right down), darkened |
+| 24 | Drift Apart | Left shifted up and right shifted down by 0.25 Hz, half and half with the dry: a phase that never repeats; B: 2 Hz |
+| 25 | Ring Bell | Ring modulation at 220 Hz under the dry sound; B: 600 Hz |
+| 26 | Bass Chorus | 2-voice chorus with everything below 220 Hz dry; B: a slow 4-stage phaser |
+| 27 | Whole Mix Sweep | 6-stage phaser over 2 bars, dry below 180 Hz; Flip glides to a through-zero sweep over a 1/2 note |
+| 28 | Flip Side | A gentle chorus; hold Flip for a jet flanger |
+| 29 | Morph Flange-to-Phase | 2/1 flanger and 1/1 8-stage phaser in parallel, Morph at 50 % |
+| 30 | Slow Build | Hold Flip: a mild chorus turns into a jet flanger over 2 bars. Dry below 150 Hz |
+| 31 | Offbeat Jets | A slow phaser with a jet flanger on the offbeats. Dry below 150 Hz |
+| 32 | Tresillo Swap | Dimension, with ring modulation coming in on a tresillo. Dry below 150 Hz |
 
 ## Demo
 
@@ -269,7 +292,7 @@ playing, so synced rates and Pulse lock to the song.
 
 ## Testing
 
-`tests/jellyfishtest.cpp` includes the plugin source and checks it. It makes 87 checks, and the log is
+`tests/jellyfishtest.cpp` includes the plugin source and checks it. It makes 133 checks, and the log is
 `build/jellyfishtest.log`:
 
 ```
@@ -289,6 +312,12 @@ tests/build/jellyfishtest
   less than 0.5 dB over three sweeps, and there are no clicks at the wraps.
 - **Click-free changes:** Morph jumps 0 → 100 → 0 % (parallel and series) on a sine show no click, and nor do
   engine, Mode and Routing changes. A Morph sweep stays within 0.3 dB of a straight line.
+- **Flip** is the same as turning Morph to the far end and back, bit for bit, from five Morph positions; tapped in eighths
+  it leaves no hole; pressing and letting go do not click; the meter follows.
+- **Low Keep:** the halves add up within 0.05 dB from 30 Hz to 15 kHz. At 200 Hz, a 50 Hz tone moves by 0.05 dB at most under
+  a deep tremolo, flanger, chorus or through-zero, at Mix 100 and 50 %, while 3 kHz moves as before. Switching does not click.
+- **Flip Time** arrives within 2 ms of the note length, there and back; tapping mid-glide never jumps.
+- **Pulse to Morph** has the right slot on 71 of 71 steps, and the opposite one with Flip held; no clicks.
 - **Tempo lock:** synced tremolo minima land on the beat grid within 0.3 ms (120 bpm 1/4, 97 bpm 1/8T from
   ppq 3.3, 140 bpm 1/2). Pulse Square gates the modulation on the beat while playing and runs free at the song
   tempo when stopped.
@@ -304,9 +333,9 @@ tests/build/jellyfishtest
   as does a random parameter storm.
 - **Twists:** Tentacles, Follow (Depth and Speed), Duck, and Vintage (gated hiss, darkening) each do what they
   say.
-- **Programs:** all 14 are within ±1 dB of the input (stereo power), with peak ≤ 1.19 on a pad and drums mix.
+- **Programs:** all 33 are within ±1 dB of the input (stereo power), with peak ≤ 1.19 on a pad and drums mix.
 
-`host_sim test` passes 20/0/0 at 44.1, 48 and 96 kHz, and with blocks of 32 and 512 while playing.
+`host_sim test` passes 21 with no failures at 44.1, 48 and 96 kHz, and with blocks of 32 and 512 while playing.
 
 ## CPU
 
@@ -341,7 +370,6 @@ A slot that Morph has faded out costs nothing.
   fixed-ratio sample-and-hold; it does not track the delay time as a real bucket-brigade clock would.
 - **Mode** is a 1–4 number whose meaning depends on the engine, so changing Engine changes what the current
   Mode value means. Its value text always names it.
-- **The skin's previews are approximate**: they use Avenir Next where the MPC draws value text in its own font.
 - **Nothing here has been tried on an MPC or an MPC Sample yet.**
 
 ## Credits
@@ -359,7 +387,7 @@ see above.
 ## Build
 
 ```
-python3 plugins/Jellyfish/art/make_skin.py      # only after changing the art or the parameters
+/usr/bin/python3 plugins/Jellyfish/art/make_art.py      # only after changing the art
 python3 tools/build.py plugins/Jellyfish
 python3 tools/package.py plugins/Jellyfish
 ```
@@ -373,13 +401,9 @@ python3 tools/package.py plugins/Jellyfish
 - `src/jf_slot.h`: one slot and all twelve engines.
 - `src/jf_dsp.h`: building blocks (sine table, Hermite delay line, one-poles, allpass, Hilbert pair,
   Tentacles).
-- `ui.json`: the UI-kit layout (used only if `skins/` is removed).
-- `art/`:
-  - `panel-src.webp` is the panel artwork;
-  - `knob_small.webp` and `pill_on/off.webp` are the shared knob and pill;
-  - `make_skin.py` is the skin generator.
-- `skins/`: the rendered custom skin (TUI.json, Q-Links.json, backgrounds, knob strips and pills), which the
-  build copies to `Plugin Skins/`.
+- `ui.json`: the panel's pages.
+- `art/`: `panel-src.webp` (the panel artwork), `knob_small.webp` (the shared knob) and `make_art.py`.
+- `assets/`: the pictures `make_art.py` cuts from them.
 - `tests/jellyfishtest.cpp`: the render test and demo.
 - `build/`: build output, the test log and the demo.
 
