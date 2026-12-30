@@ -54,30 +54,34 @@
       "name": "MIX",
       "banks": [
         {
-          "name": "Sub",
+          "name": "Sub And Noise",
           "controls": [
             "Sub Level",
             "Sub Wave",
-            "empty",
-            "empty"
-          ]
-        },
-        {
-          "name": "Noise",
-          "controls": [
             "Noise Level",
-            "Noise Colour",
-            "empty",
-            "empty"
+            "Noise Colour"
           ]
         },
         {
-          "name": "Osc 2 Into Osc 1",
+          "name": "FM, Ring And Sync",
           "controls": [
             "FM",
             "Ring",
-            "empty",
-            "empty"
+            "Sync",
+            {
+              "param": "Sync Env",
+              "polarity": "bipolar",
+              "widget": "knob"
+            }
+          ]
+        },
+        {
+          "name": "Unison",
+          "controls": [
+            "Unison",
+            "Detune",
+            "Width",
+            "Drift"
           ]
         }
       ]
@@ -95,7 +99,7 @@
           ]
         },
         {
-          "name": "Movement",
+          "name": "Movement And Mode",
           "controls": [
             {
               "param": "Filter Env",
@@ -103,8 +107,8 @@
               "widget": "knob"
             },
             "Key Track",
-            "empty",
-            "empty"
+            "Filter Mode",
+            "Open"
           ]
         },
         {
@@ -135,8 +139,8 @@
           "controls": [
             "Voices",
             "Glide",
-            "empty",
-            "empty"
+            "Legato",
+            "Vel>Level"
           ]
         },
         {
@@ -148,8 +152,8 @@
               "polarity": "bipolar",
               "widget": "knob"
             },
-            "empty",
-            "empty"
+            "Warmth",
+            "Bend Range"
           ]
         }
       ]

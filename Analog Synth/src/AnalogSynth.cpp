@@ -19,7 +19,15 @@
 //                                                |
 //              cutoff <- Filt ADSR * Filter Env (BIPOLAR) + Key Track
 //
-//   then: sum of voices -> CHORUS, DELAY, REVERB -> Level -> DC -> soft clip -> Pan -> L/R
+//   then: sum of voices -> WARMTH -> CHORUS, DELAY, REVERB -> Level -> DC -> soft clip -> Pan -> L/R
+//
+// Since 1.4 the two oscillators can be stacked: UNISON 1..4 copies of the pair,
+// spread by DETUNE and placed left to right by WIDTH (the filter is then two
+// filters with one set of coefficients). SYNC makes osc 1 restart with a hidden
+// oscillator at the note's pitch while it runs up to three octaves faster, and
+// DRIFT lets pitch and cutoff wander. All twelve of 1.4's controls do nothing at
+// their defaults, by branch: tests/oldbank.sh compares every older program with
+// the previous version, sample for sample.
 //
 // EVERY N2 PART IS BIT-EXACT ABSENT AT ZERO, with no branch to make it so:
 // `y + 0.0f * anything` is `y`, and `y*(1-0) + (y*z)*0` is `y`. A patch saved
@@ -49,7 +57,6 @@
 #include "dsp/onepole.h"
 #include "dsp/math.h"
 #include "dsp/oscillator.h"
-#include "dsp/svf.h"
 #include "dsp/voice.h"
 
 #include <cmath>
@@ -94,11 +101,29 @@ enum ParamIndex
     kVoices,        // int 1..8 — 1 is mono, and mono is what glide is for
     kGlide,         // ms
     MPC_MODFX_PARAMS(k),   // the standard MODS, MATRIX and FX tabs, since 1.3
+    // ---- 1.4 ----
+    kUnison,        // int 1..4 copies of both oscillators
+    kDetune,        // %    how far the copies spread
+    kWidth,         // %    how far apart they stand in stereo
+    kDrift,         // %    slow random wander, and notes that start anywhere in the cycle
+    kSync,          // %    osc 1 restarts at the note's pitch, running up to 3 octaves faster
+    kSyncEnv,       // %    bipolar: the mod envelope added to Sync
+    kFiltMode,      // choice LP / BP / HP / Notch, in all four characters
+    kOpen,          // %    lifts the top of the Cutoff knob from 7 to 18 kHz
+    kLegato,        // bool with Voices 1: overlapping notes slide on without a new attack
+    kVelLevel,      // %    how much velocity sets the level
+    kWarmth,        // %    soft saturation of the whole sound
+    kBendRange,     // int  semitones
     kNumParams
 };
 
 constexpr int kMaxVoices = 8;
 constexpr int kTick      = 8;   // samples per step of the modulation
+constexpr int kMaxUnison = 4;
+
+// Where each unison copy sits, for detune and for stereo: 1..4 copies.
+constexpr float kUniOff[kMaxUnison + 1][kMaxUnison] = {
+    {0, 0, 0, 0}, {0, 0, 0, 0}, {-1, 1, 0, 0}, {-1, 0, 1, 0}, {-1, -0.33f, 0.33f, 1}};
 
 // The sub's three waves, in the order the choice parameter lists them, as
 // indexes into mpc::dsp::Wave. Square first because that is grovr's default
@@ -158,6 +183,16 @@ inline float cutoffHzFor(int kind, float c01)
     const float span    = (kind == kF12db) ? 7000.0f : 7182.0f;
     return floorHz + c01 * c01 * span;
 }
+// OPEN lifts only the top of that curve (the sixth power is nothing at half way),
+// so a dark patch stays where it was and a wide open one reaches 18 kHz.
+inline float openCutoffHz(int kind, float c01, float open)
+{
+    const float hz = cutoffHzFor(kind, c01);
+    if (open <= 0.0f) return hz;
+    c01 = mpc::dsp::clamp(c01, 0.0f, 1.0f);
+    const float c2 = c01 * c01;
+    return hz + open * 11000.0f * c2 * c2 * c2;
+}
 
 // SHAPE -> the two neighbouring waves and the blend between them.
 struct ShapeBlend { int lo; int hi; float mix; };
@@ -172,48 +207,222 @@ inline ShapeBlend shapeBlend(float shapePercent)
     return { lo, hi, mix };
 }
 
-// One oscillator: two phase-locked PolyBLEP instances crossfaded by SHAPE.
+// The per-sample oscillator code runs up to 64 times a sample; a call would cost
+// as much as the wave.
+#if defined(__GNUC__) || defined(__clang__)
+#define ANALOG_INLINE inline __attribute__((always_inline))
+#else
+#define ANALOG_INLINE inline
+#endif
+
+// One oscillator: two neighbouring band-limited waves crossfaded by SHAPE, on ONE
+// phase. The arithmetic is mpc::dsp::PolyBlepOsc's, term for term, so it sounds
+// the same to the last bit; sharing the phase and leaving out a wave the blend does
+// not use is what pays for unison.
 struct ShapedOsc
 {
-    mpc::dsp::PolyBlepOsc a, b;
-
-    void setSampleRate(double sr) { a.setSampleRate(sr); b.setSampleRate(sr); }
-    void resetPhase(float phase01 = 0.0f) { a.resetPhase(phase01); b.resetPhase(phase01); }
-    void setFrequency(float hz) { a.setFrequency(hz); b.setFrequency(hz); }
-    void setShape(const ShapeBlend& s, float pw)
+    void setSampleRate(double sr) { sr_ = (float)sr; }
+    void resetPhase(float phase01 = 0.0f)
     {
-        a.setWave(s.lo); b.setWave(s.hi);
-        a.setPulseWidth(pw); b.setPulseWidth(pw);
-        mix_ = s.mix;
+        phase_ = mpc::dsp::wrapPhase(phase01); triLive_ = false;
+        master_ = 0.0f; held_ = 0.0f;
     }
-    // WIDTH ALONE, for a PW route: setShape re-issues setWave and the blend,
-    // which a per-sample modulation has no business touching. PolyBlepOsc
-    // clamps to 0.05..0.95 itself, so a route cannot drive the pulse to a
-    // constant.
-    void setPulseWidth(float pw) { a.setPulseWidth(pw); b.setPulseWidth(pw); }
-    // BOTH instances always run, even when the blend is degenerate: skipping
-    // one would stop its phase advancing, so the next move of the SHAPE knob
-    // would bring it back in at a phase of its own and click.
-    float process()
+    void setFrequency(float hz)
     {
-        const float ya = a.process();
-        const float yb = b.process();
-        return mix_ <= 0.0f ? ya : ya + mix_ * (yb - ya);
+        inc_ = hz / sr_;
+        if (inc_ > 0.49f) inc_ = 0.49f;
+        if (inc_ < 0.0f) inc_ = 0.0f;
+    }
+    // `thrifty`, for stacked copies: a trace of the next wave (the Saw position is
+    // 0.1 % pulse) is dropped, because it costs as much as the wave itself.
+    void setShape(const ShapeBlend& s, float pw, bool thrifty)
+    {
+        lo_ = s.lo; hi_ = s.hi; mix_ = thrifty && s.mix < 0.005f ? 0.0f : s.mix;
+        useTri_ = lo_ == 1 || (hi_ == 1 && mix_ > 0.0f);
+        setPulseWidth(pw);
+    }
+    void setPulseWidth(float pw) { pw_ = mpc::dsp::clamp(pw, 0.05f, 0.95f); }
+    void skip() { advance(); triLive_ = false; }       // silent this sample, but its phase runs on
+
+    // `cheapSine`: a table instead of std::sin, for stacked copies.
+    ANALOG_INLINE float process(bool cheapSine)
+    {
+        const float ya = wave(lo_, phase_, cheapSine);
+        const float y = mix_ <= 0.0f ? ya : ya + mix_ * (wave(hi_, phase_, cheapSine) - ya);
+        triLive_ = useTri_;
+        advance();
+        return y;
+    }
+
+    // HARD SYNC. A hidden master runs at `masterHz`; each time it wraps, this
+    // oscillator starts its cycle again. Every jump, its own edges and the restart,
+    // is smoothed by the same two-sample polynomial the waves use, but placed by
+    // when it HAPPENED: a restart cannot be seen coming in the phase, so the output
+    // runs one sample late and the sample before the jump is still correctable.
+    float processSync(float masterHz)
+    {
+        float mi = masterHz / sr_;
+        mi = mi > 0.49f ? 0.49f : (mi < 0.0f ? 0.0f : mi);
+        float before = 0.0f, after = 0.0f;              // corrections to the held and the new sample
+        master_ += mi;
+        if (master_ >= 1.0f)
+        {
+            master_ -= 1.0f;
+            float d = master_ / mi;                     // how long ago the restart was, in samples
+            if (d > 1.0f) d = 1.0f;
+            run(1.0f - d, d, before, after);
+            jump(naive(0.0f) - naive(phase_), d, before, after);
+            phase_ = 0.0f;
+            run(d, 0.0f, before, after);
+        }
+        else run(1.0f, 0.0f, before, after);
+        const float y = held_ + before;
+        held_ = naive(phase_) + after;
+        triLive_ = false;
+        return y;
     }
 
 private:
-    float mix_ = 0.0f;
+    static ANALOG_INLINE float blep(float t, float dt)
+    {
+        if (dt <= 0.0f) return 0.0f;
+        if (t < dt) { t /= dt; return t + t - t * t - 1.0f; }
+        if (t > 1.0f - dt) { t = (t - 1.0f) / dt; return t * t + t + t + 1.0f; }
+        return 0.0f;
+    }
+    // `fall`: the phase as seen from the falling edge.
+    ANALOG_INLINE float pulse(float t, float width, float fall) const
+    {
+        float y = t < width ? 1.0f : -1.0f;
+        y += blep(t, inc_);
+        y -= blep(fall >= 1.0f ? fall - 1.0f : fall, inc_);
+        return y;
+    }
+    ANALOG_INLINE float wave(int w, float t, bool cheapSine)
+    {
+        if (w == 0) return cheapSine ? mpc::dsp::WavetableSine::lookup(t) : std::sin(mpc::dsp::kTwoPi * t);
+        if (w == 2) { float y = 2.0f * t - 1.0f; y -= blep(t, inc_); return y; }
+        if (w == 3) return pulse(t, pw_, t + 1.0f - pw_);
+        if (!triLive_) tri_ = t < 0.5f ? 4.0f * t - 1.0f : 3.0f - 4.0f * t;     // joins where a triangle would be
+        const float sq = pulse(t, 0.5f, t + 0.5f);
+        tri_ = tri_ * (1.0f - inc_ * 0.5f) + sq * 4.0f * inc_;
+        return tri_;
+    }
+    void advance() { phase_ += inc_; if (phase_ >= 1.0f) phase_ -= 1.0f; }
+
+    // ---- the synced version: plain waves, and jumps smoothed as they happen
+    float plain(int w, float t) const
+    {
+        if (w == 0) return mpc::dsp::WavetableSine::lookup(t);
+        if (w == 1) return t < 0.5f ? 4.0f * t - 1.0f : 3.0f - 4.0f * t;
+        if (w == 2) return 2.0f * t - 1.0f;
+        return t < pw_ ? 1.0f : -1.0f;
+    }
+    float naive(float t) const
+    {
+        const float a = plain(lo_, t);
+        return mix_ <= 0.0f ? a : a + mix_ * (plain(hi_, t) - a);
+    }
+    float weight(int w) const { return (lo_ == w ? 1.0f - mix_ : 0.0f) + (hi_ == w && hi_ != lo_ ? mix_ : 0.0f); }
+    static void jump(float height, float d, float& before, float& after)
+    {
+        before += 0.5f * height * d * d;
+        after  += 0.5f * height * (2.0f * d - d * d - 1.0f);
+    }
+    // Runs the cycle for `part` of a sample that ends `later` samples before now.
+    void run(float part, float later, float& before, float& after)
+    {
+        const float step = inc_ * part;
+        if (step <= 0.0f) return;
+        const float saw = lo_ == 3 ? 0.0f : weight(2), pul = lo_ == 3 ? 1.0f : weight(3);
+        const float from = phase_;
+        float to = from + step;
+        if (pul > 0.0f && from < pw_ && to >= pw_) jump(-2.0f * pul, later + (to - pw_) / inc_, before, after);
+        if (to >= 1.0f)
+        {
+            jump(2.0f * (pul - saw), later + (to - 1.0f) / inc_, before, after);
+            to -= 1.0f;
+            if (pul > 0.0f && to >= pw_) jump(-2.0f * pul, later + (to - pw_) / inc_, before, after);
+        }
+        phase_ = to;
+    }
+
+    float sr_ = 44100.0f, inc_ = 0.01f, phase_ = 0.0f, pw_ = 0.5f, mix_ = 0.0f, tri_ = 0.0f;
+    float master_ = 0.0f, held_ = 0.0f;
+    int   lo_ = 2, hi_ = 3;
+    bool  useTri_ = false, triLive_ = false;
+};
+
+// The filter: mpc::dsp::SVF's arithmetic with the coefficients held apart from the
+// state, so two stages and two channels can share one tan(), and a cutoff that is
+// not moving costs none.
+struct FilterCoef
+{
+    float a1 = 1.0f, a2 = 0.0f, a3 = 0.0f, k = 2.0f;
+    void set(float g, float resonance)
+    {
+        k = 2.0f - 1.98f * mpc::dsp::clamp(resonance, 0.0f, 1.0f);
+        a1 = 1.0f / (1.0f + g * (g + k));
+        a2 = g * a1;
+        a3 = g * a2;
+    }
+};
+enum FilterMode { kModeLP = 0, kModeBP, kModeHP, kModeNotch };
+struct FilterStage
+{
+    float s1 = 0.0f, s2 = 0.0f;
+    float process(const FilterCoef& c, float x, int mode, float drive)
+    {
+        if (drive > 1.0f) x = mpc::dsp::fastTanh(x * drive) / mpc::dsp::fastTanh(drive);
+        const float v3 = x - s2;
+        const float v1 = c.a1 * s1 + c.a2 * v3;
+        const float v2 = s2 + c.a2 * s1 + c.a3 * v3;
+        s1 = 2.0f * v1 - s1;
+        s2 = 2.0f * v2 - s2;
+        switch (mode)
+        {
+            case kModeBP:    return 1.6f * v1;          // about as loud as the low-pass
+            case kModeHP:    return x - c.k * v1 - v2;
+            case kModeNotch: return x - c.k * v1;
+            default:         return v2;
+        }
+    }
+};
+struct FilterPair { FilterStage a, b; };                // one channel
+
+// DRIFT's wander: smooth glides between random points, one every one to four seconds.
+struct Wander
+{
+    float from = 0.0f, to = 0.0f, at = 0.0f, rate = 0.5f;
+    void start(mpc::dsp::Xorshift32& r)
+    {
+        from = r.nextBipolar(); to = r.nextBipolar(); at = r.nextFloat(); rate = 0.25f + 0.75f * r.nextFloat();
+    }
+    float step(float seconds, mpc::dsp::Xorshift32& r)
+    {
+        at += rate * seconds;
+        if (at >= 1.0f) { at = 0.0f; from = to; to = r.nextBipolar(); }
+        return from + (to - from) * at * at * (3.0f - 2.0f * at);
+    }
 };
 
 // One voice. The filter is two SVF stages; how many are used, where the
 // resonance sits and how hard the input is driven is what separates the four.
 struct AnalogVoice
 {
-    ShapedOsc osc1, osc2;
+    ShapedOsc osc1[kMaxUnison], osc2[kMaxUnison];
     mpc::dsp::PolyBlepOsc sub;          // one wave, no blend: the sub is a choice
     mpc::dsp::WhiteNoise noise;
     mpc::dsp::OnePoleLP colour;         // the noise's one pole, dark -> bright
-    mpc::dsp::SVF f1, f2;
+    FilterCoef c1, c2;                  // the two stages, shared by both channels
+    float coefHz = -1.0f, coefReso = -1.0f; int coefKind = -1;
+    FilterPair left, right;             // right only runs when the copies are spread
+    bool  wide = false;
+    Wander wander[3];                   // osc 1, osc 2, cutoff
+    float drift1 = 1.0f, drift2 = 1.0f, driftCut = 0.0f;
+    float syncOct = 0.0f;               // how far above the note osc 1 runs, in octaves
+    bool  syncFresh = true;
+    float vel127 = 0.0f;                // the key's own velocity, for Vel>Level
     mpc::dsp::ADSR amp, fenv;
     mpc::ModVoice mod;                  // this note's LFOs and mod envelope
     // The matrix's offsets, worked out every kTick samples and moved in a
@@ -263,16 +472,18 @@ struct AnalogVoice
 
     void setSampleRate(double sr)
     {
-        osc1.setSampleRate(sr); osc2.setSampleRate(sr);
+        for (int u = 0; u < kMaxUnison; ++u) { osc1[u].setSampleRate(sr); osc2[u].setSampleRate(sr); }
         sub.setSampleRate(sr);
-        f1.setSampleRate(sr);   f2.setSampleRate(sr);
+        coefHz = -1.0f;
         amp.setSampleRate(sr);  fenv.setSampleRate(sr);
     }
     void reset()
     {
-        f1.reset(); f2.reset();
+        left = right = FilterPair();
         amp.reset(); fenv.reset();
-        osc1.resetPhase(); osc2.resetPhase(); sub.resetPhase();
+        for (int u = 0; u < kMaxUnison; ++u) { osc1[u].resetPhase(); osc2[u].resetPhase(); }
+        sub.resetPhase();
+        drift1 = drift2 = 1.0f; driftCut = 0.0f; syncFresh = true;
         colour.reset();
         mod.reset(); clearMod();
         rnd = 0.0f;
@@ -363,6 +574,20 @@ public:
             {"Off", "Pitch", "Cutoff", "Resonance", "Level", "Pan", "Chorus", "Delay", "Reverb", "LFO 1 Rate", "LFO 2 Rate",
              "FM", "Ring", "Osc1 PW", "Osc2 PW", "Osc1 Level", "Osc2 Level", "Sub", "Noise"});
 
+        // ---- 1.4. After everything else, and silent at these defaults ------
+        addParam(intParam   ("unison",  "Unison", 1, kMaxUnison, 1));
+        addParam(floatParam ("detune",  "Detune", 0.0f, 100.0f, 25.0f, "%", 0));
+        addParam(floatParam ("width",   "Width",  0.0f, 100.0f, 60.0f, "%", 0));
+        addParam(floatParam ("drift",   "Drift",  0.0f, 100.0f, 0.0f,  "%", 0));
+        addParam(floatParam ("sync",    "Sync",   0.0f, 100.0f, 0.0f,  "%", 0));
+        addParam(floatParam ("syncenv", "Sync Env", -100.0f, 100.0f, 0.0f, "%", 0));
+        addParam(choiceParam("filtmode", "Filter Mode", {"Low-pass", "Band-pass", "High-pass", "Notch"}, kModeLP));
+        addParam(floatParam ("open",    "Open",   0.0f, 100.0f, 0.0f,  "%", 0));
+        addParam(boolParam  ("legato",  "Legato", false));
+        addParam(floatParam ("vellevel", "Vel>Level", 0.0f, 100.0f, 80.0f, "%", 0));
+        addParam(floatParam ("warmth",  "Warmth", 0.0f, 100.0f, 0.0f,  "%", 0));
+        addParam(intParam   ("bendrange", "Bend Range", 0, 24, 2, "st"));
+
         addPrograms();
     }
 
@@ -381,7 +606,7 @@ public:
         mods_.prepare(sampleRate, kTick);
         // How long the output must be silent before the DC blockers are retired.
         dcFlush_ = (int)(sampleRate * 0.03) + 2;
-        alloc_.setBendRange(2.0f);
+        bendRange_ = -1;
         reset();
     }
 
@@ -396,6 +621,8 @@ public:
         silentFor_ = dcFlush_ + 1;
         gain_ = mpc::dsp::dbToGain(get(kLevel));
         lastHz_ = -1.0f;
+        numHeld_ = 0;
+        warm_ = get(kWarmth) * 0.01f;
     }
 
     void process(mpc::ProcessContext& ctx) override
@@ -456,6 +683,41 @@ public:
         mods_.readBlock(*this, ctx);
         const bool panMod = mods_.matrix.isRouted(kDstPan);
 
+        // ---- 1.4 ----
+        const auto routed = [&](int d) { return mods_.matrix.isRouted(d); };
+        const int   U        = clamp(getInt(kUnison), 1, kMaxUnison);
+        const float detune   = get(kDetune) * 0.01f, width = get(kWidth) * 0.01f;
+        const bool  wide     = U > 1 && width > 0.0f;
+        const float uniLevel = 1.0f / std::sqrt((float)U);
+        float uniRatio[kMaxUnison], uniL[kMaxUnison], uniR[kMaxUnison];
+        for (int u = 0; u < U; ++u)
+        {
+            // Up to 50 cents each way, squared: the useful spreads are small ones.
+            uniRatio[u] = mpc::dsp::centsToRatio(kUniOff[U][u] * 50.0f * detune * detune);
+            uniL[u] = uniR[u] = uniLevel;
+            if (wide)
+            {
+                const float p = kUniOff[U][u] * width;
+                uniL[u] = uniLevel * std::sqrt(1.0f - p);
+                uniR[u] = uniLevel * std::sqrt(1.0f + p);
+            }
+        }
+        drift_ = get(kDrift) * 0.01f; unison_ = U;
+        const float sync01  = get(kSync) * 0.01f, syncEnv = get(kSyncEnv) * 0.01f;
+        const bool  syncOn  = sync01 > 0.0f || syncEnv != 0.0f;
+        const int   fmode   = clamp(getInt(kFiltMode), 0, 3);
+        const float open01  = get(kOpen) * 0.01f;
+        legato_ = getBool(kLegato);
+        const float velAmt  = get(kVelLevel) * 0.01f;
+        const bool  velAsWas = velAmt > 0.7999f && velAmt < 0.8001f;     // the fixed law before 1.4
+        const float warmTo  = get(kWarmth) * 0.01f;
+        if (getInt(kBendRange) != bendRange_) { bendRange_ = getInt(kBendRange); alloc_.setBendRange((float)bendRange_); }
+        // A source nobody can hear keeps its phase and does no other work. Osc 2 at
+        // level 0 still counts as heard while it bends or rings osc 1.
+        const bool osc2On  = lvl2 > 0.0f || fm01 > 0.0f || ring > 0.0f || routed(kDstOsc2Lvl) || routed(kDstFM) || routed(kDstRing);
+        const bool subOn   = sub01 > 0.0f || routed(kDstSub);
+        const bool noiseOn = noise01 > 0.0f || routed(kDstNoise);
+
         voiceLimit_ = clamp(getInt(kVoices), 1, kMaxVoices);
         // Read here so a note-on in this block starts with the knob's value;
         // the glide itself is set up once per note, in handleMidi.
@@ -465,8 +727,7 @@ public:
         {
             v.amp.set(get(kAmpA), get(kAmpD), get(kAmpS) * 0.01f, get(kAmpR));
             v.fenv.set(get(kFiltA), get(kFiltD), get(kFiltS) * 0.01f, get(kFiltR));
-            v.osc1.setShape(s1, pw1);
-            v.osc2.setShape(s2, pw2);
+            for (int u = 0; u < U; ++u) { v.osc1[u].setShape(s1, pw1, U > 1); v.osc2[u].setShape(s2, pw2, U > 1); }
             v.sub.setWave(subWave);
             v.colour.setCutoff(noiseHz, sampleRate_);
         }
@@ -507,6 +768,32 @@ public:
                 for (int i = 0; i < len; ++i) fenv[i] = v.fenv.process();
                 modulate(v, ticked && !v.mFresh, fenv[len - 1], len, vi == newest);
 
+                if (drift_ > 0.0f && ticked)
+                {
+                    const float dt = (float)kTick / sampleRate_;
+                    v.drift1   = mpc::dsp::centsToRatio(18.0f * drift_ * v.wander[0].step(dt, rng_));
+                    v.drift2   = mpc::dsp::centsToRatio(18.0f * drift_ * v.wander[1].step(dt, rng_));
+                    v.driftCut = 0.04f * drift_ * v.wander[2].step(dt, rng_);
+                }
+                else if (drift_ <= 0.0f) { v.drift1 = v.drift2 = 1.0f; v.driftCut = 0.0f; }
+
+                // How far osc 1 runs above the note while synced, as a ratio that
+                // moves smoothly to where the mod envelope will be.
+                float syncRatio = 1.0f, syncStep = 1.0f;
+                if (syncOn)
+                {
+                    const float to = 3.0f * clamp(sync01 + syncEnv * v.mod.env.value, 0.0f, 1.0f);
+                    if (v.syncFresh) v.syncOct = to;
+                    syncRatio = std::exp2(v.syncOct);
+                    if (to != v.syncOct) syncStep = std::exp2((to - v.syncOct) / (float)len);
+                    v.syncOct = to;
+                }
+                v.syncFresh = !syncOn;
+
+                if (wide && !v.wide) v.right = v.left;  // the second channel joins where the first is
+                v.wide = wide;
+                const float velGain = velAsWas ? v.velocity : 1.0f - velAmt + velAmt * v.vel127;
+
                 for (int i = 0; i < len && v.amp.isActive(); ++i)
                 {
                     const float fe = fenv[i];
@@ -534,30 +821,13 @@ public:
                     // does need the test: issuing it with the block's own
                     // value would be harmless but pointless, eight times a
                     // sample.
-                    if (mPw1 != 0.0f) v.osc1.setPulseWidth(pw1 + mPw1);
-                    if (mPw2 != 0.0f) v.osc2.setPulseWidth(pw2 + mPw2);
-                    v.osc2.setFrequency(o2fixed ? 261.6256f * o2ratio : hz * o2ratio);
-                    const float y2 = v.osc2.process();
+                    if (mPw1 != 0.0f) for (int u = 0; u < U; ++u) v.osc1[u].setPulseWidth(pw1 + mPw1);
+                    if (mPw2 != 0.0f) for (int u = 0; u < U; ++u) v.osc2[u].setPulseWidth(pw2 + mPw2);
 
-                    // FM: the deviation is in hertz and it is osc2's RAW
-                    // output, before its level — a modulator turned down is
-                    // still a modulator.
                     const float fmv = mFM == 0.0f ? fm01
                                      : mpc::dsp::clamp(fm01 + mFM, 0.0f, 1.0f);
-                    v.osc1.setFrequency(hz + fmv * fmv * v.noteHz * 10.0f * y2);
-                    float y1 = v.osc1.process();
-
-                    // RING CROSSFADES osc1 from dry to osc1 x osc2, which is
-                    // what grovr's knob does. It touches osc1 only: osc2 keeps
-                    // its own level path, so a ring patch can still have the
-                    // modulator in the mix.
                     const float ringv = mRing == 0.0f ? ring
                                       : mpc::dsp::clamp(ring + mRing, 0.0f, 1.0f);
-                    y1 = y1 * (1.0f - ringv) + (y1 * y2) * ringv;
-
-                    v.sub.setFrequency(hz * 0.5f);
-                    const float n = v.colour.process(v.noise.process());
-
                     // A NEGATIVE LEVEL IS A PHASE INVERSION DRESSED AS A
                     // VOLUME, so the four source levels floor at zero. Adding
                     // 0.0f is exact, and so is max(x, 0) on a knob value that
@@ -567,20 +837,68 @@ public:
                         const float x = base + m;
                         return x < 0.0f ? 0.0f : x;
                     };
-                    const float raw = y1 * lvlOf(lvl1, mL1) + y2 * lvlOf(lvl2, mL2)
-                                    + v.sub.process() * lvlOf(sub01, mSub) * 0.55f
-                                    + n * lvlOf(noise01, mNoise) * 2.0f;
+
+                    // One copy of the pair: osc 2, then osc 1 bent and ringed by it.
+                    auto pair = [&](int u, float f, float& y1, float& y2)
+                    {
+                        const float f2 = o2fixed ? 261.6256f * o2ratio : f * o2ratio;
+                        v.osc2[u].setFrequency(drift_ > 0.0f ? f2 * v.drift2 : f2);
+                        if (osc2On) y2 = v.osc2[u].process(U > 1);
+                        else { v.osc2[u].skip(); y2 = 0.0f; }
+
+                        // FM: the deviation is in hertz and it is osc2's RAW
+                        // output, before its level — a modulator turned down is
+                        // still a modulator.
+                        const float f1 = drift_ > 0.0f ? f * v.drift1 : f;
+                        if (syncOn)
+                        {
+                            v.osc1[u].setFrequency(f1 * syncRatio + fmv * fmv * v.noteHz * 10.0f * y2);
+                            y1 = v.osc1[u].processSync(f1);
+                        }
+                        else
+                        {
+                            v.osc1[u].setFrequency(f1 + fmv * fmv * v.noteHz * 10.0f * y2);
+                            y1 = v.osc1[u].process(U > 1);
+                        }
+
+                        // RING CROSSFADES osc1 from dry to osc1 x osc2, which is
+                        // what grovr's knob does. It touches osc1 only: osc2 keeps
+                        // its own level path, so a ring patch can still have the
+                        // modulator in the mix.
+                        y1 = y1 * (1.0f - ringv) + (y1 * y2) * ringv;
+                    };
+                    const float l1 = lvlOf(lvl1, mL1), l2 = lvlOf(lvl2, mL2);
+                    float y1 = 0.0f, y2 = 0.0f, stackL = 0.0f, stackR = 0.0f;
+                    if (U == 1) pair(0, hz, y1, y2);
+                    else for (int u = 0; u < U; ++u)
+                    {
+                        pair(u, hz * uniRatio[u], y1, y2);
+                        const float both = y1 * l1 + y2 * l2;
+                        stackL += both * uniL[u];
+                        stackR += both * uniR[u];
+                    }
+                    syncRatio *= syncStep;
+
+                    v.sub.setFrequency(hz * 0.5f);
+                    const float n  = noiseOn ? v.colour.process(v.noise.process()) : 0.0f;
+                    const float sb = subOn ? v.sub.process() : 0.0f;
+                    const float raw = U == 1
+                        ? y1 * l1 + y2 * l2
+                                    + sb * lvlOf(sub01, mSub) * 0.55f
+                                    + n * lvlOf(noise01, mNoise) * 2.0f
+                        : stackL + sb * lvlOf(sub01, mSub) * 0.55f + n * lvlOf(noise01, mNoise) * 2.0f;
 
                     // the filter envelope (BIPOLAR) plus key tracking
                     const float c = cut01 + mCut + fenvAmt * fe
                                   + keytrk * ((float)v.note - 60.0f) * (1.0f / 60.0f);
 
-                    const float y = runFilter(v, fkind, raw, cutoffHzFor(fkind, c),
-                                              mReso == 0.0f ? reso
-                                                : mpc::dsp::clamp(reso + mReso, 0.0f, 1.0f),
-                                              drive01);
-                    const float amp = y * v.amp.process() * v.velocity
-                                    * lvlOf(1.0f, mLvl);
+                    const float r = mReso == 0.0f ? reso : mpc::dsp::clamp(reso + mReso, 0.0f, 1.0f);
+                    setFilter(v, fkind, openCutoffHz(fkind, drift_ > 0.0f ? c + v.driftCut : c, open01), r);
+                    const float y  = runFilter(v, v.left, fkind, fmode, raw, r, drive01);
+                    const float yr = wide ? runFilter(v, v.right, fkind, fmode, raw - stackL + stackR, r, drive01) : y;
+                    const float env = v.amp.process();
+                    const float amp  = y * env * velGain * lvlOf(1.0f, mLvl);
+                    const float ampR = wide ? yr * env * velGain * lvlOf(1.0f, mLvl) : amp;
 
                     // ⚠️ CENTRE IS EXACTLY {1, 1}, BY BRANCH AND NOT BY
                     // ARITHMETIC. The tidy version had no special case —
@@ -609,9 +927,25 @@ public:
                         vl *= 1.41421356f; vr *= 1.41421356f;
                     }
                     bufL[i] += amp * vl;
-                    bufR[i] += amp * vr;
+                    bufR[i] += ampR * vr;
                 }
                 if (!v.amp.isActive()) { alloc_.voiceFinished(vi); v.reset(); }
+              }
+
+              // WARMTH: a slightly lopsided soft curve, so it adds even harmonics as
+              // well as odd ones. Its slope at zero is held near 1.5 at full, so
+              // quiet sounds thicken instead of only the peaks being shaved.
+              if (warmTo > 0.0f || warm_ > 0.0f)
+              {
+                  const float bias = 0.18f, d = 1.8f;
+                  const float zero = mpc::dsp::fastTanh(bias), scale = 1.5f / (d * (1.0f - zero * zero));
+                  for (int i = 0; i < len; ++i)
+                  {
+                      warm_ += 0.002f * (warmTo - warm_);
+                      bufL[i] += warm_ * (scale * (mpc::dsp::fastTanh(d * bufL[i] + bias) - zero) - bufL[i]);
+                      bufR[i] += warm_ * (scale * (mpc::dsp::fastTanh(d * bufR[i] + bias) - zero) - bufR[i]);
+                  }
+                  if (warmTo == 0.0f && warm_ < 1.0e-4f) warm_ = 0.0f;
               }
 
               // THE EFFECTS, on the voices' way out and before Level, which is
@@ -728,48 +1062,45 @@ private:
     //   Ladder "4-pole, 24 dB/oct — creamy, resonance spread across the stages"
     //   Acid   "4-pole with the resonance piled on one stage, then driven"
     //   Growl  "driven INTO the resonance — dirt that grows with RESO"
-    static float runFilter(AnalogVoice& v, int kind, float x,
-                           float hz, float reso, float drive01)
+    // The coefficients both channels use: how the resonance is shared between the
+    // two stages is most of what separates the four.
+    void setFilter(AnalogVoice& v, int kind, float hz, float reso) const
     {
-        using Mode = mpc::dsp::SVF::Mode;
+        if (hz == v.coefHz && reso == v.coefReso && kind == v.coefKind) return;
+        v.coefHz = hz; v.coefReso = reso; v.coefKind = kind;
+        const float g = std::tan(mpc::dsp::kPi * mpc::dsp::clamp(hz, 5.0f, 0.49f * sampleRate_) / sampleRate_);
+        switch (kind)
+        {
+            case kF12db:   v.c1.set(g, reso); break;
+            // The resonance is shared out, so neither stage peaks alone and
+            // the whole thing stays creamy where Acid screams.
+            case kFLadder: v.c1.set(g, reso * 0.62f); v.c2 = v.c1; break;
+            // Nearly all the Q on ONE stage, then a hard drive after it — the
+            // squelch is distortion of a peak, not a louder peak.
+            case kFAcid:   v.c1.set(g, reso * 0.99f); v.c2.set(g, 0.0f); break;
+            default:       v.c1.set(g, reso * 0.80f); v.c2.set(g, reso * 0.45f); break;
+        }
+    }
+    // One channel through the voice's filter. FILTER MODE changes what both stages
+    // give out, so each mode has four characters too.
+    static float runFilter(const AnalogVoice& v, FilterPair& f, int kind, int mode, float x, float reso, float drive01)
+    {
         switch (kind)
         {
             case kF12db:
-                v.f1.set(hz, reso);
-                v.f1.setDrive(1.0f + drive01 * 9.0f);
-                return v.f1.process(x, Mode::Lowpass);
-
+                return f.a.process(v.c1, x, mode, 1.0f + drive01 * 9.0f);
             case kFLadder:
-            {
-                // The resonance is SPREAD, which is what makes it creamy rather
-                // than peaky: neither stage reaches self-oscillation alone.
-                const float half = reso * 0.62f;
-                v.f1.set(hz, half); v.f2.set(hz, half);
-                v.f1.setDrive(1.0f + drive01 * 9.0f);
-                v.f2.setDrive(1.0f);
-                return v.f2.process(v.f1.process(x, Mode::Lowpass), Mode::Lowpass);
-            }
+                return f.b.process(v.c2, f.a.process(v.c1, x, mode, 1.0f + drive01 * 9.0f), mode, 1.0f);
             case kFAcid:
             {
-                // Nearly all the Q on ONE stage, and the drive AFTER the peak,
-                // so what gets saturated is the squelch itself.
-                v.f1.set(hz, reso * 0.99f); v.f2.set(hz, 0.0f);
-                v.f1.setDrive(1.0f); v.f2.setDrive(1.0f);
-                const float y = v.f2.process(v.f1.process(x, Mode::Lowpass), Mode::Lowpass);
+                const float y = f.b.process(v.c2, f.a.process(v.c1, x, mode, 1.0f), mode, 1.0f);
                 const float d = 1.0f + drive01 * 11.0f;
                 return mpc::dsp::fastTanh(y * d) / mpc::dsp::fastTanh(d);
             }
-            case kFGrowl:
+            // The drive is BEFORE the filter and rises with RESO, so turning
+            // the resonance up makes it dirtier rather than just sharper.
             default:
-            {
-                // Driven INTO the resonance: the drive sits on the input of the
-                // resonant stage AND rises with RESO, so the dirt grows with it.
-                const float d = 1.0f + drive01 * 6.0f + reso * 5.0f;
-                v.f1.set(hz, reso * 0.80f); v.f2.set(hz, reso * 0.45f);
-                v.f1.setDrive(d);
-                v.f2.setDrive(1.0f);
-                return v.f2.process(v.f1.process(x, Mode::Lowpass), Mode::Lowpass);
-            }
+                return f.b.process(v.c2, f.a.process(v.c1, x, mode, 1.0f + drive01 * 6.0f + reso * 5.0f), mode, 1.0f);
         }
     }
 
@@ -781,7 +1112,7 @@ private:
         // PINNED BY DESIGN-mpc-synth.md and by plugin.json's "uid". The host
         // identifies a plugin by this; it must not change for Analog Synth's life.
         i.uniqueId = MPC_FOURCC('G', 'V', '3', 'd');
-        i.version = 1300;
+        i.version = 1400;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1143,12 +1474,87 @@ private:
             {kCutoff, 65}, {kReso, 15}, {kFilterEnv, 0}, {kAmpA, 2}, {kAmpS, 90}, {kAmpR, 120},
             {kL1Shape, kLfoSteps}, {kL1Rate, beats(0.25f)}, {kL1Mode, sync}, {kL2Shape, kLfoSteps}, {kL2Rate, beats(0.5f)}, {kL2Mode, sync} },
             { {kSrcLfo1, kDstPitch, 100}, {kSrcLfo2, kDstRing, 60}, {kSrcLfo2, kDstPan, 60} });
+
+        // ---- 1.4: twelve that use what 1.4 added, appended like the others.
+        voiced("Supersaw", {
+            {kLevel, -5.5f}, {kOsc1Level, 75}, {kOsc2Level, 65}, {kOsc2Semi, 12}, {kOsc2Fine, 6}, {kSubLevel, 25}, {kSubWave, 2},
+            {kUnison, 4}, {kDetune, 62}, {kWidth, 90}, {kDrift, 15}, {kCutoff, 88}, {kOpen, 80}, {kReso, 4}, {kFilterEnv, 14},
+            {kAmpA, 4}, {kAmpD, 900}, {kAmpS, 85}, {kAmpR, 420}, {kFiltD, 700}, {kFiltS, 30},
+            {kReverb, 22}, {kRevSize, 55}, {kDelay, 14} },
+            { {kSrcVel, kDstCutoff, 15}, {kSrcWheel, kDstCutoff, -45} });
+        voiced("Tearing Sync", {
+            // Osc 1 sweeps down through its harmonics against a note that stays put.
+            {kLevel, 3}, {kOsc1Shape, 66.7f}, {kOsc1Level, 90}, {kSubLevel, 20}, {kSync, 14}, {kSyncEnv, 62}, {kMDecay, 750}, {kMRelease, 300},
+            {kCutoff, 84}, {kOpen, 60}, {kReso, 6}, {kFilterEnv, 0}, {kVoices, 1}, {kGlide, 55}, {kLegato, 1}, {kWarmth, 35}, {kDrift, 10},
+            {kAmpA, 2}, {kAmpD, 900}, {kAmpS, 85}, {kAmpR, 220}, {kDelay, 24}, {kDlyFdbk, 35},
+            {kL2Shape, kLfoSine}, {kL2Rate, hertz(5.4f)}, {kL2Fade, 500}, {kL2Mode, retrig} },
+            { {kSrcLfo2, kDstPitch, 12}, {kSrcAfter, kDstCutoff, 20} });
+        voiced("Sync Bass", {
+            {kLevel, 3}, {kOsc1Shape, 85}, {kOsc1PW, 40}, {kOsc1Level, 80}, {kSubLevel, 75}, {kSubWave, 2}, {kSync, 4}, {kSyncEnv, 45}, {kMDecay, 190},
+            {kFilter, growl}, {kCutoff, 46}, {kReso, 18}, {kDrive, 20}, {kFilterEnv, 28}, {kFiltD, 220}, {kVoices, 1}, {kGlide, 40}, {kLegato, 1},
+            {kAmpA, 1}, {kAmpD, 500}, {kAmpS, 65}, {kAmpR, 110}, {kWarmth, 40} },
+            { {kSrcVel, kDstCutoff, 25} });
+        voiced("Wide Brass", {
+            {kLevel, -5}, {kOsc1Level, 80}, {kOsc2Level, 70}, {kOsc2Fine, -9}, {kUnison, 3}, {kDetune, 36}, {kWidth, 75}, {kDrift, 25}, {kWarmth, 45},
+            {kFilter, ladder}, {kCutoff, 34}, {kReso, 12}, {kFilterEnv, 46}, {kKeyTrack, 30}, {kOpen, 40}, {kVelLevel, 60},
+            {kAmpA, 22}, {kAmpS, 90}, {kAmpR, 260}, {kFiltA, 95}, {kFiltD, 650}, {kFiltS, 55}, {kFiltR, 240}, {kReverb, 16} },
+            { {kSrcVel, kDstCutoff, 28}, {kSrcAfter, kDstCutoff, 20} });
+        voiced("Drifting Pad", {
+            {kLevel, -5}, {kOsc1Shape, 55}, {kOsc1Level, 70}, {kOsc2Shape, 100}, {kOsc2PW, 35}, {kOsc2Level, 45}, {kOsc2Fine, 7},
+            {kUnison, 3}, {kDetune, 40}, {kWidth, 100}, {kDrift, 85}, {kFilter, ladder}, {kCutoff, 46}, {kReso, 14}, {kFilterEnv, 12},
+            {kAmpA, 1300}, {kAmpS, 90}, {kAmpR, 2600}, {kFiltA, 2600}, {kFiltD, 3000}, {kFiltS, 60}, {kFiltR, 2400},
+            {kL2Shape, kLfoSine}, {kL2Rate, hertz(0.09f)}, {kReverb, 38}, {kRevSize, 75} },
+            { {kSrcLfo2, kDstCutoff, 16}, {kSrcLfo2, kDstPW2, 40}, {kSrcWheel, kDstCutoff, 40} });
+        voiced("Stacked Bass", {
+            {kLevel, 2}, {kOsc1Level, 85}, {kOsc2Shape, 100}, {kOsc2Level, 45}, {kOsc2Fine, -8}, {kSubLevel, 70}, {kSubWave, 2},
+            {kUnison, 4}, {kDetune, 34}, {kWidth, 45}, {kFilter, ladder}, {kCutoff, 25}, {kReso, 32}, {kDrive, 40}, {kFilterEnv, 52}, {kFiltD, 330}, {kFiltS, 12},
+            {kAmpA, 2}, {kAmpD, 600}, {kAmpS, 60}, {kAmpR, 130}, {kVoices, 1}, {kGlide, 35}, {kLegato, 1}, {kWarmth, 50} },
+            { {kSrcVel, kDstCutoff, 24}, {kSrcWheel, kDstCutoff, 45} });
+        voiced("Solo Voltage", {
+            // One voice, one envelope for the whole phrase: play it overlapped.
+            {kLevel, 1}, {kOsc1Shape, 100}, {kOsc1PW, 24}, {kOsc1Level, 80}, {kOsc2Shape, 66.7f}, {kOsc2Level, 70}, {kOsc2Semi, -12}, {kOsc2Fine, 6}, {kFilter, ladder}, {kCutoff, 42}, {kReso, 42},
+            {kDrive, 25}, {kFilterEnv, 34}, {kFiltD, 1100}, {kFiltS, 40}, {kKeyTrack, 40}, {kVoices, 1}, {kGlide, 95}, {kLegato, 1}, {kDrift, 35}, {kWarmth, 60},
+            {kAmpA, 6}, {kAmpS, 90}, {kAmpR, 260}, {kBendRange, 7}, {kDelay, 20},
+            {kL2Shape, kLfoSine}, {kL2Rate, hertz(5.1f)} },
+            { {kSrcWheel, kDstCutoff, 25}, {kSrcLfo2, kDstPitch, 9} });
+        voiced("Transistor Radio", {
+            {kLevel, 3}, {kOsc1Shape, 100}, {kOsc1PW, 30}, {kOsc1Level, 80}, {kOsc2Level, 50}, {kOsc2Semi, 12}, {kNoiseLevel, 2},
+            {kFiltMode, kModeBP}, {kCutoff, 48}, {kReso, 35}, {kDrive, 45}, {kFilterEnv, 10}, {kDrift, 45}, {kWarmth, 70},
+            {kAmpA, 2}, {kAmpD, 900}, {kAmpS, 45}, {kAmpR, 220}, {kL2Shape, kLfoSmooth}, {kL2Rate, hertz(0.6f)} },
+            { {kSrcVel, kDstCutoff, 20}, {kSrcLfo2, kDstCutoff, 12} });
+        voiced("Thin Air", {
+            // High-pass: only the top of a wide stack, for over a bass that is already there.
+            {kLevel, 1}, {kOsc1Level, 70}, {kOsc2Level, 60}, {kOsc2Semi, 7}, {kNoiseLevel, 5}, {kUnison, 4}, {kDetune, 48}, {kWidth, 100}, {kDrift, 30},
+            {kFiltMode, kModeHP}, {kCutoff, 47}, {kReso, 20}, {kFilterEnv, 18}, {kFiltA, 1800}, {kFiltD, 3000}, {kFiltS, 40}, {kFiltR, 1500},
+            {kAmpA, 700}, {kAmpS, 90}, {kAmpR, 1900}, {kL2Shape, kLfoSine}, {kL2Rate, hertz(0.13f)}, {kReverb, 45}, {kRevSize, 80} },
+            { {kSrcLfo2, kDstCutoff, 14}, {kSrcRandom, kDstPan, 30} });
+        voiced("Notch Tide", {
+            {kLevel, -5}, {kOsc1Level, 65}, {kOsc2Level, 60}, {kOsc2Semi, -12}, {kOsc2Fine, 8}, {kUnison, 2}, {kDetune, 45}, {kWidth, 85}, {kDrift, 20},
+            {kFilter, ladder}, {kFiltMode, kModeNotch}, {kCutoff, 45}, {kReso, 0}, {kFilterEnv, 0}, {kAmpA, 350}, {kAmpS, 95}, {kAmpR, 1200},
+            {kL1Shape, kLfoSine}, {kL1Rate, beats(8)}, {kL1Mode, sync}, {kChorus, 30} },
+            { {kSrcLfo1, kDstCutoff, 45}, {kSrcWheel, kDstReso, 60} });
+        voiced("Stadium Pluck", {
+            {kLevel, 3}, {kOsc1Level, 80}, {kOsc2Level, 60}, {kOsc2Semi, 12}, {kUnison, 4}, {kDetune, 44}, {kWidth, 85}, {kFilter, ladder},
+            {kCutoff, 34}, {kReso, 16}, {kFilterEnv, 58}, {kOpen, 60}, {kFiltD, 260}, {kFiltR, 220}, {kAmpA, 1}, {kAmpD, 480}, {kAmpS, 0}, {kAmpR, 380},
+            {kDelay, 38}, {kDlyFdbk, 45}, {kReverb, 24}, {kRevSize, 60} },
+            { {kSrcVel, kDstCutoff, 24}, {kSrcWheel, kDstCutoff, 40} });
+        voiced("Old Poly Keys", {
+            {kLevel, 0}, {kOsc1Shape, 100}, {kOsc1PW, 38}, {kOsc1Level, 70}, {kOsc2Level, 50}, {kOsc2Fine, 5}, {kSubLevel, 25}, {kDrift, 70}, {kWarmth, 55},
+            {kFilter, ladder}, {kCutoff, 45}, {kReso, 10}, {kFilterEnv, 30}, {kFiltD, 500}, {kFiltS, 20}, {kKeyTrack, 45}, {kVelLevel, 90},
+            {kAmpA, 2}, {kAmpD, 1400}, {kAmpS, 45}, {kAmpR, 320}, {kChorus, 45}, {kChType, Chorus::kDual}, {kL1Shape, kLfoSine}, {kL1Rate, hertz(0.4f)} },
+            { {kSrcVel, kDstCutoff, 28}, {kSrcLfo1, kDstPW1, 30} });
     }
 
     void handleMidi(const mpc::MidiEvent& e)
     {
         if (e.isNoteOn())
         {
+            hold(e.note());
+            // LEGATO: one voice, still held down: move it, and leave the envelopes,
+            // the LFOs and the filter as they are.
+            const int now = legato_ && voiceLimit_ == 1 ? newestActive() : -1;
+            if (now >= 0 && voices_[now].amp.isHeld()) { slideTo(now, e.note(), e.velocity()); return; }
+
             // LEGATO IS DECIDED BEFORE THE STEAL, because the steal is what
             // destroys the evidence. Glide slides from the note that is still
             // sounding; with Voices = 1 that note's own voice is the one about
@@ -1175,6 +1581,7 @@ private:
             AnalogVoice& v = voices_[vi];
             v.note = e.note();
             v.velocity = 0.2f + 0.8f * ((float)e.velocity() / 127.0f);
+            v.vel127 = (float)e.velocity() / 127.0f;
             v.noteHz = mpc::noteToHz((float)e.note());
             // GLIDE SLIDES FROM THE NOTE STILL SOUNDING, not from silence.
             // The first note of a phrase starts in tune — gliding up from
@@ -1191,17 +1598,32 @@ private:
             v.rnd = (float)((rndState_ >> 8) & 0xFFFFu) / 32767.5f - 1.0f;
             v.mod.noteOn(mods_, true);
             v.clearMod();
-            v.f1.reset(); v.f2.reset();
+            v.left = v.right = FilterPair();
+            v.syncFresh = true;
+            if (drift_ > 0.0f) for (Wander& w : v.wander) w.start(rng_);
+            // A stack that starts in step is one loud buzz, and a drifting
+            // oscillator is never found at the start of its cycle.
+            if (unison_ > 1 || drift_ > 0.0f)
+                for (int u = 0; u < kMaxUnison; ++u) { v.osc1[u].resetPhase(rng_.nextFloat()); v.osc2[u].resetPhase(rng_.nextFloat()); }
             v.amp.noteOn();
             v.fenv.noteOn();
         }
         else if (e.isAllNotesOff())
         {
+            numHeld_ = 0;
             alloc_.allNotesOff([&](int v) {
                 voices_[v].amp.noteOff(); voices_[v].fenv.noteOff(); voices_[v].mod.noteOff(); });
         }
         else if (e.isNoteOff())
         {
+            unhold(e.note());
+            // Legato: lifting the sounding key goes back to one still held.
+            const int now = legato_ && voiceLimit_ == 1 && numHeld_ > 0 && !alloc_.sustain() ? newestActive() : -1;
+            if (now >= 0 && alloc_.isHeld(now) && alloc_.slot(now).note == e.note())
+            {
+                slideTo(now, held_[numHeld_ - 1], alloc_.slot(now).velocity);
+                return;
+            }
             const int vi = alloc_.noteOff(e.note());
             if (vi >= 0) { voices_[vi].amp.noteOff(); voices_[vi].fenv.noteOff(); voices_[vi].mod.noteOff(); }
         }
@@ -1236,6 +1658,32 @@ private:
         {
             after_ = (float)(e.data[2] & 0x7F) / 127.0f;
         }
+    }
+
+    // The keys that are down, oldest first, for Legato.
+    void unhold(int note)
+    {
+        int n = 0;
+        for (int i = 0; i < numHeld_; ++i) if (held_[i] != note) held_[n++] = held_[i];
+        numHeld_ = n;
+    }
+    void hold(int note)
+    {
+        unhold(note);
+        if (numHeld_ == kMaxHeld) { for (int i = 1; i < kMaxHeld; ++i) held_[i - 1] = held_[i]; --numHeld_; }
+        held_[numHeld_++] = note;
+    }
+    // Voice `vi` carries on at another note, gliding from wherever it had got to.
+    void slideTo(int vi, int note, int velocity)
+    {
+        alloc_.voiceFinished(vi);
+        const int to = alloc_.noteOn(note, velocity);
+        if (to != vi) { voices_[to] = voices_[vi]; voices_[vi].reset(); }
+        AnalogVoice& v = voices_[to];
+        v.note = note;
+        v.noteHz = mpc::noteToHz((float)note);
+        v.startGlide(v.glideHz, glideMs_, sampleRate_);
+        lastHz_ = v.noteHz;
     }
 
     // Lowest allocation order among active voices; held ones only if asked.
@@ -1281,6 +1729,13 @@ private:
     float wheel_ = 0.0f;        // CC1
     float after_ = 0.0f;        // channel or poly pressure, taken channel-wide
     uint32_t rndState_ = 0x9E3779B9u;   // the per-note Random source
+    // ---- 1.4 ----
+    static constexpr int kMaxHeld = 16;
+    int   held_[kMaxHeld] = {}, numHeld_ = 0;
+    mpc::dsp::Xorshift32 rng_{0x51F15EEDu};     // Drift and unison start phases, apart from Random
+    float drift_ = 0.0f, warm_ = 0.0f;
+    int   unison_ = 1, bendRange_ = -1;
+    bool  legato_ = false;
 };
 
 MPC_PLUGIN_ENTRY(AnalogSynth)

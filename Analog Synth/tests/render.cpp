@@ -19,6 +19,7 @@
 //   render --out FILE [--sr 48000] [--block 128] [--frames 48000]
 //          [--set INDEX=PLAIN ...] [--ev NOTE,VEL,ONFRAME,OFFFRAME ...]
 //          [--cc CONTROLLER,VALUE,FRAME ...] [--at VALUE,FRAME ...]
+//          [--bend RAW,FRAME ...]     (pitch bend, -8192..8191)
 //          [--prog N ...] [--bpm 120] [--playing] [--dump]
 // --ev, --cc and --at may repeat; OFFFRAME < 0 means "never release".
 //
@@ -80,7 +81,7 @@ int main(int argc, char** argv)
     std::vector<int> progs;
     std::vector<Ev> evs;
     std::vector<Cc> ccs;
-    std::vector<At> ats;
+    std::vector<At> ats, bends;
 
     for (int i = 1; i < argc; ++i)
     {
@@ -114,6 +115,12 @@ int main(int argc, char** argv)
             Cc c;
             if (!parseCc(next(), c)) { std::fprintf(stderr, "render: bad --cc\n"); return 2; }
             ccs.push_back(c);
+        }
+        else if (a == "--bend")
+        {
+            At t;
+            if (!parseAt(next(), t)) { std::fprintf(stderr, "render: bad --bend\n"); return 2; }
+            bends.push_back(t);
         }
         else if (a == "--at")
         {
@@ -192,6 +199,17 @@ int main(int argc, char** argv)
                 e.size = 2;
                 e.data[0] = 0xD0;
                 e.data[1] = (uint8_t)(t.val & 0x7F);
+                midi[numMidi++] = e;
+            }
+        for (const At& t : bends)
+            if (t.at >= pos && t.at < pos + n && numMidi < 64)
+            {
+                mpc::MidiEvent e;
+                e.sampleOffset = t.at - pos;
+                e.size = 3;
+                e.data[0] = 0xE0;
+                e.data[1] = (uint8_t)((t.val + 8192) & 0x7F);
+                e.data[2] = (uint8_t)(((t.val + 8192) >> 7) & 0x7F);
                 midi[numMidi++] = e;
             }
         // MIDI must arrive sorted by offset — the plugin walks the block in

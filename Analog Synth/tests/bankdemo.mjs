@@ -9,6 +9,7 @@
 //
 //   node plugins/Analog Synth/tests/bankdemo.mjs        (from the SDK root)
 //   -> plugins/Analog Synth/build/analog-synth-bank.wav
+// FROM=36 renders only the programs from that number on (1.4's), to analog-synth-new-programs.wav.
 //
 // It needs tests/build/render, which `node --test plugins/Analog Synth/tests/analog-synth.test.mjs`
 // builds for you.
@@ -64,6 +65,19 @@ const PHRASES = {
   "Rave Stab":   seq([57, 57, 60, 55, 57], 0.1, 0.402, 0.2, 118),
   "Zap":         seq([48, 60, 43, 55], 0.1, 0.5, 0.2, 115),
   "Computer Talk": seq([60, 67], 0.1, 1.3, 1.1, 105),
+  // 1.4
+  "Supersaw":    [...chord([45, 57, 60, 64, 69], 0.1, 1.5, 105), ...chord([41, 57, 60, 65, 69], 1.7, 1.5, 105), ...chord([43, 55, 59, 62, 67], 3.3, 2.0, 112)],
+  "Tearing Sync": seq([57, 64, 69, 67, 64, 72, 69], 0.1, 0.5, 0.52, 112),
+  "Sync Bass":   seq([33, 33, 45, 33, 36, 40, 33, 43], 0.1, 0.268, 0.22, 115),
+  "Wide Brass":  [...chord([53, 60, 65, 69], 0.1, 0.4, 115), ...chord([55, 62, 67, 71], 0.7, 0.4, 100), ...chord([57, 64, 69, 72], 1.3, 1.8, 120)],
+  "Drifting Pad": [...chord([45, 57, 64, 67, 71], 0.1, 4.5, 95), ...chord([41, 57, 60, 64, 67], 4.8, 4.5, 95)],
+  "Stacked Bass": seq([33, 33, 36, 33, 40, 38, 36, 31], 0.1, 0.4, 0.42, 112),
+  "Solo Voltage": seq([57, 60, 64, 69, 67, 64, 65, 62, 64], 0.1, 0.42, 0.46, 105),
+  "Transistor Radio": [...chord([57, 60, 64], 0.1, 0.5, 105), ...chord([57, 60, 65], 0.8, 0.5, 90), ...chord([55, 59, 62], 1.5, 1.0, 110)],
+  "Thin Air":    [...chord([57, 64, 69, 72], 0.1, 3.0, 100), ...chord([53, 60, 69, 72], 3.2, 3.0, 100)],
+  "Notch Tide":  chord([45, 57, 60, 64, 67], 0.1, 8.0, 100),
+  "Stadium Pluck": seq([57, 64, 69, 72, 71, 64, 67, 60, 57, 64, 69, 76], 0.1, 0.268, 0.2, 110),
+  "Old Poly Keys": [...chord([48, 60, 64, 67, 71], 0.1, 1.2, 95), ...chord([45, 60, 64, 67], 1.5, 1.2, 80), ...chord([50, 60, 65, 69], 2.9, 1.8, 105)],
 };
 const BANK = Object.keys(PHRASES);
 // EACH PROGRAM'S LENGTH IS ITS OWN. Fixed lengths left up to a second of dead
@@ -75,7 +89,9 @@ const dump = (prog) => JSON.parse(
   execFileSync(BIN, ["--dump", "--prog", String(prog)], { encoding: "utf8" }));
 
 const parts = [];
-for (let p = 0; p < BANK.length; p++) {
+const FROM = Number(process.env.FROM || 0);
+const OUT = `plugins/Analog Synth/build/${FROM ? "analog-synth-new-programs" : "analog-synth-bank"}.wav`;
+for (let p = FROM; p < BANK.length; p++) {
   const name = BANK[p];
   const release = dump(p)[26] / 1000;
   const lastOff = Math.max(...PHRASES[name].map(([, , , off]) => off));
@@ -113,6 +129,6 @@ for (let i = 0; i < all.length; i++) {
   const v = Math.max(-1, Math.min(1, all[i]));
   buf.writeInt16LE(Math.round(v * 32767), 44 + i * 2);
 }
-fs.writeFileSync("plugins/Analog Synth/build/analog-synth-bank.wav", buf);
-console.log(`\n${(frames / SR).toFixed(1)}s, peak ${peak.toFixed(3)} -> plugins/Analog Synth/build/analog-synth-bank.wav`);
+fs.writeFileSync(OUT, buf);
+console.log(`\n${(frames / SR).toFixed(1)}s, peak ${peak.toFixed(3)} -> ${OUT}`);
 fs.rmSync(SCR, { recursive: true, force: true });

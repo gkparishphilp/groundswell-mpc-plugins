@@ -9,13 +9,39 @@ This file says what the code in front of you actually does today.
 
 * **uid `GV3d`** — pinned in `plugin.json` and in `src/AnalogSynth.cpp`'s `makeInfo()`.
   The host identifies a plugin by it; it must not change for Analog Synth's life.
-* **69 parameters, and the INDEX IS THE IDENTITY.** A saved MPC project stores
+* **81 parameters, and the INDEX IS THE IDENTITY.** A saved MPC project stores
   parameter *numbers*, so the order in `ParamIndex` is permanent — append only,
   never reorder. `plugins/Analog Synth/tests/analog-synth.test.mjs` asserts every name against
   its index so a reorder is a test failure rather than a silent rewrite of
   everybody's patches.
 * **Parameter 0 is Level**, because the MPC nudges parameter 0 from 0 to 1 and
   back on every load. Anything with a side effect there fires on load.
+
+## New in 1.4
+
+**Twelve new controls and twelve programs.** They fill empty places on the MIX, FILTER and AMP tabs, come after the older
+parameters, and do nothing at their defaults: the 36 older programs are the same to the last sample
+(`tests/oldbank.sh` checks that against 1.3).
+
+| Control | What it does |
+|---|---|
+| Unison, Detune, Width | One to four copies of both oscillators, up to 50 cents apart, spread across the stereo picture |
+| Drift | Pitch and cutoff wander slowly and separately in each note, and no two notes start alike |
+| Sync, Sync Env | Oscillator 1 restarts at the note's pitch while it runs up to three octaves faster. Sync Env adds the Mod Envelope to it, either way |
+| Filter Mode | Low-pass, band-pass, high-pass or notch, in all four filter characters |
+| Open | Lifts the top of the Cutoff knob from 7 to 18 kHz. The lower half hardly moves |
+| Legato | With Voices at 1, overlapping notes slide on without a new attack, and lifting a key goes back to one still held |
+| Vel>Level | How much velocity sets the level. 80 % is what it always was |
+| Warmth | Soft saturation of the whole sound, before the effects |
+| Bend Range | 0 to 24 semitones |
+
+The new programs: **Supersaw, Tearing Sync, Sync Bass, Wide Brass, Drifting Pad, Stacked Bass, Solo Voltage** (play it
+overlapped), **Transistor Radio, Thin Air, Notch Tide** (its notch crosses in eight beats), **Stadium Pluck, Old Poly Keys**.
+
+None of the twelve is a matrix destination. A longer destination list would change what a saved Dest number means.
+
+Processor load, eight held notes on an Apple Silicon Mac: 0.7 to 0.9 % of a core without unison (1.3: 0.9 %), 1.2 to 1.7 % with
+four wide copies. It has not been measured on an MPC. If a chord crackles there, lower Unison or Voices first.
 
 ## New in 1.3
 
@@ -36,9 +62,9 @@ controls under tabs. The custom panel it replaced is in the git history.
 | Page | Rows |
 |---|---|
 | OSC | Oscillator 1 / Oscillator 2 / Oscillator 2 Tuning |
-| MIX | Sub / Noise / Osc 2 Into Osc 1 (FM, Ring) |
-| FILTER | Filter / Movement (Filter Env, Key Track) / Filter Envelope |
-| AMP | Amp Envelope / Voice (Voices, Glide) / Output |
+| MIX | Sub And Noise / FM, Ring And Sync / Unison (Unison, Detune, Width, Drift) |
+| FILTER | Filter / Movement And Mode (Filter Env, Key Track, Filter Mode, Open) / Filter Envelope |
+| AMP | Amp Envelope / Voice (Voices, Glide, Legato, Vel>Level) / Output (Level, Pan, Warmth, Bend Range) |
 | MODS | LFO 1 / LFO 2 (Shape, Rate, Mode, Fade) / Mod Envelope (ADSR) |
 | MATRIX | Source / Destination / Amount, one column for each of the four slots |
 | FX | Chorus (Amount, Rate, Depth, Type) / Delay (Amount, Time, Feedback, Tone) / Reverb (Amount, Size, Tone, Pre-delay) |
@@ -67,6 +93,7 @@ wired**, and what remains is the grovr side (N4).
 | Two LFOs, mod envelope | 33–44 | wired (the shared `mpc_modfx.h`, since 1.3) |
 | Four-slot mod matrix | 45–56 | wired, every slot Off by default |
 | Chorus, delay, reverb | 57–68 | wired, every amount 0 by default |
+| Unison to Bend Range | 69–80 | wired (1.4), no effect at their defaults |
 
 Everything N2 and N3 added is **bit-exact absent at its default**, by arithmetic
 rather than by a branch — `y + 0.0f * anything` is `y`, `y*(1-0) + (y*z)*0` is
@@ -95,15 +122,15 @@ offset being non-zero.
 
 **The SHAPE knob is a position, not a wave name.** 0 is a sine, 100 a pulse, and
 everything between blends the two it sits between. The framework's oscillator
-takes a discrete wave, so each oscillator is two phase-locked `PolyBlepOsc`
-instances crossfaded — which works only because `mpc::dsp::Wave`'s enum order
+takes a discrete wave, so each oscillator here is two neighbouring waves on one
+phase, crossfaded — which works only because `mpc::dsp::Wave`'s enum order
 (Sine, Triangle, Saw, Square) is already grovr's own `SHAPE_PATH` order.
 
 **The cutoff law carries over from grovr unchanged**, even though the timbre is
 allowed to drift. `12 dB` keeps `120 + c² · 7000` exactly, because every synth
 ever saved in grovr was made through it. The three four-pole characters use a law
 reaching 18 Hz, which is what "closed" ought to mean. Note the consequence: the
-filter tops out near 7.1 kHz, so it never opens fully on a bright patch. That is
+filter tops out near 7.1 kHz, so it never opens fully on a bright patch, unless **Open** (1.4) is turned up. That is
 grovr's number, not a slip — but it is the first thing to listen for.
 
 **The four filter characters are four topologies, not one filter with a label.**
@@ -197,7 +224,7 @@ is 0.99999994, which moves every sample of every patch that exists by about
 
 ## The factory bank
 
-36 programs. The first ten are 1.0's and keep their numbers; 1.1 added the rest.
+48 programs. The first ten are 1.0's and keep their numbers; 1.1 added 26 and 1.4 the last twelve.
 
 | | programs |
 |---|---|
@@ -209,6 +236,7 @@ is 0.99999994, which moves every sample of every patch that exists by about
 | Strings, brass, pads | String Machine, Soft Brass, Breath Choir, Night Pad, Shimmer Pad, Closing Pad |
 | In time with the song | Gated Strings, Dotted Pulse, Octave Bounce |
 | Stabs and effects | Rave Stab, Zap, Computer Talk |
+| 1.4 | Supersaw, Tearing Sync, Sync Bass, Wide Brass, Drifting Pad, Stacked Bass, Solo Voltage, Transistor Radio, Thin Air, Notch Tide, Stadium Pluck, Old Poly Keys |
 
 ## Building and testing
 
@@ -217,9 +245,10 @@ python3 tools/build.py "plugins/Analog Synth"
 .sdk-tools/host_sim "plugins/Analog Synth/build/native/analog-synth.dylib" test --wav "plugins/Analog Synth/build/test.wav"
 node --test "plugins/Analog Synth/tests/analog-synth.test.mjs"
 node "plugins/Analog Synth/tests/bankdemo.mjs"
+"plugins/Analog Synth/tests/oldbank.sh"
 ```
 
-The last renders the whole factory bank to `build/analog-synth-bank.wav` — each program
+`bankdemo.mjs` renders the whole factory bank to `build/analog-synth-bank.wav` — each program
 playing a phrase chosen to show what it is for, so the bank can be judged by ear
 before anybody installs the plugin. It asserts nothing and decides nothing; it
 exists so that "here is what it sounds like" is a command rather than a session
@@ -227,7 +256,7 @@ that has scrolled away. Each program's length is its own, taken from that
 patch's Amp Release, because fixed lengths left a second of dead air in front of
 every gap and that reads as the patch having stopped working.
 
-The third is Analog Synth's own suite — 40 tests, covering the whole of the design
+The third is Analog Synth's own suite — 51 tests, covering the whole of the design
 doc's acceptance list except 9, which is what `host_sim` checks on every build.
 **Every test measures**: it renders audio and looks at it, because an assertion
 about the parameter list passes with the whole engine disconnected.

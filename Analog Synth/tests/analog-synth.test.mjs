@@ -64,6 +64,9 @@ const INDEX = {
   Chorus: 57, "Chorus Rate": 58, "Chorus Depth": 59, "Chorus Type": 60,
   Delay: 61, "Delay Time": 62, "Delay Fdbk": 63, "Delay Tone": 64,
   Reverb: 65, "Reverb Size": 66, "Reverb Tone": 67, "Pre-delay": 68,
+  // 1.4
+  Unison: 69, Detune: 70, Width: 71, Drift: 72, Sync: 73, "Sync Env": 74, "Filter Mode": 75, Open: 76,
+  Legato: 77, "Vel>Level": 78, Warmth: 79, "Bend Range": 80,
 };
 const FILTER = { "12 dB": 0, Ladder: 1, Acid: 2, Growl: 3 };
 const KINDS = Object.keys(FILTER);
@@ -93,7 +96,7 @@ let renders = 0;
 // drive the transport, which is the only way to reach the synced LFO modes.
 // Returns the LEFT channel, or {l, r} with `stereo`.
 function render({ sets = {}, events = [[60, 110, 0, -1]], frames = 24000, prog = null,
-                  ccs = [], ats = [], bpm = null, playing = false, stereo = false } = {}) {
+                  ccs = [], ats = [], bends = [], bpm = null, playing = false, stereo = false } = {}) {
   ensureBin();
   const out = path.join(TMP, `r${renders++}.f32`);
   const argv = ["--out", out, "--sr", String(SR), "--frames", String(frames)];
@@ -110,6 +113,7 @@ function render({ sets = {}, events = [[60, 110, 0, -1]], frames = 24000, prog =
   for (const [note, vel, on, off] of events) argv.push("--ev", `${note},${vel},${on},${off}`);
   for (const [num, val, at] of ccs) argv.push("--cc", `${num},${val},${at}`);
   for (const [val, at] of ats) argv.push("--at", `${val},${at}`);
+  for (const [val, at] of bends) argv.push("--bend", `${val},${at}`);
   execFileSync(BIN, argv, { cwd: ROOT, stdio: "pipe" });
   const b = fs.readFileSync(out);
   const inter = new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4);
@@ -130,7 +134,7 @@ function dumpProgram(prog) {
   const out = execFileSync(BIN, ["--dump", "--prog", String(prog)],
                            { cwd: ROOT, encoding: "utf8" });
   const v = JSON.parse(out);
-  assert.equal(v.length, 69, `program ${prog} dumped ${v.length} values`);
+  assert.equal(v.length, 81, `program ${prog} dumped ${v.length} values`);
   return v;
 }
 // The live routes in a dumped program, as [slot, src, dst, amt].
@@ -263,8 +267,8 @@ test("the parameter indexes are where every saved patch expects them", () => {
   assert.ok(fs.existsSync(PARAMS),
     `${PARAMS} is missing — run: python3 tools/build.py plugins/Analog Synth`);
   const built = JSON.parse(fs.readFileSync(PARAMS, "utf8"));
-  assert.equal(built.params.length, 69, "Analog Synth declares 69 parameters");
-  assert.equal(Object.keys(INDEX).length, 69);
+  assert.equal(built.params.length, 81, "Analog Synth declares 81 parameters");
+  assert.equal(Object.keys(INDEX).length, 81);
   for (const [name, i] of Object.entries(INDEX))
     assert.equal(built.params[i].name, name,
       `parameter ${i} is "${built.params[i].name}", not "${name}" — reordering ` +
@@ -1301,7 +1305,10 @@ const BANK = ["Init", "Fat Bass", "Acid Line", "Warm Pad", "Hollow Lead",
               "Drawbar Organ", "Soft Pluck", "Kalimba", "Glass Bell", "String Machine",
               "Soft Brass", "Breath Choir", "Night Pad", "Shimmer Pad", "Closing Pad",
               "Gated Strings", "Dotted Pulse", "Octave Bounce", "Rave Stab", "Zap",
-              "Computer Talk"];
+              "Computer Talk",
+              // 1.4
+              "Supersaw", "Tearing Sync", "Sync Bass", "Wide Brass", "Drifting Pad", "Stacked Bass",
+              "Solo Voltage", "Transistor Radio", "Thin Air", "Notch Tide", "Stadium Pluck", "Old Poly Keys"];
 // How many live routes each program carries. ⚠️ A LITERAL, and it has to be.
 // Test 8l reads each program's routes FROM THE PLUGIN, which is right — a
 // second copy of the bank here would go stale the first time somebody voices a
@@ -1320,6 +1327,8 @@ const ROUTE_COUNT = {
   "Breath Choir": 3, "Night Pad": 3, "Shimmer Pad": 3, "Closing Pad": 2,
   "Gated Strings": 3, "Dotted Pulse": 3, "Octave Bounce": 2, "Rave Stab": 2,
   "Zap": 4, "Computer Talk": 3,
+  "Supersaw": 2, "Tearing Sync": 2, "Sync Bass": 1, "Wide Brass": 2, "Drifting Pad": 3, "Stacked Bass": 2,
+  "Solo Voltage": 2, "Transistor Radio": 2, "Thin Air": 2, "Notch Tide": 2, "Stadium Pluck": 2, "Old Poly Keys": 2,
 };
 // Init is deliberately the only empty one, so that it is the neutral starting
 // point a first-time patch is built from.
@@ -1514,5 +1523,166 @@ test("8m: no program's vector is short, so a program change cannot inherit", () 
     assert.equal(d.max, 0,
       `"${BANK[p]}" sounded different after "Sweep Drone" (by ${d.max}) — ` +
       `its program vector does not cover every parameter`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 1.4: unison, drift, sync, filter modes, Open, Legato, Vel>Level, Warmth, Bend Range.
+// That they do nothing at their defaults is tests/oldbank.sh's job.
+// ---------------------------------------------------------------------------
+const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
+const dB = (r) => 20 * Math.log10(r);
+const noise = (extra) => flat({ "Osc1 Level": 0, "Noise Level": 60, "Noise Colour": 100, ...extra });
+
+test("9a: UNISON widens the pitch by Detune, keeps the level, and Width makes it stereo", () => {
+  const go = (u, det, wid) => render({ stereo: true, frames: 96000, sets: flat({ Unison: u, Detune: det, Width: wid }) });
+  const one = go(1, 100, 100), mono = go(4, 100, 0), wide = go(4, 100, 100);
+  assert.equal(diff(one.l, one.r).max, 0, "one copy is not in the middle");
+  assert.equal(diff(mono.l, mono.r).max, 0, "Width 0 is not mono");
+  assert.ok(diff(wide.l, wide.r).mean > 0.02, "Width 100 is not stereo");
+  // +-50 cents of middle C is +-7.7 Hz: the copies stand there and the note itself is gone.
+  const f = NOTE(60), at = (x, c) => magAt(x, 20000, 65536, f * Math.pow(2, c / 1200));
+  for (const c of [-50, 50]) assert.ok(at(mono.l, c) > 5 * at(one.l, c), `no copy ${c} cents out`);
+  assert.ok(at(mono.l, 0) < 0.2 * at(one.l, 0), "a copy is still on the note at full detune");
+  const change = dB(rms(mono.l, 20000, 90000) / rms(one.l, 20000, 90000));
+  assert.ok(Math.abs(change) < 2, `four copies changed the level by ${change.toFixed(1)} dB`);
+});
+
+test("9b: DRIFT makes every note different, stays near the pitch, and 0 repeats exactly", () => {
+  const go = (d) => render({ frames: 200000, sets: flat({ Drift: d, "Amp Release": 1 }),
+    events: [[57, 110, 0, 40000], [57, 110, 48000, 88000], [57, 110, 96000, 190000]] });
+  const still = go(0), loose = go(100);
+  // Offsets are whole 128-frame blocks apart, so without drift the two notes are the same samples.
+  const same = (x) => { let m = 0; for (let i = 0; i < 38000; i++) m = Math.max(m, Math.abs(x[i] - x[48000 + i])); return m; };
+  assert.ok(same(still) < 1e-3, `Drift 0: two notes differ by ${same(still)}`);
+  assert.ok(same(loose) > 0.05, "Drift 100: two notes are the same");
+  for (let at = 100000; at < 180000; at += 16000) {
+    const p = pitchNote(loose, at, 8192, 55, 59);
+    assert.ok(Math.abs(p - 57) < 0.31, `drifted to ${p.toFixed(2)}`);
+  }
+});
+
+test("9c: SYNC moves the strongest harmonic up, keeps the pitch, and stays clean up high", () => {
+  // The loudest tone that is NOT a multiple of the note, against the loudest that is. A synced wave is periodic at
+  // the note's pitch, so a stray tone is either aliasing or the wrong pitch, wherever it lands.
+  const stray = (x, f) => {
+    const m = spectrum(x, 8000, 32768), w = binHz(m);
+    let on = 0, off = 0;
+    for (let i = Math.round(60 / w); i * w < 15000; i++) {
+      const h = i * w / f;
+      if (Math.abs(h - Math.round(h)) * f < 14 * w && h > 0.5) on = Math.max(on, m[i]); else off = Math.max(off, m[i]);
+    }
+    return dB(off / on);
+  };
+  // Worst stray tone allowed, by note.
+  const LIMIT = { 48: -60, 72: -45, 84: -36, 96: -28 };
+  const seen = [];
+  for (const [name, shape] of Object.entries(SHAPE)) {
+    const go = (note, sync) => render({ frames: 48000, events: [[note, 110, 0, -1]],
+      sets: flat({ "Osc1 Shape": shape, Sync: sync, Open: 100 }) });
+    assert.equal(strongest(go(48, 0), NOTE(48)), 1);
+    assert.equal(strongest(go(48, 40), NOTE(48)), 2, `${name}: 40 % is 2.3 times the note`);
+    assert.equal(strongest(go(48, 77), NOTE(48)), 5, `${name}: 77 % is 5 times the note`);
+    for (const note of [48, 72, 84, 96]) {
+      const got = stray(go(note, 40), NOTE(note));
+      seen.push(`${name} ${note}: ${got.toFixed(0)} (unsynced ${stray(go(note, 0), NOTE(note)).toFixed(0)})`);
+      if (process.env.SHOW) console.log(seen.at(-1));
+      assert.ok(got < LIMIT[note], `${name}, note ${note}: a stray tone at ${got.toFixed(1)} dB`);
+    }
+  }
+});
+// Which harmonic of `f` is the loudest.
+function strongest(x, f, at = 8000, n = 8192) {
+  let b = 0, bh = 0;
+  for (let h = 1; h < 12; h++) { const v = magAt2(x, at, n, h * f); if (v > b) { b = v; bh = h; } }
+  return bh;
+}
+// Goertzel through a Hann window, so a loud partial does not leak into the gap beside it.
+function magAt2(x, off, n, f) {
+  let a = 0, b = 0;
+  for (let i = 0; i < n; i++) {
+    const w = (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1))) * x[off + i], p = 2 * Math.PI * f * i / SR;
+    a += w * Math.cos(p); b += w * Math.sin(p);
+  }
+  return Math.hypot(a, b) / n * 4;
+}
+
+test("9d: SYNC ENV sweeps with the mod envelope, both ways", () => {
+  const go = (sync, env) => render({ frames: 60000, sets: flat({ "Osc1 Shape": 0, Sync: sync, "Sync Env": env, "Mod Attack": 1, "Mod Decay": 900 }) });
+  const h = (x, at) => strongest(x, NOTE(60), at, 2048);
+  const down = go(10, 80), up = go(90, -80);
+  assert.ok(h(down, 1000) >= 3 && h(down, 50000) === 1, `Sync Env +80 went from harmonic ${h(down, 1000)} to ${h(down, 50000)}`);
+  assert.ok(h(up, 1000) <= 3 && h(up, 50000) >= 5, `Sync Env -80 went from harmonic ${h(up, 1000)} to ${h(up, 50000)}`);
+});
+
+test("9e: FILTER MODE passes the right band in all four characters", () => {
+  const MODES = { "Low-pass": 0, "Band-pass": 1, "High-pass": 2, Notch: 3 };
+  for (const kind of KINDS) {
+    const at = (mode) => {
+      const m = spectrum(render({ frames: 80000, sets: noise({ Filter: FILTER[kind], Cutoff: 50, Reso: 20, "Filter Mode": mode }) }), 8000, 65536);
+      const f = cutoffHz(FILTER[kind], 50);
+      return { low: bandRms(m, 60, 200), mid: bandRms(m, f * 0.95, f * 1.05), high: bandRms(m, 9000, 14000) };
+    };
+    const lp = at(MODES["Low-pass"]), bp = at(MODES["Band-pass"]), hp = at(MODES["High-pass"]), no = at(MODES.Notch);
+    assert.ok(lp.low > 4 * lp.high, `${kind} low-pass`);
+    assert.ok(bp.mid > 2 * bp.low && bp.mid > 2 * bp.high, `${kind} band-pass: ${JSON.stringify(bp)}`);
+    assert.ok(hp.high > 4 * hp.low, `${kind} high-pass: ${JSON.stringify(hp)}`);
+    assert.ok(no.mid < 0.35 * no.low && no.mid < 0.35 * no.high, `${kind} notch: ${JSON.stringify(no)}`);
+  }
+});
+
+test("9f: OPEN lifts the top of the cutoff and leaves the bottom alone", () => {
+  const top = (cut, open) => bandRms(spectrum(render({ frames: 80000, sets: noise({ Cutoff: cut, Open: open }) }), 8000, 65536), 11000, 16000);
+  assert.ok(top(100, 100) > 1.8 * top(100, 0), "Open 100 is no brighter with the filter wide open");
+  assert.ok(Math.abs(dB(top(35, 100) / top(35, 0))) < 1, "Open moved a dark patch");
+});
+
+test("9g: LEGATO slides without a new attack, and goes back to the key still held", () => {
+  const go = (on, events) => render({ frames: 96000, events, sets: flat({ Voices: 1, Legato: on, Glide: 30, "Osc1 Shape": 0,
+    "Amp Decay": 400, "Amp Sustain": 20, "Amp Release": 60 }) });
+  const over = [[57, 110, 0, 90000], [64, 110, 30000, 60000]];
+  const off = go(0, over), on = go(1, over);
+  assert.ok(peakAbs(off, 30000, 34000) > 2 * peakAbs(off, 27000, 29900), "Legato off no longer attacks again");
+  assert.ok(peakAbs(on, 30000, 34000) < 1.2 * peakAbs(on, 27000, 29900), "Legato on attacked again");
+  assert.ok(Math.abs(pitchNote(on, 45000, 4096) - 64) < 0.3, "it did not reach the new note");
+  assert.ok(Math.abs(pitchNote(on, 75000, 4096) - 57) < 0.3, "it did not go back to the held key");
+  assert.equal(peakAbs(on, 95500, 96000) < 1e-3, true, "the last key up did not stop it");
+  const apart = go(1, [[57, 110, 0, 20000], [64, 110, 40000, 60000]]);
+  assert.ok(peakAbs(apart, 40000, 44000) > 2 * peakAbs(apart, 16000, 19000), "separate notes must still attack");
+});
+
+test("9h: VEL>LEVEL runs from no difference to all of it", () => {
+  const ratio = (amt) => {
+    const at = (v) => rms(render({ sets: flat({ "Osc1 Shape": 0, "Vel>Level": amt }), events: [[60, v, 0, -1]] }));
+    return at(32) / at(127);
+  };
+  assert.ok(Math.abs(ratio(0) - 1) < 0.01, `0 %: ${ratio(0)}`);
+  assert.ok(ratio(80) > 0.36 && ratio(80) < 0.44, `80 %: ${ratio(80)}`);   // 0.2 + 0.8 * 32/127 = 0.40
+  assert.ok(ratio(100) > 0.22 && ratio(100) < 0.29, `100 %: ${ratio(100)}`);
+});
+
+test("9i: WARMTH adds even and odd harmonics, holds the level, and leaves silence silent", () => {
+  const go = (w) => render({ frames: 48000, events: [[60, 110, 0, 24000]], sets: flat({ "Osc1 Shape": 0, Warmth: w }) });
+  const clean = go(0), warm = go(100), h = (x, k) => magAt2(x, 4000, 16384, k * NOTE(60));
+  assert.ok(h(warm, 2) > 0.01 * h(warm, 1) && h(warm, 2) > 5 * h(clean, 2), "no second harmonic");
+  assert.ok(h(warm, 3) > 0.02 * h(warm, 1) && h(warm, 3) > 3 * h(clean, 3), "no third harmonic");
+  const change = dB(rms(warm) / rms(clean));
+  assert.ok(Math.abs(change) < 3.5, `it changed the level by ${change.toFixed(1)} dB`);
+  assert.equal(peakAbs(warm, 40000, 48000), 0, "it hums");
+});
+
+test("9j: BEND RANGE is the number on the knob", () => {
+  for (const st of [0, 2, 7, 12]) {
+    const x = render({ frames: 40000, bends: [[8191, 1000]], sets: flat({ "Bend Range": st }), events: [[57, 110, 0, -1]] });
+    assert.ok(Math.abs(pitchNote(x, 12000, 8192, 50, 75) - 57 - st) < 0.15, `${st}: ${pitchNote(x, 12000, 8192, 50, 75) - 57}`);
+  }
+});
+
+test("9k: nothing blows up with every new control at full", () => {
+  for (const kind of KINDS) for (const mode of [0, 1, 2, 3]) {
+    const x = render({ frames: 48000, sets: { ...flat(), Filter: FILTER[kind], "Filter Mode": mode, Reso: 100, Drive: 100, Unison: 4, Detune: 100,
+      Width: 100, Drift: 100, Sync: 100, "Sync Env": 100, Open: 100, Warmth: 100, FM: 100, Ring: 50, "Osc2 Level": 100, "Sub Level": 100, "Noise Level": 100 },
+      events: [[24, 127, 0, 40000], [60, 127, 0, 40000], [108, 127, 0, 40000], [127, 127, 0, 40000]] });
+    assert.ok(x.every(Number.isFinite) && peakAbs(x) <= 1.01, `${kind}, mode ${mode}: peak ${peakAbs(x)}`);
   }
 });
