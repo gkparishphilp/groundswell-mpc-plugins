@@ -6,7 +6,7 @@ it costs in CPU; anything borrowed is credited there with its licence.
 
 | Plugin | Kind | Based on | Licence |
 |---|---|---|---|
-| [Undertow](Undertow/) | Effect: dub delay with filter, FX, pitch shift, reverse and modulation in the feedback loop; custom skin | Original design | MIT |
+| [Undertow](Undertow/) | Effect: dub delay with filter, FX, pitch shift, reverse and modulation in the feedback loop, and a hold-to-throw button | Original design | MIT |
 | [Tidepools](Tidepools/) | Effect: granular call-and-response — listens to a phrase, waits for the beat, answers it through one of seven grain engines; pitch tracking, 21 programs, custom skin | Original design | MIT |
 | [Fathom](Fathom/) | Effect: a filter that breathes with the music — two filters (wah, LP, BP, HP, notch, vowel; in series, or in parallel and panned apart) moved by a slow envelope follower, two tempo-synced LFOs and a swelling transient envelope, with inertia, drift and a Q-Link pedal; 23 programs | Original design | MIT |
 | [Bearings](Bearings/) | Effect: a headphone panner - places a sound anywhere round your head (a structural head model with ear timing, head shadow and outer-ear cues; distance, room and Doppler; Width for stereo) and moves it round song-locked paths - orbit, figure 8, pendulum, ping-pong, drift, tide, fly-by, step and scatter on hits - with tilt, a loudness follower, a three-band split and echoes that travel round your head; 26 programs | Original design; head model after Lightlike's Binaural Echo (MIT) | MIT |

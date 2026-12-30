@@ -1,284 +1,1223 @@
 {
-  "kit": "cyan",
+  "layout": "banks",
+  "kit": {
+    "theme": "cyan",
+    "accent": "ff3fd9e3"
+  },
+  "style": {
+    "text": "fff2ead6",
+    "muted": "ffb9b09c"
+  },
+  "header": {
+    "image": "wordmark.png"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "internal": [
+    "Division",
+    "Level",
+    "Echo 1",
+    "Echo 2",
+    "Echo 3",
+    "Echo 4",
+    "Echo 5",
+    "Echo 6",
+    "Echo 7",
+    "Echo 8",
+    "Echo 9",
+    "Echo 10",
+    "Echo 11",
+    "Echo 12",
+    "Echo 13",
+    "Echo 14",
+    "Echo 15",
+    "Echo 16",
+    "Echo 17",
+    "Echo 18",
+    "Echo 19",
+    "Echo 20",
+    "Echo 21",
+    "Echo 22",
+    "Echo 23",
+    "Echo 24",
+    "Echo 25",
+    "Echo 26",
+    "Echo 27",
+    "Echo 28",
+    "Echo 29",
+    "Echo 30",
+    "Echo 31",
+    "Echo 32",
+    "Echo 33",
+    "Echo 34",
+    "Echo 35",
+    "Echo 36",
+    "Echo 37",
+    "Echo 38",
+    "Echo 39",
+    "Echo 40",
+    "Echo 41",
+    "Echo 42",
+    "Echo 43",
+    "Echo 44",
+    "Echo 45",
+    "Echo 46",
+    "Echo 47",
+    "Echo 48",
+    "Echo 49",
+    "Echo 50",
+    "Echo 51",
+    "Echo 52",
+    "Echo 53",
+    "Echo 54",
+    "Echo 55",
+    "Echo 56",
+    "Echo 57",
+    "Echo 58",
+    "Echo 59",
+    "Echo 60",
+    "Echo 61",
+    "Echo 62",
+    "Echo 63",
+    "Echo 64",
+    "Orbit"
+  ],
   "pages": [
     {
-      "name": "DELAY",
-      "controls": [
+      "name": "PLAY",
+      "art": [
         {
-          "param": "Time",
-          "widget": "knob"
+          "image": "tube.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 544,
+          "param": "Level",
+          "frames": 16,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        }
+      ],
+      "banks": [
+        {
+          "name": "Echo",
+          "controls": [
+            "Time",
+            "Feedback",
+            "Cutoff",
+            "Mix"
+          ]
         },
         {
-          "param": "Glide",
-          "widget": "knob"
+          "name": "Throw",
+          "controls": [
+            "Send",
+            {
+              "param": "Throw",
+              "widget": "hold",
+              "visibleWhen": {
+                "param": "Send",
+                "choice": "Throws"
+              }
+            },
+            "Freeze",
+            "Reverse"
+          ]
         },
         {
-          "param": "Feedback",
-          "widget": "knob"
-        },
-        {
-          "param": "Wobble",
-          "widget": "knob"
-        },
-        {
-          "param": "Mix",
-          "widget": "fader"
-        },
-        {
-          "param": "Time Mode",
-          "widget": "switch"
-        },
-        {
-          "param": "Ping-Pong",
-          "widget": "switch"
-        },
-        {
-          "param": "Limit",
-          "widget": "knob"
-        },
-        {
-          "param": "Output",
-          "widget": "fader"
-        },
-        {
-          "param": "Input",
-          "widget": "knob"
-        },
-        {
-          "param": "Freeze",
-          "widget": "switch"
-        },
-        {
-          "param": "Character",
-          "widget": "switch"
+          "name": "Levels",
+          "controls": [
+            "Input",
+            "Duck",
+            "Limit",
+            "Output"
+          ]
         }
       ]
     },
     {
-      "name": "HEADS",
-      "controls": [
+      "name": "TIME",
+      "side": "side_echo.png",
+      "art": [
         {
-          "param": "Head 2",
-          "widget": "knob"
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 122,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 1",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
         },
         {
-          "param": "Head Ratio",
-          "widget": "slider",
-          "overlay": "menu"
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 129,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 2",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
         },
         {
-          "param": "Cross",
-          "widget": "knob"
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 136,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 3",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
         },
         {
-          "param": "Head 2 Pan",
-          "widget": "knob",
-          "polarity": "bipolar"
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 143,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 4",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
         },
         {
-          "param": "Display",
-          "widget": "switch"
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 150,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 5",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 157,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 6",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 164,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 7",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 171,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 8",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 178,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 9",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 185,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 10",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 192,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 11",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 199,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 12",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 206,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 13",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 213,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 14",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 220,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 15",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 227,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 16",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 234,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 17",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 241,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 18",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 248,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 19",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 255,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 20",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 262,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 21",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 269,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 22",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 276,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 23",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 283,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 24",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 290,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 25",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 297,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 26",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 304,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 27",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 311,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 28",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 318,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 29",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 325,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 30",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 332,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 31",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 339,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 32",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 346,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 33",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 353,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 34",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 360,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 35",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 367,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 36",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 374,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 37",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 381,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 38",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 388,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 39",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 395,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 40",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 402,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 41",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 409,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 42",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 416,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 43",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 423,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 44",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 430,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 45",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 437,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 46",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 444,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 47",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 451,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 48",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 458,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 49",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 465,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 50",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 472,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 51",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 479,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 52",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 486,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 53",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 493,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 54",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 500,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 55",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 507,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 56",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 514,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 57",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 521,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 58",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 528,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 59",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 535,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 60",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 542,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 61",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 549,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 62",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 556,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 63",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        },
+        {
+          "image": "echo_bar.png",
+          "x": 1054,
+          "y": 563,
+          "w": 180,
+          "h": 6,
+          "param": "Echo 64",
+          "frames": 96,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
         }
-      ]
-    },
-    {
-      "name": "TAPE",
-      "controls": [
+      ],
+      "banks": [
         {
-          "param": "Noise",
-          "widget": "knob"
+          "name": "Repeats",
+          "controls": [
+            "Time Mode",
+            "Glide",
+            "Ping-Pong",
+            "Cross"
+          ]
         },
         {
-          "param": "Noise Type",
-          "widget": "slider",
-          "overlay": "menu"
+          "name": "Second Head",
+          "controls": [
+            "Head 2",
+            "Head Ratio",
+            {
+              "param": "Head 2 Pan",
+              "widget": "knob",
+              "polarity": "bipolar"
+            }
+          ]
         },
         {
-          "param": "Mains",
-          "widget": "switch"
-        },
-        {
-          "param": "LFO>Noise",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Age",
-          "widget": "knob"
-        },
-        {
-          "param": "Character",
-          "widget": "switch"
-        },
-        {
-          "param": "Wobble",
-          "widget": "knob"
-        },
-        {
-          "param": "Drive",
-          "widget": "knob"
-        },
-        {
-          "param": "Limit",
-          "widget": "knob"
+          "name": "Tape",
+          "controls": [
+            "Character",
+            "Age",
+            "Wobble"
+          ]
         }
       ]
     },
     {
       "name": "LOOP",
-      "controls": [
+      "art": [
         {
-          "param": "Filter",
-          "widget": "switch"
-        },
-        {
-          "param": "Cutoff",
-          "widget": "knob"
-        },
-        {
-          "param": "Resonance",
-          "widget": "knob"
-        },
-        {
-          "param": "Drive",
-          "widget": "knob"
-        },
-        {
-          "param": "FX Type",
-          "widget": "slider",
-          "overlay": "menu"
-        },
-        {
-          "param": "FX Amount",
-          "widget": "knob"
-        },
-        {
-          "param": "FX Rate",
-          "widget": "knob"
-        },
-        "empty",
-        {
-          "param": "Drive",
-          "widget": "knob"
+          "image": "tube.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 544,
+          "param": "Level",
+          "frames": 16,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
         }
-      ]
-    },
-    {
-      "name": "PITCH",
-      "controls": [
+      ],
+      "banks": [
         {
-          "param": "Pitch Mode",
-          "widget": "switch"
+          "name": "Filter",
+          "controls": [
+            "Filter",
+            "Resonance",
+            "Drive"
+          ]
         },
         {
-          "param": "Pitch",
-          "widget": "knob",
-          "polarity": "bipolar"
+          "name": "Effect",
+          "controls": [
+            "FX Type",
+            "FX Amount",
+            "FX Rate"
+          ]
         },
         {
-          "param": "Pitch Mix",
-          "widget": "fader"
-        },
-        {
-          "param": "Reverse",
-          "widget": "switch"
+          "name": "Pitch",
+          "controls": [
+            {
+              "param": "Pitch",
+              "widget": "knob",
+              "polarity": "bipolar"
+            },
+            "Pitch Mode",
+            "Pitch Mix"
+          ]
         }
       ]
     },
     {
       "name": "MOD",
-      "controls": [
+      "art": [
         {
-          "param": "Env Speed",
-          "widget": "knob"
+          "image": "tube.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 544,
+          "param": "Level",
+          "frames": 16,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        }
+      ],
+      "banks": [
+        {
+          "name": "LFO",
+          "controls": [
+            "LFO Shape",
+            "LFO Rate",
+            "LFO Mode",
+            "Spread"
+          ]
         },
         {
-          "param": "Env>Cutoff",
-          "widget": "knob",
-          "polarity": "bipolar"
+          "name": "LFO To",
+          "controls": [
+            {
+              "param": "LFO>Cutoff",
+              "widget": "knob",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "LFO>Pitch",
+              "widget": "knob",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "LFO>FX",
+              "widget": "knob",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "LFO>Time",
+              "widget": "knob",
+              "polarity": "bipolar"
+            }
+          ]
         },
         {
-          "param": "Env>FX",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "Duck",
-          "widget": "knob"
-        },
-        {
-          "param": "LFO Rate",
-          "widget": "knob"
-        },
-        {
-          "param": "LFO Mode",
-          "widget": "switch"
-        },
-        {
-          "param": "LFO Shape",
-          "widget": "slider",
-          "overlay": "menu"
-        },
-        {
-          "param": "Spread",
-          "widget": "knob"
-        },
-        {
-          "param": "LFO>Cutoff",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "LFO>Pitch",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "LFO>FX",
-          "widget": "knob",
-          "polarity": "bipolar"
-        },
-        {
-          "param": "LFO>Time",
-          "widget": "knob",
-          "polarity": "bipolar"
+          "name": "Input Envelope",
+          "controls": [
+            {
+              "param": "Env>Cutoff",
+              "widget": "knob",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "Env>FX",
+              "widget": "knob",
+              "polarity": "bipolar"
+            },
+            "Env Speed"
+          ]
         }
       ]
     },
     {
-      "name": "SPACE",
-      "controls": [
+      "name": "TEXTURE",
+      "art": [
         {
-          "param": "Drip",
-          "widget": "knob"
+          "image": "tube.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 544,
+          "param": "Level",
+          "frames": 16,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        }
+      ],
+      "banks": [
+        {
+          "name": "Spring",
+          "controls": [
+            "Space",
+            "Spring Decay",
+            "Spring Tone",
+            "Drip"
+          ]
         },
         {
-          "param": "Spring Tone",
-          "widget": "knob"
+          "name": "Spring Position",
+          "controls": [
+            "Space Position"
+          ]
         },
         {
-          "param": "Mix",
-          "widget": "fader"
+          "name": "Noise",
+          "controls": [
+            "Noise",
+            "Noise Type",
+            {
+              "param": "LFO>Noise",
+              "widget": "knob",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "Mains",
+              "visibleWhen": {
+                "param": "Noise Type",
+                "choice": "Hum"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SWIRL",
+      "side": "side_swirl.png",
+      "art": [
+        {
+          "image": "orbit.png",
+          "x": 1048,
+          "y": 252,
+          "w": 192,
+          "h": 192,
+          "param": "Orbit",
+          "frames": 64,
+          "visibleWhen": {
+            "param": "Display",
+            "choice": "On"
+          }
+        }
+      ],
+      "banks": [
+        {
+          "name": "Swirl",
+          "controls": [
+            "Swirl",
+            "Swirl Mode",
+            "Swirl Rate",
+            "Swirl Dir"
+          ]
         },
         {
-          "param": "Output",
-          "widget": "fader"
+          "name": "Shape",
+          "controls": [
+            "Swirl Width",
+            "Swirl Depth"
+          ]
         },
         {
-          "param": "Space",
-          "widget": "knob"
-        },
-        {
-          "param": "Space Position",
-          "widget": "switch"
-        },
-        {
-          "param": "Freeze",
-          "widget": "switch"
-        },
-        {
-          "param": "Spring Decay",
-          "widget": "knob"
+          "name": "Screen",
+          "controls": [
+            "Display"
+          ]
         }
       ]
     }
