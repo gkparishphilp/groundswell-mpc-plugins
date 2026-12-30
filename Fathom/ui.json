@@ -1,51 +1,839 @@
 {
-  "kit": "cyan",
+  "layout": "banks",
+  "kit": {
+    "theme": "cyan",
+    "accent": "ff3fd9e3"
+  },
+  "style": {
+    "text": "fff0fafc",
+    "muted": "ffb0ccd6"
+  },
+  "header": {
+    "image": "wordmark.png"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "internal": [
+    "A Cutoff",
+    "B Cutoff"
+  ],
   "pages": [
     {
-      "name": "FILTERS",
-      "controls": [
-        { "param": "A Type",  "widget": "knob", "overlay": "menu" },
-        { "param": "A Freq",  "widget": "knob" },
-        { "param": "A Reso",  "widget": "knob" },
-        { "param": "Drive",   "widget": "knob" },
-        { "param": "B Type",  "widget": "knob", "overlay": "menu" },
-        { "param": "B Freq",  "widget": "knob" },
-        { "param": "B Reso",  "widget": "knob" },
-        { "param": "Routing", "widget": "switch" },
-        { "param": "Breathe", "widget": "knob" },
-        { "param": "Mix",     "widget": "fader" },
-        { "param": "Output",  "widget": "fader" },
-        "empty"
+      "name": "FILTER A",
+      "art": [
+        {
+          "image": "curve_a_wah.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Wah"
+          }
+        },
+        {
+          "image": "curve_a_lowpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Lowpass"
+          }
+        },
+        {
+          "image": "curve_a_bandpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Bandpass"
+          }
+        },
+        {
+          "image": "curve_a_highpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Highpass"
+          }
+        },
+        {
+          "image": "curve_a_notch.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Notch"
+          }
+        },
+        {
+          "image": "curve_a_vowel.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Vowel"
+          }
+        },
+        {
+          "image": "curve_b_wah.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Wah"
+          }
+        },
+        {
+          "image": "curve_b_lowpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Lowpass"
+          }
+        },
+        {
+          "image": "curve_b_bandpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Bandpass"
+          }
+        },
+        {
+          "image": "curve_b_highpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Highpass"
+          }
+        },
+        {
+          "image": "curve_b_notch.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Notch"
+          }
+        },
+        {
+          "image": "curve_b_vowel.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Vowel"
+          }
+        }
+      ],
+      "banks": [
+        {
+          "name": "Filter A",
+          "controls": [
+            "A Type",
+            "A Freq",
+            "A Reso",
+            {
+              "param": "A Pan",
+              "polarity": "bipolar",
+              "visibleWhen": {
+                "param": "Routing",
+                "choice": "Parallel"
+              }
+            }
+          ]
+        },
+        {
+          "name": "What moves filter A",
+          "controls": [
+            {
+              "param": "Fol>A",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "LFO>A",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "Env>A",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "Pedal>A",
+              "polarity": "bipolar"
+            }
+          ]
+        },
+        {
+          "name": "Play",
+          "controls": [
+            "Pedal",
+            {
+              "param": "Push",
+              "widget": "hold"
+            },
+            "Breathe",
+            "Mix"
+          ]
+        }
       ]
     },
     {
-      "name": "MOVERS",
-      "controls": [
-        { "param": "Fol Attack",  "widget": "knob" },
-        { "param": "Fol Release", "widget": "knob" },
-        { "param": "Fol Gain",    "widget": "knob" },
-        { "param": "Fol>LFO",     "widget": "knob", "polarity": "bipolar" },
-        { "param": "LFO A Shape", "widget": "knob", "overlay": "menu" },
-        { "param": "LFO A Sync",    "widget": "switch" },
-        { "param": "LFO A Rate",    "widget": "knob" },
-        { "param": "Spread",      "widget": "knob" },
-        { "param": "Env Sens",    "widget": "knob" },
-        { "param": "Env Decay",   "widget": "knob" },
-        "empty",
-        "empty"
+      "name": "FILTER B",
+      "art": [
+        {
+          "image": "curve_a_wah.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Wah"
+          }
+        },
+        {
+          "image": "curve_a_lowpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Lowpass"
+          }
+        },
+        {
+          "image": "curve_a_bandpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Bandpass"
+          }
+        },
+        {
+          "image": "curve_a_highpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Highpass"
+          }
+        },
+        {
+          "image": "curve_a_notch.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Notch"
+          }
+        },
+        {
+          "image": "curve_a_vowel.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Vowel"
+          }
+        },
+        {
+          "image": "curve_b_wah.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Wah"
+          }
+        },
+        {
+          "image": "curve_b_lowpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Lowpass"
+          }
+        },
+        {
+          "image": "curve_b_bandpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Bandpass"
+          }
+        },
+        {
+          "image": "curve_b_highpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Highpass"
+          }
+        },
+        {
+          "image": "curve_b_notch.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Notch"
+          }
+        },
+        {
+          "image": "curve_b_vowel.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Vowel"
+          }
+        }
+      ],
+      "banks": [
+        {
+          "name": "Filter B",
+          "controls": [
+            "B Type",
+            "B Freq",
+            "B Reso",
+            {
+              "param": "B Pan",
+              "polarity": "bipolar",
+              "visibleWhen": {
+                "param": "Routing",
+                "choice": "Parallel"
+              }
+            }
+          ]
+        },
+        {
+          "name": "What moves filter B",
+          "controls": [
+            {
+              "param": "Fol>B",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "LFO>B",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "Env>B",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "Pedal>B",
+              "polarity": "bipolar"
+            }
+          ]
+        },
+        {
+          "name": "Both filters",
+          "controls": [
+            "Routing",
+            "Wah Voice",
+            "Drive",
+            "Output"
+          ]
+        }
       ]
     },
     {
-      "name": "DEPTH",
-      "controls": [
-        { "param": "Fol>A", "widget": "knob", "polarity": "bipolar" },
-        { "param": "LFO>A", "widget": "knob", "polarity": "bipolar" },
-        { "param": "Env>A", "widget": "knob", "polarity": "bipolar" },
-        { "param": "A Freq", "widget": "knob" },
-        { "param": "Fol>B", "widget": "knob", "polarity": "bipolar" },
-        { "param": "LFO>B", "widget": "knob", "polarity": "bipolar" },
-        { "param": "Env>B", "widget": "knob", "polarity": "bipolar" },
-        { "param": "B Freq", "widget": "knob" }
+      "name": "MOTION",
+      "art": [
+        {
+          "image": "curve_a_wah.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Wah"
+          }
+        },
+        {
+          "image": "curve_a_lowpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Lowpass"
+          }
+        },
+        {
+          "image": "curve_a_bandpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Bandpass"
+          }
+        },
+        {
+          "image": "curve_a_highpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Highpass"
+          }
+        },
+        {
+          "image": "curve_a_notch.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Notch"
+          }
+        },
+        {
+          "image": "curve_a_vowel.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Vowel"
+          }
+        },
+        {
+          "image": "curve_b_wah.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Wah"
+          }
+        },
+        {
+          "image": "curve_b_lowpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Lowpass"
+          }
+        },
+        {
+          "image": "curve_b_bandpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Bandpass"
+          }
+        },
+        {
+          "image": "curve_b_highpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Highpass"
+          }
+        },
+        {
+          "image": "curve_b_notch.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Notch"
+          }
+        },
+        {
+          "image": "curve_b_vowel.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Vowel"
+          }
+        }
+      ],
+      "banks": [
+        {
+          "name": "Follower",
+          "controls": [
+            "Fol Attack",
+            "Fol Release",
+            "Fol Gain",
+            {
+              "param": "Fol>Reso",
+              "polarity": "bipolar"
+            }
+          ]
+        },
+        {
+          "name": "Envelope",
+          "controls": [
+            "Env Sens",
+            "Env Swell",
+            "Env Decay"
+          ]
+        },
+        {
+          "name": "Tape",
+          "controls": [
+            "Warble"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "LFO",
+      "art": [
+        {
+          "image": "curve_a_wah.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Wah"
+          }
+        },
+        {
+          "image": "curve_a_lowpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Lowpass"
+          }
+        },
+        {
+          "image": "curve_a_bandpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Bandpass"
+          }
+        },
+        {
+          "image": "curve_a_highpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Highpass"
+          }
+        },
+        {
+          "image": "curve_a_notch.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Notch"
+          }
+        },
+        {
+          "image": "curve_a_vowel.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "A Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "A Type",
+            "choice": "Vowel"
+          }
+        },
+        {
+          "image": "curve_b_wah.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Wah"
+          }
+        },
+        {
+          "image": "curve_b_lowpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Lowpass"
+          }
+        },
+        {
+          "image": "curve_b_bandpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Bandpass"
+          }
+        },
+        {
+          "image": "curve_b_highpass.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Highpass"
+          }
+        },
+        {
+          "image": "curve_b_notch.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Notch"
+          }
+        },
+        {
+          "image": "curve_b_vowel.png",
+          "x": 1036,
+          "y": 196,
+          "w": 216,
+          "h": 160,
+          "param": "B Cutoff",
+          "frames": 48,
+          "visibleWhen": {
+            "param": "B Type",
+            "choice": "Vowel"
+          }
+        }
+      ],
+      "banks": [
+        {
+          "name": "LFO A",
+          "controls": [
+            "LFO A Shape",
+            "LFO A Sync",
+            "LFO A Rate"
+          ]
+        },
+        {
+          "name": "LFO B",
+          "controls": [
+            "LFO B",
+            {
+              "param": "LFO B Shape",
+              "visibleWhen": {
+                "param": "LFO B",
+                "choice": "Own"
+              }
+            },
+            {
+              "param": "LFO B Sync",
+              "visibleWhen": {
+                "param": "LFO B",
+                "choice": "Own"
+              }
+            },
+            {
+              "param": "LFO B Rate",
+              "visibleWhen": {
+                "param": "LFO B",
+                "choice": "Own"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Both LFOs",
+          "controls": [
+            "Spread",
+            {
+              "param": "Fol>LFO",
+              "polarity": "bipolar"
+            }
+          ]
+        }
       ]
     }
   ]
