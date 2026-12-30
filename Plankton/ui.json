@@ -1,45 +1,198 @@
 {
+  "layout": "banks",
   "kit": {
     "theme": "cyan",
-    "accent": "FF5CF2C2"
+    "accent": "ff62ecc4"
   },
+  "style": {
+    "text": "ffeefaf4",
+    "muted": "ffa8c8bc"
+  },
+  "header": {
+    "image": "wordmark.png"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "internal": [
+    "Swarm"
+  ],
   "pages": [
     {
       "name": "CLOUD",
-      "controls": [
-        { "param": "Freeze", "widget": "switch" },
-        { "param": "Size", "widget": "knob" },
-        { "param": "Pitch", "widget": "knob", "polarity": "bipolar" },
-        { "param": "Drift", "widget": "knob" },
-
-        { "param": "Catch", "widget": "switch" },
-        { "param": "Density", "widget": "knob" },
-        { "param": "Scatter", "widget": "knob" },
-        { "param": "Feedback", "widget": "knob" },
-
-        { "param": "Tail", "widget": "knob" },
-        { "param": "Position", "widget": "knob" },
-        { "param": "Snap", "widget": "switch" },
-        { "param": "Smear", "widget": "knob" },
-
-        { "param": "Linger", "widget": "knob" },
-        { "param": "Spray", "widget": "knob" },
-        { "param": "Reverse", "widget": "knob" },
-        { "param": "Mix", "widget": "fader" }
+      "art": [
+        {
+          "image": "swarm.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 300,
+          "param": "Swarm",
+          "frames": 30
+        }
+      ],
+      "banks": [
+        {
+          "name": "Hold",
+          "controls": [
+            {
+              "param": "Catch",
+              "widget": "hold"
+            },
+            {
+              "param": "Bloom",
+              "widget": "hold"
+            },
+            "Freeze",
+            "Bloom Time"
+          ]
+        },
+        {
+          "name": "Grains",
+          "controls": [
+            "Size",
+            "Density",
+            "Position",
+            "Spray"
+          ]
+        },
+        {
+          "name": "Cloud",
+          "controls": [
+            "Tail",
+            "Linger",
+            "Smear",
+            "Mix"
+          ]
+        }
       ]
     },
     {
-      "name": "SHAPE",
-      "controls": [
-        { "param": "Shape", "widget": "knob" },
-        { "param": "Spread", "widget": "knob" },
-        { "param": "Drift Rate", "widget": "knob" },
-        { "param": "Tone", "widget": "knob", "polarity": "bipolar" },
-
-        { "param": "Division", "widget": "knob", "overlay": "menu" },
-        { "param": "Sync", "widget": "switch" },
-        "empty",
-        { "param": "Output", "widget": "fader" }
+      "name": "PITCH",
+      "art": [
+        {
+          "image": "swarm.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 300,
+          "param": "Swarm",
+          "frames": 30
+        }
+      ],
+      "banks": [
+        {
+          "name": "Pitch",
+          "controls": [
+            {
+              "param": "Pitch",
+              "polarity": "bipolar"
+            },
+            "Scatter",
+            "Snap",
+            "Reverse"
+          ]
+        },
+        {
+          "name": "Chord",
+          "controls": [
+            "Chord",
+            "Order",
+            "Octaves",
+            {
+              "param": "Bloom Rise",
+              "polarity": "bipolar"
+            }
+          ]
+        },
+        {
+          "name": "Colour",
+          "controls": [
+            "Glow",
+            "Glow Tone",
+            {
+              "param": "Tone",
+              "polarity": "bipolar"
+            },
+            "Quality"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MOVE",
+      "art": [
+        {
+          "image": "swarm.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 300,
+          "param": "Swarm",
+          "frames": 30
+        }
+      ],
+      "banks": [
+        {
+          "name": "Scan",
+          "controls": [
+            "Scan",
+            {
+              "param": "Scan Speed",
+              "polarity": "bipolar"
+            },
+            "Scan Length",
+            "Feedback"
+          ]
+        },
+        {
+          "name": "Drift",
+          "controls": [
+            "Drift",
+            "Drift Rate",
+            "Shape",
+            "Spread"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RHYTHM",
+      "art": [
+        {
+          "image": "swarm.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 300,
+          "param": "Swarm",
+          "frames": 30
+        }
+      ],
+      "banks": [
+        {
+          "name": "Beat",
+          "controls": [
+            "Sync",
+            "Division",
+            "Shuffle",
+            "Cloud"
+          ]
+        },
+        {
+          "name": "Hits",
+          "controls": [
+            "Hits",
+            "Hit Grains",
+            "Hit Length",
+            "Hit Sense"
+          ]
+        },
+        {
+          "name": "Level",
+          "controls": [
+            "Output"
+          ]
+        }
       ]
     }
   ]

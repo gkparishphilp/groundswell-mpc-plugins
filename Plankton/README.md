@@ -13,6 +13,11 @@ sits still. **Feedback** writes the cloud back into the buffer for textures that
 melts the grains into a wash. With **Sync** on, grains land on the song's grid for rhythmic stutters instead of
 free clouds.
 
+**New in 1.2:** **Scan** (granular time-stretch), **Chords**, **Hits** (bursts thrown off by what you play), **Shuffle**
+(beat slices), **Glow** (a filter on every grain), **Bloom** (a button to hold), a **Clean** quality for grains pitched
+up, 24 programs, and the standard layout with a glowing swarm. All of it starts switched off: songs made with 1.1 sound
+exactly the same, and four of the old programs are 1 to 2 dB louder.
+
 ## Install
 
 1. Copy the folder `Groundswell - VST - Plankton` (in `build/` after building) into a folder named
@@ -80,6 +85,31 @@ in ─┬───────────────────────�
   size. While the transport is stopped, it runs free at the song tempo. Drift's wander follows the song
   position too, so a loop drifts the same way every time round.
 
+## New in 1.2
+
+- **Scan** sends a playhead through the sound at its own speed, without changing the pitch. Freeze a chord or a voice and
+  crawl through it at 10 %, stand still at 0, or run backwards below 0. It covers **Scan Length** (0.1 to 8 s, or 1/8 to 4
+  bars with Sync), then starts again. Live, a Scan Speed below 100 % falls behind the music until it has used up Scan Length,
+  then jumps back to now. Long overlapping grains (150 ms and up) and little Spray make the smoothest stretch.
+- **Chord** deals each grain a note of a chord above what you play: Octave, 5th, Sus 2, Sus 4, Minor, Major, Minor 7, Major 7,
+  Dom 7, Minor 9 or Major 9, over one to three **Octaves**. It transposes the sound as it is, so feed it single notes, or the
+  chords pile up. **Order** Up or Down with Sync on is an arpeggio.
+- **Hits** listens for the start of a drum hit or a note and throws off a burst of **Hit Grains** over **Hit Length**, each
+  replaying the hit: **Scatter** at random, **Bounce** closer and closer like a dropped ball, **Slow** further and further apart.
+  They fade by 14 dB. **Hit Sense** sets how small a hit counts. Turn **Cloud** down to 0 to hear only the hits. Frozen, your
+  hits play the frozen moment instead.
+- **Shuffle** needs Sync. The last bar is cut on the Divisions. At low settings the loop simply runs on, one bar late, with
+  the odd slice swapped; at 100 % every slice is drawn from anywhere in the bar, and past half way some repeat in halves or
+  quarters. Slices play at full length, so Size, Shape, Spray and Scan don't apply to them. Use Mix 100 %, as the dry sound is
+  a bar ahead. Frozen, it becomes a beat repeat of the caught bar. The first bar has nothing to cut up, so it plays grains.
+- **Glow** gives every grain its own resonant filter, within an octave and a half of **Glow Tone**, and matches the level of
+  what went in. At 100 % a little (15 %) of the plain grain stays.
+- **Bloom** (hold) brings in 2.5 times as many extra grains, spreads and smears the cloud, raises Mix towards 75 % and sends up
+  to 85 % of the grains to **Bloom Rise** (an octave up by default) over **Bloom Time**. Let go and it settles within a couple
+  of seconds.
+- **Quality Clean** reads grains pitched up by more than 3 semitones from band-limited copies of the buffer, so nothing folds
+  back: a 9 kHz tone two octaves up is gone (-90 dB) instead of landing at -9 dB in the wrong place. Normal is the 1.1 sound.
+
 ## Parameters
 
 Ids and order are permanent: projects remember parameters by them.
@@ -110,32 +140,45 @@ Ids and order are permanent: projects remember parameters by them.
 | 21 | Linger | Off … 10 s | Release for Freeze and Catch: how long the caught cloud stays after you let go, giving way to the live cloud grain by grain |
 | 22 | Tail | Off … 10 s | When the input goes quiet, the cloud keeps playing what you just played and fades out, -60 dB after this long |
 
+| 23 | Scan | Off / On | The playhead moves by itself |
+| 24 | Scan Speed | -200 … 200 % (25) | 100 as recorded, 0 still, below 0 backwards |
+| 25 | Scan Length | 0.1 … 8 s (2) | How much it covers; 1/8 to 4 bars with Sync |
+| 26 | Chord | Off, Octave … Major 9 | Deal the grains out across a chord |
+| 27 | Order | Rand / Up / Down | Which note comes next |
+| 28 | Octaves | 1 / 2 / 3 | How far the chord spreads |
+| 29 | Hits | Off / Scatter / Bounce / Slow | A burst of grains from every hit |
+| 30 | Hit Grains | 2 … 24 (8) | How many |
+| 31 | Hit Length | 50 ms … 2 s (500 ms) | Over how long |
+| 32 | Hit Sense | 0 … 100 % (50) | How small a hit counts |
+| 33 | Cloud | 0 … 100 % (100) | Level of the ordinary grains and slices |
+| 34 | Shuffle | Off … 100 % | Beat slices, swapped this often (needs Sync) |
+| 35 | Glow | Off … 100 % | A resonant filter on every grain |
+| 36 | Glow Tone | 200 … 6000 Hz (1400) | Around here |
+| 37 | Bloom | hold | Thicken, spread and climb. Not saved |
+| 38 | Bloom Time | Instant … 4 Bars (1 Bar) | How long it takes |
+| 39 | Bloom Rise | ±24 st (+12) | How far it climbs |
+| 40 | Quality | Normal / Clean | Clean: no fold-back on grains pitched up |
+| 41 | Swarm | display | The swarm on the panel |
+
 Pitch, Scatter, Reverse, Size, Spread and position are fixed when a grain is born, so moving a knob changes the
 grains that follow, not the ones already sounding. That keeps knob moves smooth.
 
 ## The panel
 
-Two tabs over the plankton plate. Each row is one Q-Link row: a box of two controls either side, with the
-title and the glowing swirl kept in view in the middle.
+The standard Groundswell layout (`docs/ui-banks.md`), written in `ui.json`. The side panel is cut from the plankton painting.
+Its swarm lights up with the number of grains sounding, drifts while the cloud is live, and stands still while it is frozen.
 
-| Row | CLOUD (left box, right box) | DETAIL |
-|---|---|---|
-| 1 | **CATCH**: Freeze (OFF/ON), Catch (HOLD) · **TAIL**: Tail, Linger | **MOTION**: Drift Rate, Spread · **COLOUR**: Shape, Tone |
-| 2 | **GRAIN**: Size, Density or Division · **PLACE**: Position, Spray | **TEMPO**: Sync (OFF/ON), Division · **OUT**: Output |
-| 3 | **PITCH**: Pitch, Scatter · **TWIST**: Snap, Reverse | |
-| 4 | **DRIFT**: Drift, Feedback · **WASH**: Smear, Mix | |
+| Page | Q-Link banks |
+|---|---|
+| **CLOUD** | Hold: Catch, Bloom, Freeze, Bloom Time. Grains: Size, Density, Position, Spray. Cloud: Tail, Linger, Smear, Mix |
+| **PITCH** | Pitch: Pitch, Scatter, Snap, Reverse. Chord: Chord, Order, Octaves, Bloom Rise. Colour: Glow, Glow Tone, Tone, Quality |
+| **MOVE** | Scan: Scan, Scan Speed, Scan Length, Feedback. Drift: Drift, Drift Rate, Shape, Spread |
+| **RHYTHM** | Beat: Sync, Division, Shuffle, Cloud. Hits: Hits, Hit Grains, Hit Length, Hit Sense. Level: Output |
 
-- **HOLD** is momentary on the touch screen: hold it and the cloud is frozen, lift your finger and it lets go.
-  It uses the skin format's `ResetOnGestureEnd` binding, which has **not been tried on hardware yet**. If it
-  turns out to latch on your MPC, Freeze still works as a toggle. If the panel shows no tabs at all, delete
-  `skins/` and rebuild to get the plain UI-kit layout from `ui.json`, and please report it.
-- **On a Q-Link**, Freeze and Catch switch at the halfway point: turn up to catch, turn back down to let go.
-- **GRAIN's second slot** shows Density while Sync is off and Division while it is on. Its Q-Link drives Density.
-  Sync and Division have their own Q-Links on DETAIL.
-- **Catch and Linger together** work like an envelope: HOLD is the gate and Linger the release.
-- `art/make_skin.py` draws the panel into `skins/`; build.py copies `skins/` as it is. After changing the
-  parameters or the layout, run `python3 plugins/Plankton/art/make_skin.py` **before**
-  `python3 tools/build.py plugins/Plankton`.
+- **Catch** and **Bloom** work while your finger is on them and are never saved as held. They have not been tried on hardware yet.
+- **Catch and Linger together** work like an envelope: Catch is the gate and Linger the release.
+- `art/make_art.py` cuts the pictures. After changing the artwork, run `/usr/bin/python3 plugins/Plankton/art/make_art.py`,
+  then `python3 tools/build.py plugins/Plankton`.
 
 ## Programs
 
@@ -152,6 +195,22 @@ while something is playing.
 | Smear Wash | 8 s | 3 s | Long dense grains, full smear and 40 % feedback: a dark wash |
 | Glitch Plankton | Off | Off | 14 ms struck grains sprayed over a second, pentatonic scatter, half reversed: lets go at once |
 | Deep Sea | 6 s | 3 s | An octave down with fifth scatter, dark tone, smear and feedback |
+| Slow Motion | Off | 1 s | Scan at 40 % over a bar, live: everything in slow motion |
+| Crawl | 3 s | 3 s | Scan at 10 %: made for Freeze or Catch |
+| Rewind | Off | Off | The last bar running backwards |
+| Open Fifths | 5 s | 2.5 s | Fifths over two octaves |
+| Minor Haze | 6 s | 3 s | A minor 7th from every note |
+| Major Haze | 6 s | 3 s | A major 9th from every note |
+| Arp Cloud | 2.5 s | Off | A minor 7th running up two octaves in 1/16s |
+| Bounce | Off | Off | Every hit bounces like a dropped ball |
+| Drum Dust | Off | Off | Every hit bursts into sparkles, an octave or two up |
+| Slow Drip | Off | Off | Glowing echoes of each hit, further and further apart |
+| Loop Shuffle | Off | Off | 1/8 slices, 40 % swapped |
+| Slice Chaos | Off | Off | 1/16 slices, all swapped, a quarter reversed |
+| Fireflies | 5 s | 2.5 s | Short, bright, glowing grains |
+| Glow Worms | 7 s | 3 s | Long, low, glowing grains |
+| Rising Tide | 3 s | Off | Gentle until you hold Bloom: four bars up an octave |
+| Undertow Pull | 4 s | Off | Hold Bloom to sink an octave over a bar |
 
 ## Tips
 
@@ -198,23 +257,22 @@ Tone and full Spread on:
 
 The MPC's ARM cores are roughly ten times slower than the desktop by the siblings' measurements, so estimate
 about 1 % of one MPC core at the default, 2 % busy and 6–8 % at the absolute maximum. These estimates have
-**not been measured on hardware**. The cost grows with the number of grains sounding at once (Density × Size),
+**not been measured on hardware**. With everything new switched on and 48 glowing grains sounding, it takes 1.1 % of the
+desktop core, so perhaps 11 % of an MPC core. The cost grows with the number of grains sounding at once (Density × Size),
 up to the cap of 48. Above that, triggers are skipped, so nothing is cut off and the cloud just stops getting
 denser. Every pow, exp and cos runs once per grain at its birth, and filter coefficients once per block. The
 per-sample work is a window-table lookup, two Hermite reads and a 2×2 pan per grain. Tail adds a level
-follower and a loudness map (a few operations per sample). The buffer takes 8 MB at 44.1/48 kHz (16 MB at 96 kHz).
+follower and a loudness map (a few operations per sample). The buffer and its
+Clean copies take 15 MB at 44.1/48 kHz (30 MB at 96 kHz).
 
 ## What is not in this version
 
-- **HOLD (momentary Catch) is untested on the MPC**: see The panel.
-- **No anti-aliasing for big upward shifts.** A grain at +24 st reads four samples per sample with plain
-  Hermite interpolation, so bright material aliases a little at high pitches. In a cloud it mostly reads as
-  sparkle.
-- **No time-stretch or scan control.** Grains play the buffer at their own pitch. There is no separate playback
-  speed or automatic scan through a frozen moment (move Position or use Drift).
+- **Normal quality folds back on big upward shifts**, as it always did, so that 1.1 songs stay the same. Use Clean.
+- **Chord doesn't know your key.** It transposes everything by fixed steps; Conch is the one that listens.
+- **Hits needs a clear start.** Soft swells don't trigger it, and hits closer than 70 ms count as one.
 - **Free timing jitter is fixed at ±20 %**, so dense clouds don't buzz at the grain rate. There is no control
   for perfectly regular free grains (use Sync for those).
-- **Density is ignored while Sync is on** (Division sets the rate). It is hidden on the panel then.
+- **Density is ignored while Sync is on** (Division sets the rate).
 - **Feedback is inactive while frozen** (nothing is recorded).
 - **Linger is a handover, not a volume envelope.** The cloud's level stays the same and only where the grains
   come from changes. For the cloud to fade to silence after you let go, lower Mix (or let the input stop).
@@ -227,11 +285,11 @@ follower and a loudness map (a few operations per sample). The buffer takes 8 MB
   value text until a control is touched.
 - **The frozen moment is up to about 21–23 s** (the buffer, less the 0.6 s guard). Position reaches 3 s, and Spray
   and Drift add up to 1.75 s more.
-- **No per-grain level randomisation, no envelope follower, no MIDI** (effects receive no MIDI on the MPC).
+- **No per-grain level randomisation, no MIDI** (effects receive no MIDI on the MPC).
 
 ## Testing
 
-`tests/planktontest.cpp` renders through the plugin offline and checks it sample by sample (68 checks; log in
+`tests/planktontest.cpp` renders through the plugin offline and checks it sample by sample (94 checks; log in
 `build/planktontest.log`):
 
 ```
@@ -266,7 +324,11 @@ tests/build/planktontest            # also writes build/plankton-demo.wav
   parameter at its minimum and at its maximum; 44.1, 48 and 96 kHz.
 - **CPU and the cap** (above).
 
-The SDK's host simulator passes 20/0/0 at 44.1, 48 and 96 kHz, with blocks of 32 and 512, and with the
+- **1.2**: Scan's speed, frozen and live; every chord in tune over 1 to 3 octaves; each burst's count, timing and source; slices
+  on the beat, the loop running on at low Shuffle, the frozen bar repeating; Glow's level; Clean's fold-back; Bloom's level and
+  landing on every program with drums and pad; no clicks; no button saved as held; the swarm; random settings.
+
+The SDK's host simulator passes (with one expected warning: Swarm is a display, so it is not saved) at 44.1, 48 and 96 kHz, with blocks of 32 and 512, and with the
 transport playing.
 
 ### Demo
@@ -297,14 +359,13 @@ first dry and then through the programs:
 | Path | What |
 |---|---|
 | `plugin.json` | Name, manufacturer, uid `G3Dd`, version |
-| `src/Plankton.cpp` | All the DSP, parameters and programs |
-| `art/` | Your plate (`plate-src.webp`), the shared knob and pill art, and `make_skin.py` |
-| `skins/` | The rendered panel (TUI.json, Q-Links.json, images), copied into the build as it is |
-| `ui.json` | A stock-kit fallback layout (unused while `skins/` exists) |
+| `src/Plankton.cpp`, `src/PlanktonParts.h` | The DSP, parameters and programs; chords, hit detector and Clean copies |
+| `art/` | Your plate (`plate-src.webp`), the shared knob, and `make_art.py`, which cuts `assets/` from them |
+| `ui.json` | The layout |
 | `tests/planktontest.cpp` | The render test and the demo |
 
 ## Licence
 
 MIT, like the rest of the Groundswell plugins. Original code. Granular synthesis with windowed grains,
 Hermite interpolation, Schroeder allpasses and the state-variable filter (from the SDK) are textbook
-techniques; no code was copied from elsewhere. The skin machinery is Seaglass's generator.
+techniques; no code was copied from elsewhere.

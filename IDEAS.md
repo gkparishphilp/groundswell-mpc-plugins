@@ -76,8 +76,8 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   and drifts them into clouds: Size, Density, Position, Spray, Pitch, Scatter snapped to octaves,
   fifths or a scale, Reverse, window Shape and Spread; Freeze plus a hold-to-Catch button with a
   Linger release; an automatic Tail that keeps the cloud playing after you stop; Drift, guarded
-  Feedback, an allpass Smear and Tone; grains and Drift locked to the song with Sync. Custom
-  plankton panel. Still to come: anti-aliasing for big upward shifts, a scan/speed control.
+  Feedback, an allpass Smear and Tone; grains and Drift locked to the song with Sync. 1.2: Scan,
+  Chords, Hits, Shuffle, Glow, Bloom, Clean quality, the standard layout with a glowing swarm, 24 programs.
 - **Urchin**: the nasty one, a spiky fuzz and distortion box (Breakwater is clean, Low Tide crunchy).
   Six Spines, each its own circuit: a starved, sputtering Gated Fuzz, an Octave Fuzz, a Torn
   Speaker that bottoms out and buzzes, a half/full-wave folding Rectifier, a West Coast Wavefolder
