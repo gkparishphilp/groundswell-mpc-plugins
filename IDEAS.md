@@ -42,7 +42,8 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   hissier, softer and wobblier, up to a cap; Fresh snaps it back; Memory re-records old passes), a
   Wear macro swept by a Tide cycle of 1-32 bars, gentle tape accidents on the beat (dropouts, drag,
   slips, crinkle, channel cuts), an old-sampler resample crunch that follows the record pitch,
-  print-through, azimuth drift, breathing hiss, wow and flutter. Custom cassette panel.
+  print-through, azimuth drift, breathing hiss, wow and flutter. Custom cassette panel. 1.2: Sink
+  (hold to wreck it and drag the pitch down), the standard layout, 19 programs.
 - **Breakwater**: a guitar amp for clean, chimey tones and the edge of breakup, voiced to follow
   Fathom. American, British and Boutique voices; an oversampled preamp that stays clean when you play
   softly; the classic passive tone stack (the knobs interact); Bright, Chime, Sag and Master; filter

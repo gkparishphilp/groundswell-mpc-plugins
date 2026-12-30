@@ -117,6 +117,9 @@ enum ParamIndex
     kWearNow,      // %: effective wear right now (Wear moved by the Tide)
     kGenNow,       // the generation counter
     kAccidentNow,  // which accident is happening
+    // 1.2
+    kSink,         // momentary: hold and the tape wears right out while the motor drags. Never saved
+    kSinkPitch,    // semitones: how far the pitch sinks while it is held (0 = wear only)
     kNumParams
 };
 
@@ -128,6 +131,8 @@ constexpr double kLoopMaxRate = 48000.0;
 constexpr float  kLoopScale = 16384.0f;      // int16 loop: +-2.0 full scale (soft-clipped before writing)
 constexpr double kModSeconds = 0.25;         // transport delay line
 constexpr int    kAzRing = 256;              // azimuth delay ring (0.35 ms at 192 kHz = 67 samples)
+constexpr double kSinkSeconds = 4.0;         // how far behind the song Sink can fall
+constexpr float  kSinkGens = 7.0f;           // Sink sounds at least this many dubs old
 constexpr float  kCrunchBaseRate = 26040.0f;
 constexpr int    kBarsChoices[4] = {1, 2, 4, 8};
 constexpr int    kTideBars[6] = {1, 2, 4, 8, 16, 32};
@@ -179,15 +184,49 @@ public:
         meter(intParam   ("gennow",   "Gen",      0, 16, 0));
         meter(choiceParam("accident", "Accident", {"-", "Dropout", "Drag", "Slip", "Crinkle", "Cut L", "Cut R"}, 0));
 
-        //  Out Mix Wear Gen Bar Cap Frs Mem | TDp TRt TSh | Chn Den Sev Drp Drg Slp Crk Cut Pat | Crn Pch Bit Flt | Prn PTm Az AzD Hss Brt Wow Flt
-        addProgram("Worn Shores",       {0, 100, 50,  6, 1, 0, 0,  0,   50, 3, 0,   15, 2, 40, 1, 1, 1, 1, 0, 0,   0,  5, 12, 1,   25, 1, 25, 40, 30, 40, 30, 25});
-        addProgram("Dub Of A Dub",      {0, 100, 60, 12, 0, 0, 0, 40,    0, 3, 0,   10, 1, 40, 1, 0, 0, 1, 0, 0,   0,  5, 12, 1,   45, 1, 30, 30, 35, 50, 25, 20});
-        addProgram("Eight Bar Erosion", {0, 100, 85,  7, 0, 1, 0,  0,  100, 3, 1,   20, 2, 50, 1, 1, 1, 1, 0, 0,  30,  7, 12, 1,   30, 1, 35, 40, 35, 40, 35, 30});
-        addProgram("Sampler Crunch",    {0, 100, 50,  2, 1, 0, 0,  0,    0, 3, 0,    0, 2, 30, 1, 1, 1, 1, 0, 0,  90, 12, 12, 1,   10, 1, 10, 20, 15, 30, 15, 15});
-        addProgram("Disintegration",    {0, 100, 70, 16, 2, 0, 0, 90,   30, 4, 2,   25, 1, 60, 1, 1, 0, 1, 0, 0,   0,  5, 12, 1,   40, 1, 40, 50, 45, 50, 40, 30});
-        addProgram("Warped Cassette",   {0, 100, 60,  4, 1, 0, 0,  0,   40, 2, 4,   45, 2, 70, 1, 1, 1, 1, 1, 2,   0,  5, 12, 1,   20, 1, 45, 70, 40, 50, 80, 60});
-        addProgram("Mix Patina",        {0, 100, 35,  4, 1, 0, 0,  0,   30, 4, 0,    0, 2, 30, 1, 1, 0, 0, 0, 0,   0,  5, 12, 1,   15, 1, 10, 30, 15, 25, 15, 15});
-        addProgram("Lifespan",          {0, 100, 75,  6, 0, 2, 0, 25,   60, 2, 3,   20, 2, 50, 1, 1, 1, 1, 0, 1,  20,  5, 12, 1,   30, 1, 25, 40, 30, 40, 30, 25});
+        Param sink = boolParam("sink", "Sink", false);
+        sink.saved = false;                    // a song never loads with a finger on it
+        addParam(sink);
+        addParam(intParam("sinkpitch", "Sink Pitch", 0, 12, 4, "st"));
+
+        // Every program starts from the defaults (Worn Shores) and changes what it needs.
+        // Wearing out in time with the song
+        prog("Worn Shores", {});
+        prog("Dub Of A Dub", {{kWear, 60}, {kGens, 12}, {kBars, 0}, {kMemory, 40}, {kTideDepth, 0}, {kChance, 10}, {kDensity, 1},
+             {kDrag, 0}, {kSlip, 0}, {kPrint, 45}, {kAzimuth, 30}, {kAzDrift, 30}, {kHiss, 35}, {kBreathe, 50}, {kWow, 25}, {kFlutter, 20}, {kOutput, 2.0f}});
+        prog("Eight Bar Erosion", {{kWear, 85}, {kGens, 7}, {kBars, 0}, {kAtCap, 1}, {kTideDepth, 100}, {kTideShape, 1}, {kChance, 20},
+             {kSeverity, 50}, {kCrunch, 30}, {kPitch, 7}, {kPrint, 30}, {kAzimuth, 35}, {kHiss, 35}, {kWow, 35}, {kFlutter, 30}});
+        prog("Lifespan", {{kWear, 75}, {kBars, 0}, {kAtCap, 2}, {kMemory, 25}, {kTideDepth, 60}, {kTideRate, 2}, {kTideShape, 3},
+             {kChance, 20}, {kSeverity, 50}, {kPattern, 1}, {kCrunch, 20}, {kPrint, 30}, {kOutput, 1.5f}});
+        prog("Slow Rust", {{kWear, 80}, {kGens, 12}, {kBars, 2}, {kTideDepth, 70}, {kTideRate, 5}, {kTideShape, 1}, {kChance, 12}, {kWow, 35}});
+        // Worn, and staying that way
+        prog("Mix Patina", {{kWear, 35}, {kGens, 4}, {kTideDepth, 30}, {kTideRate, 4}, {kChance, 0}, {kSeverity, 30}, {kSlip, 0}, {kCrinkle, 0},
+             {kPrint, 15}, {kAzimuth, 10}, {kAzDrift, 30}, {kHiss, 15}, {kBreathe, 25}, {kWow, 15}, {kFlutter, 15}});
+        prog("Old Friend", {{kGens, 2}, {kBars, 0}, {kTideDepth, 0}, {kChance, 0}, {kPrint, 10}, {kAzimuth, 12}, {kHiss, 15}, {kBreathe, 55}, {kWow, 22}, {kFlutter, 18}});
+        prog("Fourth Copy", {{kGens, 4}, {kBars, 0}, {kTideDepth, 0}, {kChance, 6}, {kDrag, 0}, {kSlip, 0}, {kPrint, 30}, {kAzimuth, 40}, {kHiss, 40}, {kBreathe, 60}});
+        // Wobble
+        prog("Warped Cassette", {{kWear, 60}, {kGens, 4}, {kTideDepth, 40}, {kTideRate, 2}, {kTideShape, 4}, {kChance, 45}, {kSeverity, 70},
+             {kChanCut, 1}, {kPattern, 2}, {kPrint, 20}, {kAzimuth, 45}, {kAzDrift, 70}, {kHiss, 40}, {kBreathe, 50}, {kWow, 80}, {kFlutter, 60}, {kOutput, 1.0f}});
+        prog("Sour Strings", {{kGens, 5}, {kBars, 0}, {kTideDepth, 0}, {kChance, 0}, {kPrint, 15}, {kAzimuth, 30}, {kAzDrift, 60}, {kHiss, 30},
+             {kBreathe, 55}, {kWow, 100}, {kFlutter, 12}});
+        prog("Tired Motor", {{kGens, 3}, {kTideDepth, 0}, {kChance, 40}, {kDensity, 1}, {kSeverity, 65}, {kDropout, 0}, {kCrinkle, 0}, {kPattern, 2},
+             {kWow, 65}, {kFlutter, 35}});
+        // Samplers
+        prog("Sampler Crunch", {{kGens, 2}, {kTideDepth, 0}, {kChance, 0}, {kSeverity, 30}, {kCrunch, 90}, {kPitch, 12}, {kPrint, 10}, {kAzimuth, 10},
+             {kAzDrift, 20}, {kHiss, 15}, {kBreathe, 30}, {kWow, 15}, {kFlutter, 15}});
+        prog("Dusty Break", {{kGens, 4}, {kBars, 0}, {kTideDepth, 0}, {kChance, 8}, {kDrag, 0}, {kSlip, 0}, {kCrunch, 65}, {kPitch, 8}, {kPrint, 15}, {kAzimuth, 20},
+             {kHiss, 45}, {kBreathe, 80}, {kWow, 40}, {kFlutter, 20}});
+        prog("Eight Bit Shells", {{kGens, 1}, {kTideDepth, 0}, {kChance, 0}, {kCrunch, 100}, {kPitch, 17}, {kBits, 8}, {kFilters, 2}, {kPrint, 0}, {kAzimuth, 0},
+             {kHiss, 5}, {kWow, 10}, {kFlutter, 10}});
+        prog("Smooth Resample", {{kGens, 1}, {kTideDepth, 0}, {kChance, 0}, {kCrunch, 100}, {kPitch, 10}, {kFilters, 0}, {kPrint, 5}, {kAzimuth, 8}, {kHiss, 10}, {kWow, 20}, {kFlutter, 10}});
+        // Falling apart
+        prog("Disintegration", {{kWear, 70}, {kGens, 16}, {kBars, 2}, {kMemory, 90}, {kTideDepth, 30}, {kTideRate, 4}, {kTideShape, 2}, {kChance, 25},
+             {kDensity, 1}, {kSeverity, 60}, {kSlip, 0}, {kPrint, 40}, {kAzimuth, 40}, {kAzDrift, 50}, {kHiss, 45}, {kBreathe, 50}, {kWow, 40}, {kFlutter, 30}});
+        prog("Chewed Tape", {{kWear, 65}, {kGens, 6}, {kBars, 0}, {kTideDepth, 30}, {kTideShape, 4}, {kChance, 75}, {kDensity, 3}, {kSeverity, 75}, {kDrag, 0}, {kChanCut, 1},
+             {kPattern, 1}, {kAzimuth, 40}, {kWow, 35}, {kFlutter, 50}, {kOutput, 2.0f}});
+        // Made for the Sink button
+        prog("Clean Until Sunk", {{kWear, 0}, {kGens, 3}, {kTideDepth, 0}, {kChance, 0}, {kWow, 60}, {kSinkPitch, 5}});
+        prog("Deep Sink", {{kWear, 30}, {kGens, 2}, {kTideDepth, 0}, {kChance, 0}, {kCrunch, 25}, {kPitch, 9}, {kWow, 40}, {kSinkPitch, 12}});
     }
 
     void prepare(double sampleRate, int maxBlockSize) override
@@ -207,6 +246,7 @@ public:
         accSmoothA_ = 1.0f - (float)std::exp(-1.0 / (0.002 * sr_));
         meterInterval_ = (int)(0.1 * sr_);
         crunchKey_ = -1;
+        for (int c = 0; c < 2; ++c) sinkBuf_[c].assign((size_t)(kSinkSeconds * sr_) + 8, 0.0f);
         L_ = 0;
         reset();
     }
@@ -242,11 +282,35 @@ public:
         out_.snap(dbToGain(get(kOutput)));
         crunchAmt_.snap(0.0f);
         tauRamp_.snap(0.0f);
+        sinkW_ = getBool(kSink) ? 1.0f : 0.0f; sinkRun_ = false; sinkX_ = 0.0f;   // its tape needs no clearing: see startSink()
         meterCountdown_ = 0;
         for (float& m : lastMeter_) m = -1.0f;
     }
 
     void process(mpc::ProcessContext& ctx) override
+    {
+        // Everything Wear scales is worked out once per block. That is fine for the Tide, but Sink swings Wear in
+        // a fraction of a second, so while it moves the block is cut into short pieces.
+        const float want = getBool(kSink) ? 1.0f : 0.0f;
+        if (sinkW_ == want || ctx.numFrames <= 16 || ctx.numInputs > 2 || ctx.numOutputs > 2) { processBlock(ctx); return; }
+        const float* in[2] = {nullptr, nullptr};
+        float* out[2] = {nullptr, nullptr};
+        mpc::ProcessContext part = ctx;
+        for (int pos = 0; pos < ctx.numFrames; pos += part.numFrames)
+        {
+            part.numFrames = ctx.numFrames - pos < 16 ? ctx.numFrames - pos : 16;
+            for (int c = 0; c < ctx.numInputs && ctx.inputs != nullptr; ++c) in[c] = ctx.inputs[c] != nullptr ? ctx.inputs[c] + pos : nullptr;
+            for (int c = 0; c < ctx.numOutputs; ++c) out[c] = ctx.outputs[c] + pos;
+            part.inputs = ctx.inputs != nullptr ? in : nullptr;
+            part.outputs = out;
+            const double bpm = (ctx.transport.valid && ctx.transport.tempoValid) ? mpc::clamp(ctx.transport.bpm, kMinBpm, kMaxBpm) : 120.0;
+            part.transport.ppqPos = ctx.transport.ppqPos + (double)pos * bpm / (60.0 * sr_);
+            processBlock(part);
+        }
+    }
+
+private:
+    void processBlock(mpc::ProcessContext& ctx)
     {
         const int n = ctx.numFrames;
         if (n <= 0 || ctx.numOutputs < 1 || loop_[0].empty()) return;
@@ -291,7 +355,18 @@ public:
         const float depth = get(kTideDepth) * 0.01f;
         const double cycleBeats = kTideBars[mpc::clamp(getInt(kTideRate), 0, 5)] * barBeats;
         const float c = tideShape(getInt(kTideShape), beat_, cycleBeats, barBeats);
-        const float w = clampf(wear * (1.0f - depth * (1.0f - c)), 0.0f, 1.0f);
+        float w = clampf(wear * (1.0f - depth * (1.0f - c)), 0.0f, 1.0f);
+
+        // Sink: Wear goes all the way up, whatever the Tide is doing, and the copy sounds dubs older.
+        const bool sinkHeld = getBool(kSink);
+        sinkW_ = sinkHeld ? std::fmin(1.0f, sinkW_ + (float)n / (float)(0.35 * sr_)) : std::fmax(0.0f, sinkW_ - (float)n / (float)(0.20 * sr_));
+        const float sinkS = smooth01(sinkW_);
+        if (sinkS > 0.0f) w += (1.0f - w) * sinkS;
+        if (sinkHeld && !sinkRun_) startSink();
+        if (!sinkHeld) sinkLetGo_ = true;
+        const float sinkRateT = 1.0f - std::pow(2.0f, -(float)mpc::clamp(getInt(kSinkPitch), 0, 12) / 12.0f);
+        const float sinkMax = (float)(kSinkSeconds * sr_);
+        const float sinkA = 1.0f / (float)(0.25 * sr_), sinkFade = 1.0f / (float)(0.04 * sr_);
         const float wc = 2.0f * w;
         wearNow_ = w;
 
@@ -319,7 +394,8 @@ public:
             else if (genPos_ > tgt) genPos_ = genPos_ - step < tgt ? tgt : genPos_ - step;
             if (genPos_ == tgt) freshGlide_ = false;
         }
-        const float g = genPos_ * wc;                                   // effective generations, 0..32
+        const float genAge = sinkS > 0.0f && genPos_ < kSinkGens ? genPos_ + (kSinkGens - genPos_) * sinkS : genPos_;
+        const float g = genAge * wc;                                   // effective generations, 0..32
 
         if (needResync_) { resync(barBeats, spb); needResync_ = false; }
 
@@ -548,6 +624,28 @@ public:
                 modW_ = (modW_ + 1) & modMask_;
             }
 
+            // ---- 6b Sink: the motor drags. The read head falls behind the song; letting go fades back to now ----
+            if (sinkRun_)
+            {
+                sinkRate_ += (sinkRateT - sinkRate_) * sinkA;
+                sinkD_ += sinkRate_ * (1.0f - sinkD_ / sinkMax);
+                const int size = (int)sinkBuf_[0].size();
+                sinkBuf_[0][(size_t)sinkPos_] = x[0]; sinkBuf_[1][(size_t)sinkPos_] = x[1];
+                const int di = (int)sinkD_; const float fr2 = sinkD_ - (float)di;
+                int i0 = sinkPos_ - di; if (i0 < 0) i0 += size;
+                int i1 = i0 - 1; if (i1 < 0) i1 += size;
+                if (sinkLetGo_) sinkX_ -= sinkFade;
+                const float k = smooth01(sinkX_);
+                for (int ch = 0; ch < 2; ++ch)
+                {
+                    const float* sb = sinkBuf_[ch].data();
+                    const float a = sb[i0], b = fr2 > 0.0f ? sb[i1] : a;
+                    x[ch] += k * (a + (b - a) * fr2 - x[ch]);
+                }
+                if (++sinkPos_ >= size) sinkPos_ = 0;
+                if (sinkX_ <= 0.0f) sinkRun_ = false;
+            }
+
             // ---- 7b dropouts / cuts: level and lost contact (top end) ----
             for (int ch = 0; ch < 2; ++ch)
             {
@@ -577,7 +675,22 @@ public:
         updateMeters(n);
     }
 
-private:
+    // A press starts level with the song (nothing behind the read head is ever read, so the buffer is not cleared).
+    void startSink()
+    {
+        sinkRun_ = true; sinkLetGo_ = false;
+        sinkX_ = 1.0f; sinkD_ = 0.0f; sinkRate_ = 0.0f; sinkPos_ = 0;
+    }
+
+    struct PV { int i; float v; };
+    void prog(const char* name, std::initializer_list<PV> changes)
+    {
+        std::vector<float> v((size_t)kNumParams);
+        for (int i = 0; i < kNumParams; ++i) v[(size_t)i] = param(i).def;
+        for (const PV& c : changes) v[(size_t)c.i] = c.v;
+        addProgram(name, v);
+    }
+
     struct Acc
     {
         int   type = kAccNone;
@@ -592,7 +705,7 @@ private:
         info.name         = "Low Tide";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1100;           // 1.1.0.0
+        info.version      = 1200;           // 1.2.0.0
         info.isInstrument = false;
         info.numInputs    = 2;
         info.numOutputs   = 2;
@@ -859,6 +972,12 @@ private:
     int    eraseLeft_ = 0, sinceErase_ = 0;
     float  memGate_ = 0.0f, preGate_ = 0.0f, postGate_ = 0.0f, gateA_ = 0.01f;
     float  wearNow_ = 0.0f;
+
+    // Sink
+    std::vector<float> sinkBuf_[2];
+    bool   sinkRun_ = false, sinkLetGo_ = false;
+    int    sinkPos_ = 0;
+    float  sinkW_ = 0.0f, sinkX_ = 0.0f, sinkD_ = 0.0f, sinkRate_ = 0.0f;   // wear 0..1, fade, samples behind, speed lost
 
     // stages
     lowtide::CrunchChannel crunch_[2];

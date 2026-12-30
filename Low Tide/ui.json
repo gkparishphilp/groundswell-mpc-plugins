@@ -1,66 +1,248 @@
 {
-  "kit": "cyan",
+  "layout": "banks",
+  "kit": {
+    "theme": "cyan",
+    "accent": "ff7cf0d2"
+  },
+  "style": {
+    "text": "fff4faf6",
+    "muted": "ffbccbc6"
+  },
+  "header": {
+    "image": "wordmark.png"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "internal": [
+    "Wear Now",
+    "Gen",
+    "Accident"
+  ],
   "pages": [
     {
+      "name": "PLAY",
+      "art": [
+        {
+          "image": "wear.png",
+          "x": 1024,
+          "y": 416,
+          "w": 240,
+          "h": 74,
+          "param": "Wear Now",
+          "frames": 25
+        },
+        {
+          "image": "gen.png",
+          "x": 1024,
+          "y": 490,
+          "w": 240,
+          "h": 74,
+          "param": "Gen",
+          "frames": 17
+        },
+        {
+          "image": "accident.png",
+          "x": 1024,
+          "y": 564,
+          "w": 240,
+          "h": 56,
+          "param": "Accident",
+          "frames": 7
+        }
+      ],
+      "banks": [
+        {
+          "name": "Play",
+          "controls": [
+            "Wear",
+            {
+              "param": "Sink",
+              "widget": "hold"
+            },
+            "Sink Pitch",
+            {
+              "param": "Fresh",
+              "widget": "tap"
+            }
+          ]
+        },
+        {
+          "name": "Tide",
+          "controls": [
+            "Tide Depth",
+            "Tide Rate",
+            "Tide Shape"
+          ]
+        },
+        {
+          "name": "Level",
+          "controls": [
+            "Mix",
+            "Output"
+          ]
+        }
+      ]
+    },
+    {
       "name": "TAPE",
-      "controls": [
-        { "param": "Wear",        "widget": "knob" },
-        { "param": "Generations", "widget": "knob" },
-        { "param": "Mix",         "widget": "fader" },
-        { "param": "Output",      "widget": "fader" },
-
-        { "param": "Bars",        "widget": "switch" },
-        { "param": "At Cap",      "widget": "switch" },
-        { "param": "Fresh",       "widget": "switch" },
-        { "param": "Memory",      "widget": "knob" },
-
-        { "param": "Tide Depth",  "widget": "knob" },
-        { "param": "Tide Rate",   "widget": "slider", "overlay": "menu" },
-        { "param": "Tide Shape",  "widget": "slider", "overlay": "menu" },
-        "empty",
-
-        { "param": "Wear Now",    "widget": "knob" },
-        { "param": "Gen",         "widget": "knob" },
-        { "param": "Accident",    "widget": "slider" },
-        "empty"
+      "art": [
+        {
+          "image": "wear.png",
+          "x": 1024,
+          "y": 416,
+          "w": 240,
+          "h": 74,
+          "param": "Wear Now",
+          "frames": 25
+        },
+        {
+          "image": "gen.png",
+          "x": 1024,
+          "y": 490,
+          "w": 240,
+          "h": 74,
+          "param": "Gen",
+          "frames": 17
+        },
+        {
+          "image": "accident.png",
+          "x": 1024,
+          "y": 564,
+          "w": 240,
+          "h": 56,
+          "param": "Accident",
+          "frames": 7
+        }
+      ],
+      "banks": [
+        {
+          "name": "Dubs",
+          "controls": [
+            "Generations",
+            "Bars",
+            "At Cap",
+            "Memory"
+          ]
+        },
+        {
+          "name": "Motion",
+          "controls": [
+            "Wow",
+            "Flutter",
+            "Azimuth",
+            "Az Drift"
+          ]
+        },
+        {
+          "name": "Noise",
+          "controls": [
+            "Hiss",
+            "Breathe",
+            "Print",
+            "Print Time"
+          ]
+        }
       ]
     },
     {
-      "name": "ACCIDENT",
-      "controls": [
-        { "param": "Chance",      "widget": "knob" },
-        { "param": "Severity",    "widget": "knob" },
-        { "param": "Density",     "widget": "switch" },
-        { "param": "Pattern",     "widget": "switch" },
-
-        { "param": "Dropouts",    "widget": "switch" },
-        { "param": "Drag",        "widget": "switch" },
-        { "param": "Slips",       "widget": "switch" },
-        { "param": "Crinkle",     "widget": "switch" },
-
-        { "param": "Chan Cut",    "widget": "switch" },
-        { "param": "Accident",    "widget": "slider" },
-        "empty",
-        "empty"
+      "name": "CRUNCH",
+      "art": [
+        {
+          "image": "wear.png",
+          "x": 1024,
+          "y": 416,
+          "w": 240,
+          "h": 74,
+          "param": "Wear Now",
+          "frames": 25
+        },
+        {
+          "image": "gen.png",
+          "x": 1024,
+          "y": 490,
+          "w": 240,
+          "h": 74,
+          "param": "Gen",
+          "frames": 17
+        },
+        {
+          "image": "accident.png",
+          "x": 1024,
+          "y": 564,
+          "w": 240,
+          "h": 56,
+          "param": "Accident",
+          "frames": 7
+        }
+      ],
+      "banks": [
+        {
+          "name": "Sampler",
+          "controls": [
+            "Crunch",
+            "Rec Pitch",
+            "Bits",
+            "Filters"
+          ]
+        }
       ]
     },
     {
-      "name": "FLAWS",
-      "controls": [
-        { "param": "Crunch",      "widget": "knob" },
-        { "param": "Rec Pitch",   "widget": "knob" },
-        { "param": "Bits",        "widget": "knob" },
-        { "param": "Filters",     "widget": "switch" },
-
-        { "param": "Print",       "widget": "knob" },
-        { "param": "Print Time",  "widget": "switch" },
-        { "param": "Azimuth",     "widget": "knob" },
-        { "param": "Az Drift",    "widget": "knob" },
-
-        { "param": "Hiss",        "widget": "knob" },
-        { "param": "Breathe",     "widget": "knob" },
-        { "param": "Wow",         "widget": "knob" },
-        { "param": "Flutter",     "widget": "knob" }
+      "name": "FAULTS",
+      "art": [
+        {
+          "image": "wear.png",
+          "x": 1024,
+          "y": 416,
+          "w": 240,
+          "h": 74,
+          "param": "Wear Now",
+          "frames": 25
+        },
+        {
+          "image": "gen.png",
+          "x": 1024,
+          "y": 490,
+          "w": 240,
+          "h": 74,
+          "param": "Gen",
+          "frames": 17
+        },
+        {
+          "image": "accident.png",
+          "x": 1024,
+          "y": 564,
+          "w": 240,
+          "h": 56,
+          "param": "Accident",
+          "frames": 7
+        }
+      ],
+      "banks": [
+        {
+          "name": "Dice",
+          "controls": [
+            "Chance",
+            "Severity",
+            "Density",
+            "Pattern"
+          ]
+        },
+        {
+          "name": "Kinds",
+          "controls": [
+            "Dropouts",
+            "Drag",
+            "Slips",
+            "Crinkle"
+          ]
+        },
+        {
+          "name": "One side",
+          "controls": [
+            "Chan Cut"
+          ]
+        }
       ]
     }
   ]

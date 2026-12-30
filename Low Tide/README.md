@@ -34,6 +34,15 @@ about 1.5 dB of the input level, and **Mix** blends it in, so it is usable on a 
 | A little age on a whole mix | **Mix Patina**, or any program with Wear 20–35 % |
 | Endless decay and renewal | **Lifespan**: generations bounce up and down, the tide steps bar by bar |
 
+## New in 1.2
+
+- **Sink**: hold it and the tape wears right out while the motor drags and the pitch sinks; let go and you are back in
+  time with the song. **Sink Pitch** sets how far it drops (0 = wear only). It works from Wear 0 too.
+- **The standard layout**: four pages, a row of four controls for each set of four Q-Links, Fresh as a tap button, and
+  meters for the wear, the dubs and the accident under the cassette.
+- **Eleven more programs** (19), grouped. The first eight sound as they did, apart from Dub Of A Dub, Lifespan and Warped
+  Cassette being 1 to 2 dB louder to match the rest. Saved songs load unchanged.
+
 ## How it works
 
 Signal flow: input → **crunch** → **generation copy** → **tape loop** → **print-through** →
@@ -74,6 +83,11 @@ Signal flow: input → **crunch** → **generation copy** → **tape loop** → 
 - **Fresh** snaps back to generation 0 (over 30 ms) and erases the tape loop. **Any** change of the
   switch does this, so every tap is a fresh start, whichever way the switch shows. Starting the
   transport is also a Fresh, so a song plays and renders the same way every time.
+- **Sink** swings the effective Wear to 100 % in about a third of a second, whatever the Tide is doing, and makes the copy
+  sound at least 7 dubs old. The motor drags at the same time: the read head falls behind the song, so the pitch drops
+  towards Sink Pitch. Letting go fades back to the song in 40 ms and lets the wear recede in 0.2 s. The drag sits after
+  the tape loop, but the wear does not: with Memory up, what you sink stays on the tape until it is dubbed over or you tap
+  Fresh. It can fall at most 4 s behind, so in a very long hold the pitch slowly climbs back.
 - **Memory** is the loop re-recording over itself:
   recorded = live copy × (1 − Memory) + last pass × Memory. The last pass goes through one more
   generation of loss first.
@@ -125,27 +139,22 @@ Signal flow: input → **crunch** → **generation copy** → **tape loop** → 
 
 ## Pages and controls
 
-Three pages. On each page a row is one row of four Q-Links: two boxes of two controls, one either
-side of the cassette.
+| Page | Row | Controls |
+|---|---|---|
+| PLAY | Play | Wear, Sink (hold), Sink Pitch, Fresh (tap) |
+| | Tide | Tide Depth, Tide Rate, Tide Shape |
+| | Level | Mix, Output |
+| TAPE | Dubs | Generations, Bars, At Cap, Memory |
+| | Motion | Wow, Flutter, Azimuth, Az Drift |
+| | Noise | Hiss, Breathe, Print, Print Time |
+| CRUNCH | Sampler | Crunch, Rec Pitch, Bits, Filters |
+| FAULTS | Dice | Chance, Severity, Density, Pattern |
+| | Kinds | Dropouts, Drag, Slips, Crinkle |
+| | One side | Chan Cut |
 
-| Page | Row (Q-Links) | Left box | Right box |
-|---|---|---|---|
-| TAPE | 1 | TAPE: **Wear**, **Generations** | LEVEL: **Mix**, **Output** |
-| | 2 | LOOP: **Bars** (1/2/4/8), **At Cap** (Hold/Restart/Bounce) | MEMORY: **Fresh**, **Memory** |
-| | 3 | TIDE: **Depth**, **Rate** | TIDE: **Shape**, **Wear Now** (meter) |
-| | 4 | COUNTER: **Generation**, **Accident** (meters, no Q-Links) | - |
-| ACCIDENT | 1 | ACCIDENTS: **Chance**, **Severity** | GRID: **Density** (Bar/½/Beat/8th), **Pattern** (Free/1/2/4) |
-| | 2 | KINDS: **Dropouts**, **Drag** | KINDS: **Slips**, **Crinkle** |
-| | 3 | KINDS: **Chan Cut**, **Now** (accident meter) | - |
-| FLAWS | 1 | SAMPLER: **Crunch**, **Rec Pitch** | SAMPLER: **Bits**, **Filters** (Clean/Dirty/Raw) |
-| | 2 | PRINT-THROUGH: **Print**, **Spacing** (½/1/2 beats) | AZIMUTH: **Azimuth**, **Drift** |
-| | 3 | NOISE: **Hiss**, **Breathe** | MOTION: **Wow**, **Flutter** |
-
-The custom skin is drawn over the user's rock-pool cassette plate (`art/plate-src.webp`) by
-`art/make_skin.py`. The mock-up (`art/mock-reference.webp`) was a guide to the look only: its
-controls are not Low Tide's. **Run `python3 "plugins/Low Tide/art/make_skin.py"` before
-`tools/build.py`**, because the build copies `skins/` as it finds it. `ui.json` (the cyan UI kit, the
-same pages in blocks of four) is the fallback if `skins/` is removed.
+`ui.json` describes the pages (the SDK's banks layout, `docs/ui-banks.md`). `art/make_art.py` cuts the pictures in
+`assets/` from the user's rock-pool cassette plate (`art/plate-src.webp`); run it with `/usr/bin/python3` after changing
+the art, then build. `art/mock-reference.webp` was a guide to the look only: its controls are not Low Tide's.
 
 ## Parameters
 
@@ -174,7 +183,7 @@ Index order is permanent (projects store it). Meters are written by the plugin a
 | 22 | Bits | 8–16 | 12 | |
 | 23 | Filters | Clean / Dirty / Raw | Dirty | |
 | 24 | Print | 0–100 % | 25 % | |
-| 25 | Print Time | ½, 1, 2 beats | 1 beat | "Spacing" on the skin |
+| 25 | Print Time | ½, 1, 2 beats | 1 beat | How far the ghosts sit from the audio |
 | 26 | Azimuth | 0–100 % | 25 % | |
 | 27 | Az Drift | 0–100 % | 40 % | |
 | 28 | Hiss | 0–100 % | 30 % | Hiss of one generation; 100 % ≈ −40 dB rms |
@@ -184,6 +193,8 @@ Index order is permanent (projects store it). Meters are written by the plugin a
 | 32 | Wear Now | meter | | Effective wear |
 | 33 | Gen | meter | | Generation counter |
 | 34 | Accident | meter | | The accident in progress |
+| 35 | Sink | hold | Off | Momentary: automatable, never saved |
+| 36 | Sink Pitch | 0–12 st | 4 st | How far the pitch sinks |
 
 ## Programs
 
@@ -192,11 +203,22 @@ Index order is permanent (projects store it). Meters are written by the plugin a
 | Worn Shores | The default: 6 generations over 2-bar passes, an 8-bar swell, occasional accidents |
 | Dub Of A Dub | 12 generations a bar at a time, Memory 40 % so old passes linger, strong print-through |
 | Eight Bar Erosion | Hi-fi on bar 1, wrecked by bar 8, washed clean on bar 9 (Erode tide plus Restart every 8 passes), light crunch |
-| Sampler Crunch | Old-sampler grit (Rec Pitch +12, Dirty filters), light tape |
-| Disintegration | Memory 90 %, 16 generations over 4-bar passes: the loop keeps replaying itself and falls apart |
-| Warped Cassette | Heavy wow and flutter, frequent drags, slips, crinkles and channel cuts on a 2-bar pattern, drifting azimuth |
-| Mix Patina | Gentle: a little hiss, wear and wobble, no accidents. For a bus or a whole mix |
 | Lifespan | Generations bounce up and down every bar, the tide climbs in steps, a 1-bar accident pattern |
+| Slow Rust | Wears out over 32 bars and washes back, up to 12 dubs |
+| Mix Patina | Gentle: a little hiss, wear and wobble, no accidents. For a bus or a whole mix |
+| Old Friend | A steady, warm cassette copy: no tide, no accidents |
+| Fourth Copy | Four dubs down and staying there: dull, hissy, a rare dropout |
+| Warped Cassette | Heavy wow and flutter, frequent drags, slips, crinkles and channel cuts on a 2-bar pattern, drifting azimuth |
+| Sour Strings | Deep, slow wow on a dull copy, no accidents: for strings, keys and old samples |
+| Tired Motor | Drags and slips on a 2-bar pattern |
+| Sampler Crunch | Old-sampler grit (Rec Pitch +12, Dirty filters), light tape |
+| Dusty Break | Sampler grit on a fourth copy, with hiss that pumps with the drums |
+| Eight Bit Shells | 8 bits, no filters, very low rate: harsh and bright |
+| Smooth Resample | A dark, clean-filtered resample |
+| Disintegration | Memory 90 %, 16 generations over 4-bar passes: the loop keeps replaying itself and falls apart |
+| Chewed Tape | Accidents all over the 8ths, the same every bar |
+| Clean Until Sunk | Untouched (Wear 0) until you hold Sink |
+| Deep Sink | A little grit; hold Sink and it drops an octave |
 
 ## Tips
 
@@ -211,7 +233,7 @@ Index order is permanent (projects store it). Meters are written by the plugin a
 
 ## Tests
 
-- `tests/listentest.cpp`: 29 checks. Build and run it from `plugins/Low Tide`:
+- `tests/listentest.cpp`: 36 checks. Build and run it from `plugins/Low Tide`:
 
   ```
   mkdir -p tests/build && clang++ -std=c++17 -O2 -I../../framework tests/listentest.cpp -o tests/build/listentest
@@ -234,7 +256,10 @@ Index order is permanent (projects store it). Meters are written by the plugin a
     between and no latency.
   - The crunch residual rises with Rec Pitch (−38 → −21 dB from 0 to 19 semitones).
 
-  It also renders all 8 programs, 8 bars each at 92 BPM, to `build/low-tide-demo.wav`.
+  - Sink drops the pitch as set (3.7 st of 4 a second or two in) and returns to exactly the song; pressing, letting go
+    and stabbing at it do not click; from Wear 0 the output is the input again half a second after; a 39 s hold holds up.
+
+  It also renders all 19 programs, 8 bars each at 92 BPM, to `build/low-tide-demo.wav`.
 - `host_sim test` passes with no failures at 44.1, 48 and 96 kHz. It gives two warnings, both
   understood:
   - The meters are not saved (deliberate).
@@ -267,6 +292,7 @@ Card Access mode, and turn on MIDI Config → Dev Enhancements (Beta) → Custom
 
 - Desktop: 0.13 % of one core with every stage on (Warped Cassette with crunch and Memory).
 - MPC: expect roughly 2–4 % of one core. **Not yet measured on hardware.**
+- Sink adds a 4 s float buffer (about 1.4 MB at 44.1 kHz) and works only while it is held.
 - No allocation, locks or I/O in the audio thread, and no per-sample trigonometry (sines are a
   cheap polynomial).
 - The tape loop is 16-bit and holds 32 s (8 bars down to 60 BPM in 4/4). That is about 5.6 MB at
@@ -282,6 +308,7 @@ Card Access mode, and turn on MIDI Config → Dev Enhancements (Beta) → Custom
   time has to be caught up.
 - Fresh erases the loop over one pass (an erase head), not instantly. Memory fades out at once,
   so nothing old is heard, but the pre-echo ghost is muted until the pass completes.
+- When a new dub begins there is a step around −50 dBFS on the bar line. It has always been there; music hides it.
 - With Memory above 0 the output carries material from up to a loop earlier. That is the point,
   but it does not follow song changes until the old passes fade.
 

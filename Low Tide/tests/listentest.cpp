@@ -8,6 +8,7 @@
 #include <string>
 #include <chrono>
 #include <algorithm>
+#include <functional>
 
 struct AccLog { long long sample; int type; };
 struct PassLog { long long sample; int gen; };
@@ -246,7 +247,7 @@ int main(int argc, char** argv)
     {
         std::vector<float> in = makeLoop(bpm, 3);
         LowTide p; p.prepare(SR, 512);
-        p.setProgram(5);                       // Warped Cassette: everything on
+        p.setProgram(8); p.set(kOutput, 0);    // Warped Cassette: everything on
         p.set(kWear, 0); p.set(kMemory, 0); p.reset();
         Render o = render(p, in, bpm, true);
         double md = 0.0; for (size_t i = 0; i < in.size(); ++i) md = std::max(md, (double)std::fabs(o.l[i] - in[i]));
@@ -450,10 +451,73 @@ int main(int argc, char** argv)
         check(rising, "more record pitch = more crunch (aliasing/imaging residual rises)");
     }
 
+    // ==== 10. Sink: hold and the tape wears out and drags; let go and it is back with the song ====
+    {
+        auto drive = [&](LowTide& p, const std::vector<float>& src, int block, std::function<bool(double)> held)
+        {
+            Render o; o.l.assign(src.size(), 0.0f); o.r = o.l; std::vector<float> l((size_t)block), r((size_t)block);
+            for (int pos = 0; pos < (int)src.size(); pos += block)
+            {
+                const int n = std::min(block, (int)src.size() - pos);
+                for (int i = 0; i < n; ++i) l[(size_t)i] = r[(size_t)i] = src[(size_t)(pos + i)];
+                const float* ins[2] = {l.data(), r.data()}; float* outs[2] = {l.data(), r.data()};
+                mpc::ProcessContext ctx; ctx.inputs = ins; ctx.outputs = outs; ctx.numInputs = ctx.numOutputs = 2; ctx.numFrames = n; ctx.sampleRate = SR;
+                ctx.transport.valid = ctx.transport.tempoValid = ctx.transport.ppqValid = ctx.transport.playing = true;
+                ctx.transport.bpm = bpm; ctx.transport.ppqPos = pos / spb; ctx.transport.timeSigNumerator = ctx.transport.timeSigDenominator = 4;
+                p.set(kSink, held(pos / SR) ? 1.0f : 0.0f); p.process(ctx);
+                for (int i = 0; i < n; ++i) { o.l[(size_t)(pos + i)] = l[(size_t)i]; o.r[(size_t)(pos + i)] = r[(size_t)i]; }
+            }
+            return o;
+        };
+        auto tone = [](double hz, double sec) { std::vector<float> v((size_t)(sec * SR)); for (size_t i = 0; i < v.size(); ++i) v[i] = 0.4f * (float)std::sin(6.283185307 * hz * (double)i / SR); return v; };
+        auto pitchOf = [](const std::vector<float>& x, double a, double b) { double first = -1, last = -1; int n = 0; for (size_t i = (size_t)(a * SR) + 1; i < (size_t)(b * SR); ++i) if (x[i - 1] < 0 && x[i] >= 0) { const double t = (double)i - x[i] / (x[i] - x[i - 1]); if (first < 0) first = t; else ++n; last = t; } return n * SR / (last - first); };
+        auto corner = [](const std::vector<float>& x, double a, double b) { double m = 0; for (size_t i = (size_t)(a * SR) + 2; i < (size_t)(b * SR) && i < x.size(); ++i) m = std::max(m, (double)std::fabs(x[i] - 2 * x[i - 1] + x[i - 2])); return m; };
+        char msg[200];
+        const std::vector<float> a440 = tone(440, 5.0);
+        for (int st : {0, 4, 12})
+        {
+            LowTide p; p.prepare(SR, 512); isolate(p); p.set(kSinkPitch, (float)st); p.reset();
+            Render o = drive(p, a440, 128, [](double t) { return t >= 1.0 && t < 3.0; });
+            const double got = 12.0 * std::log2(pitchOf(o.l, 2.0, 2.9) / 440.0), after = 12.0 * std::log2(pitchOf(o.l, 3.4, 4.9) / 440.0);
+            std::snprintf(msg, sizeof msg, "Sink Pitch %2d st: held, the pitch is %.2f st; let go, %.3f st", st, got, after);
+            check(got < -st * 0.80 + 0.02 && got > -st - 0.1 && std::fabs(after) < 0.005, msg);
+        }
+        for (int block : {128, 512})
+        {
+            const std::vector<float> t220 = tone(220, 6.0);
+            auto ready = [](LowTide& p, float wow) { p.prepare(SR, 512); p.set(kBars, 3); p.set(kHiss, 0); p.set(kChance, 0); p.set(kTideDepth, 0); p.set(kSinkPitch, 7); p.set(kWear, wow); p.reset(); };
+            LowTide p, q; ready(p, 50); ready(q, 100);
+            const double plain = corner(drive(q, t220, block, [](double) { return false; }).l, 0.2, 6.0);     // the same tape, fully worn
+            Render o = drive(p, t220, block, [](double t) { return t >= 1 && t < 2 || t >= 3 && std::fmod(t, 0.09) < 0.045 && t < 4; });
+            const double c = corner(o.l, 0.2, 6.0);
+            std::snprintf(msg, sizeof msg, "blocks of %d: pressing, letting go and stabbing at it do not click (corner %.2fx the worn tape's own)", block, c / plain);
+            check(c < 1.6 * plain, msg);
+        }
+        {   // On music: darker, no louder, and back with the song, even from Wear 0.
+            const std::vector<float> in = makeLoop(bpm, 6);
+            LowTide p, q; p.prepare(SR, 512); q.prepare(SR, 512); isolate(p); isolate(q); p.set(kWear, 0); q.set(kWear, 0); p.reset(); q.reset();
+            Render o = drive(p, in, 128, [](double t) { return t >= 2 && t < 6; }), dry = drive(q, in, 128, [](double) { return false; });
+            const long long a = (long long)(3 * SR), b = (long long)(6 * SR), e = (long long)(6.5 * SR), z = (long long)in.size();
+            const double br = brightness(o.l, a, b) / brightness(dry.l, a, b), lv = dB(rms(o.l, a, b) / rms(dry.l, a, b));
+            double diff = 0; for (long long i = e; i < z; ++i) diff = std::max(diff, (double)std::fabs(o.l[(size_t)i] - in[(size_t)i]));
+            std::snprintf(msg, sizeof msg, "from Wear 0: brightness %.2f of the input and %.1f dB while held; %.1g off the input half a second after", br, lv, diff);
+            check(br < 0.5 && lv > -4.0 && lv < 1.0 && diff == 0.0, msg);
+        }
+        {   // Held far longer than its tape is long.
+            const std::vector<float> in = makeLoop(bpm, 20);
+            LowTide p; p.prepare(SR, 512); p.setProgram(p.numPrograms() - 1); p.reset();
+            Render o = drive(p, in, 128, [](double t) { return t >= 1; });
+            double pk = 0; bool fin = true; for (float v : o.l) { fin = fin && std::isfinite(v); pk = std::max(pk, (double)std::fabs(v)); }
+            const double lv = dB(rms(o.l, (long long)(30 * SR), (long long)(39 * SR)) / rms(in, (long long)(30 * SR), (long long)(39 * SR)));
+            std::snprintf(msg, sizeof msg, "held for 39 s at 12 st: finite, peak %.2f, still sounding (%.1f dB)", pk, lv);
+            check(fin && pk < 1.0 && lv > -6.0, msg);
+        }
+    }
+
     // ==== 9. CPU, roughly (desktop), the busiest program ====
     {
         std::vector<float> in = makeLoop(bpm, 8);
-        LowTide p; p.prepare(SR, 512); p.setProgram(5); p.set(kCrunch, 80); p.set(kMemory, 50); p.reset();
+        LowTide p; p.prepare(SR, 512); p.setProgram(8); p.set(kCrunch, 80); p.set(kMemory, 50); p.set(kSink, 1); p.reset();
         const auto t0 = std::chrono::steady_clock::now();
         render(p, in, bpm, true);
         const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
