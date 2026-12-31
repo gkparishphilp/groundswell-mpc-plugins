@@ -544,7 +544,7 @@ private:
         i.name = "Macro Synth";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'm', 'Z', 'D');
-        i.version = 1200;
+        i.version = 1210;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;

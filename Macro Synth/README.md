@@ -19,6 +19,11 @@ Every vendored file keeps its original copyright and MIT notice. See
 
 This project is not affiliated with or endorsed by Mutable Instruments.
 
+## New in 1.2.1
+
+MODS, MATRIX and FX, the tabs every Groundswell synth shares, are now a group of their own on the MPC's second function
+key, so this synth's own tabs fit without scrolling. The sound and saved songs are unchanged.
+
 ## New in 1.2
 
 **The same MODS, MATRIX and FX tabs as every Groundswell synth.** The last three tabs now have the same controls in the
