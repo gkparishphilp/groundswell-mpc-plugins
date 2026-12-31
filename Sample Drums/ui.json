@@ -15,7 +15,7 @@
           "name": "Kit",
           "controls": [
             "Master",
-            "Kit",
+            { "param": "Kit", "widget": "menu" },
             "Slices",
             "Accent"
           ]
