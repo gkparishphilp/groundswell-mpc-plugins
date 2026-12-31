@@ -4,6 +4,7 @@
     assets/bg.png               page backdrop: the green water, dark and out of focus
     assets/side.png             the side panel: krill, a radiolarian and the reef
     assets/swarm.png            film strip, 30 frames, follows Swarm: 5 brightnesses x 6 steps of the drifting swarm
+    assets/turn.png, heard.png  film strips under it: whose turn it is (4 frames) and the note it hears (13)
     assets/wordmark.png         the logo, for the header
     assets/knob_uni.png, knob_bi.png, bank_seg*.png, bank_hold_*.png     in place of the kit's
 
@@ -14,7 +15,7 @@ import math
 import os
 import random
 
-from PIL import Image, ImageChops as C, ImageDraw, ImageEnhance, ImageFilter
+from PIL import Image, ImageChops as C, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "assets")
@@ -24,6 +25,7 @@ SWARM = 300                             # the part of it that moves, from the to
 LEVELS, PHASES = 5, 6                   # == kSwarmLevels, kSwarmPhases in the code
 TEAL, ORANGE = (98, 236, 196), (255, 176, 96)
 RIM = (70, 128, 116)
+FONT = os.path.join(HERE, "..", "..", "..", "tools", "fonts", "TitilliumWeb-Bold.ttf")
 SRC = Image.open(os.path.join(HERE, "plate-src.webp")).convert("RGB")
 
 
@@ -87,6 +89,21 @@ def swarm(base):
     return out
 
 
+def lamps(words):
+    """A pill per frame: dark for the first one (nothing going on), lit for the rest."""
+    w, h, ss = 220, 48, 3
+    font = ImageFont.truetype(FONT, 24 * ss)
+    out = Image.new("RGBA", (w, h * len(words)), (0, 0, 0, 0))
+    for i, (word, hue) in enumerate(words):
+        im = Image.new("RGBA", (w * ss, h * ss), (0, 0, 0, 0))
+        d = ImageDraw.Draw(im)
+        fill = tuple(v // 4 for v in hue) if hue else (6, 26, 24)
+        d.rounded_rectangle([2 * ss, 2 * ss, (w - 2) * ss, (h - 2) * ss], radius=22 * ss, fill=fill + (235,), outline=(hue or RIM) + (255,), width=2 * ss)
+        d.text((w * ss / 2, h * ss / 2), word, font=font, fill=(255, 255, 255, 255) if hue else (168, 200, 188, 255), anchor="mm")
+        out.alpha_composite(im.resize((w, h), Image.LANCZOS), (0, i * h))
+    return out
+
+
 def wordmark():
     """The glowing logo keeps its own light: how bright it is over the water is how solid it is."""
     crop = SRC.crop((636, 0, 1156, 108))
@@ -146,6 +163,8 @@ def main():
     base.paste(strip.crop((0, 0, SW, SWARM)), (0, 0))
     save(base, "side.png")
     save(strip, "swarm.png")
+    save(lamps([("NO PHRASE", None), ("HEARING YOU", TEAL), ("WAITING", (120, 190, 255)), ("ANSWERING", ORANGE)]), "turn.png")
+    save(lamps([("NO NOTE", None)] + [("HEARS " + n, TEAL) for n in "C C# D D# E F F# G G# A A# B".split()]), "heard.png")
     save(wordmark(), "wordmark.png")
     save(knob_strip(False), "knob_uni.png")
     save(knob_strip(True), "knob_bi.png")

@@ -716,6 +716,7 @@ int main(int argc, char** argv)
         {
             Plankton p; p.prepare(SR, 512);
             for (int k = 0; k < Plankton::kNumParams; ++k) if (k != Plankton::kFreeze && k != Plankton::kCatch) p.setNormalised(k, (float)corner);
+            p.set(Plankton::kAnswer, 0);           // (it would wait for this noise to stop)
             p.reset();
             const size_t n = (size_t)(8 * SR);     // Position + Spray + Drift reach 4.75 s back at the maximum
             Buf in = noise(n, 20, 0.7f), oL, oR;
@@ -953,6 +954,159 @@ int main(int argc, char** argv)
             {
                 K q; q.prepare(SR, 512); q.setProgram((int)(round * 3)); q.reset();
                 run(q, dl, dr, oL, oR, 37 + round * 60, song, [&](long long) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; if (x % 9 == 0) { const int i = 1 + (int)((x >> 8) % (K::kSwarm - 1)); q.setNormalised(i, (float)((x >> 16) & 255) / 255.0f); } });
+                for (size_t i = 0; i < oL.size(); ++i) { fin &= std::isfinite(oL[i]) && std::isfinite(oR[i]); mx = std::max(mx, (double)std::max(std::fabs(oL[i]), std::fabs(oR[i]))); }
+            }
+            check(fin && mx <= 1.0001, "every control thrown about at random: no NaN, never over full scale (%.3f)", mx);
+        }
+    }
+
+    // =============================================================================================
+    std::printf("\n== 8b. New in 1.3 ==\n");
+    {
+        typedef Plankton K;
+        const double spb = SR * 0.5;
+        Song song; song.playing = true; song.bpm = 120;
+        auto secs = [](double t) { return (size_t)(t * SR); };
+        auto dB = [](double x) { return 20.0 * std::log10(std::max(1e-12, x)); };
+        Buf oL, oR;
+        auto tone = [&](Buf& b, double t0, double t1, double hz, float amp = 0.3f) {      // a soft-edged saw-ish note
+            const size_t a = secs(t0), z = std::min(b.size(), secs(t1)); const double f = 0.004 * SR;
+            for (size_t i = a; i < z; ++i) { const double ph = TWO_PI * hz * (double)(i - a) / SR; const double e = std::min(1.0, std::min((double)(i - a), (double)(z - i)) / f);
+                b[i] += (float)(amp * e * (std::sin(ph) + 0.5 * std::sin(2 * ph) + 0.33 * std::sin(3 * ph)) / 1.5); } };
+        auto hzOf = [](int m) { return 440.0 * std::pow(2.0, (m - 69) / 12.0); };
+
+        // ---- Answer
+        {
+            Buf in(secs(12), 0.0f); tone(in, 1.10, 1.60, hzOf(57)); tone(in, 1.60, 2.15, hzOf(64));
+            auto go = [&](int mode, float rep, int block, const Song& sg, float gap = 220) { K p; p.prepare(SR, 512); clean(p); p.set(K::kDensity, 40); p.set(K::kSize, 60); p.set(K::kAnswer, (float)mode); p.set(K::kRepeats, rep); p.set(K::kGap, gap); p.reset(); g_births.clear(); run(p, in, in, oL, oR, block, sg); };
+            auto firstLast = [&](double& a, double& z) { a = 99; z = 0; for (const Birth& b : g_births) { a = std::min(a, b.sample / SR); z = std::max(z, b.sample / SR); } };
+            double a, z;
+            go(1, 0, 128, Song()); firstLast(a, z);
+            check(a > 2.30 && a < 2.45, "Answer Now: silent while you play, and it starts %.0f ms after you stop (Gap 220)", (a - 2.15) * 1000);
+            check(z - a > 0.9 && z - a < 1.2, "Repeats 0: one reply, as long as the phrase (%.2f s)", z - a);
+            const double A1 = goertzel(oL, secs(a + 0.1), secs(0.3), hzOf(57)), E1 = goertzel(oL, secs(a + 0.1), secs(0.3), hzOf(64)), A2 = goertzel(oL, secs(a + 0.65), secs(0.3), hzOf(57)), E2 = goertzel(oL, secs(a + 0.65), secs(0.3), hzOf(64));
+            check(A1 > 8 * E1 && E2 > 8 * A2, "it plays the phrase back in order: the A, then the E");
+            check(rms(oL, 0, secs(2.3)) < 1e-6 && rms(oL, secs(a + 2), secs(2)) < 1e-6, "and nothing before or after");
+            bool inside = true; for (const Birth& b : g_births) { const double src = (b.sample - b.lag + 0.5 * b.len) / SR; inside &= src > 1.05 && src < 2.23; }
+            check(inside, "every grain is taken from the phrase");
+            bool grid = true; std::string list;
+            for (int mode : {2, 3}) for (int block : {64, 441, 512}) for (double bpm : {87.0, 120.0, 171.0}) for (double at0 : {0.0, 2.3})
+            {
+                Song sg; sg.playing = true; sg.bpm = bpm; sg.ppqStart = at0; go(mode, 0, block, sg); firstLast(a, z);
+                const double u = (mode == 3 ? 4 : 1), q = (at0 + a * bpm / 60) / u; const double late = (q - std::floor(q + 0.002)) * u * 60 / bpm; grid &= late < 0.003 && a > 2.3 && a < 2.4 + u * 60 / bpm;
+                if (late >= 0.003) { char t[60]; std::snprintf(t, 60, " [%d %d %.0f %.3f]", mode, block, bpm, late); list += t; }
+            }
+            check(grid, "Beat and Bar: the reply starts on the beat or the bar, at any tempo and block size%s", list.c_str());
+            go(2, 60, 128, song);
+            std::vector<double> lv; firstLast(a, z); for (int k = 0; k < 4; ++k) lv.push_back(dB(rms(oL, secs(a + 1.5 * k), secs(1.0))));
+            check(std::fabs(lv[1] - lv[0] - dB(0.66)) < 1.5 && std::fabs(lv[2] - lv[1] - dB(0.66)) < 1.5, "Repeats 60 %%: it comes round again every 3 beats, %.1f dB quieter each time", lv[1] - lv[0]);
+        }
+        {   // a drone, and a phrase kept going for as long as the buffer has it
+            Buf in(secs(10), 0.0f); tone(in, 0.5, 10, 220);
+            K p; p.prepare(SR, 512); clean(p); p.set(K::kDensity, 40); p.set(K::kAnswer, 1); p.reset(); g_births.clear(); run(p, in, in, oL, oR, 256);
+            check(g_births.size() > 50, "a note that never stops is answered anyway (%zu grains)", g_births.size());
+            Buf lg(secs(40), 0.0f); tone(lg, 0.5, 1.5, 220);
+            K q; q.prepare(SR, 512); clean(q); q.set(K::kDensity, 40); q.set(K::kAnswer, 1); q.set(K::kRepeats, 100); q.reset(); g_births.clear(); run(q, lg, lg, oL, oR, 256);
+            const double last = g_births.back().sample / SR; bool pure = true; for (double t = 3; t < last - 2; t += 1.1) pure &= rms(oL, secs(t), secs(1.1)) > 0.02;
+            check(last > 15 && last < 24 && pure && maxCurve(oL, secs(3), secs(30)) < 0.03, "Repeats 100 %%: it keeps going for %.0f s, then fades before the phrase is recorded over", last);
+        }
+        {   // Trade
+            Buf in(secs(8), 0.0f); tone(in, 0.5, 1.5, 220); tone(in, 4.0, 5.0, 330);
+            double got[2]; int i = 0;
+            for (float trade : {0.0f, 100.0f}) { K p; p.prepare(SR, 512); clean(p); p.set(K::kDensity, 40); p.set(K::kAnswer, 1); p.set(K::kRepeats, 100); p.set(K::kTrade, trade); p.reset(); run(p, in, in, oL, oR, 128); got[i++] = dB(rms(oL, secs(4.1), secs(0.8)) / rms(oL, secs(2.8), secs(1.0))); }
+            check(got[0] > -2 && got[1] < -40, "Trade: play again and the reply gives way (0 %%: %.1f dB, 100 %%: %.0f dB)", got[0], got[1]);
+            check(maxCurve(oL, secs(3.9), secs(8)) < 1.5 * maxCurve(oL, secs(2.2), secs(3.8)) , "without a click");
+        }
+        {   // Shuffle and Scan inside an answer
+            Buf in(secs(9), 0.0f); for (int k = 0; k < 8; ++k) tone(in, 1.0 + 0.25 * k, 1.23 + 0.25 * k, hzOf(57 + k));
+            K p; p.prepare(SR, 512); clean(p); p.set(K::kSync, 1); p.set(K::kDivision, kDivisionEighth); p.set(K::kShuffle, 100); p.set(K::kAnswer, 3); p.set(K::kRepeats, 80); p.reset(); g_births.clear(); run(p, in, in, oL, oR, 128, song);
+            bool ok = true; std::vector<int> used(9, 0); for (const Birth& b : g_births) { const double src = ((double)b.sample - b.lag) / SR; ok &= src > 0.98 && src < 3.02; const int k = (int)std::lround((src - 0.99) / 0.25 - 0.01); if (k >= 0 && k < 9) used[(size_t)k]++; }
+            int kinds = 0; for (int k = 0; k < 8; ++k) kinds += used[(size_t)k] > 0;
+            check(ok && kinds >= 7 && g_births.size() > 12, "Shuffle in an answer rearranges the phrase itself (%d of its 8 slices used)", kinds);
+            K q; q.prepare(SR, 512); clean(q); q.set(K::kDensity, 40); q.set(K::kAnswer, 1); q.set(K::kRepeats, 0); q.set(K::kScan, 1); q.set(K::kScanSpeed, -100); q.reset(); g_births.clear(); run(q, in, in, oL, oR, 128);
+            const Birth& f = g_births.front(); const Birth& l = g_births.back(); check((f.sample - f.lag) / SR > 2.7 && (l.sample - l.lag) / SR < 1.3, "Scan at -100 %% answers with the phrase backwards");
+            Buf w(secs(6), 0.0f); tone(w, 0.5, 1.5, 220); K r; r.prepare(SR, 512); clean(r); r.set(K::kDensity, 40); r.set(K::kAnswer, 1); r.reset();
+            run(r, w, w, oL, oR, 128, Song(), [&](long long s) { r.set(K::kFreeze, s > (long long)secs(2) && s < (long long)secs(3) ? 1.0f : 0.0f); r.set(K::kAnswer, s > (long long)secs(4) ? 0.0f : 1.0f); });
+            check(maxCurve(oL, secs(1.6), secs(6)) < 0.03, "Freeze and Answer switched in the middle of a reply: no clicks (%.4f)", maxCurve(oL, secs(1.6), secs(6)));
+        }
+
+        // ---- the note finder
+        {
+            int right = 0, all = 0; std::string bad;
+            for (double sr : {44100.0, 96000.0}) for (int m = 28; m <= 84; ++m) for (int wave = 0; wave < 3; ++wave)
+            {
+                NoteFinder f; f.prepare((float)sr); int note = -1, n = -1; int64_t age;
+                for (int b = 0; b < (int)(0.4 * sr / 128); ++b) { for (int k = 0; k < 128; ++k) { const double x = std::fmod(hzOf(m) * (b * 128 + k) / sr, 1.0); f.push((float)(0.3 * (wave == 0 ? std::sin(TWO_PI * x) : wave == 1 ? 2 * x - 1 : x < 0.3 ? 1 : -0.43))); } if (f.work(24, n, age) && n >= 0) note = n; }
+                ++all; if (note == m) ++right; else if (bad.size() < 80) bad += " " + std::to_string(m) + "/" + std::to_string(wave) + ">" + std::to_string(note);
+            }
+            check(right == all, "the note finder: %d of %d notes right, E1 to C6, sine, saw and pulse, 44.1 and 96 kHz%s", right, all, bad.c_str());
+            NoteFinder f; f.prepare(44100); const Buf nz = noise(secs(10), 5, 0.3f); int heard = 0, looks = 0, n; int64_t age; for (size_t i = 0; i < nz.size(); ++i) { f.push(nz[i]); if (i % 128 == 0 && f.work(24, n, age)) { ++looks; heard += n >= 0; } }
+            check(heard < looks / 50, "and it hears no note in noise (%d of %d looks)", heard, looks);
+        }
+
+        // ---- Key: chords that belong
+        {
+            auto degrees = [&](int note, int scale, int key, int chord, float pitch, int prog, const Song& sg) {
+                Buf in(secs(4), 0.0f); tone(in, 0.0, 4.0, hzOf(note));
+                K p; p.prepare(SR, 512); clean(p); p.set(K::kDensity, 60); p.set(K::kPosition, 100); p.set(K::kKey, (float)key); p.set(K::kScale, (float)scale); p.set(K::kChord, (float)chord); p.set(K::kPitch, pitch); p.set(K::kProg, (float)prog); p.reset(); g_births.clear(); run(p, in, in, oL, oR, 128, sg);
+                std::vector<int> st; for (const Birth& b : g_births) { if (b.sample < (long long)secs(0.8)) continue; const double x = 12 * std::log2((double)b.rate); st.push_back(std::fabs(x - std::lround(x)) < 0.01 ? (int)std::lround(x) : 99); } std::sort(st.begin(), st.end()); st.erase(std::unique(st.begin(), st.end()), st.end()); return st; };
+            const std::vector<int> maj{0, 4, 7}, min{0, 3, 7}, dim{0, 3, 6};
+            const int on[7] = {60, 62, 64, 65, 67, 69, 71}; const std::vector<int>* want[7] = {&maj, &min, &min, &maj, &maj, &min, &dim};
+            bool ok = true; for (int k = 0; k < 7; ++k) for (int tr : {0, 5}) ok &= degrees(on[k] - 12 + tr, 1, tr, 5, 0, 0, Song()) == *want[k];
+            check(ok, "Scale on: a triad in C or F major is major on 1, 4 and 5, minor on 2, 3 and 6, diminished on 7");
+            bool third = true; for (int k = 0; k < 7; ++k) { const int w[7] = {4, 3, 3, 4, 4, 3, 3}; third &= degrees(on[k], 1, 0, 0, 4, 0, Song()) == std::vector<int>{w[k]}; third &= degrees(on[k], 1, 0, 0, 12, 0, Song()) == std::vector<int>{12} && degrees(on[k], 1, 0, 0, -12, 0, Song()) == std::vector<int>{-12}; }
+            check(third, "Pitch +4 is the third the key has on each note; an octave is still an octave");
+            check(degrees(60, 0, 0, 5, 0, 0, Song()) == min, "Scale off: the chord is what it says");
+            Buf in(secs(17), 0.0f); tone(in, 0, 17, hzOf(57)); K p; p.prepare(SR, 512); clean(p); p.set(K::kDensity, 40); p.set(K::kKey, 9); p.set(K::kScale, 2); p.set(K::kProg, 1); p.reset(); g_births.clear(); run(p, in, in, oL, oR, 128, song);
+            const int w[4] = {0, -4, 5, -5}; bool prog = true; for (const Birth& b : g_births) if (b.sample > (long long)secs(0.8)) prog &= std::lround(12 * std::log2((double)b.rate)) == w[(int)(b.sample / SR / 2.0 + 0.002) % 4]; 
+            check(prog, "Prog 1-6-4-5 in A minor moves an A to F, D and E, one a bar, on the bar line");
+            const Buf d = noise(secs(4), 9, 0.2f); K q; q.prepare(SR, 512); clean(q); q.set(K::kDensity, 40); q.set(K::kScale, 1); q.set(K::kChord, 5); q.reset(); g_births.clear(); run(q, d, d, oL, oR, 128);
+            bool one = true; for (const Birth& b : g_births) { const int x = (int)std::lround(12 * std::log2((double)b.rate)); one &= x == 0 || x == 4 || x == 7; } check(one, "a sound with no note (drums) takes the key's own chord");
+        }
+
+        // ---- Tuned Glow
+        {
+            auto look = [&](int scale, int hold, float ring, std::vector<double>& hz) { const Buf nz = noise(secs(8), 3, 0.2f); K p; p.prepare(SR, 512); clean(p); p.set(K::kDensity, 30); p.set(K::kSize, 20); p.set(K::kGlow, 100); p.set(K::kGlowTone, 900); p.set(K::kGlowRing, ring); p.set(K::kGlowHold, (float)hold); p.set(K::kKey, 9); p.set(K::kScale, (float)scale); p.reset(); g_births.clear(); size_t seen = 0; hz.clear();
+                run(p, nz, nz, oL, oR, 32, Song(), [&](long long) { if (g_births.size() == seen) return; seen = g_births.size(); const Grain* g = nullptr; for (const Grain& x : p.grains_) if (x.active && (!g || x.wph < g->wph)) g = &x; if (g) hz.push_back(std::atan(g->a2 / g->a1) * SR / M_PI); }); };
+            std::vector<double> hz; look(8, 1, 60, hz); bool in = hz.size() > 150; const int pent[5] = {9, 0, 2, 4, 7};
+            for (double h : hz) { const double m = 69 + 12 * std::log2(h / 440); const int c = ((int)std::lround(m) % 12 + 12) % 12; bool ok = std::fabs(m - std::lround(m)) < 0.02; bool any = false; for (int x : pent) any |= x == c; in &= ok && any; }
+            check(in, "Glow with a Scale: all %zu colours are notes of A minor pentatonic, in tune", hz.size());
+            look(8, 6, 60, hz); int runs = 1; for (size_t i = 1; i < hz.size(); ++i) runs += std::fabs(hz[i] / hz[i - 1] - 1) > 0.001; const double per = (double)hz.size() / runs;
+            check(per > 5.5 && per < 9, "Glow Hold 6: grains share a colour in groups (%.1f on average, some groups repeat a note)", per);
+            Buf dl, dr, pl, pr; drumLoop(dl, dr, secs(8), 120); chordPad(pl, pr, secs(8), {{146.83, 220.0, 277.18, 349.23}, {116.54, 174.61, 233.08, 293.66}}, 4.0);
+            double worst = 0; for (int src = 0; src < 2; ++src) for (float ring : {0.0f, 50.0f, 100.0f}) { double v[2]; for (int k = 0; k < 2; ++k) { K p; p.prepare(SR, 512); p.set(K::kMix, 100); p.set(K::kDensity, 30); p.set(K::kGlow, k ? 100.0f : 0.0f); p.set(K::kGlowRing, ring); p.set(K::kScale, k ? 7.0f : 0.0f); p.reset(); run(p, src ? pl : dl, src ? pr : dr, oL, oR, 128); v[k] = dB(rms(oL, secs(1), secs(7))); } info("Glow Ring %.0f on %s: %+.1f dB", ring, src ? "pad" : "drums", v[1] - v[0]); worst = std::min(worst, v[1] - v[0]); }
+            check(worst > -9, "Glow Ring keeps most of the level (%.1f dB at worst)", worst);
+        }
+
+        // ---- Glide
+        {
+            Buf in(secs(17), 0.0f); tone(in, 0, 17, 220);
+            auto go = [&](int kind, int depth, int scale, bool playing, int freeze, int q) { K p; p.prepare(SR, 512); clean(p); p.set(K::kDensity, 50); p.set(K::kSize, 80); p.set(K::kGlide, (float)kind); p.set(K::kGlideDepth, (float)depth); p.set(K::kKey, 9); p.set(K::kScale, (float)scale); p.set(K::kQuality, (float)q); p.reset(); g_births.clear(); Song sg = song; sg.playing = playing;
+                run(p, in, in, oL, oR, 128, sg, [&](long long s) { p.set(K::kFreeze, freeze && (s / (long long)secs(0.7)) & 1 ? 1.0f : 0.0f); }); };
+            auto near = [&](double t) { double best = 9, st = 99; for (const Birth& b : g_births) { const double d = std::fabs((b.sample + 0.5 * b.len) / SR - t); if (d < best) { best = d; st = 12 * std::log2((double)b.rate); } } return st; };
+            bool ok = true; for (bool pl : {true, false}) { go(2, 12, 0, pl, 0, 0); ok &= std::fabs(near(3.0) - 6) < 0.4 && std::fabs(near(1.98) - 12) < 0.2 && std::fabs(near(4.0)) < 0.2 && std::fabs(near(1.0) - 6) < 0.4; } go(1, 7, 0, true, 0, 0); ok &= std::fabs(near(1.98) + 7) < 0.2;
+            check(ok, "Glide Up and Down: out to the depth over one bar and back over the next, playing or stopped");
+            go(3, 12, 0, true, 0, 0); bool jump = false, varied = false; double prev = 0; std::vector<int> ends; for (const Birth& b : g_births) { const double st = 12 * std::log2((double)b.rate); jump |= std::fabs(st - prev) > 1.2; prev = st; } for (int k = 1; k <= 8; ++k) ends.push_back((int)std::lround(near(2.0 * k - 0.02))); for (size_t i = 1; i < ends.size(); ++i) varied |= ends[i] != ends[0]; bool moves = true; for (size_t i = 1; i < ends.size(); ++i) moves &= ends[i] != ends[i - 1];
+            check(!jump && varied && moves, "Glide Mixed: a new interval every bar, no jumps between (%d %d %d %d %d)", ends[0], ends[1], ends[2], ends[3], ends[4]);
+            go(3, 12, 2, true, 0, 0); bool keyed = true; const int amin[7] = {9, 11, 0, 2, 4, 5, 7}; for (int k = 1; k <= 8; ++k) { const double st = near(2.0 * k - 0.02); const int c = (((int)std::lround(st) + 9) % 12 + 12) % 12; bool any = false; for (int x : amin) any |= x == c; keyed &= any && std::fabs(st - std::lround(st)) < 0.15; }
+            check(keyed, "with a Scale it always lands on a note of the key");
+            const double calm = [&] { go(2, 24, 0, true, 0, 0); return maxCurve(oL, secs(0.5), secs(16)); }(), fr = [&] { go(2, 24, 0, true, 1, 0); return maxCurve(oL, secs(0.5), secs(16)); }(), cl = [&] { go(2, 24, 0, true, 1, 1); return maxCurve(oL, secs(0.5), secs(16)); }();
+            check(fr < 1.4 * calm && cl < 1.4 * calm, "Freeze pressed all through a two-octave Glide: no clicks (%.4f, Clean %.4f, against %.4f)", fr, cl, calm);
+        }
+
+        // ---- everything at once
+        {
+            Buf dl, dr; drumLoop(dl, dr, secs(12), 120); double best = 1e9;
+            K p; p.prepare(SR, 512); p.set(K::kSize, 500); p.set(K::kDensity, 200); p.set(K::kGlow, 100); p.set(K::kQuality, 1); p.set(K::kChord, 11); p.set(K::kOctaves, 2); p.set(K::kScale, 2); p.set(K::kProg, 1); p.set(K::kGlide, 3); p.set(K::kAnswer, 1); p.set(K::kGap, 40); p.set(K::kListen, 100); p.set(K::kRepeats, 100); p.set(K::kSmear, 100); p.set(K::kFeedback, 60); p.set(K::kTone, -40); p.set(K::kBloom, 1); p.set(K::kHits, 1);
+            for (int k = 0; k < 3; ++k) { p.reset(); const auto t0 = std::chrono::steady_clock::now(); run(p, dl, dr, oL, oR, 128, song); best = std::min(best, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()); }
+            K q; q.prepare(SR, 512); double b0 = 1e9, b1 = 1e9; for (int s : {0, 1}) { q.set(K::kScale, (float)s); for (int k = 0; k < 4; ++k) { q.reset(); const auto t0 = std::chrono::steady_clock::now(); run(q, dl, dr, oL, oR, 128, song); (s ? b1 : b0) = std::min(s ? b1 : b0, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()); } }
+            info("listening for the note costs %.3f %% of one desktop core (default sound %.3f %%)", 100 * (b1 - b0) / 12, 100 * b0 / 12);
+            check(100 * best / 12 < 2.0, "everything on: %.2f %% of one desktop core", 100 * best / 12);
+            uint32_t x = 1234; bool fin = true; double mx = 0;
+            for (int round = 0; round < 12; ++round)
+            {
+                K r; r.prepare(SR, 512); r.setProgram(round * 3 % r.numPrograms()); r.reset(); Song sg = song; sg.playing = round % 3 != 0;
+                run(r, dl, dr, oL, oR, 37 + round * 41, sg, [&](long long) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; if (x % 7 == 0) { int i = 1 + (int)((x >> 8) % (K::kTurn - 1)); if (x % 3 == 0) i = K::kAnswer + (int)((x >> 8) % (K::kTurn - K::kAnswer)); if (i != K::kSwarm) r.setNormalised(i, (float)((x >> 16) & 255) / 255.0f); } });
                 for (size_t i = 0; i < oL.size(); ++i) { fin &= std::isfinite(oL[i]) && std::isfinite(oR[i]); mx = std::max(mx, (double)std::max(std::fabs(oL[i]), std::fabs(oR[i]))); }
             }
             check(fin && mx <= 1.0001, "every control thrown about at random: no NaN, never over full scale (%.3f)", mx);

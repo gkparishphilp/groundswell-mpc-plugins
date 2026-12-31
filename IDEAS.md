@@ -77,7 +77,9 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   fifths or a scale, Reverse, window Shape and Spread; Freeze plus a hold-to-Catch button with a
   Linger release; an automatic Tail that keeps the cloud playing after you stop; Drift, guarded
   Feedback, an allpass Smear and Tone; grains and Drift locked to the song with Sync. 1.2: Scan,
-  Chords, Hits, Shuffle, Glow, Bloom, Clean quality, the standard layout with a glowing swarm, 24 programs.
+  Chords, Hits, Shuffle, Glow, Bloom, Clean quality, the standard layout with a glowing swarm,24 programs.
+  1.3 took over Tidepools' ideas: Answer (plays your phrase back on the beat or bar), Key/Scale/Prog (chords and
+  pitches that belong), a ringing, tuned Glow, and Glide; 35 programs.
 - **Urchin**: the nasty one, a spiky fuzz and distortion box (Breakwater is clean, Low Tide crunchy).
   Six Spines, each its own circuit: a starved, sputtering Gated Fuzz, an Octave Fuzz, a Torn
   Speaker that bottoms out and buzzes, a half/full-wave folding Rectifier, a West Coast Wavefolder

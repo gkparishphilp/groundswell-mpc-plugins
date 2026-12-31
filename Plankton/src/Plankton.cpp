@@ -171,6 +171,7 @@ struct Grain
     float  inc = 1.0f;         // frames per sample: +rate forward, -rate reversed
     float  wph = 0.0f;         // window phase, 0..kWinLen
     float  winc = 1.0f;        // window phase per sample
+    float  dinc = 0.0f;        // Glide: how much inc changes per sample
     float  mLL = 1, mRL = 0, mLR = 0, mRR = 1;   // pan matrix: outL = mLL*l + mRL*r, outR = mLR*l + mRR*r
     int    life = -1;          // samples until a forced stop (-1: none). Set on Freeze for grains that
                                // would run through the seam; they stop where the faded seam is silent.
@@ -231,6 +232,17 @@ public:
         kBloomTime, kBloomRise,
         kQuality,      // Normal (1.0) / Clean: no fold-back on grains pitched up
         kSwarm,        // display: the glowing swarm on the panel
+        // 1.3
+        kAnswer,       // wait until you stop, then play the phrase back as grains: Off / Now / Beat / Bar
+        kGap,          // ms of quiet that end a phrase
+        kRepeats,      // %, how much of the answer is left each time round
+        kTrade,        // %, how far the answer ducks while you play
+        kListen,       // %, how readily it decides you have stopped
+        kKey, kScale,  // what the chords, Pitch, Scatter, Glide and Glow keep to
+        kProg, kProgLen,          // the cloud moves through a progression
+        kGlowRing, kGlowHold,     // how long the glow filters ring; how many grains share one colour
+        kGlide, kGlideDepth, kGlideTime,   // the whole cloud slides
+        kTurn, kHeard, // displays: whose turn it is, and the note it hears
         kNumParams
     };
 
@@ -240,7 +252,7 @@ public:
         i.name = "Plankton";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', '3', 'D', 'd');   // == "uid" in plugin.json. Never change.
-        i.version = 1200;   // 1.2.0.0
+        i.version = 1300;   // 1.3.0.0
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -329,6 +341,30 @@ public:
             addParam(m);
         }
 
+        // ----- 1.3 -----
+        const std::vector<std::string> notes = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+        auto names = [](auto& table) { std::vector<std::string> v; for (const auto& t : table) v.push_back(t.name); return v; };
+        addParam(choiceParam("answer",    "Answer", {"Off", "Now", "Beat", "Bar"}, 0));
+        addParam(logParam   ("gap",       "Gap", 40.0f, 1500.0f, 220.0f, "", 0));             // text from formatValue
+        addParam(floatParam ("repeats",   "Repeats", 0.0f, 100.0f, 40.0f, "%", 0));
+        addParam(floatParam ("trade",     "Trade", 0.0f, 100.0f, 60.0f, "%", 0));
+        addParam(floatParam ("listen",    "Listen", 0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(choiceParam("key",       "Key", notes, 0));
+        addParam(choiceParam("scale",     "Scale", names(kScales), 0));
+        addParam(choiceParam("prog",      "Prog", names(kProgs), 0));
+        addParam(choiceParam("proglen",   "Prog Length", {"1/2 Bar", "1 Bar", "2 Bars", "4 Bars"}, 1));
+        addParam(floatParam ("glowring",  "Glow Ring", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(intParam   ("glowhold",  "Glow Hold", 1, 12, 1, ""));
+        addParam(choiceParam("glide",     "Glide", {"Off", "Down", "Up", "Mixed"}, 0));
+        addParam(intParam   ("glidedepth","Glide Depth", 1, 24, 12, "st"));
+        addParam(choiceParam("glidetime", "Glide Time", {"1/4", "1/2", "1 Bar", "2 Bars", "4 Bars", "8 Bars"}, 2));
+        {
+            Param t = choiceParam("turn", "Turn", {"Idle", "Hear", "Wait", "Talk"}, 0);
+            std::vector<std::string> h = {"-"}; h.insert(h.end(), notes.begin(), notes.end());
+            Param n = choiceParam("heard", "Heard", h, 0);
+            for (Param* d : {&t, &n}) { d->automatable = false; d->saved = false; addParam(*d); }
+        }
+
         if (numParams() != kNumParams) mpc::log("Plankton: parameter count mismatch (%d vs %d)", numParams(), (int)kNumParams);
 
         auto program = [this](const char* name, std::initializer_list<std::pair<int, float>> overrides)
@@ -395,6 +431,29 @@ public:
         program("Undertow Pull", {{kBloomTime, 3}, {kBloomRise, -12}, {kSize, 180}, {kDensity, 20}, {kSpray, 150}, {kShape, 0}, {kSmear, 45}, {kDrift, 20},
                                   {kTone, -25}, {kTail, 4000}, {kMix, 40}});
 
+        // Answer
+        program("Call and Answer", {{kAnswer, 2}, {kRepeats, 45}, {kSize, 110}, {kDensity, 40}, {kSpray, 30}, {kShape, 10}, {kDrift, 0}, {kSmear, 35}, {kSpread, 70}, {kMix, 50}, {kOutput, 2.5f}});
+        program("Trading Bars", {{kAnswer, 3}, {kRepeats, 90}, {kTrade, 100}, {kSize, 160}, {kDensity, 34}, {kSpray, 80}, {kShape, 0}, {kDrift, 10}, {kSmear, 50}, {kSpread, 90}, {kMix, 50}, {kOutput, 2.5f}});
+        program("Chopped Reply", {{kAnswer, 2}, {kRepeats, 65}, {kSync, 1}, {kDivision, kDivisionSixteenth}, {kShuffle, 75}, {kReverse, 15}, {kSpread, 60}, {kDrift, 0}, {kSmear, 5}, {kMix, 50}, {kOutput, 2.5f}});
+        program("Ebb Tide", {{kAnswer, 3}, {kGap, 400}, {kRepeats, 50}, {kScan, 1}, {kScanSpeed, -60}, {kReverse, 100}, {kSize, 220}, {kDensity, 30}, {kSpray, 30}, {kShape, 0},
+                              {kDrift, 0}, {kSmear, 55}, {kTone, -15}, {kSpread, 80}, {kMix, 50}, {kOutput, 2.5f}});
+        // In key. All in C: set Key and Scale to your song.
+        program("One Finger", {{kScale, 1}, {kChord, 8}, {kTail, 5000}, {kLinger, 2500}, {kSize, 240}, {kDensity, 36}, {kSpray, 120}, {kShape, 0}, {kSpread, 90}, {kDrift, 0}, {kSmear, 60},
+                                {kMix, 60}, {kQuality, 1}});
+        program("Backing Part", {{kScale, 2}, {kProg, 1}, {kChord, 7}, {kAnswer, 3}, {kRepeats, 97}, {kTrade, 85}, {kSize, 260}, {kDensity, 40}, {kSpray, 150}, {kShape, 0}, {kSpread, 90},
+                                  {kDrift, 0}, {kSmear, 65}, {kTone, -20}, {kMix, 50}, {kQuality, 1}, {kOutput, 2.5f}});
+        program("Arp Changes", {{kScale, 2}, {kProg, 4}, {kChord, 7}, {kOrder, 1}, {kOctaves, 1}, {kSync, 1}, {kDivision, kDivisionSixteenth}, {kSize, 170}, {kPosition, 60}, {kSpray, 0},
+                                 {kShape, 80}, {kSpread, 70}, {kDrift, 0}, {kSmear, 15}, {kTail, 2500}, {kMix, 65}, {kQuality, 1}, {kOutput, 2}});
+        // Tuned Glow
+        program("Riff Machine", {{kGlow, 100}, {kGlowTone, 700}, {kGlowRing, 55}, {kGlowHold, 4}, {kScale, 8}, {kSync, 1}, {kDivision, kDivisionSixteenth}, {kSize, 150}, {kPosition, 60},
+                                  {kSpray, 60}, {kShape, 70}, {kSpread, 80}, {kDrift, 0}, {kSmear, 10}, {kTail, 2000}, {kMix, 60}});
+        program("Glass Harmonica", {{kGlow, 100}, {kGlowTone, 1300}, {kGlowRing, 95}, {kGlowHold, 9}, {kScale, 7}, {kSize, 420}, {kDensity, 24}, {kSpray, 400}, {kShape, 0}, {kSpread, 95},
+                                     {kDrift, 20}, {kSmear, 70}, {kTail, 7000}, {kLinger, 3000}, {kMix, 60}});
+        // Glide
+        program("Octave Diver", {{kGlide, 1}, {kGlideDepth, 12}, {kGlideTime, 2}, {kSize, 90}, {kDensity, 60}, {kSpray, 60}, {kShape, 5}, {kDrift, 0}, {kSmear, 40}, {kTail, 2500}, {kMix, 55}});
+        program("Wandering", {{kGlide, 3}, {kGlideDepth, 12}, {kGlideTime, 2}, {kSize, 140}, {kDensity, 45}, {kSpray, 150}, {kShape, 0}, {kDrift, 10}, {kSmear, 50}, {kSpread, 85},
+                               {kTail, 4000}, {kMix, 55}});
+
         buildBaseWindows();
         rebuildWindow(get(kShape) * 0.01f);
     }
@@ -426,6 +485,8 @@ public:
         seam_ = std::max(16, (int)(kSeamSec * sr_));
         copies_.prepare(n);
         onset_.prepare(sr_);
+        phrase_.prepare(sr_); finder_.prepare(sr_);
+        noteMap_.assign((size_t)(n >> kNoteShift), (int8_t)-1);
         reset();
     }
 
@@ -468,6 +529,13 @@ public:
         bloom_ = 0.0f; bloomNext_ = 0.0;
         rawPow_ = glowPow_ = 0.0f; glowMatch_ = 1.0f;
         swarmGlow_ = 0.0f; swarmPhase_ = 0.0; swarmWait_ = 0.0f; swarmShown_ = -1;
+        phrase_.reset(); finder_.reset();
+        std::fill(noteMap_.begin(), noteMap_.end(), (int8_t)-1);
+        note_ = -1; talking_ = waiting_ = false; ansFrom_ = 0; ansLen_ = ansPeriod_ = 1.0; ansClock_ = 0.0; duck_ = 1.0f;
+        progClock_ = 0.0; progSteps_ = 0;
+        glowCount_ = 0; glowDraw_ = 0.0f;
+        glideSeg_ = INT64_MIN; glidePhase_ = 0.0; glideStep_ = 0.0; glideFrom_ = glideTo_ = 0;
+        shownTurn_ = shownHeard_ = -1;
     }
 
     bool formatValue(int index, float v, std::string& out) override
@@ -492,6 +560,7 @@ public:
             else std::snprintf(buf, sizeof(buf), v < 1.0f ? "%.2f Hz" : "%.1f Hz", (double)v);
             break;
         case kHitLength:
+        case kGap:
             std::snprintf(buf, sizeof(buf), v < 1000.0f ? "%.0f ms" : "%.2f s", v < 1000.0f ? (double)v : (double)v * 0.001);
             break;
         case kScanSpeed:
@@ -593,17 +662,38 @@ private:
     }
 
     // ----- the next note of the chord ---------------------------------------------------------------
-    float chordNote(float room)
+    int nextChordNote(const ChordDef& c)
     {
-        const ChordDef& c = kChords[mpc::clamp(getInt(kChord), 0, kNumChords - 1)];
         const int total = c.count * (getInt(kOctaves) + 1), order = getInt(kOrder);
         int i;
         if (order == 0) i = std::min(total - 1, (int)(rng2_.nextFloat() * (float)total));
         else { chordStep_ = (chordStep_ + 1) % total; i = order == 1 ? chordStep_ : total - 1 - chordStep_; }
+        return i;
+    }
+    float chordNote(float room)
+    {
+        const ChordDef& c = kChords[mpc::clamp(getInt(kChord), 0, kNumChords - 1)];
+        const int i = nextChordNote(c);
         float st = (float)(c.notes[i % c.count] + 12 * (i / c.count));
         while (st > room && st >= 12.0f) st -= 12.0f;             // out of reach: the same note, an octave down
         return st;
     }
+
+    // ----- in key (1.3) -------------------------------------------------------------------------------
+    // How far to transpose a grain so that it lands where the key says. The sound it reads was `heard` (a MIDI note, or -1:
+    // take it for the key note). The progression and the chord move it by steps of the scale, then `ask` semitones do.
+    int inKey(int heard, int ask, int chordStep, int chordOct)
+    {
+        const int scale = mpc::clamp(getInt(kScale), 0, kNumScales - 1);
+        const ScaleDef& sc = kScales[scale]; const ScaleDef& full = kScales[sc.parent];
+        if (scale == 0) return stepFrom(full, 0, 0, progSteps_) + ask;      // no key: the note you play is the 1
+        const int root = 60 + getInt(kKey), from = stepFrom(full, root, heard < 0 ? root : heard, 0);
+        int to = stepFrom(full, root, from, progSteps_ + chordStep) + 12 * chordOct;
+        if (ask != 0) to = stepFrom(sc, root, to, stepsFor(sc, ask));
+        return to - from;
+    }
+    int noteAt(int64_t frame) const { return frame < 0 ? -1 : noteMap_[(size_t)((frame & mask_) >> kNoteShift)]; }
+    static float glideCurve(double x) { return smoothstep01((float)x); }
 
     // ----- pitch scatter --------------------------------------------------------------------------
     float scatterOffset(float range, int snap)
@@ -630,6 +720,7 @@ private:
     {
         float pitch, scatter, reverseProb, spread, posSamp, spraySamp, sizeSamp;
         int   snap;
+        bool  keyed;              // Scale, Prog or Glide is on
     };
 
     // fromCaught: read the caught moment of a Freeze/Catch that has been let go (Linger), if it still fits.
@@ -642,19 +733,57 @@ private:
         if (slot < 0) { ++skipped_; return; }
         Grain& g = grains_[slot];
 
-        float semis = bp.pitch + scatterOffset(bp.scatter, bp.snap) + driftPitch_;
-        if (getInt(kChord) > 0) semis += chordNote(36.0f - semis);
-        if (bloom_ > 0.0f && rng2_.nextFloat() < 0.85f * bloom_) semis += get(kBloomRise);
+        const float scat = scatterOffset(bp.scatter, bp.snap);
+        float semis = bp.pitch + scat + driftPitch_, slide = 0.0f;     // slide: how much further the pitch moves during the grain
+        const bool rev = rng_.nextFloat() < bp.reverseProb;
+        // Delay at the grain's centre.
+        float c = bp.posSamp + driftPos_ + bp.spraySamp * rng_.nextFloat();
+        if (!bp.keyed)
+        {
+            if (getInt(kChord) > 0) semis += chordNote(36.0f - semis);
+            if (bloom_ > 0.0f && rng2_.nextFloat() < 0.85f * bloom_) semis += get(kBloomRise);
+        }
+        else
+        {
+            const bool scaled = getInt(kScale) > 0;
+            const float lag = sp ? (float)sp->lag - 0.5f * sp->len : tailCentre >= 0.0f && !fromCaught && !frozen_ ? tailCentre : c;
+            const int heard = !scaled ? -1 : noteAt((fromCaught && !frozen_ ? lingerHead_ : frozen_ ? frozenHead_ : head_ + offset) - (int64_t)lag);
+            float asked = bp.pitch + scat;
+            if (bloom_ > 0.0f && rng2_.nextFloat() < 0.85f * bloom_) asked += get(kBloomRise);
+            const int whole = (int)std::lround(asked);
+            // Kept out of the snapping: the fine part of Pitch, and a Scatter small enough to be a detune.
+            float fine = bp.pitch - (float)std::lround(bp.pitch) + (bp.scatter <= 1.0f ? scat : 0.0f);
+            if (!scaled) fine = asked - (float)whole;
+            int step = 0, oct = 0; float plain = 0.0f;
+            const int ch = mpc::clamp(getInt(kChord), 0, kNumChords - 1);
+            if (ch > 0)
+            {
+                const ChordDef& cd = kChords[ch]; const int i = nextChordNote(cd);
+                if (scaled) { step = kChordSteps[ch][i % cd.count]; oct = i / cd.count; } else plain = (float)(cd.notes[i % cd.count] + 12 * (i / cd.count));
+            }
+            float g0 = 0.0f, g1 = 0.0f;
+            const int base = inKey(heard, whole, step, oct);
+            if (getInt(kGlide) > 0)
+            {
+                const float a = (float)(scaled ? inKey(heard, whole + glideFrom_, step, oct) - base : glideFrom_);
+                const float b = (float)(scaled ? inKey(heard, whole + glideTo_, step, oct) - base : glideTo_);
+                const double x = glidePhase_ + glideStep_ * offset;
+                g0 = a + (b - a) * glideCurve(x); g1 = a + (b - a) * glideCurve(x + glideStep_ * (sp ? sp->len : bp.sizeSamp));
+            }
+            semis = (float)base + plain + fine + driftPitch_ + g0;
+            const float high = std::max(semis, semis + g1 - g0);
+            for (float over = high; over > 36.0f && semis >= 12.0f - 36.0f; over -= 12.0f) semis -= 12.0f;
+            slide = g1 - g0;
+        }
         semis = mpc::clamp(semis, -36.0f, 36.0f);
-        const float r = std::exp2(semis * (1.0f / 12.0f));
+        slide = mpc::clamp(semis + slide, -36.0f, 36.0f) - semis;
+        const float r0 = std::exp2(semis * (1.0f / 12.0f));
+        const float r1 = slide != 0.0f ? std::exp2((semis + slide) * (1.0f / 12.0f)) : r0;
+        const float r = slide != 0.0f ? 0.5f * (r0 + r1) : r0;         // the average: how much sound the grain reads
         float len = sp ? sp->len : bp.sizeSamp;
         const float maxRead = (sp && sp->slice ? 4.0f : 1.0f) * kMaxReadSec * sr_;
         if (r * len > maxRead) len = maxRead / r;
         len = std::max(len, 16.0f);
-        const bool rev = rng_.nextFloat() < bp.reverseProb;
-
-        // Delay at the grain's centre.
-        float c = bp.posSamp + driftPos_ + bp.spraySamp * rng_.nextFloat();
         const float ext = r * len;                       // material read, in frames
         const double N = (double)bufFrames_;
         double L0, lagMin, lagMax;
@@ -723,6 +852,7 @@ private:
             }
         }
         if (sp) L0 = rev ? sp->lag - ext : sp->lag;
+        if (slide != 0.0f) { const double bow = 0.125 * std::fabs(r1 - r0) * len; lagMin += bow; lagMax -= bow; }   // a sliding grain strays this far
         if (L0 > lagMax) L0 = lagMax;
         if (L0 < lagMin) L0 = lagMin;
 
@@ -730,7 +860,8 @@ private:
         g.pos = std::fmod(g.pos, N);
         if (g.pos < 0.0) g.pos += N;
         g.pos += 2.0 * N;                                 // stays positive for any reverse run
-        g.inc = rev ? -r : r;
+        g.inc = rev ? -r0 : r0;
+        g.dinc = (rev ? r0 - r1 : r1 - r0) / len;
         g.wph = 0.0f;
         g.winc = (float)kWinLen / len;
         g.life = -1;
@@ -742,20 +873,32 @@ private:
         float gl = std::cos(th) * 1.41421356f, gr = std::sin(th) * 1.41421356f;
         if (!(fromCaught || frozen_) && gain < 1.0f) { gl *= gain; gr *= gain; }   // Tail's fade (in the pan matrix: free)
         if (level != 1.0f) { gl *= level; gr *= level; }
-        g.special = g.slice = false; g.level = 0; g.glow = 0.0f;
+        g.special = slide != 0.0f; g.slice = false; g.level = 0; g.glow = 0.0f;
         if (sp && sp->slice)
         {
             g.special = g.slice = true;
             g.fade = std::min(0.25f, 0.0015f * sr_ / len) * (float)kWinLen;
         }
-        if (r > 1.19f && getInt(kQuality) == 1) { g.special = true; g.level = r > 4.76f ? 3 : r > 2.38f ? 2 : 1; }
+        const float top = std::max(r0, r1);
+        if (top > 1.19f && getInt(kQuality) == 1) { g.special = true; g.level = top > 4.76f ? 3 : top > 2.38f ? 2 : 1; }
         const float glow = get(kGlow) * 0.01f;
         if (glow > 0.004f)
         {
             // A colour of its own: anywhere within an octave and a half of Glow Tone.
-            const float hz = std::min(0.4f * sr_, get(kGlowTone) * std::exp2(1.5f * rng2_.nextBipolar()));
+            // With Glow Hold, a few grains in a row share one; with a Scale, it is a note of the key, moving with the progression.
+            if (--glowCount_ <= 0) { glowCount_ = getInt(kGlowHold); glowDraw_ = rng2_.nextBipolar(); }
+            float want = get(kGlowTone) * std::exp2(1.5f * glowDraw_);
+            if (getInt(kScale) > 0)
+            {
+                const ScaleDef& sc = kScales[mpc::clamp(getInt(kScale), 0, kNumScales - 1)];
+                const int root = 60 + getInt(kKey), nearest = (int)std::lround(69.0f + 12.0f * std::log2(want / 440.0f));
+                int n = stepFrom(sc, root, nearest, 0);
+                if (progSteps_ != 0) n = stepFrom(sc, root, stepFrom(kScales[sc.parent], root, n, progSteps_), 0);
+                want = 440.0f * std::exp2((float)(n - 69) / 12.0f);
+            }
+            const float hz = std::min(0.4f * sr_, want);
             const float t = std::tan(kPi * hz / sr_);
-            g.special = true; g.glow = kGlowMost * glow; g.k = 1.0f / (2.0f + 10.0f * glow);
+            g.special = true; g.glow = kGlowMost * glow; g.k = 1.0f / (2.0f + 10.0f * glow + 0.5f * get(kGlowRing));
             g.a1 = 1.0f / (1.0f + t * (t + g.k)); g.a2 = t * g.a1; g.a3 = t * g.a2;
             g.s1l = g.s2l = g.s1r = g.s2r = 0.0f;
         }
@@ -818,7 +961,8 @@ private:
         }
         const float invFade = 1.0f / g.fade;
         double pos = g.pos * scale;
-        const double inc = (double)g.inc * scale;
+        double inc = (double)g.inc * scale;
+        const double dinc = (double)g.dinc * scale;
         float wph = g.wph, raw = 0.0f, lit = 0.0f;
         int k = s0;
         for (; k < s1; ++k)
@@ -845,12 +989,14 @@ private:
             l *= w; r *= w;
             wetL_[(size_t)k] += g.mLL * l + g.mRL * r;
             wetR_[(size_t)k] += g.mLR * l + g.mRR * r;
-            pos += inc;
+            pos += inc; inc += dinc;
             wph += g.winc;
             if (wph >= (float)kWinLen) { g.active = false; ++k; break; }
         }
         rawPow_ += raw; glowPow_ += lit;
-        g.pos += (double)g.inc * (double)(k - s0);
+        const double did = (double)(k - s0);
+        g.pos += (double)g.inc * did + 0.5 * (double)g.dinc * did * (did - 1.0);
+        g.inc += g.dinc * (float)did;
         g.wph = wph;
     }
 
@@ -904,6 +1050,9 @@ private:
         const double divSamp = std::max(16.0, (double)divBeats * spb);
         const float density = get(kDensity);
         moveBloom(n, spb, tr);
+        bp.keyed = getInt(kScale) > 0 || getInt(kProg) > 0 || getInt(kGlide) > 0;
+        moveProg(n, spb, tr, playing, ppq0);
+        moveGlide(n, spb, tr, playing, ppq0);
         if (bloom_ > 0.0f)
         {
             bp.sizeSamp *= 1.0f + 0.6f * bloom_;
@@ -931,8 +1080,8 @@ private:
                 if (!g.active || g.inc <= 0.0f) continue;
                 double lag = std::fmod(H - g.pos, N);
                 if (lag < 0.0) lag += N;
-                const int life = std::max(0, (int)((lag - 3.0) / (double)g.inc));
                 const int remaining = (int)(((float)kWinLen - g.wph) / g.winc) + 1;
+                const int life = std::max(0, (int)((lag - 3.0) / (double)(g.inc + std::max(0.0f, g.dinc * (float)remaining))));
                 if (life < remaining) g.life = life;
             }
         }
@@ -1033,6 +1182,11 @@ private:
             copies_.update(b, mask_, head_ + n);
         }
 
+        // ---- Scale: which note is this? Answer: have they stopped? ------------------------------------
+        findNote(inL, inR, n);
+        const int answer = frozen_ ? 0 : getInt(kAnswer);
+        const int answerAt = listenForPhrase(inL, inR, n, answer, spb, tr, playing, ppq0);
+
         // ---- Hits: listen for the start of a hit, and line up its burst ------------------------------
         const int hits = getInt(kHits);
         if (hits > 0)
@@ -1071,6 +1225,7 @@ private:
         if (sync != wasSync_ || (sync && playing != wasPlaying_)) { nextTrig_ = 0.0; lastSyncIdx_ = INT64_MIN; }
         wasSync_ = sync;
         wasPlaying_ = playing;
+        if (answerAt >= 0 && !(sync && playing)) nextTrig_ = (double)answerAt;       // the first grain comes in with the answer
         if (sync && playing)
         {
             // Grains on every Division boundary of the song position, on the nearest sample. A boundary
@@ -1127,6 +1282,27 @@ private:
                 const float env = x >= 1.0f ? 0.0f : 0.5f + 0.5f * std::cos(kPi * x);
                 fromCaught = rng_.nextFloat() < env;
             }
+            double phraseLag = 0.0;
+            if (answer > 0 && !fromCaught)
+            {
+                // Answer: grains come from the phrase you just finished, a playhead running through it.
+                if (!talking_) return;
+                const double age = ansClock_ + at;
+                if (age < 0.0) return;
+                const double turn = std::floor(age / ansPeriod_), into = age - turn * ansPeriod_;
+                float level = std::pow(ansKeep_, (float)turn);
+                double x = into;
+                if (scan) x = std::fabs(scanSpeed) < 0.005 ? 0.15 * ansLen_ : scanSpeed < 0.0 ? ansLen_ - 1.0 + into * scanSpeed : into * scanSpeed;
+                if (level < 0.03f || x < 0.0 || x >= ansLen_) return;
+                if (mayBeSlice && shuffle && answerSlice(at, x, divSamp, bp, cloud * level)) return;
+                phraseLag = (double)(head_ + at - ansFrom_) - x + 0.5 * bp.spraySamp;
+                const double edge = (double)bufFrames_ - (double)maxBlock_ - 5.0 * sr_ - phraseLag;     // about to be recorded over
+                if (edge < 0.0) return;
+                level *= std::min(1.0f, (float)edge / sr_);
+                const float centre = (float)std::max(0.0, phraseLag - bp.spraySamp * rng2_.nextFloat());
+                if (cloud > 0.0f) spawn(at, bp, false, centre, 1.0f, nullptr, cloud * level);
+                return;
+            }
             if (mayBeSlice && shuffle && slice(at, idx, fromCaught, divBeats, divSamp, bp, tr, cloud)) return;
             double scanLag = 0.0;
             if (scan)
@@ -1181,6 +1357,7 @@ private:
             scanCaught_ = scanAt(scanCaught_ - scanSpeed * n, scanCaughtLen);
         }
         playPending(n, bp);
+        if (talking_) ansClock_ += n;
         if (lingerActive_)
         {
             lingerElapsed_ += n;
@@ -1220,6 +1397,11 @@ private:
         const float inv = 1.0f / (float)n;
         const float dStep = (dryT - dryCur_) * inv, wStep = (wetT - wetCur_) * inv, oStep = (outT - outCur_) * inv;
 
+        // Trade: while you play, the answer gives way.
+        const bool ducking = answer > 0 || duck_ < 1.0f;
+        const float tradeDown = 1.0f - std::exp(-1.0f / (0.004f * sr_)), tradeUp = 1.0f - std::exp(-1.0f / (0.12f * sr_));
+        const float duckT = answer > 0 ? 1.0f - get(kTrade) * 0.01f * std::min(1.0f, 12.0f * follow_) : 1.0f;
+
         float peak = 0.0f;
         for (int k = 0; k < n; ++k)
         {
@@ -1240,6 +1422,11 @@ private:
             fbR_[(size_t)k] = r;
             peak = std::max(peak, std::max(std::fabs(l), std::fabs(r)));
 
+            if (ducking)
+            {
+                duck_ += (duckT < duck_ ? tradeDown : tradeUp) * (duckT - duck_);
+                l *= duck_; r *= duck_;
+            }
             const float xl = inL ? inL[k] : 0.0f;          // read the input before writing the output
             const float xr = inR ? inR[k] : 0.0f;
             dryCur_ += dStep; wetCur_ += wStep; outCur_ += oStep;
@@ -1248,6 +1435,7 @@ private:
             outL[k] = ceiling(yl);
             if (outR) outR[k] = ceiling(yr);
         }
+        if (answer == 0 && duck_ > 0.9999f) duck_ = 1.0f;
         normCur_ = normTarget;
         dryCur_ = dryT; wetCur_ = wetT; outCur_ = outT;
         // A chunk shorter than the feedback buffer leaves stale samples past n: clear them.
@@ -1263,6 +1451,7 @@ private:
         fbGuard_ += (guardT < fbGuard_ ? 0.5f : 0.05f) * (guardT - fbGuard_);
 
         showSwarm(n, peak);
+        showTurn(answer);
         clock_ += n;
 
         // ---- advance the write head --------------------------------------------------------------
@@ -1298,6 +1487,137 @@ private:
     static double barBeats(const mpc::Transport& tr)
     {
         return tr.timeSigNumerator > 0 && tr.timeSigDenominator > 0 ? 4.0 * tr.timeSigNumerator / tr.timeSigDenominator : 4.0;
+    }
+
+    // ----- 1.3: the progression, Glide, the note finder and Answer ----------------------------------------
+    // Both follow the song position while it plays, and the song's tempo while it doesn't.
+    void moveProg(int n, double spb, const mpc::Transport& tr, bool playing, double ppq0)
+    {
+        const int p = mpc::clamp(getInt(kProg), 0, kNumProgs - 1);
+        if (p == 0) { progSteps_ = 0; progClock_ = 0.0; return; }
+        const double beats = barBeats(tr) * (double)kProgBars[mpc::clamp(getInt(kProgLen), 0, 3)];
+        // by the end of the block, so a grain on the downbeat is already on the new chord
+        const double at = playing ? ppq0 + (double)n / spb : progClock_;
+        progSteps_ = kProgs[p].steps[(int)(((int64_t)std::floor(at / beats + 1e-6) % 4 + 4) % 4)];
+        progClock_ = playing ? 0.0 : progClock_ + (double)n / spb;
+    }
+    void moveGlide(int n, double spb, const mpc::Transport& tr, bool playing, double ppq0)
+    {
+        const int kind = getInt(kGlide);
+        if (kind == 0) { glideSeg_ = INT64_MIN; glidePhase_ = 0.0; glideFrom_ = glideTo_ = 0; return; }
+        const int t = mpc::clamp(getInt(kGlideTime), 0, 5);
+        const double beats = t < 2 ? (double)(1 + t) : barBeats(tr) * (double)(1 << (t - 2));
+        glideStep_ = 1.0 / (beats * spb);
+        int64_t seg = glideSeg_ == INT64_MIN ? 0 : glideSeg_;
+        if (playing) { const double x = ppq0 / beats, f = std::floor(x + 1e-9); seg = (int64_t)f; glidePhase_ = std::max(0.0, x - f); }
+        else { glidePhase_ += glideSeg_ == INT64_MIN ? 0.0 : glideStep_ * n; if (glidePhase_ >= 1.0) { glidePhase_ -= std::floor(glidePhase_); ++seg; } }
+        const int depth = getInt(kGlideDepth);
+        if (kind < 3)
+        {   // a tide: out over one pass, back over the next
+            const int reach = kind == 1 ? -depth : depth; const bool back = (seg & 1) != 0;
+            glideFrom_ = back ? reach : 0; glideTo_ = back ? 0 : reach;
+        }
+        else if (seg != glideSeg_)
+        {   // somewhere new every pass, from wherever the last one ended
+            static const int jumps[6] = {2, 5, 7, 12, 19, 24};
+            int list[13], c = 0; list[c++] = 0;
+            for (int j : jumps) if (j <= depth) { list[c++] = j; list[c++] = -j; }
+            if (c == 1) { list[c++] = depth; list[c++] = -depth; }
+            glideFrom_ = glideTo_;
+            int i = (int)((hashBipolar(seg, 3u) * 0.5f + 0.5f) * (float)c) % c;
+            if (list[i] == glideFrom_) i = (i + 1) % c;
+            glideTo_ = list[i];
+        }
+        glideSeg_ = seg;
+    }
+    void findNote(const float* l, const float* r, int n)
+    {
+        if (getInt(kScale) == 0) { note_ = -1; return; }
+        if (frozen_) return;
+        for (int k = 0; k < n; ++k) finder_.push(0.5f * ((l ? l[k] : 0.0f) + (r ? r[k] : 0.0f)));
+        int found; int64_t age;
+        int64_t from = head_;
+        if (finder_.work(std::max(12, n / 5), found, age) && found >= 0) { if (found != note_) from = std::max<int64_t>(0, head_ + n - age); note_ = found; }
+        for (int64_t c = from >> kNoteShift; c <= (head_ + n - 1) >> kNoteShift; ++c) noteMap_[(size_t)(c & (int64_t)(noteMap_.size() - 1))] = (int8_t)note_;
+    }
+    // Returns where in this chunk an answer starts, or -1.
+    int listenForPhrase(const float* l, const float* r, int n, int answer, double spb, const mpc::Transport& tr, bool playing, double ppq0)
+    {
+        if (answer == 0) { if (talking_ || waiting_ || phrase_.playing) { talking_ = waiting_ = false; phrase_.reset(); } return -1; }
+        const float sense = get(kListen) * 0.01f, gap = get(kGap) * 0.001f * sr_;
+        phrase_.setSense(sense);
+        const double unit = answer == 3 ? barBeats(tr) : 1.0;
+        int at = -1;
+        for (int k = 0; k < n; ++k)
+        {
+            const float x = std::max(std::fabs(l ? l[k] : 0.0f), std::fabs(r ? r[k] : 0.0f));
+            if (!phrase_.process(x, head_ + k, sense, gap, sr_)) continue;
+            waiting_ = true; nextFrom_ = std::max<int64_t>(0, phrase_.start); nextLen_ = (double)(phrase_.end - nextFrom_);
+            onGrid_ = answer > 1 && playing;
+            startPpq_ = onGrid_ ? std::ceil((ppq0 + (double)k / spb) / unit - 1e-6) * unit : 0.0;
+            at = k;
+        }
+        if (waiting_)
+        {
+            int start = std::max(0, at);
+            if (onGrid_ && playing)
+            {
+                const double wait = (startPpq_ - ppq0) * spb;
+                if (wait >= (double)n && startPpq_ - ppq0 <= unit * 1.01) start = -1;       // not yet (a song that jumped starts it at once)
+                else if (wait < (double)n) start = std::max(start, (int)std::lround(wait));
+            }
+            if (start >= 0)
+            {
+                start = std::min(start, n - 1);
+                waiting_ = false; talking_ = true;
+                ansFrom_ = nextFrom_; ansLen_ = std::max(64.0, nextLen_); ansClock_ = -(double)start;
+                // In time, it comes round again on the beat or the bar too.
+                const double u = unit * spb, speed = getBool(kScan) ? std::max(0.05, std::fabs((double)get(kScanSpeed) * 0.01)) : 1.0;
+                ansPeriod_ = ansLen_ / speed;
+                if (onGrid_) ansPeriod_ = std::max(1.0, std::ceil(ansPeriod_ / u - 0.12)) * u;
+                at = start;
+            }
+            else at = -1;
+        }
+        else at = -1;
+        const float rep = get(kRepeats) * 0.01f;
+        ansKeep_ = rep < 0.005f ? 0.0f : 0.15f + 0.85f * rep;
+        if (talking_)
+        {
+            const double turns = std::floor((ansClock_ + n) / ansPeriod_);
+            if (turns > 0.0 && std::pow(ansKeep_, (float)turns) < 0.03f) talking_ = false;
+            if ((double)(head_ - ansFrom_) - ansLen_ > (double)bufFrames_ - 5.0 * sr_) talking_ = false;
+        }
+        return at;
+    }
+    // Shuffle inside an answer: the phrase itself is cut on the Divisions.
+    bool answerSlice(int at, double x, double divSamp, const BlockParams& bp, float level)
+    {
+        const int count = std::max(1, (int)std::ceil(ansLen_ / divSamp - 0.1));
+        const float amount = get(kShuffle) * 0.01f;
+        int j = std::min(count - 1, (int)(x / divSamp + 0.01));
+        const bool swapped = rng2_.nextFloat() < amount;
+        if (swapped) j = std::min(count - 1, (int)(rng2_.nextFloat() * (float)count));
+        const int parts = swapped && rng2_.nextFloat() < 0.7f * (amount - 0.5f) ? (rng2_.nextFloat() < 0.5f ? 2 : 4) : 1;
+        Special sp;
+        const int64_t src = ansFrom_ + (int64_t)std::llround(j * divSamp);
+        sp.lag = (double)(head_ + at - src); sp.slice = true; sp.len = (float)(divSamp / parts) + 0.0015f * sr_;
+        if (sp.lag > (double)bufFrames_ - (double)maxBlock_ - 5.0 * sr_) return true;
+        if (level > 0.0f) spawn(at, bp, false, -1.0f, 1.0f, &sp, level / normCur_);
+        for (int k = 1; k < parts; ++k)
+        {
+            Pending p;
+            p.at = clock_ + at + (int64_t)std::llround(divSamp * k / parts);
+            p.src = src; p.gain = level; p.len = sp.len; p.slice = true;
+            addPending(p);
+        }
+        return true;
+    }
+    void showTurn(int answer)
+    {
+        const int t = answer == 0 ? 0 : phrase_.playing ? 1 : waiting_ ? 2 : talking_ ? 3 : 0, h = note_ < 0 ? 0 : 1 + note_ % 12;
+        if (t != shownTurn_) { shownTurn_ = t; set(kTurn, (float)t); notifyHostParameterChanged(kTurn); }
+        if (h != shownHeard_) { shownHeard_ = h; set(kHeard, (float)h); notifyHostParameterChanged(kHeard); }
     }
 
     // ----- grains that are due later: Hits bursts and Shuffle's repeats -----------------------------
@@ -1459,6 +1779,19 @@ private:
     float bloom_ = 0.0f; double bloomNext_ = 0.0;
     float rawPow_ = 0.0f, glowPow_ = 0.0f, glowMatch_ = 1.0f;
     float swarmGlow_ = 0.0f, swarmWait_ = 0.0f; double swarmPhase_ = 0.0; int swarmShown_ = -1;
+
+    // 1.3
+    static constexpr int kNoteShift = 10;      // the note map keeps one note per 1024 frames, aligned with the buffer
+    NoteFinder finder_; std::vector<int8_t> noteMap_; int note_ = -1;
+    PhraseDetector phrase_;
+    bool talking_ = false, waiting_ = false, onGrid_ = false;
+    int64_t ansFrom_ = 0, nextFrom_ = 0;
+    double ansLen_ = 1.0, ansPeriod_ = 1.0, ansClock_ = 0.0, nextLen_ = 1.0, startPpq_ = 0.0;
+    float ansKeep_ = 0.0f, duck_ = 1.0f;
+    double progClock_ = 0.0; int progSteps_ = 0;
+    int glowCount_ = 0; float glowDraw_ = 0.0f;
+    int64_t glideSeg_ = INT64_MIN; double glidePhase_ = 0.0, glideStep_ = 0.0; int glideFrom_ = 0, glideTo_ = 0;
+    int shownTurn_ = -1, shownHeard_ = -1;
 
     float winHann_[kWinLen + 1], winFlat_[kWinLen + 1], winPerc_[kWinLen + 1];
     float win_[kWinLen + 1];

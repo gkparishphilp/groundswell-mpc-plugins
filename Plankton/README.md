@@ -13,6 +13,11 @@ sits still. **Feedback** writes the cloud back into the buffer for textures that
 melts the grains into a wash. With **Sync** on, grains land on the song's grid for rhythmic stutters instead of
 free clouds.
 
+**New in 1.3:** **Answer** waits until you finish a phrase and plays it back as grains, on the beat or the bar. **Scale** keeps
+chords, pitches and the glow in your key, and **Prog** moves them through a progression. **Glow Ring** and **Glow Hold** turn
+the glow into riffs. **Glide** slides the whole cloud. 35 programs. All of it starts switched off, and songs made with 1.2
+sound exactly the same. Most of these ideas come from Tidepools.
+
 **New in 1.2:** **Scan** (granular time-stretch), **Chords**, **Hits** (bursts thrown off by what you play), **Shuffle**
 (beat slices), **Glow** (a filter on every grain), **Bloom** (a button to hold), a **Clean** quality for grains pitched
 up, 24 programs, and the standard layout with a glowing swarm. All of it starts switched off: songs made with 1.1 sound
@@ -84,6 +89,26 @@ in ─┬───────────────────────�
 - **Sync** fires a grain on every Division of the song position, on the nearest sample, whatever the block
   size. While the transport is stopped, it runs free at the song tempo. Drift's wander follows the song
   position too, so a loop drifts the same way every time round.
+
+## New in 1.3
+
+- **Answer** (Now, Beat, Bar) turns the cloud into a conversation. It is silent while you play. Once you have been quiet for
+  **Gap**, it plays the phrase back in order as grains, starting at once, on the next beat or on the next bar. **Repeats** sets how
+  much is left each time round (0 is one reply); on Beat and Bar the repeats stay in time too. **Trade** ducks the reply when
+  you play again. **Listen** is how readily it decides you have stopped: turn it up for pads, strings and long releases. A
+  phrase lasts at most 6 s (1.2 s with Listen at 100 %), and a note that never stops is answered at that point. Even with
+  Repeats at 100 % the reply ends after about 20 s, when the phrase would be recorded over. Position and Tail don't apply. **Shuffle**
+  (with Sync) rearranges the phrase, and **Scan** changes its speed: -100 % with Reverse at 100 % plays it backwards.
+- **Scale and Key** listen for the note you play and transpose it by steps of the scale. A triad is then major or minor
+  as the key has it, and Pitch +4 is the third that belongs there. Pitch, Scatter, Chord, Bloom Rise and Glide all follow. It hears
+  **single notes**: on a chord it picks one note or none, and a sound without a note (drums) is treated as the key note. The KEY page shows
+  what it hears. Scatter up to 1 st stays a free detune.
+- **Prog** moves the cloud through a progression, one step per **Prog Length**, in time with the song. With Scale off it counts from the
+  note you play, as if that were the 1 of a major key.
+- **Glow Ring** makes the glow filters ring like struck glass, and **Glow Hold** gives several grains in a row the same one, so a shimmer
+  becomes a riff. With a Scale on, every colour is a note of the key.
+- **Glide** slides the whole cloud by up to **Glide Depth**: Down and Up go out over one **Glide Time** and back over the next. Mixed
+  picks a new interval each time and slides there from the last one.
 
 ## New in 1.2
 
@@ -159,6 +184,22 @@ Ids and order are permanent: projects remember parameters by them.
 | 39 | Bloom Rise | ±24 st (+12) | How far it climbs |
 | 40 | Quality | Normal / Clean | Clean: no fold-back on grains pitched up |
 | 41 | Swarm | display | The swarm on the panel |
+| 42 | Answer | Off / Now / Beat / Bar | Wait until you stop, then play the phrase back |
+| 43 | Gap | 40 ms … 1.5 s (220 ms) | How long you must be quiet |
+| 44 | Repeats | 0 … 100 % (40) | How much is left each time round |
+| 45 | Trade | 0 … 100 % (60) | How far the answer ducks while you play |
+| 46 | Listen | 0 … 100 % (50) | How readily it decides you have stopped |
+| 47 | Key | C … B | The key of the song |
+| 48 | Scale | Off, Major, Minor, Dorian, Mixolydian, Phrygian, Harm Minor, Penta Maj, Penta Min | Everything keeps to it |
+| 49 | Prog | Off, 1-6-4-5 … 1-4-6-5 | Move through a progression |
+| 50 | Prog Length | ½, 1, 2, 4 bars (1) | How long each step lasts |
+| 51 | Glow Ring | 0 … 100 % (0) | How long the glow filters ring |
+| 52 | Glow Hold | 1 … 12 (1) | How many grains share one colour |
+| 53 | Glide | Off / Down / Up / Mixed | The whole cloud slides |
+| 54 | Glide Depth | 1 … 24 st (12) | How far |
+| 55 | Glide Time | 1/4 … 8 bars (1 bar) | How long each slide takes |
+| 56 | Turn | display | Whose turn it is, on the ANSWER page |
+| 57 | Heard | display | The note it hears, on the KEY page |
 
 Pitch, Scatter, Reverse, Size, Spread and position are fixed when a grain is born, so moving a knob changes the
 grains that follow, not the ones already sounding. That keeps knob moves smooth.
@@ -171,7 +212,10 @@ Its swarm lights up with the number of grains sounding, drifts while the cloud i
 | Page | Q-Link banks |
 |---|---|
 | **CLOUD** | Hold: Catch, Bloom, Freeze, Bloom Time. Grains: Size, Density, Position, Spray. Cloud: Tail, Linger, Smear, Mix |
-| **PITCH** | Pitch: Pitch, Scatter, Snap, Reverse. Chord: Chord, Order, Octaves, Bloom Rise. Colour: Glow, Glow Tone, Tone, Quality |
+| **ANSWER** | Answer: Answer, Repeats, Trade, Gap. Listening: Listen |
+| **PITCH** | Pitch: Pitch, Scatter, Snap, Reverse. Chord: Chord, Order, Octaves, Bloom Rise. Glide: Glide, Glide Depth, Glide Time |
+| **KEY** | Key: Key, Scale, Prog, Prog Length |
+| **GLOW** | Glow: Glow, Glow Tone, Glow Ring, Glow Hold. Colour: Tone, Quality |
 | **MOVE** | Scan: Scan, Scan Speed, Scan Length, Feedback. Drift: Drift, Drift Rate, Shape, Spread |
 | **RHYTHM** | Beat: Sync, Division, Shuffle, Cloud. Hits: Hits, Hit Grains, Hit Length, Hit Sense. Level: Output |
 
@@ -211,6 +255,19 @@ while something is playing.
 | Glow Worms | 7 s | 3 s | Long, low, glowing grains |
 | Rising Tide | 3 s | Off | Gentle until you hold Bloom: four bars up an octave |
 | Undertow Pull | 4 s | Off | Hold Bloom to sink an octave over a bar |
+| Call and Answer | – | Off | Your phrase comes back on the next beat |
+| Trading Bars | – | Off | Bar for bar: it fills every gap and stops when you play |
+| Chopped Reply | – | Off | Your phrase, cut into 1/16s and rearranged |
+| Ebb Tide | – | Off | Your phrase backwards, at 60 % speed |
+| One Finger | 5 s | 2.5 s | Play single notes in C major, get 7th chords |
+| Backing Part | – | Off | One phrase becomes a C minor 1-6-4-5 that goes on behind you |
+| Arp Changes | 2.5 s | Off | An arpeggio following 1-6-7-1 in C minor |
+| Riff Machine | 2 s | Off | Four ringing 1/16s to a note, C minor pentatonic |
+| Glass Harmonica | 7 s | 3 s | Long, slow, ringing notes in C major pentatonic |
+| Octave Diver | 2.5 s | Off | Down an octave over a bar, and back |
+| Wandering | 4 s | Off | A new interval every bar |
+
+The programs with a key are all in C: set **Key** and **Scale** to your song.
 
 ## Tips
 
@@ -258,7 +315,7 @@ Tone and full Spread on:
 The MPC's ARM cores are roughly ten times slower than the desktop by the siblings' measurements, so estimate
 about 1 % of one MPC core at the default, 2 % busy and 6–8 % at the absolute maximum. These estimates have
 **not been measured on hardware**. With everything new switched on and 48 glowing grains sounding, it takes 1.1 % of the
-desktop core, so perhaps 11 % of an MPC core. The cost grows with the number of grains sounding at once (Density × Size),
+desktop core, so perhaps 11 % of an MPC core (1.4 % and 14 % with 1.3's additions on top). Listening for the note (Scale on) takes 0.13 %. The cost grows with the number of grains sounding at once (Density × Size),
 up to the cap of 48. Above that, triggers are skipped, so nothing is cut off and the cloud just stops getting
 denser. Every pow, exp and cos runs once per grain at its birth, and filter coefficients once per block. The
 per-sample work is a window-table lookup, two Hermite reads and a 2×2 pan per grain. Tail adds a level
@@ -268,7 +325,7 @@ Clean copies take 15 MB at 44.1/48 kHz (30 MB at 96 kHz).
 ## What is not in this version
 
 - **Normal quality folds back on big upward shifts**, as it always did, so that 1.1 songs stay the same. Use Clean.
-- **Chord doesn't know your key.** It transposes everything by fixed steps; Conch is the one that listens.
+- **Scale hears one note at a time.** It doesn't work out the chords in a mix, or the key of your song; Conch does that.
 - **Hits needs a clear start.** Soft swells don't trigger it, and hits closer than 70 ms count as one.
 - **Free timing jitter is fixed at ±20 %**, so dense clouds don't buzz at the grain rate. There is no control
   for perfectly regular free grains (use Sync for those).
@@ -289,7 +346,7 @@ Clean copies take 15 MB at 44.1/48 kHz (30 MB at 96 kHz).
 
 ## Testing
 
-`tests/planktontest.cpp` renders through the plugin offline and checks it sample by sample (94 checks; log in
+`tests/planktontest.cpp` renders through the plugin offline and checks it sample by sample (124 checks; log in
 `build/planktontest.log`):
 
 ```
@@ -328,7 +385,11 @@ tests/build/planktontest            # also writes build/plankton-demo.wav
   on the beat, the loop running on at low Shuffle, the frozen bar repeating; Glow's level; Clean's fold-back; Bloom's level and
   landing on every program with drums and pad; no clicks; no button saved as held; the swarm; random settings.
 
-The SDK's host simulator passes (with one expected warning: Swarm is a display, so it is not saved) at 44.1, 48 and 96 kHz, with blocks of 32 and 512, and with the
+- **1.3**: when an answer starts and ends, at three tempos and block sizes; that it only uses the phrase; repeats, Trade, Shuffle
+  and Scan inside it; every note from E1 to C6 heard correctly on three waveforms; the right triad on every step of the key; the
+  progression on the bar lines; the glow's notes and groups; Glide's intervals and landings; no clicks with Freeze pressed throughout.
+
+The SDK's host simulator passes (with one expected warning: Swarm, Turn and Heard are displays, so they are not saved) at 44.1, 48 and 96 kHz, with blocks of 32 and 512, and with the
 transport playing.
 
 ### Demo

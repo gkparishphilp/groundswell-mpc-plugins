@@ -14,7 +14,9 @@
   "background": "bg.png",
   "side": "side.png",
   "internal": [
-    "Swarm"
+    "Swarm",
+    "Turn",
+    "Heard"
   ],
   "pages": [
     {
@@ -67,6 +69,46 @@
       ]
     },
     {
+      "name": "ANSWER",
+      "art": [
+        {
+          "image": "swarm.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 300,
+          "param": "Swarm",
+          "frames": 30
+        },
+        {
+          "image": "turn.png",
+          "x": 1034,
+          "y": 560,
+          "w": 220,
+          "h": 48,
+          "param": "Turn",
+          "frames": 4
+        }
+      ],
+      "banks": [
+        {
+          "name": "Answer",
+          "controls": [
+            "Answer",
+            "Repeats",
+            "Trade",
+            "Gap"
+          ]
+        },
+        {
+          "name": "Listening",
+          "controls": [
+            "Listen"
+          ]
+        }
+      ]
+    },
+    {
       "name": "PITCH",
       "art": [
         {
@@ -105,10 +147,75 @@
           ]
         },
         {
-          "name": "Colour",
+          "name": "Glide",
+          "controls": [
+            "Glide",
+            "Glide Depth",
+            "Glide Time"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "KEY",
+      "art": [
+        {
+          "image": "swarm.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 300,
+          "param": "Swarm",
+          "frames": 30
+        },
+        {
+          "image": "heard.png",
+          "x": 1034,
+          "y": 560,
+          "w": 220,
+          "h": 48,
+          "param": "Heard",
+          "frames": 13
+        }
+      ],
+      "banks": [
+        {
+          "name": "Key",
+          "controls": [
+            "Key",
+            "Scale",
+            "Prog",
+            "Prog Length"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "GLOW",
+      "art": [
+        {
+          "image": "swarm.png",
+          "x": 1024,
+          "y": 76,
+          "w": 240,
+          "h": 300,
+          "param": "Swarm",
+          "frames": 30
+        }
+      ],
+      "banks": [
+        {
+          "name": "Glow",
           "controls": [
             "Glow",
             "Glow Tone",
+            "Glow Ring",
+            "Glow Hold"
+          ]
+        },
+        {
+          "name": "Colour",
+          "controls": [
             {
               "param": "Tone",
               "polarity": "bipolar"
