@@ -239,7 +239,7 @@ public:
         i.name = "Wavetable Synth";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'q', 'J', '3');   // == "uid" in plugin.json. Never change.
-        i.version = 1600;
+        i.version = 1610;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;

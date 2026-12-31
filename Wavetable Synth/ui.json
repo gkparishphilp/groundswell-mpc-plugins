@@ -207,6 +207,7 @@
     },
     {
       "name": "MODS",
+      "key": 2,
       "banks": [
         {
           "name": "LFO 1",
@@ -239,6 +240,7 @@
     },
     {
       "name": "MATRIX",
+      "key": 2,
       "banks": [
         {
           "name": "Source",
@@ -287,6 +289,7 @@
     },
     {
       "name": "FX",
+      "key": 2,
       "banks": [
         {
           "name": "Chorus",

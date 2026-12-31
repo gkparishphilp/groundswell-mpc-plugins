@@ -10,6 +10,11 @@ song), a small mod matrix and **Drift** keep it moving. One **Colour** knob move
 together, so a single Q-Link sweeps the whole sound. It is meant to be an everyday synth: leads,
 pads, plucks, basses, keys and evolving textures.
 
+## New in 1.6.1
+
+MODS, MATRIX and FX, the tabs every Groundswell synth shares, are now a group of their own on the MPC's second function
+key, so this synth's own tabs fit without scrolling. **Unison** and **Bend Range** are knobs now: as dropdowns they did nothing in grovr. The sound and saved songs are unchanged.
+
 ## New in 1.6
 
 **Four programs that keep evolving across notes**, for patterns and loops: **Slow Dawn Free**, **Sinking Light Free**,
@@ -147,8 +152,8 @@ vowels.
 
 ## The panel
 
-Eight pages of up to three rows, four controls to a row; each row is one bank of four Q-Links. The arrows beside the
-tabs step through the pages. The MPE settings are on the MPC's second function key.
+Eight pages of up to three rows, four controls to a row; each row is one bank of four Q-Links. The first five are on the
+first function key, and MODS, MATRIX and FX on the second. The MPE button in the header opens the MPE settings.
 
 `art/make_art.py` draws the backdrop and the side picture in code (`assets/`). Run it before `tools/build.py`. The
 Sounds mode tile and Track Edit icon come from the side picture:
@@ -190,7 +195,7 @@ Reverb Tone, Pre-delay. These are deliberately light. Seaglass, Undertow and Whi
 Mod wheel (CC1), sustain pedal (CC64), pitch bend, channel and poly aftertouch, and all-notes-off are
 handled.
 
-**MPE** (the second function key): MIDI Settings (MPE On, Zone, Channels, Bend
+**MPE** (the MPE button in the header): MIDI Settings (MPE On, Zone, Channels, Bend
 Range +/-, Param Lock) and MPE Performance (Press, Slide, Param Lock). See below.
 
 ## Modulation and effects
@@ -230,7 +235,7 @@ slid on its own while the others stay put:
 **Turning it on.** MPE must be on for the **track** on the MPC, so that the MPC sends each note on its own
 channel. When you put Wavetable Synth on a track whose MPE is on, the MPC switches Wavetable Synth's MPE on and sets its
 zone, channels and bend range to match. If you turn the track's MPE on later, or load a project from before
-1.2, open the **MPE** page (the second function key) and switch **MPE On** yourself. Use the
+1.2, open the **MPE** page (the MPE button in the header) and switch **MPE On** yourself. Use the
 same zone as the track. **Param Lock** keeps these settings when you change programs. The programs never
 change them anyway, because they only hold the synth's own settings.
 

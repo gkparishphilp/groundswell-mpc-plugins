@@ -1,7 +1,7 @@
 {
   "name": "Wavetable Synth",
   "manufacturer": "Groundswell",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "sdk-version": "1.2",
   "format": "vst2",
   "kind": "instrument",
