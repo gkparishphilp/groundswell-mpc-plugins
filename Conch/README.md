@@ -7,6 +7,10 @@ or the key. Put it on a drum loop and every hit comes out as pitched, in-key ton
 and it adds a singing, harmonic halo. It processes the track's own audio (nothing is played on top),
 so it works the same on drums, a sample, a submix or the master.
 
+## New in 1.2.1
+
+**Spread** and **My Chords** are knobs now: as dropdowns they did nothing in grovr. The sound and saved songs are unchanged.
+
 ## New in 1.2
 
 - **Strum** (Up, Down, Random; **Strum Time** 10 ms to 1 s): each hit rolls through the chord, from a quick strum to a slow
