@@ -1,16 +1,20 @@
 # Bearings
 
-Places a sound around your head and moves it there. **Made for headphones.** Put one on a track (or on a pad, if
+Places a sound around your head and moves it there. **Made for headphones**, with a mode for speakers. Put one on a track (or on a pad, if
 your MPC offers External Plugins in a pad's insert slots) and it sets where that sound is: in front, beside you or
 behind you, close up or far away, a little above or below. It can also send the sound round a path, locked to the
 song: an orbit round your head, a figure 8, a pendulum, a ping-pong, a slow drift, a tide that comes towards you
 and goes back, a fly-by, or a step or scatter that jumps on every hit. Its echoes can travel too: each repeat
 comes back from a new direction.
 
+New in 2.1: real **places** with walls, a **Speakers** mode, two buttons to hold (**Whirl** and **Send Away**),
+**Dance** patterns, a **Flock** of up to four copies, and a panel with a height scale beside the globe. Songs made
+with 2.0 sound exactly the same.
+
 An effect, by Groundswell. MIT licence.
 
-On speakers you still get the left/right placement, distance and room, but the sense of a sound behind you or
-above you mostly disappears. That is true of every binaural plugin.
+On speakers with **Listen On** at Phones, you still get the left/right placement, distance and room, but the sense
+of a sound behind you or above you mostly disappears. Speakers mode (below) brings back the width, not the behind.
 
 ## How it works
 
@@ -74,6 +78,56 @@ they circle you in formation (programs *Formation A/B/C*).
 
 Step and Scatter ignore the clock and react to hits instead. The hit detector listens to the input, and
 **Hit Sens** sets how readily it fires.
+
+### Whirl and Send Away: hold them
+
+- **Whirl** spirals the sound in to about half a metre and spins it round you, faster and faster, up to **Whirl
+  Speed** turns a second after **Whirl Time**. Let go and it slows down and stops exactly where it began, over
+  **Return**.
+- **Send Away** makes the sound fly off to 10 m and dissolve until only the room is left, over **Away Time** (it
+  borrows some Room if yours is turned down). Let go and it rushes back over **Return**, with a rise in pitch. Set
+  Away Time long and Return short for a drop.
+
+Both work on top of any path. A song never saves a held button.
+
+### Dance
+
+Steps the sound round you in a sixteen-step pattern, in time with the song, in place of the Path: *Answer* (left,
+then right), *Corners*, *Front-Back*, *Stairs* (once round, moving away), *Ripple* (front to back on both sides),
+*Gallop* (three, three, two), *Near-Far* and *Shuffle*. **Dance Step** is the length of a step, **Dance Size** how far
+round it goes, Reach how far in and out, and Glide how sharp the jumps are. Sync does not matter: Dance always keeps
+the song's time.
+
+### Flock
+
+Two to four copies of the sound, each on the path at its own place, so a pad or a voice surrounds you instead of
+moving as one dot. **Fan** sets how far apart they are (100 % is evenly all round) and **Stray** lets the copies
+wander off by themselves. Each copy arrives 11 to 23 ms after the first so they do not comb. With Width up, they
+lean to the input's left and right in turn. In Split the three bands already are a flock, so Flock does nothing.
+
+### Places
+
+**Place** puts walls round you. Each place is a box of a real size, and each of its surfaces sends back one
+reflection from the direction of the sound's mirror image, so the walls move as the sound does. The place also sets
+the length and tone of the room's tail. **Walls** is the level of the reflections, **Room** the level of the tail,
+and **Room Size** scales both the box and the tail.
+
+| Place | |
+|---|---|
+| **Room** | The room of 2.0: a tail and no walls |
+| **Studio** | Small, dry and close |
+| **Hall** | Wide, two seconds or so |
+| **Cave** | Dark stone, over four seconds |
+| **Street** | Hard walls left and right, far ends, open sky |
+| **Underwater** | Dull and drifting, and hard to place, as it is under water |
+| **Next Door** | The party through the wall: mostly bass |
+
+### Listen On: speakers
+
+On speakers each ear also hears the other side's speaker, which pulls everything in between them. **Speakers** takes
+part of that away for a pair standing 30° either side of you; **Small** is for speakers close together, such as a
+laptop's or an MPC's own. Sit in the middle: it only works there. It widens the sides past the speakers. It does not
+make "behind you" work, because your own ears hear that the speakers are in front.
 
 ### Echo
 
@@ -156,54 +210,55 @@ position. **Low Size** starts at 0, so the bass stays still; turn it up to let t
 | 45 | Echo Duck | 0..100 % | 0 | Echoes dip under a loud input |
 | 46–47 | Az Now / Dist Now | | | Display only: where the sound is right now (the mid band in Split) |
 | 48–63 | Dot 1..16 | | | Display only: drive the dot on the globe (see below) |
+| 64 | Listen On | Phones / Speakers / Small | Phones | |
+| 65 | Place | see above | Room | |
+| 66 | Walls | 0..100 % | 60 | Level of a place's reflections (none in Room) |
+| 67 | Whirl | hold | | Not saved |
+| 68 | Whirl Time | 0.2..8 s | 2 | |
+| 69 | Whirl Speed | 0.5..8 /s | 4 | Turns a second |
+| 70 | Send Away | hold | | Not saved |
+| 71 | Away Time | 0.2..8 s | 2 | |
+| 72 | Return | 0.1..8 s | 0.7 | For both held moves |
+| 73 | Dance | Off, 8 patterns | Off | In place of the Path |
+| 74 | Dance Step | 1/2..1/32 | 1/16 | |
+| 75 | Dance Size | 0..100 % | 100 | |
+| 76 | Flock | Off, 2, 3, 4 | Off | Not in Split |
+| 77 | Fan | 0..100 % | 100 | |
+| 78 | Stray | 0..100 % | 20 | |
+| 79 | El Now | | | Display only: height |
 
 Bearings 2.0 reordered the parameters of 1.0. That was possible because no one had saved projects with 1.0. From
 2.0 on, new parameters are only ever added at the end.
 
 ## The panel
 
-A custom skin built from `art/` by `art/make_skin.py`: the Bearings plate, with a wireframe globe round a
-listener's head in the middle and four control boxes down each side. Six pages, each with eight controls; the
-Q-Links take the outer columns, top to bottom.
+The standard Groundswell layout (`ui.json`, `"layout": "banks"`): rows of four, matching the Q-Links, with the globe
+in the side panel on every page.
 
-| Page | Left | Right |
-|---|---|---|
-| **PLACE** | Azimuth, Distance, Height, Width | Path, Rate, Sweep, Reach |
-| **MOTION** | Path, Sync, Rate, Direction | Tilt, Phase, Glide, Step Angle |
-| **SPACE** | Intensity, Depth, Doppler, Mono Safe | Room, Room Size, Mix, Output |
-| **ECHO** | Echo, Feedback, Damping, Echo Duck | Echo Time, Echo Sync, Echo Div, Echo Step |
-| **REACT** | Fol Attack, Fol Release, Fol Gain, Hit Sens | Fol>Size, Fol>Rate, Fol>Push, Throw |
-| **BANDS** | Split, Low Size, Mid Size, High Size | Low Xover, High Xover, Mid Phase, High Phase |
-
-**Path** is ten buttons, each with a drawing of its path. Controls that do nothing in the current setting are
-greyed out, not hidden:
-
-| Control | Greyed out when |
+| Page | |
 |---|---|
-| Sweep | Path is Fixed, Orbit, Tide or Step |
-| Reach | Path is Fixed, Ping-Pong or Fly-by |
-| Tilt | Path is Fixed or Tide |
-| Step Angle | Path is anything but Step |
-| Hit Sens | Path is anything but Step or Scatter |
-| Echo Time | Echo Sync is on |
-| Echo Div | Echo Sync is off |
-| Everything on BANDS except Split | Split is off |
+| **WHERE** | Azimuth, Distance, Height, Width / Path, Rate, Sweep, Reach / Whirl, Send Away, Return, Mix |
+| **MOTION** | Sync, Direction, Phase, Glide / Tilt, Step Angle, Hit Sens, Throw / Whirl Time, Whirl Speed, Away Time |
+| **DANCE** | Dance, Dance Step, Dance Size / Flock, Fan, Stray |
+| **SPACE** | Place, Walls, Room, Room Size / Listen On, Intensity, Depth, Doppler / Mono Safe, Output |
+| **ECHO** | Echo, Feedback, Echo Step, Damping / Echo Sync, Echo Time, Echo Div, Echo Duck |
+| **REACT** | Fol Attack, Fol Release, Fol Gain / Fol>Size, Fol>Rate, Fol>Push |
+| **BANDS** | Split, Low Xover, High Xover / Low, Mid, High Size / Mid Phase, High Phase |
 
-**The globe shows where the sound is, live.** You look at the listener from behind and a little above. The dashed
-ring is ear level at 10 m. In front of the listener is up the screen, and behind them is down over their
-shoulders. The farther away the sound, the farther the dot sits from the head; it also gets smaller and turns from
-cyan to violet. Height is not shown. In Split the dot follows the mid band.
+Some controls only matter with others: Step Angle with the Step path, Hit Sens with Step and Scatter, Echo Time with
+Echo Sync at Free and Echo Div with it at Sync, Walls with any Place but Room, and everything on BANDS with Split on.
 
-How it is drawn: an MPC film strip cannot hold a two-dimensional position at this size. Strips stay under about
-11,400 px tall, so the ring is cut into 16 rows from in front to behind. Each row is its own strip of 32
-positions, driven by its own display parameter (Dot 1..16). The row the sound is in holds its position, and the
-others hold a blank frame.
+**The globe shows where the sound is, live**, held moves and Dance included. You look at the listener from behind and
+a little above. In front of them is up the screen, and behind them is down over their shoulders. The farther away the
+sound, the farther the dot sits from the head; it also gets smaller and turns from cyan to violet. The scale under the
+globe shows the height, from straight below to straight above. In Split the dot follows the mid band, and with Flock
+the first copy.
 
-Re-render the skin before building whenever the art, the layout or the parameter list changes. The build copies
-`skins/` as it finds it:
+The pictures are cut from the Bearings plate by `art/make_art.py`, which also explains how the dot is drawn. Run it
+before building if the art changes:
 
 ```
-python3 plugins/Bearings/art/make_skin.py
+/usr/bin/python3 plugins/Bearings/art/make_art.py
 python3 tools/build.py plugins/Bearings
 ```
 
@@ -235,6 +290,19 @@ python3 tools/build.py plugins/Bearings
 | **Front-Back** | Dotted-1/8 echoes that bounce behind you and back |
 | **Swirl Echo** | Orbits one way while the 1/8 echoes turn the other way |
 | **Slow Creep** | Free 450 ms echoes that creep round a little at a time |
+| **Hall Orbit** | A 4-bar orbit in a hall |
+| **Cave Call** | Swings in a cave, with echoes that turn away into the dark |
+| **Street Pass** | Drives past between the houses, with full Doppler |
+| **Deep End** | Drifts about under water |
+| **Party Next Door** | Still, through the wall to your left |
+| **Dancing Hats** | Gallop in 1/16s, sharp jumps |
+| **Four Corners** | A corner of the room every 1/8 |
+| **Flock Pad** | Four copies circling slowly in a hall; for pads and voices |
+| **Vanishing Act** | Still, set up for the buttons: hold Send Away for four seconds, let go on the drop |
+| **Speaker Orbit** | The orbit for a pair of speakers |
+
+2.1 also evened out the levels: thirteen of the 2.0 programs were quiet and now carry a little Output. Saved songs keep
+their own settings, so they do not change.
 
 ## Tips
 
@@ -263,7 +331,7 @@ binary loaded until then.
 
 ## Tests
 
-`tests/placetest.cpp` holds the plugin to what this README claims, in 90 checks, by reading the emitters directly
+`tests/placetest.cpp` holds the plugin to what this README claims, in 152 checks, by reading the emitters directly
 and measuring the audio:
 - A source in front at 1 m keeps its level at any Intensity.
 - The level stays within 2 dB all the way round the head.
@@ -277,7 +345,13 @@ and measuring the audio:
 - Step and Scatter move on hits.
 - Echo repeats come back right, behind, then left, and get darker.
 - The globe lights exactly one cell.
-- Every program is finite, audible and under full scale.
+- In front of two simulated speakers, a sound at the side is 4 to 6 dB clearer in its own ear with Speakers or Small.
+- The walls answer when their mirror images say, from the right side; every place is within 3 dB of Room.
+- Whirl always ends at home, however long it was held; Send Away comes back as it was.
+- Every step of every Dance pattern lands where it should, also after a late start.
+- Flock keeps its level and spreads evenly.
+- Changing the place, the copies or the speakers mode makes no click.
+- Every program is finite, audible and under full scale, also with Whirl and Send Away held.
 
 ```
 cd plugins/Bearings/tests
@@ -291,11 +365,13 @@ headphones.
 
 ## What's not here (yet)
 
-- The globe shows direction and distance, not height. In Split it shows only the mid band.
+- The globe shows one dot: the mid band in Split, the first copy with Flock.
+- A place reflects the first copy (or the mid band), not every copy by itself.
 - The head is a generic model, not your own ears. Some front/back confusion is normal, especially for a still
   sound with Width at 0.
 - Echoes turn round the head at ear level. They keep where the sound was left/right and front/back, but not
   its height.
+- Speakers mode was tested against a simulated head, not yet by ear in a real room.
 - Not yet confirmed on the MPC: whether drum pad insert slots offer External Plugins, and the CPU cost per
   instance.
 
@@ -313,7 +389,7 @@ sit on its three knobs:
 Path picks the motion (Fixed holds the sound still), Rate sets its speed in note values (Sync stays
 on), and Sweep sets how far round it goes. On SHIFT, Azimuth and Distance move the point the path is
 centred on, and Room adds the room. Everything else stays at the first program, Slow Orbit: Mix
-100%, Height level, Width 30%, Doppler 25%, no echo, no split. Bearings is made for headphones, so
+100%, Height level, Width 30%, Doppler 25%, no echo, no split, no place, Dance or Flock. Bearings is made for headphones, so
 listen on headphones while you set it.
 
 To install, copy the plugin folder into `VST2 Plugins` on the MPC Sample's microSD card in SD
@@ -329,8 +405,8 @@ Width above 0 doubles the sources, and Split triples them. The room is four dela
 echo is three delay lines and four light virtual speakers, and it is skipped once Echo is at 0 and its tail has
 died. Position maths runs every 16 samples.
 
-On this Mac, Width 0 with no Split and no echo costs 0.15 % of real time. Width, Split and Echo all on cost
-0.67 %. On the MPC, expect roughly 10–20 times that: a few percent of a core for a plain instance, and more with
+On this Mac, Width 0 with no Split and no echo costs about 0.2 % of real time. Width, Split and Echo all on cost
+about 0.75 %. A place adds 0.06 %, a Flock of four 0.18 %, Speakers 0.02 %. On the MPC, expect roughly 10–20 times that: a few percent of a core for a plain instance, and more with
 Split and Width. Measure before putting one on all 16 pads.
 
 ## Credits and licence

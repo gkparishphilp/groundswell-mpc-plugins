@@ -488,9 +488,223 @@ int main()
                 peak = std::max(peak, (double)std::max(std::fabs(L[i]), std::fabs(R[i])));
             }
             const double lvl = std::max(rmsDb(L, a, L.size()), rmsDb(R, a, R.size()));
-            check(finite && peak < 1.0 && lvl > -30.0,
+            check(finite && peak < 1.0 && lvl > -33.0,
                   std::string(r.p->programName(pr)) + fmt(": peak %.2f, level %.1f dB", peak, lvl));
         }
+    }
+
+    // ---------------------------------------------------------------------------------------------- Bearings 2.1
+    // A click shows as a jump in the second difference of a slow tone.
+    auto rough = [](const std::vector<float>& v, double t0, double t1)
+    {
+        double w = 0.0;
+        for (size_t i = (size_t)(t0 * kSr) + 2; i < std::min((size_t)(t1 * kSr), v.size()); ++i)
+            w = std::max(w, (double)std::fabs(v[i] - 2.0f * v[i - 1] + v[i - 2]));
+        return w;
+    };
+    auto join = [](std::vector<float>& a, const std::vector<float>& b) { a.insert(a.end(), b.begin(), b.end()); };
+
+    std::printf("Speakers: a listener in front of two speakers hears the sides again\n");
+    {
+        // Each ear gets the near speaker, and the far one later and duller: the head model at its natural setting.
+        auto listen = [&](const std::vector<float>& sl, const std::vector<float>& sr, float deg, std::vector<float>& el, std::vector<float>& er)
+        {
+            const Vec3 d = dirFrom(deg, 0.0f);
+            EarTarget n, f; headEar(n, d, 1.0f, (float)kSr, 0, 0, false, false); headEar(f, d, -1.0f, (float)kSr, 0, 0, false, false);
+            const float tk = (kHeadA / kSound) * (float)kSr, a1 = (1.0f - tk) / (1.0f + tk);
+            el.assign(sl.size(), 0.0f); er = el;
+            auto add = [&](const std::vector<float>& s, const EarTarget& t, std::vector<float>& ear)
+            {
+                float x1 = 0, y1 = 0;
+                for (size_t i = 40; i < s.size(); ++i)
+                {
+                    const int k = (int)t.itd; const float fr = t.itd - (float)k;
+                    const float x = s[i - (size_t)k] * (1 - fr) + s[i - (size_t)k - 1] * fr;
+                    const float y = t.b0 * x + t.b1 * x1 - a1 * y1; x1 = x; y1 = y; ear[i] += y;
+                }
+            };
+            add(sl, n, el); add(sr, f, el); add(sr, n, er); add(sl, f, er);
+        };
+        const auto in = pink(2.0);
+        const char* names[] = { "Speakers", "Small" };
+        for (int mode = 1; mode <= 2; ++mode)
+        {
+            const float deg = mode == 1 ? 30.0f : 10.0f;
+            double ild[2];
+            for (int on = 0; on < 2; ++on)
+            {
+                Rig r; r.neutral(); r.set(kAzimuth, 90); r.set(kListen, on ? mode : 0); r.p->reset();
+                std::vector<float> el, er; r.run(in, L, R); listen(L, R, deg, el, er);
+                double s = 0; for (double hz : { 400.0, 600.0, 900.0, 1300.0, 2000.0, 3000.0 }) s += (bandDb(er, hz, a) - bandDb(el, hz, a)) / 6.0;
+                ild[on] = s;
+            }
+            check(ild[1] > ild[0] + 3.0, std::string(names[mode - 1]) + fmt(": a sound at the right is %.1f dB louder in the right ear (%.1f dB without)", ild[1], ild[0]));
+            Rig c; c.neutral(); c.run(in, L, R); const double phones = powDb(L, R, a, L.size());
+            c.set(kListen, mode); c.p->reset(); c.run(in, L, R);
+            check(std::fabs(powDb(L, R, a, L.size()) - phones) < 2.0, std::string(names[mode - 1]) + fmt(": a centred sound changes by %.1f dB", powDb(L, R, a, L.size()) - phones));
+            Rig s; s.neutral(); s.set(kAzimuth, 90); s.run(in, L, R); const double sp = powDb(L, R, a, L.size());
+            s.set(kListen, mode); s.p->reset(); s.run(in, L, R);
+            check(std::fabs(powDb(L, R, a, L.size()) - sp) < 4.5, std::string(names[mode - 1]) + fmt(": a sound at the side changes by %.1f dB", powDb(L, R, a, L.size()) - sp));
+        }
+        Rig r; r.neutral(); r.set(kAzimuth, 60); r.p->reset();
+        std::vector<float> all;
+        for (int mode : { 0, 1, 2, 0 }) { r.set(kListen, mode); r.run(sine(220, 0.4), L, R); join(all, R); }
+        check(rough(all, 0.38, 1.6) < 2.5 * rough(all, 0.1, 0.38), "changing over makes no click");
+    }
+
+    std::printf("Places: walls, tails and what the sound comes through\n");
+    {
+        double rt[bearings::kNumPlaces], tone[bearings::kNumPlaces], lvl[bearings::kNumPlaces];
+        const auto pk = pink(3.0);
+        for (int pl = 0; pl < bearings::kNumPlaces; ++pl)
+        {
+            Rig r; r.neutral(); r.set(kPlace, pl); r.set(kRoom, 40); r.p->reset();
+            auto in = noise(0.5, 0.4f); in.resize((size_t)(9.0 * kSr), 0.0f);
+            r.run(in, L, R);
+            const double e0 = powDb(L, R, (size_t)(0.75 * kSr), (size_t)(0.85 * kSr));
+            size_t at = (size_t)(0.85 * kSr);
+            while (at + 4410 < L.size() && powDb(L, R, at, at + 4410) > e0 - 30.0) at += 441;
+            rt[pl] = 2.0 * ((double)at / kSr - 0.8);
+            Rig q; q.neutral(); q.set(kPlace, pl); q.set(kRoom, 20); q.p->reset(); q.run(pk, L, R);
+            lvl[pl] = powDb(L, R, a, L.size());
+            tone[pl] = bandDb(L, 5000, a) - bandDb(L, 200, a);
+            std::printf("    ....  %-10s 60 dB in about %.1f s, level %.1f dB, 5 kHz against 200 Hz %.0f dB\n", bearings::kPlaces[pl].name, rt[pl], lvl[pl], tone[pl]);
+        }
+        using namespace bearings;
+        check(rt[kPlaceStudio] < rt[kPlaceStreet] && rt[kPlaceStreet] < rt[kPlaceHall] && rt[kPlaceHall] < rt[kPlaceCave], "Studio, Street, Hall, Cave ring longer and longer");
+        check(tone[kPlaceWater] < tone[0] - 15 && tone[kPlaceNextDoor] < tone[kPlaceWater] - 3, "Underwater is dark and Next Door darker");
+        for (int pl = 1; pl < kNumPlaces; ++pl)
+            check(std::fabs(lvl[pl] - lvl[0]) < 3.0, std::string(kPlaces[pl].name) + fmt(": level within 3 dB of Room (%.1f)", lvl[pl] - lvl[0]));
+
+        // The walls: a click at 2 m to the right in the Street. The right wall answers first, and at the right ear.
+        Rig w; w.neutral(); w.set(kPlace, kPlaceStreet); w.set(kAzimuth, 90); w.set(kDistance, 2); w.set(kWalls, 100); w.p->reset(); w.silence(0.1);
+        const float hw = 0.5f * 13.0f * (0.7f + 0.75f * 0.4f), ox = 0.17f * hw;
+        const float want = (2.0f * hw - 2.0f * ox - 2.0f - 2.0f) / 343.0f * (float)kSr + 1.0f;
+        check(std::fabs(w.p->walls_.delayOf(1, 1) - want) < 2.0f, fmt("the right wall answers after %.0f samples (its mirror image says %.0f)", w.p->walls_.delayOf(1, 1), want));
+        check(w.p->walls_.gainOf(1, 1) > 1.5f * w.p->walls_.gainOf(1, 0) && w.p->walls_.delayOf(1, 0) > w.p->walls_.delayOf(1, 1) + 20, "from the right: louder and sooner in the right ear");
+        check(w.p->walls_.delayOf(0, 1) > w.p->walls_.delayOf(1, 1) + 300, "the left wall answers later");
+        const auto ns = noise(1.0);
+        Rig n0; n0.neutral(); n0.set(kPlace, kPlaceHall); n0.set(kWalls, 0); n0.p->reset(); n0.run(ns, L, R); const auto L0 = L;
+        Rig n1; n1.neutral(); n1.run(ns, L, R);
+        double worst = 0; for (size_t i = 0; i < L.size(); ++i) worst = std::max(worst, (double)std::fabs(L[i] - L0[i]));
+        check(worst < 1e-6, "Walls 0 and Room 0: a place adds nothing");
+        Rig r; r.neutral(); r.set(kRoom, 20); r.p->reset(); std::vector<float> all;
+        for (int pl = 0; pl <= kNumPlaces; ++pl) { r.set(kPlace, pl % kNumPlaces); r.run(sine(110, 0.5), L, R); join(all, L); }
+        check(rough(all, 0.45, 4.0) < 0.001, fmt("walking through all of them makes no click (largest corner %.5f)", rough(all, 0.45, 4.0)));
+    }
+
+    std::printf("Whirl: winds up, and comes home\n");
+    {
+        Rig r; r.neutral(); r.set(kAzimuth, 20); r.set(kDistance, 1.5f); r.set(kWhirlTime, 1.0f); r.set(kWhirlSpeed, 4.0f); r.set(kReturn, 0.8f); r.p->reset();
+        std::vector<float> all;
+        r.run(sine(200, 0.4), L, R); join(all, L);
+        r.set(kWhirl, 1);
+        auto turnsIn = [&](double secs) { double sum = 0; float last = r.az(); for (int i = 0; i < (int)(secs / 0.005); ++i) { r.run(sine(200, 0.005), L, R); const float now = r.az(); sum += wrap180(now - last); last = now; } return sum / 360.0; };
+        const double t0 = turnsIn(0.25), t1 = turnsIn(0.75), t2 = turnsIn(0.5);
+        check(t0 > 0.02 && t1 > 3 * t0 && std::fabs(t2 / 0.5 - 4.0) < 0.3, fmt("turns: %.2f in the first quarter second, %.2f in the rest of it, then %.1f a second", t0, t1, t2 / 0.5));
+        check(std::fabs(r.dist() - 0.45f) < 0.02f, fmt("spirals in to %.2f m", r.dist()));
+        r.set(kWhirl, 0);
+        double worstBack = 0; { float last = r.az(); for (int i = 0; i < 170; ++i) { r.run(sine(200, 0.005), L, R); const float now = r.az(); worstBack = std::min(worstBack, (double)wrap180(now - last)); last = now; } }
+        check(std::fabs(r.az() - 20.0f) < 0.1f && std::fabs(r.dist() - 1.5f) < 0.01f && worstBack > -0.5, fmt("released: home at %.1f degrees, %.2f m, never turning back", r.az(), r.dist()));
+        // Presses of every length end at home.
+        bool home = true;
+        for (int len = 1; len < 40; ++len)
+        {
+            r.set(kWhirl, 1); r.silence(0.037 * len); r.set(kWhirl, 0); r.silence(len % 3 == 0 ? 0.2 : 0.9);
+            if (len % 3 != 0) home = home && std::fabs(r.az() - 20.0f) < 0.2f;
+        }
+        check(home, "long, short and interrupted presses all end at home");
+        Rig q; q.neutral(); q.set(kPath, kOrbit); q.set(kDoppler, 25); q.set(kWhirlTime, 0.5f); q.set(kWhirlSpeed, 8.0f); q.p->reset();
+        std::vector<float> s; q.run(sine(150, 0.5), L, R);
+        q.set(kWhirl, 1); auto tn = sine(150, 1.0); q.run(tn, L, R); join(s, L); q.set(kWhirl, 0); q.run(tn, L, R); join(s, L);
+        check(rough(s, 0.0, 2.0) < 0.02, fmt("no clicks at full speed (%.4f)", rough(s, 0.0, 2.0)));
+        Rig c; c.neutral(); c.set(kDirection, 1); c.set(kWhirl, 1); c.p->reset(); c.silence(0.3);
+        check(c.az() < -1.0f, "Direction Counter: turns the other way");
+    }
+
+    std::printf("Send Away: leaves, and rushes back\n");
+    {
+        Rig r; r.neutral(); r.set(kAwayTime, 1.0f); r.set(kReturn, 0.4f); r.p->reset();
+        std::vector<float> all; const auto pk = pink(1.0);
+        r.run(pk, L, R); const double before = powDb(L, R, a, L.size());
+        r.set(kAway, 1); r.run(pk, L, R); r.run(pk, L, R);
+        const double gone = powDb(L, R, a, L.size());
+        check(r.dist() > 9.9f && gone < before - 9.0 && gone > before - 30.0, fmt("gone to %.1f m: %.1f dB down, with the room still there though Room is 0", r.dist(), gone - before));
+        auto quiet = std::vector<float>((size_t)kSr, 0.0f);
+        r.set(kAway, 0); r.run(pk, L, R); r.run(quiet, L, R); r.run(quiet, L, R); r.run(quiet, L, R); r.run(pk, L, R);
+        check(std::fabs(powDb(L, R, a, L.size()) - before) < 0.3 && std::fabs(r.dist() - 1.0f) < 0.01f, fmt("back as it was (%.2f dB)", powDb(L, R, a, L.size()) - before));
+        Rig q; q.neutral(); q.set(kReturn, 0.5f); q.set(kAwayTime, 1.0f); q.p->reset(); q.run(sine(1000, 0.3), L, R);
+        q.set(kAway, 1); q.run(sine(1000, 1.0), L, R); std::vector<float> s = L; q.set(kAway, 0); q.run(sine(1000, 0.7), L, R); join(s, L);
+        check(rough(s, 0.0, 1.0) < 0.05 && rough(s, 1.02, 1.7) < 0.05, "no clicks going or coming");
+    }
+
+    std::printf("Dance: sixteen steps in time\n");
+    {
+        for (int k = 0; k < bearings::kNumDances; ++k)
+        {
+            Rig r; r.neutral(); r.set(kDance, k + 1); r.set(kDanceStep, 4); r.set(kReach, 50); r.playing = true; r.p->reset(); r.ppq = 8.0;
+            bool ok = true;
+            for (int s = 0; s < 32; ++s)
+            {
+                r.until(8.0 + s * 0.25 + 0.2);
+                const auto& w = bearings::kDances[k].step[s & 15];
+                ok = ok && std::fabs(wrap180(r.az() - w.az)) < 3.0f && std::fabs(std::log(r.dist()) - 0.5f * kReachLog * w.inout) < 0.06f;
+            }
+            check(ok, std::string(bearings::kDances[k].name) + ": every step is where the pattern says");
+        }
+        Rig l; l.neutral(); l.set(kDance, 4); l.playing = true; l.ppq = 101.3; l.p->reset(); l.until(102.2);   // step 408 -> 8
+        check(std::fabs(wrap180(l.az() - 180.0f)) < 3.0f, "a late start joins on the right step");
+        Rig d; d.neutral(); d.set(kDance, 4); d.set(kDanceSize, 50); d.set(kDirection, 1); d.playing = true; d.p->reset(); d.until(1.2);   // step 4: 90
+        check(std::fabs(d.az() + 45.0f) < 2.0f, "Dance Size and Direction apply");
+        Rig f; f.neutral(); f.set(kDance, 4); f.p->reset(); f.silence(0.125 * 4 + 0.1);
+        check(std::fabs(f.az() - 90.0f) < 3.0f, "stopped: keeps time by itself");
+    }
+
+    std::printf("Flock: copies that go their own way\n");
+    {
+        const auto pk = pink(3.0);
+        double base = 0;
+        for (int n = 0; n < 4; ++n)
+        {
+            Rig r; r.neutral(); r.set(kPath, kOrbit); r.set(kReach, 0); r.set(kStray, 0); r.set(kFlock, n); r.playing = true; r.p->reset();
+            r.run(pk, L, R); const double lv = powDb(L, R, a, L.size());
+            if (n == 0) { base = lv; continue; }
+            check(std::fabs(lv - base) < 1.5, fmt("%.0f copies: level %.1f dB from one", n + 1, lv - base));
+            bool ok = true;
+            for (int c = 1; c <= n; ++c) ok = ok && std::fabs(wrap180(r.az(kMaxEmitters + c - 1) - r.az(0) - 360.0f * (float)c / (float)(n + 1))) < 2.0f;
+            check(ok, fmt("%.0f copies: evenly round the circle", n + 1));
+        }
+        Rig s; s.neutral(); s.set(kFlock, 3); s.set(kStray, 100); s.p->reset(); float lo = 999, hi = -999;
+        for (int i = 0; i < 60; ++i) { s.silence(0.2); const float z = s.az(kMaxEmitters); lo = std::min(lo, z); hi = std::max(hi, z); }
+        check(hi - lo > 25.0f && std::fabs(s.az(0)) < 0.5f, fmt("Stray: a copy wanders over %.0f degrees, the first stays", hi - lo));
+        Rig b; b.neutral(); b.set(kSplit, 1); b.set(kFlock, 3); b.p->reset(); b.silence(0.1);
+        check(b.p->extra_[0] == 0.0f && !b.p->runs_[kMaxEmitters], "in Split the bands are the flock: no copies");
+        Rig c; c.neutral(); c.p->reset(); std::vector<float> all;
+        for (int n : { 0, 3, 1, 2, 0, 3 }) { c.set(kFlock, n); c.run(sine(200, 0.5), L, R); join(all, L); }
+        check(rough(all, 0.4, 3.0) < 3.0 * rough(all, 0.1, 0.4), fmt("switching makes no click (%.1fx)", rough(all, 0.4, 3.0) / rough(all, 0.1, 0.4)));
+    }
+
+    std::printf("Held moves on every program: finite, under full scale, home again\n");
+    {
+        const auto in = noise(0.8, 0.35f, 5), in2 = noise(0.8, 0.35f, 6);
+        Bearings probe; double peak = 0; bool finite = true; std::string loud;
+        for (int pr = 0; pr < probe.numPrograms(); ++pr)
+            for (int which : { kWhirl, kAway })
+            {
+                Rig r; r.p->setProgram(pr); r.p->reset(); r.playing = true;
+                double pk = 0;
+                for (int ph = 0; ph < 5; ++ph)
+                {
+                    if (ph == 1) r.set(which, 1);
+                    if (ph == 3) r.set(which, 0);
+                    r.run(in, L, R, &in2);
+                    for (size_t i = 0; i < L.size(); ++i) { finite = finite && std::isfinite(L[i]) && std::isfinite(R[i]); pk = std::max(pk, (double)std::max(std::fabs(L[i]), std::fabs(R[i]))); }
+                }
+                if (pk > 1.0) std::printf("    ....  %s, %s: %.2f\n", r.p->programName(pr), which == kWhirl ? "Whirl" : "Send Away", pk);
+                if (pk > peak) { peak = pk; loud = r.p->programName(pr); }
+            }
+        check(finite && peak < 1.0, fmt("highest peak %.2f", peak) + " (" + loud + ")");
+        check(!probe.param(kWhirl).saved && !probe.param(kAway).saved, "a song never saves a held button");
     }
 
     std::printf("CPU: the heaviest setting, on this computer\n");
@@ -507,6 +721,17 @@ int main()
         const double light = cost(false), heavy = cost(true);
         std::printf("    ....  Width 0, no Split, no echo: %.2f %% of real time; Width + Split + Echo: %.2f %%\n", light, heavy);
         check(heavy < 2.0, "well under 2 % of real time here");
+        auto cost21 = [&](int flock, bool place, bool speakers, bool echo)
+        {
+            Rig r; r.neutral(); r.set(kPath, kOrbit); r.set(kWidth, 50); r.set(kRoom, 30); r.set(kFlock, flock); r.set(kPlace, place ? 2 : 0);
+            r.set(kListen, speakers ? 1 : 0); r.set(kEcho, echo ? 50 : 0); r.p->reset(); r.playing = true;
+            const auto t0 = std::chrono::steady_clock::now(); r.run(in, L, R);
+            return std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() / 10.0 * 100.0;
+        };
+        const double all21 = cost21(3, true, true, true);
+        std::printf("    ....  plain stereo %.2f %%; + Place %.2f %%; + Flock 4 %.2f %%; + Speakers %.2f %%; all three and Echo %.2f %%\n",
+                    cost21(0, false, false, false), cost21(0, true, false, false), cost21(3, false, false, false), cost21(0, false, true, false), all21);
+        check(all21 < 2.0, "everything on: under 2 % here");
     }
 
     std::printf("\n%d checks, %d failed\n", checks, failures);

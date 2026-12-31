@@ -1,235 +1,1338 @@
 {
-  "kit": "violet",
+  "layout": "banks",
+  "kit": {
+    "theme": "cyan",
+    "accent": "ff3fd9e3"
+  },
+  "style": {
+    "text": "ffeaf8fc",
+    "muted": "ffa6c4d0"
+  },
+  "header": {
+    "image": "wordmark.png"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "internal": [
+    "Az Now",
+    "Dist Now",
+    "Dot 1",
+    "Dot 2",
+    "Dot 3",
+    "Dot 4",
+    "Dot 5",
+    "Dot 6",
+    "Dot 7",
+    "Dot 8",
+    "Dot 9",
+    "Dot 10",
+    "Dot 11",
+    "Dot 12",
+    "Dot 13",
+    "Dot 14",
+    "Dot 15",
+    "Dot 16",
+    "El Now"
+  ],
   "pages": [
     {
-      "name": "PLACE",
-      "controls": [
+      "name": "WHERE",
+      "art": [
         {
-          "param": "Azimuth",
-          "widget": "knob",
-          "polarity": "bipolar"
+          "image": "dot_row_1.png",
+          "x": 1024,
+          "y": 128,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 1",
+          "frames": 33
         },
         {
-          "param": "Distance",
-          "widget": "knob"
+          "image": "dot_row_2.png",
+          "x": 1024,
+          "y": 139,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 2",
+          "frames": 33
         },
         {
-          "param": "Height",
-          "widget": "knob",
-          "polarity": "bipolar"
+          "image": "dot_row_3.png",
+          "x": 1024,
+          "y": 151,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 3",
+          "frames": 33
         },
         {
-          "param": "Width",
-          "widget": "knob"
+          "image": "dot_row_4.png",
+          "x": 1024,
+          "y": 162,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 4",
+          "frames": 33
         },
         {
-          "param": "Path",
-          "widget": "knob",
-          "overlay": "menu"
+          "image": "dot_row_5.png",
+          "x": 1024,
+          "y": 174,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 5",
+          "frames": 33
         },
         {
-          "param": "Rate",
-          "widget": "knob"
+          "image": "dot_row_6.png",
+          "x": 1024,
+          "y": 185,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 6",
+          "frames": 33
         },
         {
-          "param": "Sweep",
-          "widget": "knob"
+          "image": "dot_row_7.png",
+          "x": 1024,
+          "y": 197,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 7",
+          "frames": 33
         },
         {
-          "param": "Reach",
-          "widget": "knob"
+          "image": "dot_row_8.png",
+          "x": 1024,
+          "y": 208,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 8",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_9.png",
+          "x": 1024,
+          "y": 220,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 9",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_10.png",
+          "x": 1024,
+          "y": 231,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 10",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_11.png",
+          "x": 1024,
+          "y": 243,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 11",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_12.png",
+          "x": 1024,
+          "y": 254,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 12",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_13.png",
+          "x": 1024,
+          "y": 266,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 13",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_14.png",
+          "x": 1024,
+          "y": 277,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 14",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_15.png",
+          "x": 1024,
+          "y": 289,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 15",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_16.png",
+          "x": 1024,
+          "y": 300,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 16",
+          "frames": 33
+        },
+        {
+          "image": "height.png",
+          "x": 1096,
+          "y": 468,
+          "w": 96,
+          "h": 128,
+          "param": "El Now",
+          "frames": 37
+        }
+      ],
+      "banks": [
+        {
+          "name": "Position",
+          "controls": [
+            {
+              "param": "Azimuth",
+              "polarity": "bipolar"
+            },
+            "Distance",
+            {
+              "param": "Height",
+              "polarity": "bipolar"
+            },
+            "Width"
+          ]
+        },
+        {
+          "name": "Path",
+          "controls": [
+            "Path",
+            "Rate",
+            "Sweep",
+            "Reach"
+          ]
+        },
+        {
+          "name": "Hold",
+          "controls": [
+            {
+              "param": "Whirl",
+              "widget": "hold"
+            },
+            {
+              "param": "Send Away",
+              "widget": "hold"
+            },
+            "Return",
+            "Mix"
+          ]
         }
       ]
     },
     {
       "name": "MOTION",
-      "controls": [
+      "art": [
         {
-          "param": "Path",
-          "widget": "knob",
-          "overlay": "menu"
+          "image": "dot_row_1.png",
+          "x": 1024,
+          "y": 128,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 1",
+          "frames": 33
         },
         {
-          "param": "Sync",
-          "widget": "switch"
+          "image": "dot_row_2.png",
+          "x": 1024,
+          "y": 139,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 2",
+          "frames": 33
         },
         {
-          "param": "Rate",
-          "widget": "knob"
+          "image": "dot_row_3.png",
+          "x": 1024,
+          "y": 151,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 3",
+          "frames": 33
         },
         {
-          "param": "Direction",
-          "widget": "switch"
+          "image": "dot_row_4.png",
+          "x": 1024,
+          "y": 162,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 4",
+          "frames": 33
         },
         {
-          "param": "Tilt",
-          "widget": "knob",
-          "polarity": "bipolar"
+          "image": "dot_row_5.png",
+          "x": 1024,
+          "y": 174,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 5",
+          "frames": 33
         },
         {
-          "param": "Phase",
-          "widget": "knob"
+          "image": "dot_row_6.png",
+          "x": 1024,
+          "y": 185,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 6",
+          "frames": 33
         },
         {
-          "param": "Glide",
-          "widget": "knob"
+          "image": "dot_row_7.png",
+          "x": 1024,
+          "y": 197,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 7",
+          "frames": 33
         },
         {
-          "param": "Step Angle",
-          "widget": "knob"
+          "image": "dot_row_8.png",
+          "x": 1024,
+          "y": 208,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 8",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_9.png",
+          "x": 1024,
+          "y": 220,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 9",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_10.png",
+          "x": 1024,
+          "y": 231,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 10",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_11.png",
+          "x": 1024,
+          "y": 243,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 11",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_12.png",
+          "x": 1024,
+          "y": 254,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 12",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_13.png",
+          "x": 1024,
+          "y": 266,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 13",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_14.png",
+          "x": 1024,
+          "y": 277,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 14",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_15.png",
+          "x": 1024,
+          "y": 289,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 15",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_16.png",
+          "x": 1024,
+          "y": 300,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 16",
+          "frames": 33
+        },
+        {
+          "image": "height.png",
+          "x": 1096,
+          "y": 468,
+          "w": 96,
+          "h": 128,
+          "param": "El Now",
+          "frames": 37
+        }
+      ],
+      "banks": [
+        {
+          "name": "Clock",
+          "controls": [
+            "Sync",
+            "Direction",
+            "Phase",
+            "Glide"
+          ]
+        },
+        {
+          "name": "Shape",
+          "controls": [
+            {
+              "param": "Tilt",
+              "polarity": "bipolar"
+            },
+            "Step Angle",
+            "Hit Sens",
+            "Throw"
+          ]
+        },
+        {
+          "name": "Held Moves",
+          "controls": [
+            "Whirl Time",
+            "Whirl Speed",
+            "Away Time"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "DANCE",
+      "art": [
+        {
+          "image": "dot_row_1.png",
+          "x": 1024,
+          "y": 128,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 1",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_2.png",
+          "x": 1024,
+          "y": 139,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 2",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_3.png",
+          "x": 1024,
+          "y": 151,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 3",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_4.png",
+          "x": 1024,
+          "y": 162,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 4",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_5.png",
+          "x": 1024,
+          "y": 174,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 5",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_6.png",
+          "x": 1024,
+          "y": 185,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 6",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_7.png",
+          "x": 1024,
+          "y": 197,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 7",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_8.png",
+          "x": 1024,
+          "y": 208,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 8",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_9.png",
+          "x": 1024,
+          "y": 220,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 9",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_10.png",
+          "x": 1024,
+          "y": 231,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 10",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_11.png",
+          "x": 1024,
+          "y": 243,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 11",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_12.png",
+          "x": 1024,
+          "y": 254,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 12",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_13.png",
+          "x": 1024,
+          "y": 266,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 13",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_14.png",
+          "x": 1024,
+          "y": 277,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 14",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_15.png",
+          "x": 1024,
+          "y": 289,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 15",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_16.png",
+          "x": 1024,
+          "y": 300,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 16",
+          "frames": 33
+        },
+        {
+          "image": "height.png",
+          "x": 1096,
+          "y": 468,
+          "w": 96,
+          "h": 128,
+          "param": "El Now",
+          "frames": 37
+        }
+      ],
+      "banks": [
+        {
+          "name": "Dance",
+          "controls": [
+            "Dance",
+            "Dance Step",
+            "Dance Size"
+          ]
+        },
+        {
+          "name": "Flock",
+          "controls": [
+            "Flock",
+            "Fan",
+            "Stray"
+          ]
         }
       ]
     },
     {
       "name": "SPACE",
-      "controls": [
+      "art": [
         {
-          "param": "Intensity",
-          "widget": "knob"
+          "image": "dot_row_1.png",
+          "x": 1024,
+          "y": 128,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 1",
+          "frames": 33
         },
         {
-          "param": "Depth",
-          "widget": "knob"
+          "image": "dot_row_2.png",
+          "x": 1024,
+          "y": 139,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 2",
+          "frames": 33
         },
         {
-          "param": "Doppler",
-          "widget": "knob"
+          "image": "dot_row_3.png",
+          "x": 1024,
+          "y": 151,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 3",
+          "frames": 33
         },
         {
-          "param": "Mono Safe",
-          "widget": "switch"
+          "image": "dot_row_4.png",
+          "x": 1024,
+          "y": 162,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 4",
+          "frames": 33
         },
         {
-          "param": "Room",
-          "widget": "knob"
+          "image": "dot_row_5.png",
+          "x": 1024,
+          "y": 174,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 5",
+          "frames": 33
         },
         {
-          "param": "Room Size",
-          "widget": "knob"
+          "image": "dot_row_6.png",
+          "x": 1024,
+          "y": 185,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 6",
+          "frames": 33
         },
         {
-          "param": "Mix",
-          "widget": "fader"
+          "image": "dot_row_7.png",
+          "x": 1024,
+          "y": 197,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 7",
+          "frames": 33
         },
         {
-          "param": "Output",
-          "widget": "fader"
+          "image": "dot_row_8.png",
+          "x": 1024,
+          "y": 208,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 8",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_9.png",
+          "x": 1024,
+          "y": 220,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 9",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_10.png",
+          "x": 1024,
+          "y": 231,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 10",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_11.png",
+          "x": 1024,
+          "y": 243,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 11",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_12.png",
+          "x": 1024,
+          "y": 254,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 12",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_13.png",
+          "x": 1024,
+          "y": 266,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 13",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_14.png",
+          "x": 1024,
+          "y": 277,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 14",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_15.png",
+          "x": 1024,
+          "y": 289,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 15",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_16.png",
+          "x": 1024,
+          "y": 300,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 16",
+          "frames": 33
+        },
+        {
+          "image": "height.png",
+          "x": 1096,
+          "y": 468,
+          "w": 96,
+          "h": 128,
+          "param": "El Now",
+          "frames": 37
+        }
+      ],
+      "banks": [
+        {
+          "name": "Place",
+          "controls": [
+            "Place",
+            "Walls",
+            "Room",
+            "Room Size"
+          ]
+        },
+        {
+          "name": "Head",
+          "controls": [
+            "Listen On",
+            "Intensity",
+            "Depth",
+            "Doppler"
+          ]
+        },
+        {
+          "name": "Level",
+          "controls": [
+            "Mono Safe",
+            "Output"
+          ]
         }
       ]
     },
     {
       "name": "ECHO",
-      "controls": [
+      "art": [
         {
-          "param": "Echo",
-          "widget": "knob"
+          "image": "dot_row_1.png",
+          "x": 1024,
+          "y": 128,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 1",
+          "frames": 33
         },
         {
-          "param": "Feedback",
-          "widget": "knob"
+          "image": "dot_row_2.png",
+          "x": 1024,
+          "y": 139,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 2",
+          "frames": 33
         },
         {
-          "param": "Damping",
-          "widget": "knob"
+          "image": "dot_row_3.png",
+          "x": 1024,
+          "y": 151,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 3",
+          "frames": 33
         },
         {
-          "param": "Echo Duck",
-          "widget": "knob"
+          "image": "dot_row_4.png",
+          "x": 1024,
+          "y": 162,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 4",
+          "frames": 33
         },
         {
-          "param": "Echo Time",
-          "widget": "knob"
+          "image": "dot_row_5.png",
+          "x": 1024,
+          "y": 174,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 5",
+          "frames": 33
         },
         {
-          "param": "Echo Sync",
-          "widget": "switch"
+          "image": "dot_row_6.png",
+          "x": 1024,
+          "y": 185,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 6",
+          "frames": 33
         },
         {
-          "param": "Echo Div",
-          "widget": "knob",
-          "overlay": "menu"
+          "image": "dot_row_7.png",
+          "x": 1024,
+          "y": 197,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 7",
+          "frames": 33
         },
         {
-          "param": "Echo Step",
-          "widget": "knob",
-          "polarity": "bipolar"
+          "image": "dot_row_8.png",
+          "x": 1024,
+          "y": 208,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 8",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_9.png",
+          "x": 1024,
+          "y": 220,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 9",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_10.png",
+          "x": 1024,
+          "y": 231,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 10",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_11.png",
+          "x": 1024,
+          "y": 243,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 11",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_12.png",
+          "x": 1024,
+          "y": 254,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 12",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_13.png",
+          "x": 1024,
+          "y": 266,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 13",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_14.png",
+          "x": 1024,
+          "y": 277,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 14",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_15.png",
+          "x": 1024,
+          "y": 289,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 15",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_16.png",
+          "x": 1024,
+          "y": 300,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 16",
+          "frames": 33
+        },
+        {
+          "image": "height.png",
+          "x": 1096,
+          "y": 468,
+          "w": 96,
+          "h": 128,
+          "param": "El Now",
+          "frames": 37
+        }
+      ],
+      "banks": [
+        {
+          "name": "Echo",
+          "controls": [
+            "Echo",
+            "Feedback",
+            {
+              "param": "Echo Step",
+              "polarity": "bipolar"
+            },
+            "Damping"
+          ]
+        },
+        {
+          "name": "Time",
+          "controls": [
+            "Echo Sync",
+            "Echo Time",
+            "Echo Div",
+            "Echo Duck"
+          ]
         }
       ]
     },
     {
       "name": "REACT",
-      "controls": [
+      "art": [
         {
-          "param": "Fol Attack",
-          "widget": "knob"
+          "image": "dot_row_1.png",
+          "x": 1024,
+          "y": 128,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 1",
+          "frames": 33
         },
         {
-          "param": "Fol Release",
-          "widget": "knob"
+          "image": "dot_row_2.png",
+          "x": 1024,
+          "y": 139,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 2",
+          "frames": 33
         },
         {
-          "param": "Fol Gain",
-          "widget": "knob"
+          "image": "dot_row_3.png",
+          "x": 1024,
+          "y": 151,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 3",
+          "frames": 33
         },
         {
-          "param": "Hit Sens",
-          "widget": "knob"
+          "image": "dot_row_4.png",
+          "x": 1024,
+          "y": 162,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 4",
+          "frames": 33
         },
         {
-          "param": "Fol>Size",
-          "widget": "knob",
-          "polarity": "bipolar"
+          "image": "dot_row_5.png",
+          "x": 1024,
+          "y": 174,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 5",
+          "frames": 33
         },
         {
-          "param": "Fol>Rate",
-          "widget": "knob",
-          "polarity": "bipolar"
+          "image": "dot_row_6.png",
+          "x": 1024,
+          "y": 185,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 6",
+          "frames": 33
         },
         {
-          "param": "Fol>Push",
-          "widget": "knob",
-          "polarity": "bipolar"
+          "image": "dot_row_7.png",
+          "x": 1024,
+          "y": 197,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 7",
+          "frames": 33
         },
         {
-          "param": "Throw",
-          "widget": "knob"
+          "image": "dot_row_8.png",
+          "x": 1024,
+          "y": 208,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 8",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_9.png",
+          "x": 1024,
+          "y": 220,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 9",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_10.png",
+          "x": 1024,
+          "y": 231,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 10",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_11.png",
+          "x": 1024,
+          "y": 243,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 11",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_12.png",
+          "x": 1024,
+          "y": 254,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 12",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_13.png",
+          "x": 1024,
+          "y": 266,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 13",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_14.png",
+          "x": 1024,
+          "y": 277,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 14",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_15.png",
+          "x": 1024,
+          "y": 289,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 15",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_16.png",
+          "x": 1024,
+          "y": 300,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 16",
+          "frames": 33
+        },
+        {
+          "image": "height.png",
+          "x": 1096,
+          "y": 468,
+          "w": 96,
+          "h": 128,
+          "param": "El Now",
+          "frames": 37
+        }
+      ],
+      "banks": [
+        {
+          "name": "Follower",
+          "controls": [
+            "Fol Attack",
+            "Fol Release",
+            {
+              "param": "Fol Gain",
+              "polarity": "bipolar"
+            }
+          ]
+        },
+        {
+          "name": "Louder Means",
+          "controls": [
+            {
+              "param": "Fol>Size",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "Fol>Rate",
+              "polarity": "bipolar"
+            },
+            {
+              "param": "Fol>Push",
+              "polarity": "bipolar"
+            }
+          ]
         }
       ]
     },
     {
       "name": "BANDS",
-      "controls": [
+      "art": [
         {
-          "param": "Split",
-          "widget": "switch"
+          "image": "dot_row_1.png",
+          "x": 1024,
+          "y": 128,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 1",
+          "frames": 33
         },
         {
-          "param": "Low Size",
-          "widget": "knob"
+          "image": "dot_row_2.png",
+          "x": 1024,
+          "y": 139,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 2",
+          "frames": 33
         },
         {
-          "param": "Mid Size",
-          "widget": "knob"
+          "image": "dot_row_3.png",
+          "x": 1024,
+          "y": 151,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 3",
+          "frames": 33
         },
         {
-          "param": "High Size",
-          "widget": "knob"
+          "image": "dot_row_4.png",
+          "x": 1024,
+          "y": 162,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 4",
+          "frames": 33
         },
         {
-          "param": "Low Xover",
-          "widget": "knob"
+          "image": "dot_row_5.png",
+          "x": 1024,
+          "y": 174,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 5",
+          "frames": 33
         },
         {
-          "param": "High Xover",
-          "widget": "knob"
+          "image": "dot_row_6.png",
+          "x": 1024,
+          "y": 185,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 6",
+          "frames": 33
         },
         {
-          "param": "Mid Phase",
-          "widget": "knob"
+          "image": "dot_row_7.png",
+          "x": 1024,
+          "y": 197,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 7",
+          "frames": 33
         },
         {
-          "param": "High Phase",
-          "widget": "knob"
+          "image": "dot_row_8.png",
+          "x": 1024,
+          "y": 208,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 8",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_9.png",
+          "x": 1024,
+          "y": 220,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 9",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_10.png",
+          "x": 1024,
+          "y": 231,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 10",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_11.png",
+          "x": 1024,
+          "y": 243,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 11",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_12.png",
+          "x": 1024,
+          "y": 254,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 12",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_13.png",
+          "x": 1024,
+          "y": 266,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 13",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_14.png",
+          "x": 1024,
+          "y": 277,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 14",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_15.png",
+          "x": 1024,
+          "y": 289,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 15",
+          "frames": 33
+        },
+        {
+          "image": "dot_row_16.png",
+          "x": 1024,
+          "y": 300,
+          "w": 240,
+          "h": 40,
+          "param": "Dot 16",
+          "frames": 33
+        },
+        {
+          "image": "height.png",
+          "x": 1096,
+          "y": 468,
+          "w": 96,
+          "h": 128,
+          "param": "El Now",
+          "frames": 37
+        }
+      ],
+      "banks": [
+        {
+          "name": "Split",
+          "controls": [
+            "Split",
+            "Low Xover",
+            "High Xover"
+          ]
+        },
+        {
+          "name": "Size",
+          "controls": [
+            "Low Size",
+            "Mid Size",
+            "High Size"
+          ]
+        },
+        {
+          "name": "Phase",
+          "controls": [
+            "Mid Phase",
+            "High Phase"
+          ]
         }
       ]
     }
