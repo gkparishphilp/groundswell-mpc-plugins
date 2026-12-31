@@ -1112,7 +1112,7 @@ private:
         // PINNED BY DESIGN-mpc-synth.md and by plugin.json's "uid". The host
         // identifies a plugin by this; it must not change for Analog Synth's life.
         i.uniqueId = MPC_FOURCC('G', 'V', '3', 'd');
-        i.version = 1400;
+        i.version = 1410;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;

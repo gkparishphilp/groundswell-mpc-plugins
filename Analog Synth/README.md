@@ -17,6 +17,11 @@ This file says what the code in front of you actually does today.
 * **Parameter 0 is Level**, because the MPC nudges parameter 0 from 0 to 1 and
   back on every load. Anything with a side effect there fires on load.
 
+## New in 1.4.1
+
+MODS, MATRIX and FX, the tabs every Groundswell synth shares, are now a group of their own on the MPC's second function
+key, so this synth's own tabs fit without scrolling. The sound and saved songs are unchanged.
+
 ## New in 1.4
 
 **Twelve new controls and twelve programs.** They fill empty places on the MIX, FILTER and AMP tabs, come after the older
