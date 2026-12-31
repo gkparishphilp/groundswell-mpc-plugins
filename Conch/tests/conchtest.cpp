@@ -591,6 +591,176 @@ int main(int argc, char** argv)
                           mixLoop, [&](Conch& c, long long pos) { if (pos % (long long)(spb / 128 * 128) < 128) c.set(kChordRoot, (float)((pos / 1000) % 12)); });
     check(std::max({c1, c2, c3}) < 1.0, "CPU under 1% of a desktop core in every case");
 
+    // ================= 8. new in 1.2 ==============================================================
+    std::printf("-- 1.2 --\n");
+    {
+        char nm[200];
+        const char* bodies[5] = {"Off", "Kalimba", "Bowl", "Skin", "Voice"};
+        for (int b = 1; b <= 4; ++b)
+        {
+            std::snprintf(nm, sizeof(nm), "Body %s", bodies[b]);
+            pitchTest(nm, {{kSource, kSrcKey}, {kKey, 9}, {kScale, 0}, {kBody, (float)b}, {kMix, 100}, {kHits, 0}, {kShimmer, 0}, {kDecay, 6.0f}, {kBright, 50}, {kHpf, 20}}, 9, aMinor);
+        }
+        const Buf dl = drums(bpm, 4);
+        const Buf pd = pad(bpm, 4, amProg, 0.05f);
+        double lv[7]; double spread = 0;
+        for (int k = 0; k < 7; ++k)
+        {
+            Conch p; setup(p, {{kSource, kSrcKey}, {kMix, 100}, {kMaterial, (float)(k < 3 ? k : 0)}, {kBody, (float)(k < 3 ? 0 : k - 2)}});
+            lv[k] = db(rms(mono(render(p, dl, 128, bpm, true)), bar, 3 * bar)); spread = std::max(spread, std::fabs(lv[k] - lv[0]));
+        }
+        std::printf("  wet level on drums, dB: String %.1f Bell %.1f Pipe %.1f Kalimba %.1f Bowl %.1f Skin %.1f Voice %.1f\n", lv[0], lv[1], lv[2], lv[3], lv[4], lv[5], lv[6]);
+        check(spread < 3.0, "all seven bodies within 3 dB of the String");
+
+        // ---- Playing: who hears what, and when
+        auto feed = [&](Playing& p, const Buf& in, int strum, float t, int pattern, int stepNotes, float follow, double stepLen, std::vector<Buf>& rows)
+        {
+            rows.assign(8, Buf(in.size(), 0.0f));
+            for (size_t i = 0; i + kSub <= in.size(); i += kSub)
+            {
+                bool hit = false; for (int k = 0; k < kSub; ++k) hit |= std::fabs(in[i + (size_t)k]) > 0.3f;
+                if (follow > 0) p.listen(&in[i], kSub);
+                const float* o = p.run(&in[i], kSub, 8, strum, t, pattern, (int64_t)((double)i / stepLen), stepNotes, follow, hit);
+                for (int n = 0; n < 8; ++n) for (int k = 0; k < kSub; ++k) rows[(size_t)n][i + (size_t)k] = o ? o[n * kSub + k] : in[i + (size_t)k];
+            }
+        };
+        auto first = [](const Buf& b, size_t from) { for (size_t i = from; i < b.size(); ++i) if (std::fabs(b[i]) > 0.2f) return (double)i / SR; return -1.0; };
+        std::vector<Buf> rows;
+        {
+            Buf in((size_t)(3 * SR), 0.0f); for (int h : {0, 1}) in[(size_t)((0.5 + 1.2 * h) * SR)] = 1.0f;
+            bool ok = true; std::vector<double> got[3];
+            for (int k = 1; k <= 3; ++k)
+            {
+                Playing p; p.prepare(SR); feed(p, in, k, 0.35f, 0, 1, 0, 1e9, rows);
+                for (int h = 0; h < 2; ++h) { std::vector<double> at; for (int n = 0; n < 8; ++n) at.push_back(first(rows[(size_t)n], (size_t)((0.45 + 1.2 * h) * SR)) - 0.5 - 1.2 * h); if (k == 3) got[h] = at;
+                    if (k == 1) for (int n = 0; n < 8; ++n) ok &= std::fabs(at[(size_t)n] - 0.05 * n) < 0.001; if (k == 2) for (int n = 0; n < 8; ++n) ok &= std::fabs(at[(size_t)n] - 0.05 * (7 - n)) < 0.001;
+                    if (k == 3) { std::sort(at.begin(), at.end()); for (int n = 0; n < 8; ++n) ok &= std::fabs(at[(size_t)n] - 0.005 - 0.05 * n) < 0.001; }
+                    if (!ok) { std::printf("    kind %d hit %d:", k, h); for (double v : at) std::printf(" %.3f", v); std::printf("\n"); } }
+            }
+            check(ok, "Strum: a hit reaches the eight notes 50 ms apart over 350 ms, up, down or shuffled");
+            check(got[0] != got[1], "Strum Random is a new order for each hit");
+        }
+        {
+            const Buf in((size_t)(4 * SR), 0.5f); const double st = 0.125 * SR; bool ok = true, order = true; const int up[8] = {0, 1, 2, 3, 4, 5, 6, 7};
+            for (int k = 1; k <= 5; ++k) for (int c = 1; c <= 4; ++c)
+            {
+                Playing p; p.prepare(SR); feed(p, in, 0, 0, k, c, 0, st, rows);
+                for (int j = 0; j < 30; ++j) { const size_t mid = (size_t)((j + 0.6) * st); int lit = 0, who = -1; for (int n = 0; n < 8; ++n) if (rows[(size_t)n][mid] > 0.1f) { ++lit; if (who < 0) who = n; } ok &= lit == c; if (k == 1 && c == 1) order &= who == up[j % 8]; if (k == 2 && c == 1) order &= who == 7 - j % 8; if (k == 3 && c == 1) order &= who == (j % 14 < 8 ? j % 14 : 14 - j % 14); }
+            }
+            check(ok && order, "Pattern: one to four notes a step, up, down, up and down, random, skipping");
+        }
+        {
+            Conch p; setup(p, {{kSource, kSrcKey}, {kPattern, 1}, {kStep, mpc::dsp::kDivisionEighth}, {kMix, 100}, {kHits, 0}});
+            Buf nz((size_t)(8 * SR)); for (float& v : nz) v = 0.1f * rnd();
+            bool grid = true; int last = -1; int changes = 0;
+            for (int block : {64, 441}) { p.reset(); last = -1; render(p, nz, block, 120.0, true, [&](Conch& c, long long pos) { int who = -1; for (int i = 0; i < 8; ++i) if (c.playing_.gain_[i] > 1.3f) who = i; const double since = std::fmod((double)pos, 0.25 * SR) / SR; if (since > 0.012 && since < 0.24 && pos > 1000) { const int wantN = (int)((double)pos / (0.25 * SR)) % 8; grid &= who == wantN; if (who != last) { ++changes; last = who; } } }); }
+            check(grid && changes > 50, "Pattern: in time with the song, at any block size");
+        }
+        {   // Follow: kick, snare, hat
+            double mean[3]; const char* what[3] = {"kick", "snare", "hat"};
+            for (int k = 0; k < 3; ++k)
+            {
+                Buf in((size_t)(0.6 * SR), 0.0f); double ph = 0;
+                for (size_t i = (size_t)(0.1 * SR); i < in.size(); ++i) { const double t = i / SR - 0.1; ph += (48.0 + 110.0 * std::exp(-t * 35.0)) / SR;
+                    in[i] = k == 0 ? (float)(0.6 * std::sin(2 * kPiD * ph) * std::exp(-t * 9)) : k == 1 ? (float)(0.3 * std::sin(2 * kPiD * 190 * t) * std::exp(-t * 30) + 0.12 * rnd() * std::exp(-t * 22)) : 0.0f; }
+                if (k == 2) { float z = 0; for (size_t i = (size_t)(0.1 * SR); i < in.size(); ++i) { const float w = rnd(); in[i] = (float)(0.3 * (w - z) * std::exp(-(i / SR - 0.1) * 80)); z = w; } }
+                Playing p; p.prepare(SR); feed(p, in, 0, 0, 0, 1, 1.0f, 1e9, rows);
+                double e = 0, c = 0; for (int n = 0; n < 8; ++n) { const double v = std::pow(rms(rows[(size_t)n], (size_t)(0.1 * SR), (size_t)(0.12 * SR)), 2); e += v; c += v * n; } mean[k] = c / e;
+            }
+            std::printf("  Follow: centre of the notes rung (0 = lowest, 7 = highest): %s %.1f, %s %.1f, %s %.1f\n", what[0], mean[0], what[1], mean[1], what[2], mean[2]);
+            check(mean[0] < 1.7 && mean[1] > 2.0 && mean[1] < 5.5 && mean[2] > 5.5, "Follow: a kick rings the low notes, a snare the middle, a hat the top");
+        }
+
+        // ---- levels with the new controls on, against without
+        {
+            double lo = 0, hi = 0; std::string list;
+            for (int src = 0; src < 2; ++src) for (int k = 0; k < 5; ++k)
+            {
+                double v[2]; for (int on = 0; on < 2; ++on) { Conch p; setup(p, {{kSource, kSrcKey}, {kMix, 100}, {kHits, src ? 0.0f : 60.0f}}); if (on) { if (k < 3) p.set(kStrum, (float)(k + 1)); if (k == 3) p.set(kPattern, 1); if (k == 4) p.set(kFollow, 100); p.reset(); } v[on] = db(rms(mono(render(p, src ? pd : dl, 128, bpm, true)), bar, 3 * bar)); }
+                char t[20]; std::snprintf(t, sizeof t, " %+.1f", v[1] - v[0]); list += t; lo = std::min(lo, v[1] - v[0]); hi = std::max(hi, v[1] - v[0]);
+            }
+            std::printf("  level against plain (Strum x3, Pattern, Follow; drums then pad):%s dB\n", list.c_str());
+            check(lo > -9 && hi < 4, "Strum, Pattern and Follow keep a sensible level");
+        }
+
+        // ---- clicks: everything switched and turned while a held chord rings
+        auto worstD2 = [](const Buf& x, size_t a, size_t b) { double w = 0; for (size_t i = a + 2; i < b && i < x.size(); ++i) w = std::max(w, std::fabs((double)x[i] - 2.0 * x[i - 1] + x[i - 2])); return w; };
+        {
+            Buf in((size_t)(8 * SR)); double a = 0, b = 0; for (size_t i = 0; i < in.size(); ++i) { a += 220.0 / SR; b += 329.63 / SR; in[i] = (float)(0.15 * std::fmin(1.0, i / 2000.0) * (std::sin(2 * kPiD * a) + std::sin(2 * kPiD * b))); }
+            Conch p; setup(p, {{kSource, kSrcKey}, {kMix, 100}, {kHits, 0}, {kDuck, 0}, {kHpf, 20}});
+            const double calm = worstD2(mono(render(p, in, 128, 120, true)), (size_t)SR, in.size());
+            p.reset(); int k = 0;
+            const double busy = worstD2(mono(render(p, in, 128, 120, true, [&](Conch& c, long long pos) { if (pos % (128 * 60) == 0) { ++k; c.set(kStrum, (float)(k % 4)); c.set(kPattern, (float)((k / 2) % 6)); c.set(kFollow, k % 3 ? 0.0f : 80.0f); } c.set(kStrumTime, 100 + 80 * std::sin(pos / 9000.0)); })), (size_t)SR, in.size());
+            std::printf("  roughness: plain %.5f, everything switched about %.5f\n", calm, busy);
+            check(busy < 4.0 * calm && busy < 0.02, "Strum, Pattern and Follow switched and turned while a chord rings: no clicks");
+        }
+
+        // ---- Bend
+        {
+            double worst = 0, back = 0, rough = 0; bool fin = true;
+            for (int k = 0; k < 7; ++k) for (int amt : {-12, 7})
+            {
+                Conch p; setup(p, {{kSource, kSrcKey}, {kKey, 9}, {kMix, 100}, {kHits, 0}, {kShimmer, 0}, {kDecay, 12.0f}, {kBright, 40}, {kHpf, 20}, {kLowNote, 2}, {kSpread, 1}, {kTones, kFifths}, {kMaterial, (float)(k < 3 ? k : 0)}, {kBody, (float)(k < 3 ? 0 : k - 2)}, {kBendAmount, (float)amt}, {kBendTime, 500}});
+                Buf in((size_t)(0.3 * SR), 0.0f); for (int i = 0; i < 441; ++i) in[(size_t)i] = 0.5f * rnd();
+                const Buf m = mono(render(p, in, 128, 120, false, [&](Conch& c, long long pos) { c.set(kBend, pos > (long long)(0.5 * SR) && pos < (long long)(2.8 * SR) ? 1.0f : 0.0f); }, (size_t)(5.2 * SR)));
+                for (int i = 0; i < p.reqN_; ++i) { worst = std::max(worst, std::fabs(peakCents(m, (size_t)(1.2 * SR), (size_t)(1.5 * SR), midiHz(p.reqNotes_[i] + amt)))); back = std::max(back, std::fabs(peakCents(m, (size_t)(3.6 * SR), (size_t)(1.6 * SR), midiHz(p.reqNotes_[i])))); }
+                rough = std::max(rough, worstD2(m, (size_t)(0.5 * SR), (size_t)(1.2 * SR)) / worstD2(m, (size_t)(0.35 * SR), (size_t)(0.5 * SR)));
+                for (float v : m) fin &= std::isfinite(v);
+            }
+            std::printf("  Bend: worst error %.1f cents held, %.1f back home; roughness while sliding %.2f times before\n", worst, back, rough);
+            check(fin && worst < 6 && back < 6, "Bend: an octave down or a fifth up, in tune on every body, and back where it was");
+            check(rough < 2.6, "Bend slides without a click");
+        }
+
+        // ---- Sing
+        {
+            double lo = 0, hi = -99, peak = 0, after = -99; std::string list;
+            for (int src = 0; src < 2; ++src) for (int k = 0; k < 7; ++k)
+            {
+                Conch p; setup(p, {{kSource, kSrcKey}, {kMix, 100}, {kMaterial, (float)(k < 3 ? k : 0)}, {kBody, (float)(k < 3 ? 0 : k - 2)}, {kSingTime, 2}});
+                Buf in((size_t)(9 * SR), 0.0f); if (src) for (size_t i = 0; i < in.size(); ++i) in[i] = dl[i % dl.size()];
+                const Render r = render(p, in, 128, 120, true, [&](Conch& c, long long pos) { c.set(kSing, pos > (long long)SR && pos < (long long)(7 * SR) ? 1.0f : 0.0f); }, (size_t)(5 * SR)); const Buf m = mono(r);
+                const double v = db(rms(m, (size_t)(4 * SR), (size_t)(3 * SR))); lo = std::min(lo, v); hi = std::max(hi, v); for (float x : m) peak = std::max(peak, (double)std::fabs(x)); if (!src) after = std::max(after, db(rms(m, (size_t)(12.5 * SR), (size_t)SR)));
+                char t[16]; std::snprintf(t, sizeof t, " %.0f", v); list += t;
+            }
+            std::printf("  Sing, held, dB rms (silence then drums, all bodies):%s; peak %.2f; 5.5 s after letting go %.0f\n", list.c_str(), peak, after);
+            check(lo > -27 && hi < -10 && peak < 1.0, "Sing: a steady drone on every body, even from silence, never over full scale");
+            check(after < -60, "Sing: let go and it rings out");
+        }
+
+        // ---- My Chords
+        {
+            Conch p; setup(p, {{kSource, kSrcProg}, {kKey, 0}, {kScale, 1}, {kChordLen, 1}, {kMyChords, 5}, {kChord1, 1}, {kChord1 + 1, 6}, {kChord1 + 2, 0}, {kChord1 + 3, 15}, {kChord1 + 4, 19}});
+            const int root[5] = {0, 9, 9, 5, 10}, third[5] = {4, 3, 3, 3, 4}; bool ok = true; int n = 0;
+            const Buf z((size_t)(22 * SR), 0.0f);
+            render(p, z, 128, 120, true, [&](Conch& c, long long pos) { const double t = pos / SR / 2.0; const int b = (int)t; if (t - b < 0.05) return; ok &= c.activeChord_.root == root[b % 5] && c.activeChord_.iv[1] == third[b % 5]; ++n; });
+            check(ok && n > 100, "My Chords: 1, 6, -, 4 min, b7 maj in C is C, Am, Am, Fm, Bb, a bar each, then round again");
+            bool names = true; for (const OwnChord& o : kOwnChords) if (o.degree == 7) names &= std::string(o.name).find(o.triad ? "min" : "maj") != std::string::npos && kQualities[o.seventh].n == 4 && kQualities[o.ninth].n == 5;
+            check(names, "every borrowed chord is what it is called");
+        }
+
+        // ---- all at once
+        {
+            double best = 1e9; Conch p; setup(p, {{kSource, kSrcListen}, {kTones, kNinth}, {kSpread, 4}, {kBody, 4}, {kStrum, 3}, {kPattern, 4}, {kStepNotes, 4}, {kFollow, 60}, {kSing, 1}, {kBend, 1}, {kDrive, 50}, {kShimmer, 100}});
+            const Buf mx = add(dl, pd);
+            for (int body : {4, 2}) { p.set(kBody, (float)body); double b2 = 1e9; for (int k = 0; k < 3; ++k) { p.reset(); const auto t0 = std::chrono::steady_clock::now(); render(p, mx, 128, bpm, true); b2 = std::min(b2, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()); } std::printf("  everything on, 16 notes, %s: %.2f%% of a desktop core\n", bodies[body], 100 * b2 / (mx.size() / SR)); best = body == 4 ? b2 : std::max(best, b2); }
+            check(100 * best / (mx.size() / SR) < 2.0, "everything on stays under 2% of a desktop core");
+            unsigned x = 77; bool fin = true; float pk = 0;
+            for (int round = 0; round < 14; ++round)
+            {
+                Conch q; q.prepare(SR, 512); q.setProgram(round % q.numPrograms()); q.reset();
+                const Render r = render(q, mx, 31 + 37 * round, 120, round % 3 != 0, [&](Conch& c, long long) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; if (x % 7 == 0) { const int i = 1 + (int)((x >> 8) % (kRing - 1)); if (i < kFoundKey || i > kTunedBy) c.setNormalised(i, (float)((x >> 16) & 255) / 255.0f); } });
+                for (size_t i = 0; i < r.l.size(); ++i) { fin &= std::isfinite(r.l[i]) && std::isfinite(r.r[i]); pk = std::max(pk, std::max(std::fabs(r.l[i]), std::fabs(r.r[i]))); }
+            }
+            std::printf("  random settings: peak %.2f\n", pk);
+            check(fin && pk < 8.0f, "every control thrown about at random (Output up to +12 dB): finite and bounded");
+            Conch a; setup(a, {{kSing, 1}, {kBend, 1}}); const std::vector<uint8_t> st = a.internalSaveState(); Conch b; b.prepare(SR, 512); b.internalLoadState(st.data(), st.size());
+            check(!b.getBool(kSing) && !b.getBool(kBend), "a song never opens with a button held");
+            float dark = 1, lit = 0; setup(a, {{kSing, 0}, {kBend, 0}}); render(a, Buf((size_t)SR, 0.0f), 128, 120, true, [&](Conch& c, long long) { dark = c.get(kRing); }); render(a, dl, 128, 120, true, [&](Conch& c, long long) { lit = std::max(lit, c.get(kRing)); });
+            check(dark == 0 && lit > 0.4f, "the shell is dark in silence and lights up as the notes ring");
+        }
+    }
+
     // ================= demo =======================================================================
     if (argc > 1)
     {

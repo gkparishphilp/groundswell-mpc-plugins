@@ -7,6 +7,29 @@ or the key. Put it on a drum loop and every hit comes out as pitched, in-key ton
 and it adds a singing, harmonic halo. It processes the track's own audio (nothing is played on top),
 so it works the same on drums, a sample, a submix or the master.
 
+## New in 1.2
+
+- **Strum** (Up, Down, Random; **Strum Time** 10 ms to 1 s): each hit rolls through the chord, from a quick strum to a slow
+  harp. Every note hears the same hit, a little later than the one before. Random picks a new order for each hit.
+- **Pattern** (Up, Down, Up Down, Random, Skip): the notes take turns, one **Step** at a time, locked to the song, so a drum
+  loop plays an arpeggio. **Step Notes** lets up to four sound at once. A step with no hit in it only rings if there is
+  something to ring it: lower **Hits** for a steadier run.
+- **Follow Hits**: low hits ring the low notes and bright hits the high ones, so a beat becomes a melody. The notes start
+  5 ms late, which is the time it takes to hear what the hit is. (Random Strum has the same 5 ms.)
+- **Body**: four more materials. On its first choice, Material, the Material control decides as before. **Kalimba** is a pure note
+  under a short tick, **Bowl** beats slowly and rings on, **Skin** is a tuned drum head, and **Voice** is the string through
+  three formants, with **Vowel** from Oo through Ah to Ee.
+- **Sing** (hold): the chord swells into a drone over **Sing Time** and stays as long as you hold, even in silence. Let go and
+  it rings out over your Decay.
+- **Bend** (hold): everything ringing slides by **Bend Amount** (up to an octave either way) over **Bend Time**, and springs
+  back when you let go. It sounds on Freeze and Sing as well.
+- **My Chords**: set it to 1 to 8 and Source **Prog** goes round chords 1 to 8 of your own instead of the built-in
+  progression, one per **Chord Len**. Each is a step of the key (1 to 7), a chord borrowed from outside it (4 min, b7 maj and so
+  on, counted from the Key note), or "-" to stay on the one before.
+- The standard Groundswell panel, and 24 programs.
+
+Songs and programs from 1.1 sound exactly as they did: with the new controls at rest the output is identical.
+
 It is cheap on CPU: up to 16 simple resonators, no FFTs, and coefficients worked out only when
 something changes.
 
@@ -73,7 +96,7 @@ has. They are click-free too.
 **Freeze** stops the current bank listening and sets its decay to about five minutes: the chord that
 is ringing holds, and the drums carry on dry on top. New chords (from Listen, Prog or the knobs) wait
 until Freeze is off, and then the change happens. Freeze holds what is ringing at the moment you press
-it: if nothing is ringing, it holds silence. On the String, Freeze also lets the overtones ring longer
+it: if nothing is ringing, it holds silence (**Sing** makes a chord out of nothing). On the String, Freeze also lets the overtones ring longer
 than Bright normally allows.
 
 ## Which notes ring: Source
@@ -109,9 +132,11 @@ A Scale of the other kind falls back to plain minor or major.
 
 ## Parameters
 
-| Page | Control | What it does |
+The controls from 1.1 (those from 1.2 are described at the top):
+
+| | Control | What it does |
 |---|---|---|
-| RING | Material | **String**, **Bell**, **Pipe** (see above). |
+| | Material | **String**, **Bell**, **Pipe** (see above). |
 | | Decay | Ring time to −60 dB, 0.1–20 s. |
 | | Bright | Dark to bright: loop damping (String, Pipe), upper modes (Bell), and the excitation's tone. |
 | | Mix | 0% dry, 50% both at full level, 100% resonators only. |
@@ -123,11 +148,11 @@ A Scale of the other kind falls back to plain minor or major.
 | | In HPF | High-pass on what rings them, 20 Hz–2 kHz. Your dry signal is untouched. |
 | | Drive | Saturation on what rings them. |
 | | Duck | How far the ringing dips under each new hit. |
-| | Freeze | Hold the current chord indefinitely (also on NOTES). |
+| | Freeze | Hold the current chord indefinitely. |
 | | Shimmer | Slow detune drift, up to 8 cents per note. |
 | | Tune | Fine tune, ±50 cents. |
 | | Output | Master volume. |
-| NOTES | Source | Listen, Listen Key, Key, Chord, Prog. |
+| | Source | Listen, Listen Key, Key, Chord, Prog. |
 | | Key, Scale | Key root and scale (Minor, Major, Dorian, Phrygian, Mixolydian) for Key and Prog, and for Listen until it is sure. |
 | | Chord Root, Quality | The chord for Source: Chord. |
 | | Prog, Chord Len | The progression for Source: Prog, and how long each chord lasts. |
@@ -140,24 +165,16 @@ octaves of 9ths from C2 gives the maximum, 16.
 
 ## The panel
 
-A custom skin on the user's conch artwork: the glowing shell in its driftwood window stays clear, with the controls
-on the teal panels either side and on the plank along the bottom, gold knob arcs to match the shell's glow. Two
-pages, three Q-Link banks each (bank direction Column: knob column 1 = the left panel top to bottom, column 2 = the
-right panel, column 3 = the plank left to right):
+| Tab | Rows |
+|---|---|
+| SHELL | Body: Material, Body, Vowel, Bright. Ring: Decay, Shimmer, Tune, Freeze. Mix: Mix, Width, Duck, Output |
+| NOTES | Source: Source, Key, Scale, Tones. Range: Low Note, Spread. Chord: Chord Root, Quality |
+| CHORDS | Prog: Prog, Chord Len, My Chords. Then your own chords 1 to 8 |
+| PLAY | Hits: Hits, In HPF, Drive, Follow Hits. Strum: Strum, Strum Time. Pattern: Pattern, Step, Step Notes |
+| HOLD | Sing: hold, Sing Time. Bend: hold, Bend Amount, Bend Time |
 
-| Page | Left panel | Right panel | Plank |
-|---|---|---|---|
-| RING | RESONATORS: Material, Decay, Bright, Shimmer | EXCITE: Hits, In HPF, Drive, Duck | Mix, Width, Freeze, Output |
-| NOTES | SOURCE: Source, Key, Scale, Tones | CHORD: Chord Root, Quality, Prog, Chord Len | Spread, Low Note, Tune, Freeze |
-
-At the top of the side panels, on both pages, are read-only readouts: **RINGING** (the chord the resonators are
-tuned to) on the left, and **TUNED BY** with **FOUND** and **SURE** on the right. So "Key (unsure)" is always in
-view while Listen hasn't found a key yet. Choice controls are rotary selectors with a detent dot per choice; Freeze
-is a gold pill.
-
-The skin is rendered by `art/make_skin.py` from `art/plate-src.webp` into `skins/`; **run it before
-`tools/build.py`**, which copies `skins/` as it is. `ui.json` (stock cyan kit) is only the fallback if `skins/` is
-removed. Previews: `build/skin-preview-1.png` and `-2.png`.
+Beside every page the shell glows as the notes ring, over the chord that is **ringing** and what it is **tuned by**. The pictures are
+cut from `art/plate-src.webp` by `art/make_art.py`; run it before `tools/build.py`.
 
 ## Programs
 
@@ -171,8 +188,15 @@ removed. Previews: `build/skin-preview-1.png` and `-2.png`.
 | Frozen Chord | String, Chord Am9 by hand, 12 s Decay, Shimmer: play a few bars, then press **Freeze**. |
 | Gamelan Hits | Bell, root and fifth over 3 octaves from C3, bright, full width. |
 | Listening Strings | The defaults: String, Source Listen. |
+| Harp Roll, Slow Harp Down | Strum: a quick roll up, a slow one down. |
+| Beat Arpeggio, Kalimba Runs, Talking Loop | Pattern in sixteenths, in sixteenths that skip, and as a speaking voice in eighths. Press play. |
+| Beat Melody, Thumb Piano, Tuned Skins, Kick Low Hat High | Follow Hits on strings, kalimba, drum heads and bells. |
+| Singing Bowls | Bowls, strummed in a different order each time. |
+| Shell Choir | The Voice, sevenths, with Shimmer. |
+| Four Chord Song, Borrowed Chords | My Chords in C major: 1 5 6 4, and eight with 3 maj and 4 min in them. |
+| Hold to Drone, Bend and Dive, Lifting Choir | Made for the Sing and Bend buttons. |
 
-Programs that use Key or Prog are set to A minor; change Key and Scale to your track's.
+Programs that use Key or Prog are set to A minor, except the two My Chords ones, which are in C major; change Key and Scale to your track's.
 
 ## On the MPC Sample (Knob FX)
 
@@ -203,6 +227,7 @@ Measured on a desktop (Apple Silicon) by `tests/conchtest.cpp`, as a share of on
 | String, 8 notes, Source Listen (the default) | 0.32% |
 | Bell, 16 notes | 0.23% |
 | String, 16 notes, a chord change every beat (two or three banks running) | 0.20% |
+| Everything on: Voice or Bowl, 16 notes, Listen, Strum, Pattern, Follow, Sing, Bend | 0.7% |
 
 The key and chord analysis is the biggest part (~0.23%), and it only runs in the Listen sources. The
 resonators cost about 1 multiply-add per note per sample for String and Pipe, and a little more for
@@ -213,7 +238,7 @@ Prog rather than Listen.
 ## Tests
 
 `tests/conchtest.cpp` renders synthetic drums (kick, snare, hats at 92 BPM) and a saw pad, and checks
-51 things:
+81 things:
 
 - **Pitch**: in Key (A minor) and Chord (Dmaj7) modes, on every material, every resonator rings within
   5 cents of its note, measured on the free ringing (worst error 0.5 cents), including dark settings
@@ -235,6 +260,9 @@ Prog rather than Listen.
   on a resonator for 15 s: no NaN, wet peak about −1 dBFS. No denormals in a decaying tail; ringing-out banks
   go idle; parameter 0 being nudged causes no retune.
 - **Levels**: the three materials within 3 dB of each other on the drum loop; no program clips.
+- **New in 1.2**: the four new bodies in tune and level with the String; Strum's timing and order; Pattern's notes on the song's grid at
+  any block size; Follow sends a kick low, a snare to the middle and a hat high; Bend in tune on every body and back home;
+  no clicks from switching or bending; Sing's steady level and ring-out; My Chords bar by bar; every control thrown about at random.
 - **CPU** (the table above).
 
 ```
@@ -242,7 +270,7 @@ mkdir -p tests/build && clang++ -std=c++17 -O2 -I../../framework -o tests/build/
 tests/build/conchtest build/conch-demo.wav
 ```
 
-`host_sim test` passes (20 pass, 0 fail; the one warning is the four read-only meters not being
+`host_sim test` passes (22 pass, 0 fail; the one warning is the five read-only meters not being
 saved, which is intended) at 44.1, 48 and 96 kHz, with 32- and 512-frame blocks, stopped and playing.
 
 ### Demo
@@ -270,6 +298,9 @@ saved, which is intended) at 44.1, 48 and 96 kHz, with 32- and 512-frame blocks,
 - Bell's upper partials are inharmonic by design (1 : 2.76 : 5.40), so Bell is less "in key" than
   String or Pipe on its overtones. The fundamentals are exactly on the chord.
 - Freeze holds what is ringing when you press it; it doesn't capture new input.
+- Pattern and My Chords follow the song position; with the song stopped Pattern runs on by itself at the tempo, and My Chords waits.
+- Bowl is two tones a few cents apart by design, so it wavers round the note rather than sitting on it.
+- The Voice is an effect of vowel colour, not a singer: it says no words.
 - Very high notes can't ring as long as a 20 s Decay asks: each trip round a loop loses a minimum
   amount (that keeps it stable), and a high note makes many trips a second. At C6 a String tops out
   around 12–20 s and a Pipe (two trips per period) around 6–11 s, less when dark.

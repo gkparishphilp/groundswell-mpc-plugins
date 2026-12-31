@@ -1,4 +1,4 @@
-// Resonators.h - one bank of up to 16 tuned resonators, in one of three materials.
+// Resonators.h - one bank of up to 16 tuned resonators, in one of seven materials.
 //
 // SPDX-License-Identifier: MIT
 //
@@ -13,6 +13,11 @@
 //   Bell    three modes per note at 1 : 2.76 : 5.40 (a free bar, the gamelan / glockenspiel ratios),
 //           each a coupled-form ("magic circle") two-pole resonator. Bright lifts the upper modes
 //           and makes them ring longer. Three resonators per note, still cheap.
+//
+//   Kalimba, Bowl, Skin (1.2)   three modes per note like Bell, with their own ratios, balance and ring times: a tine
+//           (a pure note under a short bright tick), a singing bowl (a pair a few cents apart, which beats, and an
+//           overtone) and a drum skin (the ratios of a round membrane, upper modes dying quickly).
+//   Voice (1.2)   the String through three formants that move from Oo through Ah to Ee.
 //
 // The fractional part of a string's delay is read with a 4-point Lagrange interpolator, which keeps
 // high notes in tune and lets Tune and Shimmer move the pitch without clicks. The loop's low-pass
@@ -37,7 +42,8 @@
 
 namespace conch {
 
-enum Material { kString = 0, kBell, kPipe, kNumMaterials };
+enum Material { kString = 0, kBell, kPipe, kNumMaterials,
+                kKalimba = kNumMaterials, kBowl, kSkin, kVoice, kNumBodies };     // the last four come from the Body parameter
 
 constexpr int   kMaxPitches = 16;
 constexpr int   kModes = 3;
@@ -48,6 +54,20 @@ constexpr float kExcitePow = 0.3f;         // input gain = (1 - g^2)^this; see B
 constexpr float kBellExcitePow = 0.5f;     // the same for a bell mode (g per sample, not per cycle)
 
 static const float kBellRatio[kModes] = {1.0f, 2.76f, 5.40f};
+// Kalimba, Bowl, Skin: ratios, ring times against the first mode, and gains (dark, and what Bright adds).
+struct ModeSet { float ratio[kModes], ring[kModes], dark[kModes], light[kModes]; };
+static const ModeSet kModeSets[3] = {
+    {{1.0f, 5.40f, 13.3f},      {1.0f, 0.10f, 0.05f}, {1.0f, 0.5f, 0.1f},  {0.0f, 1.6f, 1.2f}},
+    {{0.9987f, 1.0013f, 2.83f}, {1.0f, 0.9f, 0.6f},   {0.6f, 0.6f, 0.08f}, {0.0f, 0.0f, 0.5f}},
+    {{1.0f, 1.593f, 2.296f},    {1.0f, 0.5f, 0.3f},   {1.0f, 0.4f, 0.15f}, {0.0f, 0.5f, 0.6f}},
+};
+inline bool isModal(int material) { return material == kBell || (material >= kKalimba && material <= kSkin); }
+inline float modeRatio(int material, int k) { return material >= kKalimba && material <= kSkin ? kModeSets[material - kKalimba].ratio[k] : kBellRatio[k]; }
+
+// Voice: formants at Oo, Oh, Ah, Eh, Ee.
+constexpr int kVowels = 5;
+static const float kFormantHz[kVowels][3] = {{310, 870, 2250}, {480, 950, 2450}, {740, 1180, 2550}, {560, 1750, 2500}, {290, 2250, 3000}};
+static const float kFormantGain[3] = {1.0f, 0.75f, 0.45f};
 
 // Block-rate settings every bank follows.
 struct Shared
@@ -57,6 +77,8 @@ struct Shared
     float width = 0.6f;      // 0..1
     float tune = 1.0f;       // frequency ratio from the Tune knob
     float shimmer = 0.0f;    // peak relative frequency drift
+    float bend = 1.0f;       // frequency ratio from the Bend button, already smooth
+    float vowel = 0.4f;      // 0..1, Voice only
 };
 
 class Bank
@@ -87,6 +109,7 @@ public:
 
     State state() const { return state_; }
     int material() const { return material_; }
+    int notes() const { return n_; }
     float peak() const { return peak_; }
 
     // Tune the bank to `notes` (MIDI, A440 grid) and start listening to the input.
@@ -117,18 +140,20 @@ public:
             const float w = kTwoPi * f / sr_;
             for (int k = 0; k < kModes; ++k)
             {
-                const float wk = w * kBellRatio[k];
+                const float wk = w * modeRatio(material_, k);
                 modeW_[i][k] = wk;
-                modeOn_[i][k] = wk < kTwoPi * 0.45f && f * kBellRatio[k] < 18000.0f;
+                modeOn_[i][k] = wk < kTwoPi * 0.45f && f * modeRatio(material_, k) < 18000.0f;
                 c0_[i][k] = std::cos(wk);
                 s0_[i][k] = std::sin(wk);
             }
             if ((int)period_[i] > maxPeriod) maxPeriod = (int)period_[i];
         }
-        if (material_ != kBell)
+        for (int c = 0; c < 2; ++c) for (int k = 0; k < 3; ++k) fs1_[c][k] = fs2_[c][k] = 0.0f;
+        bending_ = false;
+        if (!isModal(material_))
         {
-            // Clear just the part of each line this bank can read (a little over one period).
-            const int clearLen = mpc::clamp((int)((float)maxPeriod * 1.1f) + 8, 8, lineLen_);
+            // Clear just the part of each line this bank can read (two periods and a bit: Bend can go down an octave).
+            const int clearLen = mpc::clamp((int)((float)maxPeriod * 2.2f) + 8, 8, lineLen_);
             for (int i = 0; i < n_; ++i)
             {
                 float* line = mem_ + (size_t)i * (size_t)lineLen_;
@@ -169,7 +194,7 @@ public:
     // Once per sub-block, before process(): follow the knobs, move shimmer and tune.
     void update(const Shared& sh, float subSeconds)
     {
-        if (!cached_ || sh.decay != cDecay_ || sh.bright != cBright_ || sh.width != cWidth_)
+        if (!cached_ || sh.decay != cDecay_ || sh.bright != cBright_ || sh.width != cWidth_ || sh.vowel != cVowel_)
             computeTargets(sh);
 
         // Tune glides at most ~0.9 cent per sub-block, so a knob turn never jumps the delay.
@@ -177,21 +202,31 @@ public:
         tuneNow_ += mpc::clamp(sh.tune - tuneNow_, -maxStep, maxStep);
 
         const float k = 0.25f;
+        const bool bending = sh.bend != 1.0f || bending_;      // one more sub-block after it is back, to land
+        bending_ = sh.bend != 1.0f;
+        slide_ = bending;
         for (int i = 0; i < n_; ++i)
         {
             lfoPhase_[i] += lfoRate_[i] * subSeconds;
             if (lfoPhase_[i] >= 1.0f) lfoPhase_[i] -= 1.0f;
-            const float ratio = tuneNow_ * (1.0f + sh.shimmer * mpc::dsp::fastSin01(lfoPhase_[i]));
+            float ratio = tuneNow_ * (1.0f + sh.shimmer * mpc::dsp::fastSin01(lfoPhase_[i]));
+            if (bending) ratio *= sh.bend;
             pl_[i] += k * (plT_[i] - pl_[i]);
             pr_[i] += k * (prT_[i] - pr_[i]);
 
-            if (material_ == kBell)
+            if (isModal(material_))
             {
                 for (int m = 0; m < kModes; ++m)
                 {
                     r_[i][m] += k * (rT_[i][m] - r_[i][m]);
                     mg_[i][m] += k * (mgT_[i][m] - mg_[i][m]);
                     mnorm_[i][m] += k * (mnormT_[i][m] - mnorm_[i][m]);
+                    if (bending)
+                    {
+                        const float wb = std::fmin(modeW_[i][m] * ratio, 0.49f * kTwoPi);
+                        rc_[i][m] = r_[i][m] * std::cos(wb); rs_[i][m] = r_[i][m] * std::sin(wb);
+                        continue;
+                    }
                     // Rotate the base angle by phi = w * (ratio - 1): second-order update, then
                     // renormalise so the pole radius stays exactly r.
                     const float phi = modeW_[i][m] * (ratio - 1.0f);
@@ -208,33 +243,38 @@ public:
                 g_[i] += k * (gT_[i] - g_[i]);
                 norm_[i] += k * (normT_[i] - norm_[i]);
                 const float target = mpc::clamp(period_[i] / ratio - lpDelay_[i], 2.0f, (float)(lineLen_ - 4));
+                from_[i] = delay_[i];
                 const float step = 0.0005f * delay_[i] + 0.002f;
-                delay_[i] += mpc::clamp(target - delay_[i], -step, step);
+                if (bending) delay_[i] = target;       // it slides there sample by sample
+                else delay_[i] += mpc::clamp(target - delay_[i], -step, step);
                 setLagrange(i);
             }
         }
     }
 
-    // Add this bank's output for `n` samples (n <= kSub) of excitation `exc` into outL/outR.
-    void process(const float* exc, int n, float* outL, float* outR)
+    // Add this bank's output for `n` samples (n <= kSub) of excitation `exc` into outL/outR. With `perNote`
+    // (kMaxPitches rows of kSub) every note has an excitation of its own instead: Strum, Pattern, Follow.
+    void process(const float* exc, int n, float* outL, float* outR, const float* perNote = nullptr)
     {
         if (state_ == kIdle) return;
 
         // This bank's share of the excitation: a ramp toward its input target.
-        float ex[kSub];
+        float ex[kSub], ramp[kSub];
         const float step = frozen_ ? freezeStep_ : inStep_;
         for (int s = 0; s < n; ++s)
         {
             if (inGain_ < inTarget_) { inGain_ += step; if (inGain_ > inTarget_) inGain_ = inTarget_; }
             else if (inGain_ > inTarget_) { inGain_ -= step; if (inGain_ < inTarget_) inGain_ = inTarget_; }
             ex[s] = exc[s] * inGain_;
+            ramp[s] = inGain_;
         }
 
         float bl[kSub], br[kSub];
         for (int s = 0; s < n; ++s) { bl[s] = 0.0f; br[s] = 0.0f; }
 
-        if (material_ == kBell) processBell(ex, n, bl, br);
-        else processComb(ex, n, bl, br, material_ == kPipe ? -1.0f : 1.0f);
+        if (isModal(material_)) processBell(ex, n, bl, br, perNote, ramp);
+        else processComb(ex, n, bl, br, material_ == kPipe ? -1.0f : 1.0f, perNote, ramp);
+        if (material_ == kVoice) { formants(0, bl, n); formants(1, br, n); }
         wpos_ = (wpos_ + n) & mask_;
 
         float pk = 0.0f;
@@ -267,7 +307,8 @@ private:
     void computeTargets(const Shared& sh)
     {
         cached_ = true;
-        cDecay_ = sh.decay; cBright_ = sh.bright; cWidth_ = sh.width;
+        cDecay_ = sh.decay; cBright_ = sh.bright; cWidth_ = sh.width; cVowel_ = sh.vowel;
+        if (material_ == kVoice) setFormants(sh.vowel);
 
         const bool freeze = frozen_ && state_ == kActive;
         float t60 = mpc::clamp(sh.decay, 0.05f, 60.0f);
@@ -286,19 +327,20 @@ private:
         // decay would boom. ^0.3 lets longer decays ring somewhat louder without running away.
         // A bell mode is one narrow peak with g per sample: it gets ^0.5, or a kick drum sweeping
         // through a low mode's frequency would make it boom far louder than a string.
-        if (material_ == kBell)
+        if (isModal(material_))
         {
+            const ModeSet* set = material_ == kBell ? nullptr : &kModeSets[material_ - kKalimba];
             for (int i = 0; i < n_; ++i)
                 for (int m = 0; m < kModes; ++m)
                 {
                     if (!modeOn_[i][m]) { rT_[i][m] = 0.0f; mgT_[i][m] = 0.0f; mnormT_[i][m] = 0.0f; continue; }
                     // Upper modes die faster, more so when dark.
-                    const float tk = t60 * std::pow(kBellRatio[m], -(0.4f + 1.0f * (1.0f - b)));
+                    const float tk = set ? t60 * set->ring[m] * (m ? 0.5f + 0.5f * b : 1.0f) : t60 * std::pow(kBellRatio[m], -(0.4f + 1.0f * (1.0f - b)));
                     const float rNorm = std::exp(-kLn1000 / (tk * sr_));
                     float r = rNorm;
                     if (freeze) r = std::exp(-kLn1000 / (300.0f * sr_));
                     rT_[i][m] = r < 0.9999995f ? r : 0.9999995f;
-                    mgT_[i][m] = m == 0 ? 1.0f : (m == 1 ? 0.18f + 0.5f * b : 0.06f + 0.36f * b);
+                    mgT_[i][m] = set ? set->dark[m] + set->light[m] * b : m == 0 ? 1.0f : (m == 1 ? 0.18f + 0.5f * b : 0.06f + 0.36f * b);
                     mnormT_[i][m] = std::pow(1.0f - rNorm * rNorm, kBellExcitePow);
                 }
         }
@@ -338,6 +380,7 @@ private:
             pl_[i] = plT_[i]; pr_[i] = prT_[i];
             g_[i] = gT_[i]; norm_[i] = normT_[i];
             delay_[i] = mpc::clamp(period_[i] / tuneNow_ - lpDelay_[i], 2.0f, (float)(lineLen_ - 4));
+            from_[i] = delay_[i];
             setLagrange(i);
             for (int m = 0; m < kModes; ++m)
             {
@@ -361,10 +404,14 @@ private:
         h_[i][3] = (f + 1.0f) * f * (f - 1.0f) * (1.0f / 6.0f);
     }
 
-    void processComb(const float* ex, int n, float* bl, float* br, float sign)
+    void processComb(const float* shared, int n, float* bl, float* br, float sign, const float* perNote, const float* ramp)
     {
+        float own[kSub];
         for (int i = 0; i < n_; ++i)
         {
+            const float* ex = shared;
+            if (perNote) { for (int s = 0; s < n; ++s) own[s] = perNote[i * kSub + s] * ramp[s]; ex = own; }
+            if (slide_) { slideComb(i, ex, n, bl, br, sign); continue; }
             float* line = mem_ + (size_t)i * (size_t)lineLen_;
             const int id = idel_[i];
             const float h0 = h_[i][0], h1 = h_[i][1], h2 = h_[i][2], h3 = h_[i][3];
@@ -387,11 +434,62 @@ private:
         }
     }
 
-    void processBell(const float* ex, int n, float* bl, float* br)
+    // The same with the delay moving sample by sample, while Bend is at work.
+    void slideComb(int i, const float* ex, int n, float* bl, float* br, float sign)
     {
-        float acc[kSub];
+        float* line = mem_ + (size_t)i * (size_t)lineLen_;
+        const float d = d_[i], fb = sign * g_[i], nm = norm_[i], step = (delay_[i] - from_[i]) / (float)n;
+        float D = from_[i], z = z_[i];
+        int w = wpos_;
+        for (int s = 0; s < n; ++s)
+        {
+            D += step;
+            const int id = (int)D; const float f = D - (float)id;
+            const int r0 = w - id;
+            const float y = -f * (f - 1.0f) * (f - 2.0f) * (1.0f / 6.0f) * line[(r0 + 1) & mask_] + (f + 1.0f) * (f - 1.0f) * (f - 2.0f) * 0.5f * line[r0 & mask_]
+                          - (f + 1.0f) * f * (f - 2.0f) * 0.5f * line[(r0 - 1) & mask_] + (f + 1.0f) * f * (f - 1.0f) * (1.0f / 6.0f) * line[(r0 - 2) & mask_];
+            z = y + d * (z - y);
+            line[w] = fb * z + ex[s] * nm;
+            w = (w + 1) & mask_;
+            bl[s] += y * pl_[i]; br[s] += y * pr_[i];
+        }
+        z_[i] = z;
+    }
+
+    void setFormants(float vowel)
+    {
+        const float x = mpc::clamp(vowel, 0.0f, 1.0f) * (float)(kVowels - 1);
+        const int a = x >= (float)(kVowels - 1) ? kVowels - 2 : (int)x; const float t = x - (float)a;
+        for (int k = 0; k < 3; ++k)
+        {
+            const float hz = kFormantHz[a][k] * std::pow(kFormantHz[a + 1][k] / kFormantHz[a][k], t);
+            const float g = std::tan(0.5f * kTwoPi * hz / sr_);
+            fk_[k] = 1.0f / (3.0f + 1.5f * (float)k);
+            fa1_[k] = 1.0f / (1.0f + g * (g + fk_[k])); fa2_[k] = g * fa1_[k]; fa3_[k] = g * fa2_[k];
+        }
+    }
+    void formants(int ch, float* x, int n)
+    {
+        for (int s = 0; s < n; ++s)
+        {
+            float y = 0.12f * x[s];                    // a little of the plain string, so no note vanishes between formants
+            for (int k = 0; k < 3; ++k)
+            {
+                const float v3 = x[s] - fs2_[ch][k], v1 = fa1_[k] * fs1_[ch][k] + fa2_[k] * v3, v2 = fs2_[ch][k] + fa2_[k] * fs1_[ch][k] + fa3_[k] * v3;
+                fs1_[ch][k] = 2.0f * v1 - fs1_[ch][k]; fs2_[ch][k] = 2.0f * v2 - fs2_[ch][k];
+                y += kFormantGain[k] * fk_[k] * v1;
+            }
+            x[s] = y;
+        }
+    }
+
+    void processBell(const float* shared, int n, float* bl, float* br, const float* perNote, const float* ramp)
+    {
+        float acc[kSub], own[kSub];
         for (int i = 0; i < n_; ++i)
         {
+            const float* ex = shared;
+            if (perNote) { for (int s = 0; s < n; ++s) own[s] = perNote[i * kSub + s] * ramp[s]; ex = own; }
             for (int s = 0; s < n; ++s) acc[s] = 0.0f;
             for (int m = 0; m < kModes; ++m)
             {
@@ -425,7 +523,7 @@ private:
     float peak_ = 0.0f;
     int silentSubs_ = 0, silentLimit_ = 16;
     float tuneNow_ = 1.0f;
-    float cDecay_ = -1.0f, cBright_ = -1.0f, cWidth_ = -1.0f;
+    float cDecay_ = -1.0f, cBright_ = -1.0f, cWidth_ = -1.0f, cVowel_ = -1.0f;
 
     // per note
     float freq_[kMaxPitches] = {}, period_[kMaxPitches] = {};
@@ -436,6 +534,10 @@ private:
     float d_[kMaxPitches] = {}, z_[kMaxPitches] = {}, lpDelay_[kMaxPitches] = {}, delay_[kMaxPitches] = {};
     float h_[kMaxPitches][4] = {};
     int idel_[kMaxPitches] = {};
+    bool bending_ = false, slide_ = false;
+    float from_[kMaxPitches] = {};
+    // Voice
+    float fk_[3] = {}, fa1_[3] = {}, fa2_[3] = {}, fa3_[3] = {}, fs1_[2][3] = {}, fs2_[2][3] = {};
     // Bell
     bool modeOn_[kMaxPitches][kModes] = {};
     float modeW_[kMaxPitches][kModes] = {}, c0_[kMaxPitches][kModes] = {}, s0_[kMaxPitches][kModes] = {};

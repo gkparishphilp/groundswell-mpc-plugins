@@ -1,47 +1,321 @@
 {
-  "kit": "cyan",
+  "layout": "banks",
+  "kit": {
+    "theme": "cyan",
+    "accent": "ffffbe6e"
+  },
+  "style": {
+    "text": "fff6ecdc",
+    "muted": "ffa9c8c0"
+  },
+  "header": {
+    "image": "wordmark.png"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "internal": [
+    "Found",
+    "Sure",
+    "Tuned By",
+    "Ringing",
+    "Ring"
+  ],
   "pages": [
     {
-      "name": "RING",
-      "controls": [
-        { "param": "Material", "widget": "switch" },
-        { "param": "Decay",    "widget": "knob" },
-        { "param": "Bright",   "widget": "knob" },
-        { "param": "Mix",      "widget": "fader" },
-
-        { "param": "Spread",   "widget": "knob" },
-        { "param": "Low Note", "widget": "switch" },
-        { "param": "Tones",    "widget": "switch" },
-        { "param": "Width",    "widget": "knob" },
-
-        { "param": "Hits",     "widget": "knob" },
-        { "param": "In HPF",   "widget": "knob" },
-        { "param": "Drive",    "widget": "knob" },
-        { "param": "Duck",     "widget": "knob" },
-
-        { "param": "Freeze",   "widget": "switch" },
-        { "param": "Shimmer",  "widget": "knob" },
-        { "param": "Tune",     "widget": "knob", "polarity": "bipolar" },
-        { "param": "Output",   "widget": "fader", "polarity": "bipolar" }
+      "name": "SHELL",
+      "art": [
+        {
+          "image": "shell.png",
+          "x": 1024,
+          "y": 116,
+          "w": 240,
+          "h": 285,
+          "param": "Ring",
+          "frames": 12
+        },
+        {
+          "image": "chord.png",
+          "x": 1030,
+          "y": 446,
+          "w": 228,
+          "h": 64,
+          "param": "Ringing",
+          "frames": 169
+        },
+        {
+          "image": "tuned.png",
+          "x": 1030,
+          "y": 546,
+          "w": 228,
+          "h": 44,
+          "param": "Tuned By",
+          "frames": 6
+        }
+      ],
+      "banks": [
+        {
+          "name": "Body",
+          "controls": [
+            "Material",
+            "Body",
+            "Vowel",
+            "Bright"
+          ]
+        },
+        {
+          "name": "Ring",
+          "controls": [
+            "Decay",
+            "Shimmer",
+            {
+              "param": "Tune",
+              "polarity": "bipolar"
+            },
+            "Freeze"
+          ]
+        },
+        {
+          "name": "Mix",
+          "controls": [
+            "Mix",
+            "Width",
+            "Duck",
+            "Output"
+          ]
+        }
       ]
     },
     {
       "name": "NOTES",
-      "controls": [
-        { "param": "Source",     "widget": "knob", "overlay": "menu" },
-        { "param": "Key",        "widget": "knob", "overlay": "menu" },
-        { "param": "Scale",      "widget": "knob", "overlay": "menu" },
-        { "param": "Freeze",     "widget": "switch" },
-
-        { "param": "Chord Root", "widget": "knob", "overlay": "menu" },
-        { "param": "Quality",    "widget": "knob", "overlay": "menu" },
-        { "param": "Prog",       "widget": "knob", "overlay": "menu" },
-        { "param": "Chord Len",  "widget": "switch" },
-
-        { "param": "Tuned By",   "widget": "knob" },
-        { "param": "Ringing",    "widget": "knob" },
-        { "param": "Found",      "widget": "knob" },
-        { "param": "Sure",       "widget": "knob" }
+      "art": [
+        {
+          "image": "shell.png",
+          "x": 1024,
+          "y": 116,
+          "w": 240,
+          "h": 285,
+          "param": "Ring",
+          "frames": 12
+        },
+        {
+          "image": "chord.png",
+          "x": 1030,
+          "y": 446,
+          "w": 228,
+          "h": 64,
+          "param": "Ringing",
+          "frames": 169
+        },
+        {
+          "image": "tuned.png",
+          "x": 1030,
+          "y": 546,
+          "w": 228,
+          "h": 44,
+          "param": "Tuned By",
+          "frames": 6
+        }
+      ],
+      "banks": [
+        {
+          "name": "Source",
+          "controls": [
+            "Source",
+            "Key",
+            "Scale",
+            "Tones"
+          ]
+        },
+        {
+          "name": "Range",
+          "controls": [
+            "Low Note",
+            "Spread"
+          ]
+        },
+        {
+          "name": "Chord",
+          "controls": [
+            "Chord Root",
+            "Quality"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CHORDS",
+      "art": [
+        {
+          "image": "shell.png",
+          "x": 1024,
+          "y": 116,
+          "w": 240,
+          "h": 285,
+          "param": "Ring",
+          "frames": 12
+        },
+        {
+          "image": "chord.png",
+          "x": 1030,
+          "y": 446,
+          "w": 228,
+          "h": 64,
+          "param": "Ringing",
+          "frames": 169
+        },
+        {
+          "image": "tuned.png",
+          "x": 1030,
+          "y": 546,
+          "w": 228,
+          "h": 44,
+          "param": "Tuned By",
+          "frames": 6
+        }
+      ],
+      "banks": [
+        {
+          "name": "Prog",
+          "controls": [
+            "Prog",
+            "Chord Len",
+            "My Chords"
+          ]
+        },
+        {
+          "name": "My 1-4",
+          "controls": [
+            "Chord 1",
+            "Chord 2",
+            "Chord 3",
+            "Chord 4"
+          ]
+        },
+        {
+          "name": "My 5-8",
+          "controls": [
+            "Chord 5",
+            "Chord 6",
+            "Chord 7",
+            "Chord 8"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PLAY",
+      "art": [
+        {
+          "image": "shell.png",
+          "x": 1024,
+          "y": 116,
+          "w": 240,
+          "h": 285,
+          "param": "Ring",
+          "frames": 12
+        },
+        {
+          "image": "chord.png",
+          "x": 1030,
+          "y": 446,
+          "w": 228,
+          "h": 64,
+          "param": "Ringing",
+          "frames": 169
+        },
+        {
+          "image": "tuned.png",
+          "x": 1030,
+          "y": 546,
+          "w": 228,
+          "h": 44,
+          "param": "Tuned By",
+          "frames": 6
+        }
+      ],
+      "banks": [
+        {
+          "name": "Hits",
+          "controls": [
+            "Hits",
+            "In HPF",
+            "Drive",
+            "Follow Hits"
+          ]
+        },
+        {
+          "name": "Strum",
+          "controls": [
+            "Strum",
+            "Strum Time"
+          ]
+        },
+        {
+          "name": "Pattern",
+          "controls": [
+            "Pattern",
+            "Step",
+            "Step Notes"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "HOLD",
+      "art": [
+        {
+          "image": "shell.png",
+          "x": 1024,
+          "y": 116,
+          "w": 240,
+          "h": 285,
+          "param": "Ring",
+          "frames": 12
+        },
+        {
+          "image": "chord.png",
+          "x": 1030,
+          "y": 446,
+          "w": 228,
+          "h": 64,
+          "param": "Ringing",
+          "frames": 169
+        },
+        {
+          "image": "tuned.png",
+          "x": 1030,
+          "y": 546,
+          "w": 228,
+          "h": 44,
+          "param": "Tuned By",
+          "frames": 6
+        }
+      ],
+      "banks": [
+        {
+          "name": "Sing",
+          "controls": [
+            {
+              "param": "Sing",
+              "widget": "hold"
+            },
+            "Sing Time"
+          ]
+        },
+        {
+          "name": "Bend",
+          "controls": [
+            {
+              "param": "Bend",
+              "widget": "hold"
+            },
+            {
+              "param": "Bend Amount",
+              "polarity": "bipolar"
+            },
+            "Bend Time"
+          ]
+        }
       ]
     }
   ]

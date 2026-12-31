@@ -37,6 +37,10 @@
 // rings out over at most 1.2 s. A third bank covers quick changes; if all three are busy the
 // quietest ring-out fades away in 15 ms first.
 //
+// New in 1.2: Strum, Pattern and Follow give every note its own share of the input (Playing.h). Sing (hold) stretches the
+// decay and feeds the bank a little quiet noise until it drones; Bend (hold) slides every bank's pitch and springs back.
+// Body adds four materials. My Chords replaces the built-in progressions with up to eight chords of your own.
+//
 // Freeze: the current bank stops listening and its decay goes to about five minutes; the chord
 // holds until Freeze is off. New chords wait until then.
 //
@@ -49,10 +53,12 @@
 #include "mpc_plugin.h"
 #include "dsp/biquad.h"
 #include "dsp/math.h"
+#include "dsp/tempo.h"
 
 #include "Harmony.h"
 #include "ChordTones.h"
 #include "Resonators.h"
+#include "Playing.h"
 
 #include <cmath>
 #include <cstdint>
@@ -106,6 +112,18 @@ enum ParamIndex
     kChordNow,     // the chord the resonators are tuned to
     kTunedBy,      // where that chord comes from right now
 
+    // 1.2
+    kBody,         // Material (use that knob), or Kalimba, Bowl, Skin, Voice
+    kVowel,        // Voice: Oo to Ee
+    kStrum, kStrumTime,           // each hit rolls through the notes
+    kPattern, kStep, kStepNotes,  // the notes take turns, in time with the song
+    kFollow,       // low hits ring the low notes, high hits the high ones
+    kSing, kSingTime,             // hold: swell into a drone
+    kBend, kBendAmount, kBendTime,// hold: slide, and spring back
+    kMyChords,     // Source Prog: how many of the chords below to go round (0 = use Prog)
+    kChord1, kChord8 = kChord1 + 7,
+    kRing,         // display: how loud the notes are ringing, for the shell on the panel
+
     kNumParams
 };
 
@@ -132,12 +150,26 @@ constexpr float kShimmerMax = 0.0046f;    // 8 cents
 constexpr float kWetMakeup = 1.0f;        // overall wet level
 // Per-material level trims so a material change keeps roughly the same loudness (measured by
 // tests/conchtest.cpp on a drum loop).
-const float kMaterialTrim[kNumMaterials] = {1.0f, 0.27f, 0.78f};
+const float kMaterialTrim[kNumBodies] = {1.0f, 0.27f, 0.78f, 0.27f, 0.27f, 0.23f, 4.5f};
 constexpr float kKeySure = 0.35f;         // Harmony confidence that counts as "found"
 constexpr float kTonalSure = 0.3f;        // ...and how tonal the input must be (drums alone score ~0.15)
 constexpr float kKeyHold = 1.0f;          // seconds a different key must be heard before switching
 
 std::vector<std::string> noteChoices() { return std::vector<std::string>(kNoteNames, kNoteNames + 12); }
+
+// The chords you can put in My Chords: the seven the key has, then ones borrowed from outside it.
+// Borrowed roots are semitones above the key note; the three qualities are for Tones Triad, 7th and 9th.
+struct OwnChord { const char* name; int degree, semis, triad, seventh, ninth; };
+const OwnChord kOwnChords[] = {
+    {"-", -1, 0, 0, 0, 0},                                         // stay on the last one
+    {"1", 0, 0, 0, 0, 0}, {"2", 1, 0, 0, 0, 0}, {"3", 2, 0, 0, 0, 0}, {"4", 3, 0, 0, 0, 0},
+    {"5", 4, 0, 0, 0, 0}, {"6", 5, 0, 0, 0, 0}, {"7", 6, 0, 0, 0, 0},
+    {"1 maj", 7, 0, 0, 7, 11},  {"1 min", 7, 0, 1, 8, 12},  {"b2 maj", 7, 1, 0, 7, 11}, {"2 maj", 7, 2, 0, 9, 13},
+    {"b3 maj", 7, 3, 0, 7, 11}, {"3 maj", 7, 4, 0, 9, 13},  {"4 maj", 7, 5, 0, 7, 11},  {"4 min", 7, 5, 1, 8, 12},
+    {"5 maj", 7, 7, 0, 9, 13},  {"5 min", 7, 7, 1, 8, 12},  {"b6 maj", 7, 8, 0, 7, 11}, {"b7 maj", 7, 10, 0, 9, 13},
+};
+constexpr int kNumOwnChords = (int)(sizeof(kOwnChords) / sizeof(kOwnChords[0]));
+constexpr int kRingFrames = 12;
 
 std::vector<std::string> keyMeterNames()
 {
@@ -159,6 +191,8 @@ inline int modi(long long a, int m) { long long r = a % m; return (int)(r < 0 ? 
 
 class Conch : public mpc::Plugin
 {
+    using Chord = conch::Chord;     // Windows' own headers have a Chord too
+
 public:
     Conch() : mpc::Plugin(makeInfo())
     {
@@ -208,6 +242,34 @@ public:
         meter(choiceParam("chordnow", "Ringing", chordMeterNames(), 0));
         meter(choiceParam("tunedby", "Tuned By", {"Key/Scale", "Key (unsure)", "Heard", "Chord", "Prog", "Frozen"}, 0));
 
+        // ----- 1.2 -----
+        auto hold = [this](const char* id, const char* name) { Param b = boolParam(id, name, false); b.saved = false; addParam(b); };
+        addParam(choiceParam("body", "Body", {"Material", "Kalimba", "Bowl", "Skin", "Voice"}, 0));
+        addParam(floatParam("vowel", "Vowel", 0.0f, 100.0f, 50.0f, "", 0));
+        addParam(choiceParam("strum", "Strum", {"Off", "Up", "Down", "Random"}, 0));
+        addParam(logParam("strumtime", "Strum Time", 10.0f, 1000.0f, 150.0f, "", 0));
+        addParam(choiceParam("pattern", "Pattern", {"Off", "Up", "Down", "Up Down", "Random", "Skip"}, 0));
+        addParam(choiceParam("step", "Step", mpc::dsp::divisionNames(), mpc::dsp::kDivisionSixteenth));
+        addParam(intParam("stepnotes", "Step Notes", 1, 4, 1, ""));
+        addParam(floatParam("follow", "Follow Hits", 0.0f, 100.0f, 0.0f, "", 0));
+        hold("sing", "Sing");
+        addParam(choiceParam("singtime", "Sing Time", {"Fast", "1/4", "1/2", "1 Bar", "2 Bars", "4 Bars"}, 2));
+        hold("bend", "Bend");
+        addParam(intParam("bendamount", "Bend Amount", -12, 12, -12, "st"));
+        addParam(logParam("bendtime", "Bend Time", 50.0f, 4000.0f, 600.0f, "", 0));
+        addParam(intParam("mychords", "My Chords", 0, 8, 0, ""));
+        {
+            std::vector<std::string> names;
+            for (const OwnChord& c : kOwnChords) names.emplace_back(c.name);
+            static const int start[8] = {1, 6, 4, 5, 1, 6, 4, 5};
+            for (int i = 0; i < 8; ++i)
+            {
+                const std::string k = std::to_string(i + 1);
+                addParam(choiceParam(("chord" + k).c_str(), ("Chord " + k).c_str(), names, start[i]));
+            }
+        }
+        meter(floatParam("ring", "Ring", 0.0f, 1.0f, 0.0f, "", 2));
+
         addPrograms();
     }
 
@@ -217,7 +279,7 @@ public:
         sr_ = sampleRate;
         // Delay lines: long enough for C1 (or half of it for a pipe) plus tune and shimmer.
         int len = 256;
-        while ((double)len < sampleRate / 30.0 + 16.0) len *= 2;
+        while ((double)len < sampleRate / 16.0 + 16.0) len *= 2;       // (an octave of Bend below that)
         lineLen_ = len;
         lines_.assign((size_t)3 * kMaxPitches * (size_t)len, 0.0f);
         for (int b = 0; b < 3; ++b)
@@ -226,6 +288,7 @@ public:
             banks_[b].prepare(sampleRate);
         }
         harm_.prepare(sampleRate);
+        playing_.prepare(sampleRate);
 
         const float fs = (float)sampleRate;
         fastAtt_ = 1.0f - std::exp(-1.0f / (0.0015f * fs));
@@ -262,6 +325,8 @@ public:
         reqChord_ = Chord();
         meterCountdown_ = 0;
         for (float& m : lastMeter_) m = -1.0f;
+        playing_.reset();
+        sing_ = bend_ = ringPk_ = shell_ = 0.0f; bendWas_ = 0.0f; noise_ = 1u; stepClock_ = 0.0; shellFrame_ = -1; shellWait_ = 0;
     }
 
     void process(mpc::ProcessContext& ctx) override
@@ -278,10 +343,23 @@ public:
         sh.tune = std::pow(2.0f, get(kTune) / 1200.0f);
         sh.shimmer = get(kShimmer) * 0.01f * kShimmerMax;
         const bool frozen = getBool(kFreeze);
-        const float hits = get(kHits) * 0.01f;
+        float hits = get(kHits) * 0.01f;
         const float drive = get(kDrive) * 0.01f;
         const float duck = get(kDuck) * 0.01f;
-        const float mix = get(kMix) * 0.01f;
+        const mpc::Transport& tr = ctx.transport;
+        const double bpm = (tr.valid && tr.tempoValid && tr.bpm > 1.0 && tr.bpm < 999.0) ? tr.bpm : 120.0;
+        const double beatsPerSample = bpm / (60.0 * sr_);
+        const bool rolling = tr.valid && tr.playing && tr.ppqValid;
+        moveHeld(n, beatsPerSample, tr);
+        sh.vowel = get(kVowel) * 0.01f;
+        float mix = get(kMix) * 0.01f;
+        if (sing_ > 0.0f)
+        {
+            // Sing: ring for at least ten seconds, take in everything, and come forward if the mix is dry.
+            if (sh.decay < 10.0f) sh.decay *= std::pow(10.0f / sh.decay, sing_);
+            hits *= 1.0f - sing_;
+            if (mix < 0.5f) mix += 0.8f * sing_ * (0.5f - mix);
+        }
         const float tOut = mpc::dsp::dbToGain(get(kOutput));
         const float tDry = mix < 0.5f ? 1.0f : 2.0f * (1.0f - mix);
         const float tWet = (mix > 0.5f ? 1.0f : 2.0f * mix) * kWetMakeup;
@@ -302,7 +380,8 @@ public:
 
         // ---- which chord, and does it need a new bank ---------------------------------------
         const Chord chord = targetChord(ctx, n, source);
-        const int material = mpc::clamp(getInt(kMaterial), 0, kNumMaterials - 1);
+        const int body = mpc::clamp(getInt(kBody), 0, 4);
+        const int material = body > 0 ? kNumMaterials + body - 1 : mpc::clamp(getInt(kMaterial), 0, kNumMaterials - 1);
         if (!frozen)
         {
             int notes[kMaxPitches];
@@ -326,11 +405,20 @@ public:
         float* outL = ctx.outputs[0];
         float* outR = numOut > 1 ? ctx.outputs[1] : nullptr;
         const float subSeconds = (float)kSub / (float)sr_;
+        const int strum = getInt(kStrum), pattern = getInt(kPattern), stepNotes = getInt(kStepNotes);
+        const float strumSeconds = get(kStrumTime) * 0.001f, follow = get(kFollow) * 0.01f;
+        const double stepBeats = std::fmax(1.0 / 64.0, (double)mpc::dsp::divisionBeats(getInt(kStep)));
+        if (rolling) stepClock_ = tr.ppqPos;
+        const float bendFrom = bendWas_, bendTo = bend_ * (float)getInt(kBendAmount);
+        bendWas_ = bendTo;
+        float singPk = 0.0f;
 
         for (int pos = 0; pos < n; pos += kSub)
         {
             const int m = (n - pos) < kSub ? (n - pos) : kSub;
-            float dl[kSub], dr[kSub], exc[kSub], dk[kSub], wl[kSub], wr[kSub];
+            float dl[kSub], dr[kSub], exc[kSub], dk[kSub], wl[kSub], wr[kSub], raw[kSub];
+            // Sing: just enough quiet noise to keep the notes at a steady level.
+            const float breath = sing_ > 0.0f ? 0.5f * sing_ * mpc::clamp(1.0f - ringPk_ / (0.32f * sing_), 0.0f, 1.0f) : 0.0f;
 
             for (int s = 0; s < m; ++s)
             {
@@ -339,6 +427,7 @@ public:
                 dl[s] = l; dr[s] = r;
                 const float mono = 0.5f * (l + r);
                 if (listening) harm_.push(mono);
+                raw[s] = mono;
 
                 const float a = std::fabs(mono);
                 if (a > inEnv_) inEnv_ = a;
@@ -358,6 +447,7 @@ public:
 
                 if (drive > 0.0f) x = mpc::dsp::fastTanh(x * driveGain) * driveMakeup;
                 x *= 1.0f - hits + hits * hitSm_;
+                if (breath > 0.0f) { noise_ = noise_ * 1664525u + 1013904223u; x += breath * ((float)(noise_ >> 8) * (2.0f / 16777216.0f) - 1.0f); }
                 toneZ_ += toneCoef * (x - toneZ_);
                 exc[s] = toneZ_;
 
@@ -366,11 +456,16 @@ public:
                 wl[s] = 0.0f; wr[s] = 0.0f;
             }
 
+            if (follow > 0.0f) playing_.listen(raw, m);
+            const int64_t step = (int64_t)std::floor((stepClock_ + (double)pos * beatsPerSample) / stepBeats + 1e-6);
+            const float* own = playing_.run(exc, m, active_ >= 0 ? banks_[active_].notes() : 0, strum, strumSeconds, pattern, step, stepNotes, follow, hitSm_ > 0.5f);
+            const float bendNow = bendFrom + (bendTo - bendFrom) * (float)(pos + m) / (float)n;
+            sh.bend = bendNow == 0.0f ? 1.0f : std::exp2(bendNow / 12.0f);
             for (Bank& b : banks_)
             {
                 if (b.state() == Bank::kIdle) continue;
                 b.update(sh, subSeconds);
-                b.process(exc, m, wl, wr);
+                b.process(exc, m, wl, wr, own);
             }
 
             // Level guard: the ringing may not get more than ~3 dB above the input's recent peak
@@ -381,7 +476,9 @@ public:
                 const float a = std::fabs(wl[s]) > std::fabs(wr[s]) ? std::fabs(wl[s]) : std::fabs(wr[s]);
                 if (a > pk) pk = a;
             }
-            const float ceiling = mpc::clamp(1.4f * inEnv_, 0.1f, 0.8f);
+            ringPk_ = pk > ringPk_ ? pk : ringPk_ + (1.0f - std::exp(-(float)m / (0.06f * (float)sr_))) * (pk - ringPk_);
+            singPk = std::fmax(singPk, pk);
+            const float ceiling = std::fmax(mpc::clamp(1.4f * inEnv_, 0.1f, 0.8f), 0.5f * sing_);
             const float want = pk > ceiling ? ceiling / pk : 1.0f;
             const float g0 = guard_;
             const float g1 = want < guard_ ? want : guard_ + guardRelSub_ * (want - guard_);
@@ -401,9 +498,11 @@ public:
             }
         }
 
+        stepClock_ += (double)n * beatsPerSample;
         if (listening) harm_.work();
         if (frozen) tunedBy_ = kByFrozen;
         updateMeters(n);
+        showShell(n, singPk * guard_);
     }
 
     bool formatValue(int index, float v, std::string& out) override
@@ -423,6 +522,21 @@ public:
                 out = b; return true;
             case kSpread:
                 std::snprintf(b, sizeof(b), "%d oct", (int)std::lround(v)); out = b; return true;
+            case kStrumTime: case kBendTime:
+                if (v < 1000.0f) std::snprintf(b, sizeof(b), "%.0f ms", (double)v);
+                else std::snprintf(b, sizeof(b), "%.2f s", (double)v * 0.001);
+                out = b; return true;
+            case kFollow:
+                if (v < 0.5f) out = "Off"; else { std::snprintf(b, sizeof(b), "%d%%", (int)std::lround(v)); out = b; }
+                return true;
+            case kVowel:
+            {
+                static const char* const names[5] = {"Oo", "Oh", "Ah", "Eh", "Ee"};
+                out = names[mpc::clamp((int)std::lround(v / 25.0f), 0, 4)]; return true;
+            }
+            case kMyChords:
+                if (v < 0.5f) out = "Off"; else { std::snprintf(b, sizeof(b), "%d", (int)std::lround(v)); out = b; }
+                return true;
             case kTune:
                 std::snprintf(b, sizeof(b), "%+d ct", (int)std::lround(v)); out = b; return true;
             case kMix: case kBright: case kWidth: case kHits: case kDrive: case kDuck: case kShimmer: case kSure:
@@ -438,7 +552,7 @@ private:
         info.name         = "Conch";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1100;            // 1.1.0.0
+        info.version      = 1200;            // 1.2.0.0
         info.isInstrument = false;
         info.numInputs    = 2;
         info.numOutputs   = 2;
@@ -524,6 +638,8 @@ private:
         if (source == kSrcProg)
         {
             tunedBy_ = kByProg;
+            const int own = mpc::clamp(getInt(kMyChords), 0, 8), count = own > 0 ? own : 4;
+            progIdx_ = progIdx_ < count ? progIdx_ : 0;
             const mpc::Transport& tr = ctx.transport;
             if (tr.valid && tr.playing && tr.ppqValid)
             {
@@ -535,14 +651,53 @@ private:
                 const double chordBeats = kChordBars[mpc::clamp(getInt(kChordLen), 0, 3)] * beatsPerBar;
                 // Judge by the end of the block, so a hit on the downbeat already rings the new chord.
                 const double ppq = tr.ppqPos + (double)n / spb;
-                progIdx_ = modi((long long)std::floor(ppq / chordBeats + 1e-6), 4);
+                progIdx_ = modi((long long)std::floor(ppq / chordBeats + 1e-6), count);
             }
             // Transport stopped: stay on the chord it was on.
+            if (own > 0) return ownChord(progIdx_, count, userKey, userScale, tones);
             const int prog = mpc::clamp(getInt(kProg), 0, kNumProgs - 1);
             return diatonicChord(userKey, userScale, kProgs[prog][progIdx_], tones);
         }
         tunedBy_ = kByKey;
         return diatonicChord(userKey, userScale, 0, tones);
+    }
+
+    // One of My Chords. "-" stays on the one before it.
+    Chord ownChord(int at, int count, int key, int scale, int tones)
+    {
+        int c = 0;
+        for (int back = 0; back < count && c == 0; ++back) c = mpc::clamp(getInt(kChord1 + modi(at - back, count)), 0, kNumOwnChords - 1);
+        const OwnChord& o = kOwnChords[c == 0 ? 1 : c];
+        if (o.degree < 7) return diatonicChord(key, scale, o.degree, tones);
+        return chordFromQuality(key + o.semis, tones == kFifths ? 4 : tones == kNinth ? o.ninth : tones == kSeventh ? o.seventh : o.triad);
+    }
+
+    // Sing and Bend: where the two held buttons have got to.
+    void moveHeld(int n, double beatsPerSample, const mpc::Transport& tr)
+    {
+        if (getBool(kSing))
+        {
+            const double bar = tr.timeSigNumerator > 0 && tr.timeSigDenominator > 0 ? 4.0 * tr.timeSigNumerator / tr.timeSigDenominator : 4.0;
+            const int t = mpc::clamp(getInt(kSingTime), 0, 5);
+            const double samples = t == 0 ? 0.1 * sr_ : (t < 3 ? (double)t : bar * (double)(1 << (t - 3))) / beatsPerSample;
+            sing_ = std::fmin(1.0f, sing_ + (float)((double)n / samples));
+        }
+        else if (sing_ > 0.0f) sing_ = std::fmax(0.0f, sing_ - (float)n / (0.4f * (float)sr_));
+        if (getBool(kBend)) bend_ = std::fmin(1.0f, bend_ + (float)n / (get(kBendTime) * 0.001f * (float)sr_));
+        else if (bend_ > 0.0f) { bend_ *= std::exp(-(float)n / (0.06f * (float)sr_)); if (bend_ < 0.0005f) bend_ = 0.0f; }
+    }
+
+    // The shell on the panel glows as the notes ring.
+    void showShell(int n, float peak)
+    {
+        const float level = peak < 0.002f ? 0.0f : mpc::clamp(1.0f + 20.0f * std::log10(peak / 0.4f) / 42.0f, 0.0f, 1.0f);
+        shell_ += (1.0f - std::exp(-(float)n / ((level > shell_ ? 0.02f : 0.25f) * (float)sr_))) * (level - shell_);
+        shellWait_ -= n;
+        const int frame = (int)std::lround(shell_ * (float)(kRingFrames - 1));
+        if (shellWait_ > 0 || frame == shellFrame_) return;
+        shellFrame_ = frame; shellWait_ = (int)(0.07 * sr_);
+        setNormalised(kRing, (float)frame / (float)(kRingFrames - 1));
+        notifyHostParameterChanged(kRing);
     }
 
     // Adopt a heard key once it is sure; switch to a different one only after hearing it for kKeyHold.
@@ -618,6 +773,24 @@ private:
                               {kLowNote, 2}, {kTones, kFifths}, {kHits, 80}, {kHpf, 120}, {kMix, 50},
                               {kWidth, 100}, {kShimmer, 15}});
         prog("Listening Strings", {{kSource, kSrcListen}});
+        // 1.2: Strum, Pattern, Follow, the new bodies, My Chords, Sing and Bend
+        prog("Harp Roll", {{kSource, kSrcKey}, {kStrum, kStrumUp}, {kStrumTime, 380}, {kTones, kNinth}, {kDecay, 3.5f}, {kBright, 65}, {kHits, 85}, {kHpf, 180}, {kMix, 48}, {kWidth, 85}});
+        prog("Slow Harp Down", {{kSource, kSrcKey}, {kStrum, kStrumDown}, {kStrumTime, 900}, {kTones, kSeventh}, {kDecay, 5.0f}, {kBright, 50}, {kHits, 90}, {kHpf, 200}, {kMix, 45}, {kWidth, 90}, {kShimmer, 25}});
+        prog("Beat Arpeggio", {{kOutput, -2.0f}, {kSource, kSrcKey}, {kPattern, kPatUp}, {kStep, mpc::dsp::kDivisionSixteenth}, {kTones, kSeventh}, {kSpread, 2}, {kDecay, 1.2f}, {kBright, 70}, {kHits, 25}, {kHpf, 200}, {kMix, 50}});
+        prog("Beat Melody", {{kOutput, -2.5f}, {kSource, kSrcKey}, {kFollow, 100}, {kDecay, 1.6f}, {kBright, 60}, {kHits, 70}, {kHpf, 60}, {kMix, 50}, {kWidth, 70}});
+        prog("Thumb Piano", {{kBody, 1}, {kSource, kSrcKey}, {kFollow, 60}, {kSpread, 2}, {kLowNote, 2}, {kTones, kSeventh}, {kDecay, 1.5f}, {kBright, 60}, {kHits, 85}, {kMix, 52}});
+        prog("Kalimba Runs", {{kOutput, -2.0f}, {kBody, 1}, {kSource, kSrcKey}, {kPattern, kPatSkip}, {kStep, mpc::dsp::kDivisionSixteenth}, {kSpread, 2}, {kLowNote, 2}, {kTones, kNinth}, {kDecay, 1.0f}, {kBright, 70}, {kHits, 20}, {kMix, 52}, {kWidth, 80}});
+        prog("Singing Bowls", {{kBody, 2}, {kSource, kSrcKey}, {kStrum, kStrumRandom}, {kStrumTime, 600}, {kTones, kFifths}, {kDecay, 10.0f}, {kBright, 45}, {kHits, 90}, {kMix, 45}, {kWidth, 95}, {kDuck, 20}});
+        prog("Tuned Skins", {{kOutput, -2.0f}, {kBody, 3}, {kSource, kSrcKey}, {kFollow, 85}, {kTones, kFifths}, {kDecay, 0.7f}, {kBright, 55}, {kHits, 80}, {kHpf, 40}, {kMix, 50}, {kDuck, 0}, {kWidth, 50}});
+        prog("Shell Choir", {{kOutput, -3.0f}, {kBody, 4}, {kVowel, 50}, {kSource, kSrcKey}, {kDecay, 3.5f}, {kBright, 65}, {kShimmer, 45}, {kHits, 40}, {kTones, kSeventh}, {kMix, 48}, {kWidth, 90}});
+        prog("Talking Loop", {{kOutput, -3.0f}, {kBody, 4}, {kVowel, 78}, {kSource, kSrcKey}, {kPattern, kPatUpDown}, {kStep, mpc::dsp::kDivisionEighth}, {kStepNotes, 2}, {kDecay, 0.8f}, {kBright, 80}, {kHits, 15}, {kDrive, 35}, {kMix, 55}});
+        prog("Kick Low Hat High", {{kOutput, -2.0f}, {kMaterial, kBell}, {kSource, kSrcKey}, {kFollow, 100}, {kSpread, 4}, {kTones, kFifths}, {kDecay, 1.8f}, {kBright, 60}, {kHits, 80}, {kHpf, 40}, {kMix, 50}, {kWidth, 90}});
+        prog("Four Chord Song", {{kSource, kSrcProg}, {kKey, 0}, {kScale, 1}, {kMyChords, 4}, {kChord1, 1}, {kChord1 + 1, 5}, {kChord1 + 2, 6}, {kChord1 + 3, 4}, {kStrum, kStrumUp}, {kStrumTime, 90}, {kDecay, 2.5f}, {kHits, 70}, {kMix, 46}});
+        prog("Borrowed Chords", {{kOutput, -1.5f}, {kSource, kSrcProg}, {kKey, 0}, {kScale, 1}, {kMyChords, 8}, {kChord1, 1}, {kChord1 + 1, 13}, {kChord1 + 2, 6}, {kChord1 + 3, 0}, {kChord1 + 4, 4}, {kChord1 + 5, 15}, {kChord1 + 6, 1}, {kChord1 + 7, 5},
+                                 {kTones, kSeventh}, {kDecay, 3.0f}, {kBright, 50}, {kHits, 60}, {kShimmer, 20}, {kMix, 45}});
+        prog("Hold to Drone", {{kBody, 2}, {kSource, kSrcKey}, {kTones, kFifths}, {kSingTime, 3}, {kBendAmount, 12}, {kBendTime, 1200}, {kDecay, 2.0f}, {kHits, 70}, {kMix, 35}, {kWidth, 90}, {kShimmer, 30}});
+        prog("Bend and Dive", {{kMaterial, kBell}, {kSource, kSrcKey}, {kBendAmount, -12}, {kBendTime, 350}, {kSingTime, 0}, {kDecay, 5.0f}, {kBright, 60}, {kHits, 70}, {kMix, 45}});
+        prog("Lifting Choir", {{kOutput, -2.0f}, {kBody, 4}, {kVowel, 35}, {kSource, kSrcKey}, {kSingTime, 4}, {kBendAmount, 5}, {kBendTime, 2000}, {kDecay, 4.0f}, {kBright, 60}, {kShimmer, 50}, {kHits, 50}, {kMix, 40}, {kWidth, 100}});
     }
 
     // ---- state ---------------------------------------------------------------------------------
@@ -647,6 +820,13 @@ private:
     float toneZ_ = 0.0f, fast1_ = 0.0f, fastEnv_ = 0.0f, slowEnv_ = 0.0f, hitSm_ = 0.0f, duckEnv_ = 0.0f, inEnv_ = 0.0f;
     float fastAtt_ = 0.01f, slowAtt_ = 0.001f, hitSmooth_ = 0.05f;
     float duckAtt_ = 0.02f, duckRel_ = 0.999f, inEnvRel_ = 0.9999f;
+
+    // 1.2
+    Playing playing_;
+    float sing_ = 0.0f, bend_ = 0.0f, bendWas_ = 0.0f, ringPk_ = 0.0f;
+    uint32_t noise_ = 1u;
+    double stepClock_ = 0.0;
+    float shell_ = 0.0f; int shellFrame_ = -1, shellWait_ = 0;
 
     // output
     float guard_ = 1.0f, guardRelSub_ = 0.01f, gainSmooth_ = 0.001f;

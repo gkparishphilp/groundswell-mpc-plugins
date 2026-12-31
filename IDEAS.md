@@ -70,8 +70,9 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   transients only so held notes don't wash them out; Duck, Drive, In HPF. Notes from Listen (hears
   the key and chord, Largemouth's analysis; Key/Scale until sure), Key, a hand-set Chord or a
   progression locked to the song. Click-free chord changes (three banks, old chords ring out),
-  Freeze, Shimmer, Tune. Custom glowing-conch panel. Still to come: capturing new input into a frozen
-  chord.
+  Freeze, Shimmer, Tune. 1.2: Strum, Pattern, Follow Hits, Kalimba/Bowl/Skin/Voice, Sing and Bend to
+  hold, My Chords (up to eight), the standard layout with the shell glowing, 24 programs. Still to come:
+  capturing new input into a frozen chord.
 - **Plankton**: a granular texture engine for live input. Catches the track in tiny grains (up to 48)
   and drifts them into clouds: Size, Density, Position, Spray, Pitch, Scatter snapped to octaves,
   fifths or a scale, Reverse, window Shape and Spread; Freeze plus a hold-to-Catch button with a
