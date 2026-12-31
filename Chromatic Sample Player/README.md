@@ -6,6 +6,11 @@ version of grovr's Abalone.
 Give it one recording and it plays it at any pitch. Give it several, each named with its note, and every key plays the
 nearest one. Sixteen voices, with loops, a filter, three envelopes, two LFOs, four mod slots and effects.
 
+## New in 1.1.1
+
+MODS, MATRIX and FX, the tabs every Groundswell synth shares, are now a group of their own on the MPC's second function
+key, so this synth's own tabs fit without scrolling. The sound and saved songs are unchanged.
+
 ## New in 1.1
 
 **The same MODS, MATRIX and FX tabs as every Groundswell synth.** The last three tabs now have the same controls in the

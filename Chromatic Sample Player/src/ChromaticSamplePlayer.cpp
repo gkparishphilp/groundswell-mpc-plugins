@@ -456,7 +456,7 @@ private:
         info.name         = "Chromatic Sample Player";
         info.vendor       = "Groundswell";                      // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC('G', 'j', 'e', 'U');     // must match plugin.json "uid"
-        info.version      = 1100;
+        info.version      = 1110;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
