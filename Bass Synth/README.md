@@ -6,6 +6,11 @@ It plays one note at a time on two layers. The **top** squelches: a saw or pulse
 effects. The **sub** is a plain, solid wave with its own envelope. It never goes through the filter, the drive or the
 effects, and it is always mono, so the low end holds still however wild the top gets.
 
+## New in 1.2.1
+
+MODS, MATRIX and FX, the tabs every Groundswell synth shares, are now a group of their own on the MPC's second function
+key, so this synth's own tabs fit without scrolling. The sound and saved songs are unchanged.
+
 ## New in 1.2
 
 **The same MODS, MATRIX and FX tabs as every Groundswell synth.** The last three tabs now have the same controls in the

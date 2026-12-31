@@ -229,7 +229,7 @@ private:
         info.name         = "Bass Synth";
         info.vendor       = "Groundswell";                      // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC('G', 'Y', 'a', 'S');     // must match plugin.json "uid"
-        info.version      = 1200;
+        info.version      = 1210;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
