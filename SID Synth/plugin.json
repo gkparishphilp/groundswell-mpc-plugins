@@ -1,0 +1,18 @@
+{
+  "name": "SID Synth",
+  "manufacturer": "Groundswell",
+  "version": "1.1.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "GAPz",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Synth",
+  "file32": "VST/sid-synth-arm32.so",
+  "file64": "VST/sid-synth-arm64.so",
+  "description": "SID Synth: a synth in the spirit of the Commodore 64's sound chip. Three oscillators with pulse-width sweeps, combined waves, ring modulation and sync, a gritty Old or clean New resonant filter, frame-rate step tables and key trills, two LFOs, a mod envelope, a mod matrix, and chorus, delay and reverb.",
+  "author": "Groundswell",
+  "url": "",
+  "license": "MIT"
+}

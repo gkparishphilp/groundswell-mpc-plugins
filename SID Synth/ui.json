@@ -1,0 +1,508 @@
+{
+  "layout": "banks",
+  "kit": {
+    "theme": "violet",
+    "accent": "ffa9a0ff"
+  },
+  "header": {
+    "title": "SID Synth"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "pages": [
+    {
+      "name": "OSC",
+      "art": [
+        {
+          "image": "waves.png",
+          "x": 1024,
+          "y": 80,
+          "w": 240,
+          "h": 176,
+          "param": "Osc1 Wave",
+          "frames": 9
+        },
+        {
+          "image": "waves.png",
+          "x": 1024,
+          "y": 260,
+          "w": 240,
+          "h": 176,
+          "param": "Osc2 Wave",
+          "frames": 9
+        },
+        {
+          "image": "waves.png",
+          "x": 1024,
+          "y": 440,
+          "w": 240,
+          "h": 176,
+          "param": "Osc3 Wave",
+          "frames": 9
+        }
+      ],
+      "banks": [
+        {
+          "name": "Oscillator 1",
+          "controls": [
+            "Osc1 Wave",
+            "Osc1 Width",
+            "Osc1 Level",
+            "Osc1 Mod"
+          ]
+        },
+        {
+          "name": "Oscillator 2",
+          "controls": [
+            "Osc2 Wave",
+            "Osc2 Width",
+            "Osc2 Level",
+            "Osc2 Mod"
+          ]
+        },
+        {
+          "name": "Oscillator 3",
+          "controls": [
+            "Osc3 Wave",
+            "Osc3 Width",
+            "Osc3 Level",
+            "Osc3 Mod"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TUNE",
+      "art": [
+        {
+          "image": "waves.png",
+          "x": 1024,
+          "y": 80,
+          "w": 240,
+          "h": 176,
+          "param": "Osc1 Wave",
+          "frames": 9
+        },
+        {
+          "image": "waves.png",
+          "x": 1024,
+          "y": 260,
+          "w": 240,
+          "h": 176,
+          "param": "Osc2 Wave",
+          "frames": 9
+        },
+        {
+          "image": "waves.png",
+          "x": 1024,
+          "y": 440,
+          "w": 240,
+          "h": 176,
+          "param": "Osc3 Wave",
+          "frames": 9
+        }
+      ],
+      "banks": [
+        {
+          "name": "Oscillator 1",
+          "controls": [
+            {
+              "param": "Osc1 Semi",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Osc1 Fine",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Osc1 PWM",
+            "Osc1 Filter"
+          ]
+        },
+        {
+          "name": "Oscillator 2",
+          "controls": [
+            {
+              "param": "Osc2 Semi",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Osc2 Fine",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Osc2 PWM",
+            "Osc2 Filter"
+          ]
+        },
+        {
+          "name": "Oscillator 3",
+          "controls": [
+            {
+              "param": "Osc3 Semi",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Osc3 Fine",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Osc3 PWM",
+            "Osc3 Filter"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "FILTER",
+      "art": [
+        {
+          "image": "filter.png",
+          "x": 1024,
+          "y": 166,
+          "w": 240,
+          "h": 176,
+          "param": "Filter Mode",
+          "frames": 4
+        },
+        {
+          "image": "chip.png",
+          "x": 1024,
+          "y": 376,
+          "w": 240,
+          "h": 130,
+          "param": "Chip",
+          "frames": 2
+        }
+      ],
+      "banks": [
+        {
+          "name": "Filter",
+          "controls": [
+            "Cutoff",
+            "Reso",
+            "Filter Mode",
+            "Chip"
+          ]
+        },
+        {
+          "name": "Movement",
+          "controls": [
+            {
+              "param": "Filter Env",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            "Key Track",
+            "Drive",
+            "Stepped"
+          ]
+        },
+        {
+          "name": "Filter Envelope",
+          "controls": [
+            "Filt Attack",
+            "Filt Decay",
+            "Filt Sustain",
+            "Filt Release"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "AMP",
+      "banks": [
+        {
+          "name": "Amp Envelope",
+          "controls": [
+            "Amp Attack",
+            "Amp Decay",
+            "Amp Sustain",
+            "Amp Release"
+          ]
+        },
+        {
+          "name": "Playing",
+          "controls": [
+            "Play",
+            "Glide",
+            "Legato",
+            "Vel>Level"
+          ]
+        },
+        {
+          "name": "Output",
+          "controls": [
+            "Volume",
+            "Spread",
+            "Crunch",
+            "Bend Range"
+          ]
+        }
+      ],
+      "side": "side_bars.png"
+    },
+    {
+      "name": "TABLE",
+      "art": [
+        {
+          "image": "tables.png",
+          "x": 1024,
+          "y": 186,
+          "w": 240,
+          "h": 320,
+          "param": "Table",
+          "frames": 24
+        }
+      ],
+      "banks": [
+        {
+          "name": "Step Table",
+          "controls": [
+            "Table",
+            "Table Speed",
+            "Table Osc",
+            "Frame Rate"
+          ]
+        },
+        {
+          "name": "My Table And Key Trill",
+          "controls": [
+            "My Steps",
+            "Loop To",
+            "Trill Speed",
+            "Trill Octaves"
+          ]
+        },
+        {
+          "name": "Pulse Sweep",
+          "controls": [
+            "PWM Rate",
+            "PWM Spread",
+            "PWM Retrig",
+            "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "STEP 1-4",
+      "banks": [
+        {
+          "name": "Wave",
+          "controls": [
+            "Wave 1",
+            "Wave 2",
+            "Wave 3",
+            "Wave 4"
+          ]
+        },
+        {
+          "name": "Note",
+          "controls": [
+            {
+              "param": "Note 1",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Note 2",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Note 3",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Note 4",
+              "polarity": "bipolar",
+              "widget": "knob"
+            }
+          ]
+        },
+        {
+          "name": "Length",
+          "controls": [
+            "Length 1",
+            "Length 2",
+            "Length 3",
+            "Length 4"
+          ]
+        }
+      ],
+      "side": "side_bars.png"
+    },
+    {
+      "name": "STEP 5-8",
+      "banks": [
+        {
+          "name": "Wave",
+          "controls": [
+            "Wave 5",
+            "Wave 6",
+            "Wave 7",
+            "Wave 8"
+          ]
+        },
+        {
+          "name": "Note",
+          "controls": [
+            {
+              "param": "Note 5",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Note 6",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Note 7",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Note 8",
+              "polarity": "bipolar",
+              "widget": "knob"
+            }
+          ]
+        },
+        {
+          "name": "Length",
+          "controls": [
+            "Length 5",
+            "Length 6",
+            "Length 7",
+            "Length 8"
+          ]
+        }
+      ],
+      "side": "side_bars.png"
+    },
+    {
+      "name": "MODS",
+      "key": 2,
+      "banks": [
+        {
+          "name": "LFO 1",
+          "controls": [
+            "LFO 1 Shape",
+            "LFO 1 Rate",
+            "LFO 1 Mode",
+            "LFO 1 Fade"
+          ]
+        },
+        {
+          "name": "LFO 2",
+          "controls": [
+            "LFO 2 Shape",
+            "LFO 2 Rate",
+            "LFO 2 Mode",
+            "LFO 2 Fade"
+          ]
+        },
+        {
+          "name": "Mod Envelope",
+          "controls": [
+            "Mod Attack",
+            "Mod Decay",
+            "Mod Sustain",
+            "Mod Release"
+          ]
+        }
+      ],
+      "side": "side_bars.png"
+    },
+    {
+      "name": "MATRIX",
+      "key": 2,
+      "banks": [
+        {
+          "name": "Source",
+          "controls": [
+            "Source 1",
+            "Source 2",
+            "Source 3",
+            "Source 4"
+          ]
+        },
+        {
+          "name": "Destination",
+          "controls": [
+            "Dest 1",
+            "Dest 2",
+            "Dest 3",
+            "Dest 4"
+          ]
+        },
+        {
+          "name": "Amount",
+          "controls": [
+            {
+              "param": "Amount 1",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amount 2",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amount 3",
+              "polarity": "bipolar",
+              "widget": "knob"
+            },
+            {
+              "param": "Amount 4",
+              "polarity": "bipolar",
+              "widget": "knob"
+            }
+          ]
+        }
+      ],
+      "side": "side_bars.png"
+    },
+    {
+      "name": "FX",
+      "key": 2,
+      "banks": [
+        {
+          "name": "Chorus",
+          "controls": [
+            "Chorus",
+            "Chorus Rate",
+            "Chorus Depth",
+            "Chorus Type"
+          ]
+        },
+        {
+          "name": "Delay",
+          "controls": [
+            "Delay",
+            "Delay Time",
+            "Delay Fdbk",
+            "Delay Tone"
+          ]
+        },
+        {
+          "name": "Reverb",
+          "controls": [
+            "Reverb",
+            "Reverb Size",
+            "Reverb Tone",
+            "Pre-delay"
+          ]
+        }
+      ],
+      "side": "side_bars.png"
+    }
+  ]
+}

@@ -16,6 +16,9 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   stepped pulse, 4-bit triangle and LFSR noise, ring mod and sync, bit and sample-rate crunch, a
   lo-fi talking voice, the frame-rate chord arpeggio plus tempo arps, 16 pitch-sweep drums on the
   pads, and tracker-style vibrato and glide. Still to come: duty sweeps and drawable tracker tables.
+- **SID Synth**: a second go at a chip instrument, because Krill never satisfied: it has no resonant filter and its
+  pulse widths stand still, the two things that make the C64 sound like a synth. Three linked oscillators, combined waves,
+  PWM, an Old and a New filter, step tables and key trills. In-house, so a plain name. Still to come: MPC CPU figures.
 - **Abyss**: hold one note and it slowly evolves into a drone or pad. Additive: 24 drifting sine
   partials per voice open from a sine into a deep pad over an Evolve time, with a wandering
   spectral bloom, detuned twins, sub, fifth and shimmer layers, air, a slow motion cycle (free or
