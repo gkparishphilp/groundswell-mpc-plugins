@@ -229,7 +229,7 @@ private:
         info.name         = "Bass Synth";
         info.vendor       = "Groundswell";                      // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC('G', 'Y', 'a', 'S');     // must match plugin.json "uid"
-        info.version      = 1210;
+        info.version      = 1300;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -490,7 +490,11 @@ private:
         return x < 0.0f ? -y : y;
     }
 
-#include "Programs.inc"
+// The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+void addPrograms()
+{
+#include "Bank.inc"
+}
 
     static constexpr int kMaxStack = 16;
     static constexpr float kTopGain = 2.1f, kSubGain = 0.95f;

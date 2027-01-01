@@ -1,0 +1,130 @@
+# Bass Synth's programs. tools/bank.py turns this into src/Bank.inc; docs/bank.md has the format.
+tags ACID SUB 808 PLUCK SYNTH REESE WOB DIRT PULSE MOVE = BASS
+def o = shape pw fat detune
+def f = filter cutoff reso envmod decay
+def d = drive drivetype tone
+def l = top sub split
+def a = aa ad as ar
+def s = sa sd ss sr
+def p = punch punchtime
+
+Init | master=-8.6
+
+# ---- ACID
+ACID Silver Box | master=1.0, cutoff=260, reso=78, envmod=55, decay=320, accent=75, drive=0, top=80, sub=0, split=20, as=30
+ACID Square Acid | master=-2.9, cutoff=240, reso=80, envmod=52, decay=260, accent=80, drive=18, sub=55, shape=100
+ACID Screamer | master=-6.4, cutoff=420, reso=90, envmod=58, decay=550, accent=90, drive=48, drivetype=Fuzz, top=62, split=130, build=80, accdrive=30, tone=85, fx_delay=18
+ACID Climbing Acid | master=-1.4, cutoff=200, reso=82, envmod=40, decay=220, accent=100, drive=30, build=95, fx_delay=22, fx_dlyfb=50
+ACID Folded Acid | master=-1.7, cutoff=300, reso=60, drive=38, drivetype=Fold, top=56, split=120, tone=80
+ACID Echo Throws | master=-1.4, cutoff=250, reso=80, decay=260, accent=85, drive=30, fx_dlyfb=62, accent>delay=85, accent>reverb=30
+ACID Living Acid | master=-2.8, cutoff=260, reso=78, envmod=48, decay=280, accent=75, drive=28, shape=40, lfo2_rate=11.11, lfo2_mode=Sync, random>decay=45, random>shape=45, lfo2>cutoff=22, lfo2>resonance=12
+ACID Soft Liquid | master=0.4, f=acid 210 72 36 520, d=8, l=78 60, accent=35, rev=14
+ACID Rubber Square | master=-1.6, o=100 32, f=acid 180 70 48 300, d=20, l=78 60, slide=140, slidewhen=always
+ACID Narrow Pulse | master=-1.7, o=100 14, f=acid 340 76 46 210, d=26, l=72 62, accent=80
+ACID Ladder Acid | master=-4.6, f=ladder 230 74 54 260, d=34, l=78 60, accent=80
+ACID Bit Box | master=1.7, o=60 40, f=acid 300 80 48 240, d=52 bits, l=58 60 120, accent=85
+ACID Long Tail | master=1.4, f=acid 190 84 50 1600, d=22, l=74 50, accent=70, dly=20 1/8d 45
+ACID Tight Ticks | master=0.8, f=acid 280 82 62 90, d=24, l=78 58, accent=90, a=1 180 0 12
+ACID Hot Fuzz Line | master=-4.5, o=30, f=acid 360 78 44 380, d=62 fuzz 72, l=54 62 140, accent=90, accdrive=40
+ACID Dub Acid | master=-0.1, f=acid 220 76 48 300, d=16, l=74 64, dly=42 1/8d 62 35, rev=22 65
+ACID Octave Up | master=-1.9, topoct=1, f=acid 420 80 46 220, d=24, l=68 74, accent=80
+ACID Detuned Acid | master=0.5, o=0 50 80 14, f=acid 260 72 50 320, d=28, l=72 60, accent=65
+ACID Two Bar Sweep | master=-0.7, f=acid 220 80 44 260, d=26, l=76 60, accent=75, lfo1=tri 2bars, lfo1>cutoff=42, lfo2=sine 1bar, lfo2>resonance=15
+
+# ---- SUB
+SUB Deep Sub | master=-1.5, top=0, sub=78, warmth=15, sa=6, ss=100, sr=80
+SUB Warm Sub | master=-2.4, cutoff=220, reso=5, envmod=20, drive=10, top=50, sub=74, filter=Ladder, ar=60, warmth=55, ss=95, sr=90
+SUB Pure Sine | master=-2.4, l=0 84, warmth=0, s=8 2500 100 60
+SUB Triangle Floor | master=-0.7, l=0 82, subwave=tri, warmth=10, s=5 2500 100 70
+SUB Square Floor | master=-1.0, l=0 70, subwave=square, warmth=0, s=4 2500 95 60, rev=0
+SUB Sub And Air | master=-2.6, o=0 50 60 9, topoct=1, f=ladder 900 5 15 600, d=5, l=34 82 200, s=5 2500 100 90, a=8 2500 90 90
+SUB Short Dot | master=3.5, l=0 82, warmth=30, s=1 240 0 40, p=5 12
+SUB Sliding Floor | master=-1.3, l=0 82, warmth=25, slide=260, slidewhen=always, s=4 2500 100 90, subwave=tri
+SUB Breathing Sub | master=-4.0, l=0 82, warmth=35, s=5 2500 100 80, lfo1=sine 1/2, lfo1>warmth=70
+SUB Two Octaves Down | master=-2.6, f=ladder 260 10 25 300, o=100 50, d=14, l=60 74, suboct=-1, topoct=-1, warmth=45
+SUB Octave Shadow | master=-3.0, o=60 50, topoct=1, f=ladder 700 6 20 220, d=6, l=40 84, warmth=20, s=4 2500 95 70
+
+# ---- 808
+808 Long 808 | master=-3.7, slide=120, top=0, sub=80, warmth=45, sa=1, sd=3500, ss=0, sr=500, punch=24, punchtime=60
+808 Dirty 808 | master=-3.4, cutoff=500, reso=10, envmod=35, decay=180, slide=120, drive=55, drivetype=Fuzz, top=48, sub=76, split=150, filter=Ladder, ad=1400, as=0, ar=250, warmth=70, sa=1, sd=2600, ss=0, sr=400, punch=24, punchtime=45, tone=55
+808 Short Knock | master=-2.5, l=0 82, warmth=50, p=30 28, s=1 700 0 120
+808 Clicky Long | master=-2.7, l=50 78 320, o=0, f=clean 6000 0 30 60, a=1 40 0 20, warmth=40, p=28 35, s=1 3000 0 500, slide=120
+808 Driven Tail | master=-4.4, l=40 80 130, o=20, f=ladder 380 8 30 260, d=70 warm 50, a=1 1800 0 300, warmth=85, p=24 50, s=1 3200 0 400, slide=140
+808 Gliding Boom | master=-3.7, l=0 84, warmth=80, p=5 60, s=12 5000 60 700, slide=320, slidewhen=always, subwave=tri
+808 Folded Boom | master=-3.2, l=36 80 160, o=0, f=ladder 420 10 25 400, d=55 fold 60, a=1 1400 0 250, warmth=60, p=24 45, s=1 2600 0 400
+808 Pitch Diver | master=-8.0, l=0 84, warmth=40, p=36 160, s=1 1800 0 400
+
+# ---- PLUCK
+PLUCK Round Pluck | master=-1.8, cutoff=180, reso=15, envmod=48, decay=230, accent=35, drive=15, top=70, filter=Ladder, velcut=40, ad=900, as=15, ar=60, sd=900, ss=35
+PLUCK Rubber Band | master=-4.5, cutoff=260, reso=45, envmod=45, decay=200, slide=90, drive=20, top=70, shape=100, pw=22, filter=Clean, ad=700, as=20, ar=50
+PLUCK Funk Squelch | master=-3.9, cutoff=190, reso=62, envmod=60, decay=170, drive=22, top=70, shape=70, pw=30, filter=Ladder, velcut=35, fattack=25, as=40, ar=40
+PLUCK House Organ | master=-2.3, cutoff=700, reso=5, envmod=25, decay=120, drive=8, top=45, sub=78, shape=100, filter=Clean, ad=350, as=25, ar=40, subwave=Tri, warmth=60, sd=450, ss=45, punch=7, punchtime=15, topoct=1
+PLUCK Upright Thumb | master=2.1, o=10 50, f=clean 200 4 20 110, d=10, l=58 70, a=2 700 5 70, s=3 900 10 80, velcut=40, warmth=35
+PLUCK Muted Pick | master=-4.4, o=100 20, f=clean 420 20 40 70, d=12, l=70 62, a=1 220 0 25, s=1 300 0 30, velcut=45
+PLUCK Slap Pop | master=-4.0, o=70 24, f=clean 600 42 58 90, d=24, l=70 64, a=1 500 20 40, s=1 600 35 40, velcut=55, accent=70, p=7 10
+PLUCK Picked Octave | master=-2.2, topoct=1, o=40 40, f=ladder 420 14 42 150, d=14, l=58 76, a=1 450 0 50, s=1 700 25 50
+PLUCK Hollow Wood | master=-3.3, o=100 50, f=clean 320 30 30 110, d=6, l=72 58, subwave=tri, a=1 420 0 60, s=1 500 0 60, rev=12
+PLUCK Garage Bump | master=-2.9, o=100 42, f=clean 520 8 24 100, d=14, l=54 80, a=1 260 10 30, s=1 380 30 40, p=7 18, warmth=50
+PLUCK Chorus Fingers | master=-0.3, o=55 42 30 7, f=ladder 300 12 38 260, d=10, l=66 66, a=2 1100 25 70, cho=35, velcut=35
+
+# ---- SYNTH
+SYNTH Model Bass | master=-4.0, cutoff=210, reso=28, envmod=42, decay=500, accent=40, drive=28, sub=55, shape=25, fat=60, detune=7, filter=Ladder, as=65, ar=50
+SYNTH Fuzz Bass | master=-5.8, cutoff=900, reso=10, envmod=25, decay=350, drive=70, drivetype=Fuzz, top=60, sub=75, split=140, filter=Clean, as=80, ar=40, tone=60
+SYNTH Crushed | master=-1.0, cutoff=1200, reso=25, envmod=35, decay=180, drive=72, drivetype=Bits, top=58, split=120, shape=100, filter=Clean, as=60, subwave=Tri
+SYNTH Two Saw Classic | master=-4.1, o=0 50 75 8, f=ladder 620 10 28 700, d=26, l=78 56, a=2 1400 70 60
+SYNTH Brassy Low | master=-1.9, o=45 34 60 9, f=ladder 220 12 46 700, d=20, l=78 52, fattack=90, a=8 2000 80 90
+SYNTH Simple Square | master=-3.6, o=100 50, f=ladder 420 10 25 250, d=12, l=74 58, a=2 1500 75 40
+SYNTH Eighties Pulse | master=-5.2, o=100 28 50 9, f=clean 520 24 40 260, d=14, l=72 60, a=1 900 55 50, cho=35
+SYNTH Tape Warm | master=0.4, o=30 40 40 6, f=ladder 340 10 22 500, d=34 warm 42, l=72 62, a=3 1800 80 80, lfo1=smooth 0.5hz, lfo1>pitch=0.08st
+SYNTH Glide Lead Bass | master=-1.4, o=75 36 60 10, f=acid 560 44 34 600, d=30, l=76 54, slide=180, slidewhen=always, a=3 2000 90 90, dly=14 1/8d 30
+SYNTH Power Fifth Grit | master=-6.6, o=60 46 70 20, f=clean 1100 8 18 400, d=46 fuzz 58, l=60 66 130, a=2 2000 85 60
+SYNTH Velvet Triangle | master=-0.9, f=ladder 300 4 12 400, o=45 50, d=4, l=44 78, subwave=tri, warmth=45, a=6 2000 85 90
+
+# ---- REESE
+REESE Reese | master=-2.0, cutoff=600, reso=12, envmod=8, decay=900, accent=20, slide=110, drive=30, split=110, fat=100, detune=16, filter=Ladder, as=90, ar=120, ss=100, sr=120, fx_chorus=25
+REESE Wide Reese | master=-4.6, cutoff=900, reso=20, envmod=0, accent=20, slide=150, drive=45, split=140, fat=100, detune=28, filter=Ladder, as=100, ar=150, ss=100, sr=150, lfo1_rate=16.67, lfo1_mode=Sync, fx_chorus=60, lfo1>cutoff=22
+REESE Pumping Reese | master=-2.2, cutoff=850, reso=15, envmod=0, accent=15, slide=120, drive=35, top=42, sub=38, split=120, fat=100, detune=20, filter=Ladder, as=100, ar=150, ss=100, sr=150, lfo1_shape=Saw Down, lfo1_rate=44.44, lfo1_mode=Sync, lfo2_rate=11.11, lfo2_mode=Sync, fx_chorus=40, lfo1>toplevel=-40, lfo1>sublevel=-36, lfo2>cutoff=20
+REESE Dark Water | master=-0.6, o=0 50 100 11, f=ladder 340 18 0 900, d=24, l=78 56 110, accent=15, a=4 2500 100 160, s=4 2500 100 140, lfo1=sine 0.2hz, lfo1>cutoff=16
+REESE Neuro Steps | master=-3.4, o=0 50 100 24, f=clean 900 48 0 400, d=58 fold 76, l=52 58 140, accent=15, a=2 2500 100 60, s=3 2500 100 60, lfo1=sh 1/8, lfo1>cutoff=42, lfo2=tri 1bar, lfo2>detune=40
+REESE Square Reese | master=-2.7, o=100 50 100 18, f=ladder 620 14 0 500, d=38, l=70 54 120, accent=15, a=4 2500 100 140, s=4 2500 100 120, cho=30
+REESE Notched Drift | master=0.5, o=0 50 100 32, f=ladder 1400 8 0 500, d=40 warm 55, l=62 58 150, accent=10, a=6 2500 100 200, s=5 2500 100 180, cho=70 0.25 80 flange
+REESE Rising Anger | master=-3.2, o=0 50 100 20, f=acid 320 46 0 500, d=52 fuzz 70, l=52 58 140, accent=15, a=3 2500 100 90, s=3 2500 100 90, menv=1600 1000 100 200, modenv>cutoff=50, modenv>drive=35
+
+# ---- WOB
+WOB Wobble | master=-3.7, cutoff=420, reso=40, envmod=0, accent=25, drive=50, top=70, split=120, fat=70, detune=14, filter=Ladder, as=100, ar=60, ss=100, lfo1_rate=61.11, lfo1_mode=Sync, lfo1>cutoff=55
+WOB Triplet Growl | master=-4.4, cutoff=380, reso=60, envmod=0, drive=55, drivetype=Fold, top=58, split=130, shape=60, pw=35, as=100, ar=60, ss=100, tone=80, lfo1_shape=Triangle, lfo1_rate=72.22, lfo1_mode=Sync, lfo1>cutoff=50
+WOB Wheel Wobble | master=-4.5, cutoff=380, reso=45, envmod=0, accent=25, drive=50, top=68, split=120, fat=80, detune=15, filter=Ladder, as=100, ar=60, ss=100, wheelcut=0, lfo1_rate=44.44, lfo1_mode=Sync, lfo2_rate=16.67, lfo2_mode=Sync, modwheel>lfo1rate=40, lfo1>drive=25, lfo2>detune=30, lfo1>cutoff=58
+WOB Talk Box | master=-4.1, cutoff=480, reso=68, envmod=0, accent=20, drive=45, drivetype=Fold, top=60, split=140, shape=80, pw=35, as=100, ar=60, ss=100, tone=85, lfo1_shape=Triangle, lfo1_rate=50, lfo1_mode=Sync, lfo2_shape=Sine, lfo2_rate=27.78, lfo2_mode=Sync, lfo2>cutoff=28, lfo1>resonance=-30, lfo2>pulsewidth=35, lfo1>cutoff=40
+WOB Slow Yawn | master=-3.1, o=0 50 90 16, f=ladder 300 52 0 400, d=44, l=72 58 120, accent=15, a=3 2500 100 70, s=3 2500 100 60, lfo1=sine 1/2, lfo1>cutoff=52
+WOB Sixteenth Chew | master=-3.9, o=70 40 50 12, f=acid 360 62 0 400, d=48 fold 82, l=56 60 130, accent=15, a=2 2500 100 50, s=3 2500 100 50, lfo1=tri 1/16, lfo1>cutoff=46
+WOB Saw Down Saws | master=-2.7, o=0 50 90 18, f=ladder 340 44 0 400, d=46, l=70 58 120, accent=15, a=2 2500 100 50, s=3 2500 100 50, lfo1=down 1/4, lfo1>cutoff=58
+WOB Square Switch | master=-5.2, o=40 40 70 14, f=acid 420 58 0 400, d=46 fuzz 76, l=54 60 130, accent=15, a=2 2500 100 50, s=3 2500 100 50, lfo1=square 1/8, lfo1>cutoff=48
+WOB Dotted Lurch | master=-2.6, o=0 50 80 15, f=ladder 360 50 0 400, d=48, l=70 58 120, accent=15, a=2 2500 100 50, s=3 2500 100 50, lfo1=sine 1/8d, lfo1>cutoff=54, lfo2=tri 2bars, lfo2>resonance=25
+WOB Vowel Crawl | master=-2.3, o=90 30, f=acid 520 72 0 400, d=40 fold 82, l=58 58 140, accent=15, a=2 2500 100 60, s=3 2500 100 60, lfo1=tri 1/4, lfo1>cutoff=34, lfo2=sine 1/2d, lfo2>pulsewidth=45, lfo1>resonance=-25
+
+# ---- DIRT
+DIRT Garage Amp | master=-3.9, o=40 44 30 10, f=ladder 900 10 15 400, d=66 warm 44, l=70 58 110, a=2 2000 80 50
+DIRT Broken Speaker | master=-2.2, o=100 35, f=clean 700 24 20 300, d=82 fuzz 36, l=58 54 160, a=2 1500 75 50
+DIRT Eight Bit Floor | master=-1.4, o=100 25, f=clean 2400 0 0 300, d=80 bits 70, l=52 66 120, subwave=square, a=1 1500 80 20, s=1 2500 90 20
+DIRT Chainsaw | master=-3.1, o=0 50 100 26, f=clean 2200 12 10 300, d=76 fuzz 66, l=46 60 150, a=2 2500 95 50
+DIRT Folded Metal | master=-3.6, o=100 50, f=acid 700 66 30 260, d=70 fold 74, l=50 60 150, a=1 1400 60 40
+DIRT Velocity Crunch | master=-4.3, o=20 50 40 9, f=ladder 520 18 30 320, d=10, l=70 60 100, a=2 1600 70 50, velocity>drive=90, velocity>cutoff=30
+
+# ---- PULSE
+PULSE Rolling Offbeat | master=-5.9, cutoff=240, reso=30, envmod=52, decay=110, sub=78, fat=35, detune=8, filter=Ladder, ad=260, as=0, ar=25, sd=300, ss=0, sr=30, punch=12, punchtime=20
+PULSE Trance Gate | master=-3.2, cutoff=700, reso=25, envmod=10, accent=20, drive=35, top=40, split=130, fat=90, detune=14, filter=Ladder, as=100, ar=40, ss=100, lfo1_shape=Square, lfo1_rate=77.78, lfo1_mode=Sync, lfo2_rate=11.11, lfo2_mode=Sync, fx_delay=12, lfo1>toplevel=40, lfo2>cutoff=30
+PULSE Robot Steps | master=-0.8, cutoff=420, reso=74, envmod=0, accent=30, drive=40, drivetype=Bits, top=60, split=130, shape=100, pw=40, as=100, ar=40, ss=100, lfo1_shape=S&H, lfo1_rate=77.78, lfo1_mode=Sync, lfo2_shape=S&H, lfo2_rate=61.11, lfo2_mode=Sync, lfo2>shape=-60, lfo1>resonance=20, accbuild>drive=40, lfo1>cutoff=40
+PULSE Triplet Roller | master=-0.8, o=80 30 40 8, f=acid 420 52 40 70, d=24, l=76 76, a=1 180 0 20, s=1 220 0 25, p=10 16, lfo1=sine 2bars, lfo1>cutoff=25
+PULSE Gallop | master=-6.2, o=100 38 30 8, f=ladder 420 28 20 200, d=26, l=52 62, a=2 2500 100 40, s=3 2500 100 40, lfo1=down 1/16d, lfo1>toplevel=45, lfo2=tri 4bars, lfo2>cutoff=35
+PULSE Sidechained Saw | master=-2.5, o=0 50 80 12, f=ladder 900 12 0 400, d=28, l=42 38 110, a=2 2500 100 90, s=3 2500 100 90, lfo1=down 1/4, lfo1>toplevel=-42, lfo1>sublevel=-38
+PULSE Tech Stab | master=-1.1, o=100 50 20 6, f=acid 380 52 44 70, d=30, l=72 74, a=1 120 0 15, s=1 200 0 25, p=7 12, random>cutoff=14
+PULSE Offbeat Organ | master=-7.9, o=10 50, f=clean 1200 5 10 120, d=10, l=62 74, lfo1=square 1/8, lfo1>toplevel=-60, a=1 2500 100 40, s=1 2500 100 40
+
+# ---- MOVE
+MOVE Moving Pulse | master=-4.6, cutoff=420, reso=18, envmod=32, decay=600, accent=30, drive=18, shape=100, pw=45, fat=45, detune=9, filter=Ladder, as=80, ar=90, ss=95, lfo1_rate=39.64, fx_chorus=20, lfo1>pulsewidth=40, velocity>envmod=35, modwheel>drive=60
+MOVE Eight Bar Opening | master=0.8, o=0 50 80 12, f=ladder 420 26 10 400, d=30, l=72 58, a=2 2500 95 70, s=3 2500 100 60, lfo1=up 8bars, lfo1>cutoff=60
+MOVE Random Shapes | master=-4.3, o=50 50 20 8, f=ladder 400 24 36 300, d=22, l=74 58, a=2 1200 60 50, random>shape=100, random>decay=50, random>pulsewidth=50
+MOVE Slow Drift | master=0.0, o=30 46 70 11, f=ladder 480 16 14 700, d=22, l=72 60, a=4 2500 95 120, s=4 2500 100 100, lfo1=smooth 0.25hz, lfo1>cutoff=28, lfo2=tri 0.13hz, lfo2>detune=50, cho=25
+MOVE Harder You Play | master=0.5, o=0 50 50 10, f=acid 220 40 30 260, d=16, l=76 60, a=2 1500 60 50, velocity>cutoff=50, velocity>resonance=40, velocity>envmod=40, velocity>delay=35
+MOVE Flanged Crawl | master=-1.0, o=0 50 70 14, f=ladder 900 16 0 500, d=30, l=68 58 130, a=3 2500 100 90, s=3 2500 100 80, cho=75 0.15 85 flange, lfo1=sine 4bars, lfo1>cutoff=40
+MOVE Triplet Drift | master=0.3, o=60 40 40 10, f=acid 480 54 20 260, d=28, l=70 60, a=2 2500 90 60, s=3 2500 95 60, lfo1=tri 1/4t, lfo1>cutoff=38, lfo2=sh 1/2, lfo2>shape=60

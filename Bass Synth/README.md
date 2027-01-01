@@ -6,6 +6,13 @@ It plays one note at a time on two layers. The **top** squelches: a saw or pulse
 effects. The **sub** is a plain, solid wave with its own envelope. It never goes through the filter, the drive or the
 effects, and it is always mono, so the low end holds still however wild the top gets.
 
+## New in 1.3
+
+**100 programs instead of 30**, grouped by kind and all set to about the same loudness. The 30 old ones are all still here, with a category in front of the name. The
+programs have moved and been renamed, so a project that picked one of the old ones by number now finds another sound there.
+They are written in `bank.txt`; `tools/bank.py` turns that into code, measures every program and can record them all in one
+WAV (`docs/bank.md` in the SDK).
+
 ## New in 1.2.1
 
 MODS, MATRIX and FX, the tabs every Groundswell synth shares, are now a group of their own on the MPC's second function
@@ -75,12 +82,25 @@ Clean a 12 dB filter (brighter, polite).
 
 ## Programs
 
-Init Acid, Silver Box, Square Acid, Screamer, Climbing Acid, Folded Acid, Deep Sub, Warm Sub, Long 808, Dirty 808,
-House Organ, Round Pluck, Model Bass, Funk Squelch, Rubber Band, Reese, Wide Reese, Wobble, Triplet Growl, Fuzz Bass,
-Crushed, Rolling Offbeat.
+100 programs: a starting point, then the rest in groups. Each name starts with its group, so the flat list on the MPC stays in order.
 
-Using the slots: Echo Throws, Living Acid, Wheel Wobble (turn the mod wheel), Talk Box, Pumping Reese, Moving Pulse, Trance
-Gate, Robot Steps.
+| Group | Programs |
+|---|---|
+| ACID: Acid | Silver Box, Square Acid, Screamer, Climbing Acid, Folded Acid, Echo Throws, Living Acid, Soft Liquid, Rubber Square, Narrow Pulse, Ladder Acid, Bit Box, Long Tail, Tight Ticks, Hot Fuzz Line, Dub Acid, Octave Up, Detuned Acid, Two Bar Sweep |
+| SUB: Subs | Deep Sub, Warm Sub, Pure Sine, Triangle Floor, Square Floor, Sub And Air, Short Dot, Sliding Floor, Breathing Sub, Two Octaves Down, Octave Shadow |
+| 808: 808s | Long 808, Dirty 808, Short Knock, Clicky Long, Driven Tail, Gliding Boom, Folded Boom, Pitch Diver |
+| PLUCK: Plucks | Round Pluck, Rubber Band, Funk Squelch, House Organ, Upright Thumb, Muted Pick, Slap Pop, Picked Octave, Hollow Wood, Garage Bump, Chorus Fingers |
+| SYNTH: Synth basses | Model Bass, Fuzz Bass, Crushed, Two Saw Classic, Brassy Low, Simple Square, Eighties Pulse, Tape Warm, Glide Lead Bass, Power Fifth Grit, Velvet Triangle |
+| REESE: Reeses | Reese, Wide Reese, Pumping Reese, Dark Water, Neuro Steps, Square Reese, Notched Drift, Rising Anger |
+| WOB: Wobbles | Wobble, Triplet Growl, Wheel Wobble, Talk Box, Slow Yawn, Sixteenth Chew, Saw Down Saws, Square Switch, Dotted Lurch, Vowel Crawl |
+| DIRT: Dirt | Garage Amp, Broken Speaker, Eight Bit Floor, Chainsaw, Folded Metal, Velocity Crunch |
+| PULSE: Pulses | Rolling Offbeat, Trance Gate, Robot Steps, Triplet Roller, Gallop, Sidechained Saw, Tech Stab, Offbeat Organ |
+| MOVE: On the move | Moving Pulse, Eight Bar Opening, Random Shapes, Slow Drift, Harder You Play, Flanged Crawl, Triplet Drift |
+
+`bank.txt` holds them as text. After changing it: `python3 tools/bank.py build "plugins/Bass Synth"`, then `tools/build.py`. They were
+written and levelled by measurement, so some will want adjusting by ear.
+
+Turn the mod wheel on WOB Wheel Wobble.
 
 ## Good to know
 
