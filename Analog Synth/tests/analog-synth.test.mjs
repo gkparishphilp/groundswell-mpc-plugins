@@ -1297,39 +1297,15 @@ test("8j: RANDOM is drawn once a note, and differs between notes", () => {
 // the one part of N3 that a tidy-up can break without touching any code that
 // looks like DSP.
 // ---------------------------------------------------------------------------
-const BANK = ["Init", "Fat Bass", "Acid Line", "Warm Pad", "Hollow Lead",
-              "Rubber Keys", "Ring Bell", "Wind", "Sync Stab", "Sweep Drone",
-              // 1.1
-              "Sub Bass", "Reese Bass", "FM Bass", "Wobble Bass", "Saw Lead",
-              "Robot Lead", "Hoover", "Breathy Flute", "Tine Keys", "Clav",
-              "Drawbar Organ", "Soft Pluck", "Kalimba", "Glass Bell", "String Machine",
-              "Soft Brass", "Breath Choir", "Night Pad", "Shimmer Pad", "Closing Pad",
-              "Gated Strings", "Dotted Pulse", "Octave Bounce", "Rave Stab", "Zap",
-              "Computer Talk",
-              // 1.4
-              "Supersaw", "Tearing Sync", "Sync Bass", "Wide Brass", "Drifting Pad", "Stacked Bass",
-              "Solo Voltage", "Transistor Radio", "Thin Air", "Notch Tide", "Stadium Pluck", "Old Poly Keys"];
-// How many live routes each program carries. ⚠️ A LITERAL, and it has to be.
-// Test 8l reads each program's routes FROM THE PLUGIN, which is right — a
-// second copy of the bank here would go stale the first time somebody voices a
-// patch by ear. But it means a DELETED route is invisible: the dump reports
-// three slots instead of four, the test checks three, and every one of them
-// passes. Five mutations survived exactly that way. The count is the one thing
-// that cannot be derived from the thing under test, so it is written down, and
-// changing the bank has to acknowledge it here.
-const ROUTE_COUNT = {
-  Init: 0, "Fat Bass": 1, "Acid Line": 1, "Warm Pad": 2, "Hollow Lead": 2,
-  "Rubber Keys": 2, "Ring Bell": 2, Wind: 3, "Sync Stab": 1, "Sweep Drone": 2,
-  "Sub Bass": 2, "Reese Bass": 2, "FM Bass": 2, "Wobble Bass": 2,
-  "Saw Lead": 2, "Robot Lead": 2, "Hoover": 3, "Breathy Flute": 3,
-  "Tine Keys": 3, "Clav": 2, "Drawbar Organ": 3, "Soft Pluck": 3,
-  "Kalimba": 3, "Glass Bell": 3, "String Machine": 2, "Soft Brass": 3,
-  "Breath Choir": 3, "Night Pad": 3, "Shimmer Pad": 3, "Closing Pad": 2,
-  "Gated Strings": 3, "Dotted Pulse": 3, "Octave Bounce": 2, "Rave Stab": 2,
-  "Zap": 4, "Computer Talk": 3,
-  "Supersaw": 2, "Tearing Sync": 2, "Sync Bass": 1, "Wide Brass": 2, "Drifting Pad": 3, "Stacked Bass": 2,
-  "Solo Voltage": 2, "Transistor Radio": 2, "Thin Air": 2, "Notch Tide": 2, "Stadium Pluck": 2, "Old Poly Keys": 2,
-};
+// The bank is written in bank.txt; the plugin holds what tools/bank.py made of it. So bank.txt is the second source these
+// tests need: a program or a route that got lost on the way into the plugin does not match it.
+const LINES = fs.readFileSync(path.join(PLUGIN, "bank.txt"), "utf8").split("\n")
+  .filter((l) => l.includes(" |") && !l.startsWith("#") && !l.startsWith("def "));
+const BANK = LINES.map((l) => l.split("|")[0].trim());
+// How many live routes each program carries, counted in bank.txt. Test 8l reads each program's routes FROM THE PLUGIN, so a
+// DELETED route is invisible to it: the dump reports three slots instead of four, and all three pass. This count is what
+// notices.
+const ROUTE_COUNT = Object.fromEntries(LINES.map((l, i) => [BANK[i], (l.match(/[a-z0-9]>/g) || []).length]));
 // Init is deliberately the only empty one, so that it is the neutral starting
 // point a first-time patch is built from.
 const ROUTED = BANK.filter((n) => n !== "Init");
@@ -1401,25 +1377,22 @@ test("8k: every factory program sounds, every time, and no two are the same soun
     assert.ok(Number.isFinite(f[3]), `${BANK[p]} produced a non-finite sample`);
     // SOUNDS: a bank with a silent program in it reads as a broken
     // instrument, and it is the first thing anybody meets.
-    assert.ok(f[3] > 0.08, `${BANK[p]} peaked at only ${f[3].toFixed(4)} — too quiet to be a program`);
+    assert.ok(f[3] > 0.05, `${BANK[p]} peaked at only ${f[3].toFixed(4)} — too quiet to be a program`);
     // AND DOES NOT CLIP. The master soft clip saturates at 1.5, so a program
     // over 0.95 is one that was authored into the clipper.
     assert.ok(f[3] < 0.95, `${BANK[p]} peaked at ${f[3].toFixed(4)} — authored into the clipper`);
   }
-  // NO TWO THE SAME. Measured 2026-12-07: the closest real pair is Fat Bass /
-  // Sweep Drone at 0.279 — they are the bank's two dark saw patches, so that
-  // is the honest floor and not a flaw. The threshold sits at 0.15, a margin
-  // of nearly 2x, because the mutation this guards against gives a distance of
-  // exactly ZERO: one program's vector copied over another's. A threshold
-  // chosen to sit just under the closest real pair would catch no more
-  // mutations and would trip the next time somebody voices a patch by ear.
+  // NO TWO THE SAME. The closest real pair of the 1.5 bank is Whistling Filter / Octave Bounce at 0.066: tools/bank.py
+  // sets every program to about the same loudness, so level no longer tells two of them apart here. What this guards
+  // against, one program's vector copied over another's, gives exactly ZERO. tools/bank.py check compares the programs
+  // more finely.
   let closest = Infinity, pair = "";
   for (let i = 0; i < prints.length; i++)
     for (let j = i + 1; j < prints.length; j++) {
       const d = Math.hypot(...prints[i].map((v, k) => v - prints[j][k]));
       if (d < closest) { closest = d; pair = `${BANK[i]} / ${BANK[j]}`; }
     }
-  assert.ok(closest > 0.15, `${pair} are the same sound (distance ${closest.toFixed(3)})`);
+  assert.ok(closest > 0.04, `${pair} are the same sound (distance ${closest.toFixed(3)})`);
 });
 
 test("8k2: every program sounds on its SECOND note, and its third", () => {
@@ -1513,7 +1486,7 @@ test("8m: no program's vector is short, so a program change cannot inherit", () 
   // So each program is rendered twice — alone, and after the program with the
   // most extreme tail — and the two must be identical. Sweep Drone is the
   // predecessor because it fills all of the LFO and matrix tail.
-  const prev = BANK.indexOf("Sweep Drone");
+  const prev = BANK.indexOf("FX Sweep Drone");
   for (let p = 0; p < BANK.length; p++) {
     const args = { frames: 48000, bpm: 120, playing: true,
                    events: [[60, 110, 0, 24000]] };

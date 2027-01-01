@@ -17,6 +17,13 @@ This file says what the code in front of you actually does today.
 * **Parameter 0 is Level**, because the MPC nudges parameter 0 from 0 to 1 and
   back on every load. Anything with a side effect there fires on load.
 
+## New in 1.5
+
+**105 programs instead of 48**, grouped by kind and all set to about the same loudness. The 48 old ones are all still here, with a category in front of the name. The
+programs have moved and been renamed, so a project that picked one of the old ones by number now finds another sound there.
+They are written in `bank.txt`; `tools/bank.py` turns that into code, measures every program and can record them all in one
+WAV (`docs/bank.md` in the SDK).
+
 ## New in 1.4.1
 
 MODS, MATRIX and FX, the tabs every Groundswell synth shares, are now a group of their own on the MPC's second function
@@ -227,21 +234,27 @@ is 0.99999994, which moves every sample of every patch that exists by about
 **Random is one draw per note.** A per-note source, not noise — which is why
 `S&H` lives on the LFO, where it has a clock.
 
-## The factory bank
+## Programs
 
-48 programs. The first ten are 1.0's and keep their numbers; 1.1 added 26 and 1.4 the last twelve.
+105 programs: a starting point, then the rest in groups. Each name starts with its group, so the flat list on the MPC stays in order.
 
-| | programs |
+| Group | Programs |
 |---|---|
-| The first ten | Init, Fat Bass, Acid Line, Warm Pad, Hollow Lead, Rubber Keys, Ring Bell, Wind, Sync Stab, Sweep Drone |
-| Basses | Sub Bass, Reese Bass, FM Bass, Wobble Bass |
-| Leads | Saw Lead, Robot Lead, Hoover, Breathy Flute |
-| Keys | Tine Keys, Clav, Drawbar Organ |
-| Plucks and bells | Soft Pluck, Kalimba, Glass Bell |
-| Strings, brass, pads | String Machine, Soft Brass, Breath Choir, Night Pad, Shimmer Pad, Closing Pad |
-| In time with the song | Gated Strings, Dotted Pulse, Octave Bounce |
-| Stabs and effects | Rave Stab, Zap, Computer Talk |
-| 1.4 | Supersaw, Tearing Sync, Sync Bass, Wide Brass, Drifting Pad, Stacked Bass, Solo Voltage, Transistor Radio, Thin Air, Notch Tide, Stadium Pluck, Old Poly Keys |
+| BASS: Basses | Fat Bass, Acid Line, Sub Bass, Reese Bass, FM Bass, Wobble Bass, Sync Bass, Stacked Bass, Three Osc Classic, Hollow Pluck, Squelch Pulse, Ring Growl, Triangle Dub, Brass Bottom, Pulse Mover |
+| LEAD: Leads | Hollow Lead, Saw Lead, Robot Lead, Hoover, Breathy Flute, Tearing Sync, Solo Voltage, Sine Glider, Whistling Filter, Octave Pulse, Fifth Runner, Fuzzy Square, FM Edge, Stacked Unison |
+| KEYS: Keys | Rubber Keys, Tine Keys, Clav, Drawbar Organ, Transistor Radio, Old Poly Keys, Soft Square Piano, Wah Electric, Bell Organ, Pulse Harpsichord, Dusty Felt, Reed Combo |
+| PLUCK: Plucks | Soft Pluck, Stadium Pluck, Glass Drop, Trance Needle, Hollow Reed, Resonant Drip, Funk Mute, Harp Saw |
+| BELL: Bells and mallets | Ring Bell, Kalimba, Glass Bell, Ring Chimes, Soft Mallet, Toy Box |
+| CHORD: Chords and stabs | Rave Stab, Sync Stab, Fifth Stab, Fourth Stab Dub |
+| PAD: Pads | Warm Pad, Night Pad, Shimmer Pad, Closing Pad, Drifting Pad, Thin Air, Notch Tide, Supersaw, Hollow Square, Resonant Dawn, Fifth Fog, Ringing Ice, Tape Haze, Bandpass Breath |
+| STRG: Strings and brass | String Machine, Soft Brass, Wide Brass, Solo Bow, High Ensemble, Eighties Horns, Low Section |
+| VOX: Voices | Breath Choir, Formant Ahh, Talking Wah, Hum |
+| SEQ: In time with the song | Gated Strings, Dotted Pulse, Octave Bounce, Sample Hold Filter, Sixteenth Saws, Triplet Chop, Fifth Flip, Ducking Chord Bed |
+| DRUM: Drums | Analog Kick, Analog Snare, Analog Tom, Noise Hat, Ring Cowbell |
+| FX: Effects and atmospheres | Wind, Sweep Drone, Zap, Computer Talk, Riser, Siren, Dive Bomb |
+
+`bank.txt` holds them as text. After changing it: `python3 tools/bank.py build "plugins/Analog Synth"`, then `tools/build.py`. They were
+written and levelled by measurement, so some will want adjusting by ear.
 
 ## Building and testing
 
@@ -249,17 +262,11 @@ is 0.99999994, which moves every sample of every patch that exists by about
 python3 tools/build.py "plugins/Analog Synth"
 .sdk-tools/host_sim "plugins/Analog Synth/build/native/analog-synth.dylib" test --wav "plugins/Analog Synth/build/test.wav"
 node --test "plugins/Analog Synth/tests/analog-synth.test.mjs"
-node "plugins/Analog Synth/tests/bankdemo.mjs"
+python3 tools/bank.py demo "plugins/Analog Synth"
 "plugins/Analog Synth/tests/oldbank.sh"
 ```
 
-`bankdemo.mjs` renders the whole factory bank to `build/analog-synth-bank.wav` — each program
-playing a phrase chosen to show what it is for, so the bank can be judged by ear
-before anybody installs the plugin. It asserts nothing and decides nothing; it
-exists so that "here is what it sounds like" is a command rather than a session
-that has scrolled away. Each program's length is its own, taken from that
-patch's Amp Release, because fixed lengths left a second of dead air in front of
-every gap and that reads as the patch having stopped working.
+`tools/bank.py demo` records every program to `build/bank-demo.wav`, so the bank can be judged by ear.
 
 The third is Analog Synth's own suite — 51 tests, covering the whole of the design
 doc's acceptance list except 9, which is what `host_sim` checks on every build.
@@ -299,8 +306,8 @@ rewritten:
   under test cannot see a deletion.** Test 8l reads each program's routes from
   the plugin, which is right; but a deleted route made the dump report three
   slots instead of four, the test checked three, and five mutations survived
-  under a test whose name claimed to cover every route. The fix is the one
-  literal it cannot derive: a per-program route count, written down.
+  under a test whose name claimed to cover every route. The fix is a
+  count it cannot derive: each program's routes, counted in `bank.txt`.
 
   **One survivor is recorded rather than closed**, in a comment beside the code:
   making the per-voice pan centre arithmetic instead of a branch moves every

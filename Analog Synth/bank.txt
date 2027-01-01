@@ -1,0 +1,140 @@
+# Analog Synth's programs. tools/bank.py turns this into src/Bank.inc; docs/bank.md has the format.
+# Oscillator shape: 0 sine, 33 triangle, 67 saw, 100 pulse, and everything between.
+def o1 = o1shape o1pw o1level
+def o2 = o2shape o2pw o2level o2semi o2fine
+def sb = sublevel subwave
+def f = filter cutoff reso drive fenv keytrk
+def a = ampa ampd amps ampr
+def fe = fa fd fs fr
+def u = unison detune width drift
+def v = voices glide
+
+Init | level=-3.0
+
+# ---- BASS
+BASS Fat Bass | level=5.7, o1level=85, o2level=70, o2fine=-14, sublevel=60, filter=Ladder, cutoff=30, reso=40, drive=25, ampa=1, ampd=260, amps=55, ampr=140, fa=1, fd=150, fr=110, voices=2, velocity>cutoff=30
+BASS Acid Line | level=6.0, o1shape=100, o1level=90, filter=Acid, cutoff=26, reso=88, drive=55, fenv=85, ampa=1, ampd=180, amps=25, ampr=90, fa=1, fd=190, fs=10, fr=90, voices=1, glide=55, velocity>cutoff=25
+BASS Sub Bass | level=6.0, o1shape=40, o1level=85, sublevel=100, subwave=Sine, filter=Ladder, cutoff=32, reso=5, fenv=12, ampd=900, amps=85, ampr=90, fd=200, voices=1, glide=45, velocity>cutoff=18, modwheel>osc1level=45
+BASS Reese Bass | level=0.8, o1level=85, o2level=85, o2fine=24, sublevel=40, subwave=Sine, filter=Ladder, cutoff=33, reso=18, drive=30, fenv=0, ampa=4, amps=95, ampr=130, voices=1, glide=80, lfo2_shape=Sine, lfo2_rate=29.26, fx_chorus=28.8, fx_chodepth=18, fx_chotype=Dual, lfo2>cutoff=14, modwheel>cutoff=50
+BASS FM Bass | level=6.0, o1shape=0, o1level=100, o2shape=0, sublevel=30, subwave=Sine, fm=16, cutoff=75, reso=0, fenv=0, ampa=1, ampd=520, amps=35, ampr=110, fa=1, fd=170, voices=1, filtenv>fm=48, velocity>fm=16
+BASS Wobble Bass | level=1.9, o1shape=78, o1level=85, o2level=50, o2fine=14, sublevel=60, subwave=Sine, filter=Growl, cutoff=27, reso=42, drive=30, fenv=0, ampa=2, amps=100, ampr=90, voices=1, glide=50, lfo1_rate=61.11, lfo1_mode=Sync, lfo2_rate=16.67, lfo2_mode=Sync, lfo1>cutoff=34, lfo2>resonance=30
+BASS Sync Bass | level=4.6, o1shape=85, o1pw=40, sublevel=75, subwave=Sine, filter=Growl, cutoff=46, reso=18, drive=20, fenv=28, ampa=1, ampd=500, amps=65, ampr=110, fd=220, voices=1, glide=40, menv_d=190, sync=4, syncenv=45, legato=1, warmth=40, velocity>cutoff=25
+BASS Stacked Bass | level=1.8, o1level=85, o2shape=100, o2level=45, o2fine=-8, sublevel=70, subwave=Sine, filter=Ladder, cutoff=25, reso=32, drive=40, fenv=52, ampa=2, ampd=600, amps=60, ampr=130, fd=330, fs=12, voices=1, glide=35, unison=4, detune=34, width=45, legato=1, warmth=50, velocity>cutoff=24, modwheel>cutoff=45
+BASS Three Osc Classic | level=3.3, o1=67 50 80, o2=67 50 70 -12 6, sb=45 square, f=ladder 32 22 30 46 25, fe=1 320 15 120, a=2 900 65 110, v=1 30, warmth=40, velocity>cutoff=22
+BASS Hollow Pluck | level=6.0, o1=100 50 90, sb=40 sine, f=ladder 36 12 30 52 30, fe=1 140 0 90, a=1 420 10 90, v=1 0, velocity>cutoff=28
+BASS Squelch Pulse | level=2.3, o1=100 22 90, f=acid 24 74 45 62 20, fe=1 240 5 90, a=1 700 35 80, v=1 45, velocity>resonance=20, velocity>cutoff=20
+BASS Ring Growl | level=3.0, o1=67 50 80, o2=0 50 0 -5 0, ring=45, sb=60 sine, f=growl 34 45 50 30 20, fe=2 500 30 100, a=2 1200 85 90, v=1 40, modwheel>ring=50
+BASS Triangle Dub | level=5.4, o1=33 50 95, sb=80 sine, f=ladder 30 6 15 18 20, fe=2 250 0 100, a=4 1400 85 130, v=1 70, warmth=50
+BASS Brass Bottom | level=2.6, o1=67 50 85, o2=67 50 65 0 9, f=ladder 24 14 25 46 30, fe=45 500 40 150, a=12 1200 85 130, v=1 35, warmth=40
+BASS Pulse Mover | level=2.2, o1=100 40 85, o2=100 60 60 0 -8, sb=40 square, f=ladder 40 28 25 24 20, a=2 1000 80 100, v=1 30, lfo1=tri 1/2, lfo1>osc1pw=60, lfo2=sine 1bar, lfo2>cutoff=22
+
+# ---- LEAD
+LEAD Hollow Lead | level=-3.7, o1shape=100, o1level=90, filter=Ladder, cutoff=58, reso=22, fenv=18, ampa=8, ampd=600, amps=85, ampr=220, fa=6, fd=400, fs=60, voices=1, glide=40, lfo1_shape=Triangle, lfo1_rate=45.32, lfo1>osc1pw=70, aftertouch>pitch=20
+LEAD Saw Lead | level=-3.4, o1level=85, o2level=70, o2fine=9, filter=Ladder, cutoff=76, reso=12, fenv=15, ampa=4, amps=90, ampr=180, fd=350, fs=40, voices=1, glide=60, lfo1_rate=77.05, fx_chorus=35.2, fx_chodepth=22, fx_chotype=Dual, lfo1>pitch=12.65, aftertouch>cutoff=25
+LEAD Robot Lead | level=-3.3, o1shape=100, o1pw=38, o1level=90, o2shape=0, o2semi=-9, o2fixed=1, ring=62, filter=Acid, cutoff=46, reso=58, drive=35, fenv=28, ampa=2, amps=85, ampr=120, fd=260, fs=30, voices=1, glide=30, modwheel>ring=45, velocity>cutoff=22
+LEAD Hoover | level=-7.0, o1shape=88, o1pw=40, o1level=85, o2shape=100, o2pw=35, o2level=80, o2semi=-12, sublevel=35, cutoff=82, fenv=0, ampa=6, amps=95, ampr=260, fa=1, fd=190, voices=1, glide=110, lfo1_shape=Triangle, lfo1_rate=73.12, fx_chorus=100, fx_chodepth=85, fx_chotype=Dual, lfo1>osc2pw=60, lfo1>osc1pw=-45, filtenv>pitch=-67.08
+LEAD Breathy Flute | level=2.3, o1shape=14, o1level=85, noiselvl=5, noisecol=80, cutoff=52, reso=22, fenv=0, keytrk=60, ampa=65, amps=88, ampr=200, fa=1, fd=130, fs=15, voices=1, glide=25, lfo1_rate=75.22, filtenv>noise=30, lfo1>pitch=10.95, lfo1>level=22
+LEAD Tearing Sync | level=-2.5, o1level=90, sublevel=20, cutoff=84, reso=6, fenv=0, ampa=2, ampd=900, amps=85, ampr=220, voices=1, glide=55, lfo2_shape=Sine, lfo2_rate=76.55, lfo2_mode=Retrig, lfo2_fade=500, menv_d=750, fx_delay=24, fx_dlyfb=35, drift=10, sync=14, syncenv=62, open=60, legato=1, warmth=35, lfo2>pitch=12, aftertouch>cutoff=20
+LEAD Solo Voltage | level=-4.7, o1shape=100, o1pw=24, o2level=70, o2semi=-12, o2fine=6, filter=Ladder, cutoff=42, reso=42, drive=25, fenv=34, keytrk=40, ampa=6, amps=90, ampr=260, fd=1100, fs=40, voices=1, glide=95, lfo2_shape=Sine, lfo2_rate=75.77, fx_delay=20, drift=35, legato=1, warmth=60, bendrange=7, modwheel>cutoff=25, lfo2>pitch=9
+LEAD Sine Glider | level=-4.1, o1=8 50 95, f=12_db 70 5 15 0 50, a=12 500 95 200, v=1 140, legato=on, lfo1=sine 5hz f500, lfo1>pitch=0.2st, dly=25 1/8d 35, rev=22
+LEAD Whistling Filter | level=-0.1, o1=67 50 45, noiselvl=8, f=ladder 50 86 10 12 100, a=15 500 90 220, v=1 90, legato=on, lfo1=sine 5hz f500, lfo1>pitch=0.18st, rev=28
+LEAD Octave Pulse | level=-3.4, o1=100 30 80, o2=100 45 65 12 5, f=12_db 72 15 10 15 30, a=3 600 85 150, v=1 35, lfo2=tri 0.4hz, lfo2>osc1pw=40, dly=24 1/8d 38, cho=20
+LEAD Fifth Runner | level=-4.3, o1=67 50 80, o2=67 50 70 7 4, f=ladder 62 20 25 25 30, fe=2 450 35 200, a=3 600 85 160, v=1 45, dly=22 1/8 35, rev=12
+LEAD Fuzzy Square | level=-5.5, o1=100 48 90, f=growl 62 30 75 10 30, a=3 600 90 140, v=1 50, warmth=40, lfo1=sine 5.5hz f400, lfo1>pitch=0.2st, modwheel>cutoff=30
+LEAD FM Edge | level=-3.0, o1=10 50 90, o2=0 50 0 12 0, fm=45, f=12_db 82 5 10 0 20, a=3 700 85 150, v=1 30, fe=1 350 30 150, filtenv>fm=45, modwheel>fm=40, dly=20 1/8d 35
+LEAD Stacked Unison | level=-3.3, o1=67 50 80, o2=100 40 50 0 8, u=4 45 80 20, f=ladder 74 10 15 12 30, a=4 700 90 200, v=1 40, dly=22 1/8d 35, rev=18
+
+# ---- KEYS
+KEYS Rubber Keys | level=3.0, o1shape=55, o2shape=0, o2semi=12, fm=18, cutoff=46, reso=12, fenv=50, ampa=2, ampd=700, amps=25, ampr=260, fa=1, fd=220, fr=240, fx_chorus=32, fx_chodepth=20, fx_chotype=Dual, filtenv>fm=30, velocity>cutoff=35
+KEYS Tine Keys | level=-1.2, o1shape=0, o1level=100, o2shape=0, o2semi=24, fm=6, cutoff=80, reso=0, fenv=0, ampa=1, ampd=1500, amps=22, ampr=320, fa=1, fd=320, lfo1_rate=73.75, fx_chorus=35.2, fx_chodepth=22, fx_chotype=Dual, filtenv>fm=15, velocity>fm=12, lfo1>pan=45
+KEYS Clav | level=-2.4, o1shape=100, o1pw=14, o1level=100, o2shape=100, o2pw=24, o2level=45, o2semi=12, filter=Acid, cutoff=45, reso=28, drive=20, fenv=45, keytrk=35, ampa=1, ampd=420, amps=12, ampr=60, fa=1, fd=140, velocity>cutoff=38, modwheel>resonance=90
+KEYS Drawbar Organ | level=-11.8, o1shape=0, o2shape=6, o2level=50, o2semi=19, sublevel=85, subwave=Sine, cutoff=78, reso=0, drive=14, fenv=0, ampa=2, ampd=100, amps=100, ampr=40, fa=1, fd=70, lfo1_rate=78.88, fx_chorus=76.8, fx_chodepth=48, fx_chotype=Dual, lfo1>pan=32, lfo1>level=25, filtenv>osc2level=70
+KEYS Transistor Radio | level=-1.2, o1shape=100, o1pw=30, o2level=50, o2semi=12, noiselvl=2, cutoff=48, reso=35, drive=45, fenv=10, ampa=2, ampd=900, amps=45, ampr=220, lfo2_shape=Smooth Rnd, lfo2_rate=46.51, drift=45, filtmode=Band-pass, warmth=70, velocity>cutoff=20, lfo2>cutoff=12
+KEYS Old Poly Keys | level=-4.2, o1shape=100, o1pw=38, o1level=70, o2level=50, o2fine=5, sublevel=25, filter=Ladder, cutoff=45, fenv=30, keytrk=45, ampa=2, ampd=1400, amps=45, ampr=320, fd=500, fs=20, lfo1_rate=40.96, fx_chorus=45, fx_chotype=Dual, drift=70, vellevel=90, warmth=55, velocity>cutoff=28, lfo1>osc1pw=30
+KEYS Soft Square Piano | level=-1.6, o1=100 50 75, o2=33 50 50 12 3, f=ladder 40 6 5 34 50, fe=1 600 10 300, a=1 1600 15 300, cho=35, rev=16, velocity>cutoff=26
+KEYS Wah Electric | level=-2.4, o1=45 50 85, o2=0 50 40 12 0, f=growl 38 42 20 38 40, fe=8 320 10 200, a=1 1500 25 240, velocity>cutoff=30, rev=12
+KEYS Bell Organ | level=-7.7, o1=0 50 75, o2=0 50 60 12 0, sb=50 sine, ring=12, f=12_db 90 0 5 0, a=2 300 85 90, fe=1 160 0 90, filtenv>osc2level=60, cho=45 5.5 40, rev=16
+KEYS Pulse Harpsichord | level=4.8, o1=100 12 80, o2=100 18 55 12 4, f=12_db 62 12 0 35 50, filtmode=high-pass, fe=1 300 0 200, a=1 900 0 160, rev=20
+KEYS Dusty Felt | level=0.7, o1=28 50 90, noiselvl=3, f=ladder 36 4 10 24 50, fe=1 260 0 200, a=2 1200 0 280, warmth=45, u=1 25 60 45, rev=20, velocity>cutoff=20
+KEYS Reed Combo | level=-8.7, o1=100 30 65, o2=100 30 45 12 2, f=12_db 66 8 20 0 20, a=3 200 100 50, lfo1=sine 6hz, lfo1>pitch=0.08st, cho=30, rev=10
+
+# ---- PLUCK
+PLUCK Soft Pluck | level=0.4, o1shape=45, o1level=85, o2shape=60, o2level=45, o2fine=-8, cutoff=30, reso=14, fenv=48, ampa=1, ampd=480, amps=0, ampr=380, fa=1, fd=130, fr=130, fx_chorus=51.2, fx_chodepth=32, fx_chotype=Dual, random>pan=60, velocity>cutoff=28, random>cutoff=10
+PLUCK Stadium Pluck | level=3.0, o2level=60, o2semi=12, filter=Ladder, cutoff=34, reso=16, fenv=58, ampa=1, ampd=480, amps=0, ampr=380, fd=260, fr=220, fx_delay=38, fx_dlyfb=45, fx_reverb=24, fx_revsize=60, unison=4, detune=44, width=85, open=60, velocity>cutoff=24, modwheel>cutoff=40
+PLUCK Glass Drop | level=0.6, o1=0 50 90, o2=0 50 0 24 0, fm=10, f=12_db 90 0 0 0, fe=1 90 0 90, a=1 420 0 380, filtenv>fm=45, dly=34 1/8d 48, rev=28
+PLUCK Trance Needle | level=0.4, o1=67 50 80, o2=67 50 70 12 9, u=3 38 90 10, f=ladder 36 24 10 52 40, fe=1 150 0 120, a=1 300 0 240, dly=36 1/8d 48, rev=22
+PLUCK Hollow Reed | level=-0.7, o1=100 50 90, f=12_db 38 22 0 45 60, fe=1 170 0 140, a=1 480 0 260, random>pan=50, dly=24 1/8 38, rev=20
+PLUCK Resonant Drip | level=4.1, o1=40 50 70, f=acid 42 82 10 42 70, fe=1 80 0 80, a=1 360 0 280, random>cutoff=14, random>pan=60, dly=32 1/16d 45, rev=24
+PLUCK Funk Mute | level=-2.2, o1=100 24 90, f=growl 34 34 25 50 40, fe=1 130 0 60, a=1 260 0 80, velocity>cutoff=32
+PLUCK Harp Saw | level=1.0, o1=55 50 85, o2=67 50 35 12 5, f=12_db 44 8 0 38 60, fe=1 450 0 400, a=1 1300 0 900, rev=34 68, cho=18
+
+# ---- BELL
+BELL Ring Bell | level=2.8, o1shape=0, o1level=85, o2shape=0, o2semi=19, o2fixed=1, ring=85, cutoff=78, reso=8, fenv=0, ampa=1, ampd=900, amps=0, ampr=700, fa=1, fd=900, fr=700, random>ring=18, key>level=-70
+BELL Kalimba | level=-1.0, o1shape=0, o1level=100, o2shape=0, o2semi=24, o2fine=50, noisecol=60, reso=0, fenv=0, ampa=1, ampd=650, amps=0, ampr=500, fa=1, fd=45, filtenv>fm=70, filtenv>noise=65, random>pan=30
+BELL Glass Bell | level=-1.5, o1shape=0, o1level=90, o2shape=0, o2semi=22, o2fine=30, fm=18, cutoff=95, reso=0, fenv=0, ampa=1, ampd=3200, amps=0, ampr=2600, fa=1, fd=1600, fr=1600, fx_chorus=48, fx_chodepth=30, fx_chotype=Dual, filtenv>fm=30, key>fm=-20, random>pan=50
+BELL Ring Chimes | level=3.9, o1=0 50 60, o2=0 50 0 17 20, ring=70, f=12_db 92 0 0 0, a=1 1900 0 1600, random>pan=50, dly=20 1/4 40, rev=40 75
+BELL Soft Mallet | level=2.9, o1=12 50 95, o2=0 50 0 19 0, fm=8, f=12_db 60 0 0 0 40, fe=1 45 0 40, a=1 520 0 380, filtenv>fm=40, rev=22
+BELL Toy Box | level=-0.1, o1=0 50 85, o2=0 50 50 24 6, f=12_db 90 0 0 0, a=1 600 0 600, random>pitch=0.05st, dly=22 1/8 40, rev=32
+
+# ---- CHORD
+CHORD Rave Stab | level=0.7, o1level=100, o2level=95, o2semi=7, sublevel=45, noiselvl=4, filter=Growl, cutoff=54, reso=28, drive=45, fenv=45, ampa=1, ampd=620, amps=0, ampr=160, fa=1, fd=240, fx_chorus=32, fx_chodepth=20, fx_chotype=Dual, velocity>cutoff=28, random>pan=18
+CHORD Sync Stab | level=0.2, o1level=85, o2shape=100, o2level=55, o2semi=-12, filter=Growl, cutoff=26, reso=60, drive=35, fenv=30, ampa=1, ampd=1200, ampr=160, fa=1, fd=400, fs=30, fr=150, lfo1_shape=Square, lfo1_rate=77.78, lfo1_mode=Sync, lfo1>cutoff=42
+CHORD Fifth Stab | level=0.9, o1=67 50 100, o2=67 50 95 7 6, sb=45 square, f=ladder 48 18 35 50 30, fe=1 220 0 120, a=1 600 0 220, u=2 30 80, rev=18
+CHORD Fourth Stab Dub | level=1.7, o1=100 40 80, o2=67 50 70 5 5, f=ladder 40 26 25 46 30, fe=1 180 0 120, a=1 420 0 180, dly=48 1/8d 62 35, rev=28 70
+
+# ---- PAD
+PAD Warm Pad | level=-6.9, o1shape=33.3, o1level=70, o2shape=40, o2level=70, o2fine=22, cutoff=48, reso=16, fenv=24, ampa=900, ampd=2000, amps=80, ampr=1600, fa=1400, fd=1800, fs=45, fr=1400, lfo2_shape=Sine, lfo2_rate=25.59, fx_chorus=72, fx_chodepth=45, fx_chotype=Dual, lfo2>cutoff=22, modwheel>cutoff=35
+PAD Night Pad | level=-2.8, o1shape=28, o1level=75, o2shape=50, o2level=40, o2semi=-12, o2fine=9, sublevel=35, subwave=Sine, filter=Ladder, cutoff=26, reso=25, fenv=14, ampa=1500, amps=90, ampr=2600, fa=2500, fd=3000, fs=60, fr=2400, lfo1_rate=23.31, lfo1_mode=Retrig, lfo2_rate=17.13, fx_chorus=80, fx_chodepth=50, fx_chotype=Dual, lfo1>pan=60, lfo2>cutoff=18, modwheel>cutoff=40
+PAD Shimmer Pad | level=-8.4, o1shape=60, o1level=60, o2shape=0, o2level=45, o2semi=24, o2fine=5, cutoff=50, reso=40, fenv=0, ampa=600, amps=90, ampr=1500, lfo1_shape=S&H, lfo1_rate=77.78, lfo1_mode=Sync, lfo2_shape=Sine, lfo2_rate=33.4, fx_chorus=100, fx_chodepth=65, fx_chotype=Dual, lfo1>cutoff=22, lfo1>osc2level=40, lfo2>pan=45
+PAD Closing Pad | level=-4.1, o1shape=80, o1level=60, o2level=60, o2semi=7, o2fine=7, cutoff=74, reso=30, fenv=-52, ampa=120, amps=85, ampr=1200, fa=1900, fd=3000, fs=80, fr=1200, lfo2_shape=Sine, lfo2_rate=30.78, fx_chorus=64, fx_chodepth=40, fx_chotype=Dual, lfo2>osc1pw=50, random>pan=40
+PAD Drifting Pad | level=-5.4, o1shape=55, o1level=70, o2shape=100, o2pw=35, o2level=45, o2fine=7, filter=Ladder, cutoff=46, reso=14, fenv=12, ampa=1300, amps=90, ampr=2600, fa=2600, fd=3000, fs=60, fr=2400, lfo2_shape=Sine, lfo2_rate=20.57, fx_reverb=38, fx_revsize=75, unison=3, detune=40, width=100, drift=85, lfo2>cutoff=16, lfo2>osc2pw=40, modwheel>cutoff=40
+PAD Thin Air | level=3.4, o1level=70, o2level=60, o2semi=7, noiselvl=5, cutoff=47, reso=20, fenv=18, ampa=700, amps=90, ampr=1900, fa=1800, fd=3000, fs=40, fr=1500, lfo2_shape=Sine, lfo2_rate=25.59, fx_reverb=45, fx_revsize=80, unison=4, detune=48, width=100, drift=30, filtmode=High-pass, lfo2>cutoff=14, random>pan=30
+PAD Notch Tide | level=0.1, o1level=65, o2level=60, o2semi=-12, o2fine=8, filter=Ladder, cutoff=45, reso=0, fenv=0, ampa=350, amps=95, ampr=1200, lfo1_rate=11.11, lfo1_mode=Sync, fx_chorus=30, unison=2, detune=45, width=85, drift=20, filtmode=Notch, lfo1>cutoff=45, modwheel>resonance=60
+PAD Supersaw | level=-6.8, o1level=75, o2level=65, o2semi=12, o2fine=6, sublevel=25, subwave=Sine, cutoff=88, reso=4, fenv=14, ampa=4, ampd=900, amps=85, ampr=420, fd=700, fs=30, fx_delay=14, fx_reverb=22, fx_revsize=55, unison=4, detune=62, width=90, drift=15, open=80, velocity>cutoff=15, modwheel>cutoff=-45
+PAD Hollow Square | level=-7.7, o1=100 50 65, o2=100 48 50 12 7, f=ladder 38 10 0 14 30, fe=1200 3000 50 1500, a=700 2000 90 1800, lfo1=tri 0.3hz, lfo1>osc1pw=30, cho=45, rev=38 76
+PAD Resonant Dawn | level=-5.7, o1=67 50 60, o2=67 50 50 -12 7, f=acid 26 52 5 45 20, fe=3500 5000 60 2500, a=900 2000 90 2400, u=2 30 90 30, rev=45 82
+PAD Fifth Fog | level=-1.1, o1=45 50 65, o2=45 50 60 7 5, f=12_db 42 12 0 10 30, a=1400 2000 90 2600, u=2 24 100 35, lfo1=sine 0.15hz, lfo1>cutoff=14, lfo2=tri 0.22hz, lfo2>pan=35, rev=48 85
+PAD Ringing Ice | level=-0.4, o1=0 50 65, o2=0 50 0 19 8, ring=35, f=12_db 78 5 0 0, a=900 2000 90 2600, lfo1=tri 0.12hz, lfo1>ring=45, cho=30, rev=55 90
+PAD Tape Haze | level=-4.7, o1=67 50 70, noiselvl=4, f=ladder 36 14 30 8 20, a=500 1500 90 1400, warmth=70, u=3 34 90 80, lfo1=smooth 0.8hz, lfo1>pitch=0.15st, rev=32 72
+PAD Bandpass Breath | level=-5.1, o1=67 50 75, o2=100 35 50 12 6, filtmode=band-pass, f=ladder 46 30 10 0 30, a=800 1500 90 1700, lfo1=sine 0.18hz, lfo1>cutoff=26, cho=40, rev=42 80
+
+# ---- STRG
+STRG String Machine | level=-7.6, o1level=65, o2level=50, o2semi=12, o2fine=6, cutoff=66, reso=4, fenv=0, ampa=220, amps=95, ampr=700, lfo1_rate=76.04, fx_chorus=100, fx_chodepth=90, fx_chotype=Dual, lfo1>pitch=8.944, modwheel>osc2level=50
+STRG Soft Brass | level=-6.3, o1level=85, o2level=65, o2fine=-11, filter=Ladder, cutoff=28, fenv=36, keytrk=25, ampa=28, amps=88, ampr=190, fa=75, fd=420, fs=55, fr=180, velocity>cutoff=24, aftertouch>cutoff=25, random>pitch=7.746
+STRG Wide Brass | level=-6.2, o2level=70, o2fine=-9, filter=Ladder, cutoff=34, reso=12, fenv=46, keytrk=30, ampa=22, amps=90, ampr=260, fa=95, fd=650, fs=55, fr=240, fx_reverb=16, unison=3, detune=36, width=75, drift=25, open=40, vellevel=60, warmth=45, velocity>cutoff=28, aftertouch>cutoff=20
+STRG Solo Bow | level=0.7, o1=67 50 80, f=12_db 58 10 0 10 50, a=120 800 90 260, v=1 60, legato=on, warmth=30, lfo1=sine 5.4hz f600, lfo1>pitch=0.18st, rev=28
+STRG High Ensemble | level=2.0, o1=67 50 55, o2=67 50 50 12 9, filtmode=high-pass, f=12_db 38 5 0 0 40, a=260 1000 95 900, u=3 34 100 35, cho=40 0.6 55 ensemble, rev=34 72
+STRG Eighties Horns | level=-7.6, o1=67 50 80, o2=100 42 60 0 8, f=ladder 34 12 15 50 30, fe=28 450 50 200, a=12 900 85 220, u=2 22 80 15, cho=30, rev=22, velocity>cutoff=24
+STRG Low Section | level=-5.8, o1=67 50 75, o2=67 50 65 -12 7, f=ladder 40 6 5 12 30, fe=400 2000 60 800, a=220 1000 92 700, u=2 26 80 40, rev=32 72
+
+# ---- VOX
+VOX Breath Choir | level=-5.6, o1shape=100, o1pw=30, o1level=55, o2shape=85, o2pw=60, o2level=40, o2fine=13, noiselvl=7, noisecol=70, filter=Ladder, cutoff=37, reso=70, fenv=0, ampa=480, amps=90, ampr=1100, lfo1_rate=32.15, lfo2_shape=Sine, lfo2_rate=74.65, fx_chorus=96, fx_chodepth=60, fx_chotype=Dual, lfo1>cutoff=9, lfo2>pitch=10, lfo1>osc1pw=35
+VOX Formant Ahh | level=-5.3, o1=100 24 75, filtmode=band-pass, f=acid 50 58 5 0 20, a=180 900 90 600, u=2 20 80 35, lfo1=sine 4.8hz f700, lfo1>pitch=0.1st, cho=45 0.5 55 ensemble, rev=38 76
+VOX Talking Wah | level=-6.6, o1=100 30 90, filtmode=band-pass, f=growl 40 60 35 0 20, a=4 900 95 150, v=1 50, lfo1=tri 1/4, lfo1>cutoff=42, modwheel>resonance=25
+VOX Hum | level=-6.9, o1=20 50 90, noiselvl=3, f=ladder 32 48 10 0 50, a=90 900 90 350, u=2 14 70 40, lfo1=sine 5hz f600, lfo1>pitch=0.12st, rev=34 72
+
+# ---- SEQ
+SEQ Gated Strings | level=-7.8, o1level=46, o2level=42, o2fine=16, reso=8, fenv=0, ampa=15, amps=95, lfo1_shape=Square, lfo1_rate=77.78, lfo1_mode=Sync, lfo2_rate=11.11, lfo2_mode=Sync, fx_chorus=72, fx_chodepth=45, fx_chotype=Dual, lfo1>osc1level=58, lfo1>osc2level=53, lfo2>cutoff=30
+SEQ Dotted Pulse | level=-6.9, o1shape=100, o1pw=35, o2level=35, o2semi=12, filter=Ladder, cutoff=38, reso=48, fenv=0, amps=90, ampr=350, lfo1_shape=Saw Down, lfo1_rate=50, lfo1_mode=Sync, lfo2_shape=Sine, lfo2_rate=27.78, lfo2_mode=Sync, fx_chorus=40, fx_chodepth=25, fx_chotype=Dual, lfo1>cutoff=38, lfo1>level=75, lfo2>pan=70
+SEQ Octave Bounce | level=-3.5, o1shape=100, o1pw=25, o1level=85, cutoff=72, reso=6, fenv=20, ampa=1, ampd=700, amps=45, ampr=90, fd=200, lfo1_shape=Square, lfo1_rate=77.78, lfo1_mode=Sync Rtg, lfo2_shape=Sine, lfo2_rate=50.44, lfo1>pitch=70.71, lfo2>osc1pw=35
+SEQ Sample Hold Filter | level=-9.2, o1=67 50 80, o2=100 40 45 0 7, f=acid 42 55 15 0 30, a=2 1000 95 160, lfo1=sh 1/16, lfo1>cutoff=42, dly=24 1/8d 42, rev=14
+SEQ Sixteenth Saws | level=-6.1, o1=67 50 60, o2=67 50 55 12 8, u=2 34 90, f=ladder 52 12 10 0 30, a=2 1000 100 160, lfo1=down 1/16, lfo1>level=100, lfo2=tri 4bars, lfo2>cutoff=36, dly=18 1/8d 35, rev=18
+SEQ Triplet Chop | level=-11.0, o1=100 40 85, f=ladder 40 30 20 0 30, a=2 1000 100 150, lfo1=down 1/8t, lfo1>level=90, lfo1>cutoff=30, dly=26 1/4 40
+SEQ Fifth Flip | level=-10.2, o1=100 30 80, f=12_db 64 10 10 0 30, a=2 900 90 130, lfo1=square 1/8 rtg, lfo1>pitch=7st, lfo2=tri 2bars, lfo2>osc1pw=45, dly=24 1/8d 40, rev=14
+SEQ Ducking Chord Bed | level=-6.4, o1=67 50 60, o2=67 50 55 0 12, u=3 34 90 20, f=ladder 54 8 5 0 20, a=20 1000 100 400, lfo1=down 1/4, lfo1>level=-95, rev=28 72
+
+# ---- DRUM
+DRUM Analog Kick | level=3.6, o1=0 50 100, f=12_db 60 0 20 0, a=1 340 0 80, fe=1 55 0 50, v=1 0, filtenv>pitch=12st, filtenv>pitch=12st, warmth=40
+DRUM Analog Snare | level=6.0, o1=20 50 65, noiselvl=70, noisecol=85, f=12_db 70 5 10 0, a=1 190 0 110, fe=1 50 0 40, v=1 0, filtenv>pitch=10st, rev=8
+DRUM Analog Tom | level=6.0, o1=10 50 100, noiselvl=4, f=12_db 55 0 10 0, a=1 420 0 160, fe=1 130 0 100, filtenv>pitch=8st, rev=10
+DRUM Noise Hat | level=4.1, o1level=0, noiselvl=95, noisecol=100, filtmode=high-pass, f=12_db 86 15 0 0, a=1 80 0 60, v=2 0
+DRUM Ring Cowbell | level=6.0, o1=100 50 90, o2=100 50 90 8 -20, filtmode=high-pass, f=12_db 50 10 70 0 20, a=1 260 0 90, v=2 0
+
+# ---- FX
+FX Wind | level=-10.2, o1level=0, noiselvl=85, noisecol=70, filter=Ladder, cutoff=34, reso=55, fenv=0, ampa=1200, ampd=2000, amps=90, ampr=2000, fa=1, fd=1000, fs=100, fr=1000, lfo1_rate=20.57, lfo2_shape=S&H, lfo2_rate=58.09, lfo1>cutoff=45, lfo2>noise=22, lfo1>pan=40
+FX Sweep Drone | level=-8.3, o1shape=72, o1level=70, o2shape=72, o2level=60, o2semi=7, o2fine=-8, sublevel=35, subwave=Sine, filter=Growl, cutoff=22, reso=45, drive=20, fenv=0, ampa=300, ampd=2000, amps=85, ampr=900, fa=1, fd=1000, fs=100, fr=900, lfo1_shape=Saw Down, lfo1_rate=16.67, lfo1_mode=Sync Rtg, fx_chorus=48, fx_chodepth=30, fx_chotype=Dual, lfo1>cutoff=50, lfo1>resonance=25
+FX Zap | level=-1.0, o1shape=30, o1level=100, filter=Acid, cutoff=50, reso=62, drive=25, fenv=50, ampa=1, ampd=420, amps=0, ampr=200, fa=1, fd=110, fr=110, filtenv>pitch=100, filtenv>pitch=100, filtenv>fm=40, random>pan=50
+FX Computer Talk | level=-1.8, o1shape=10, o1level=85, o2shape=0, o2semi=7, o2fixed=1, ring=25, cutoff=65, reso=15, fenv=0, ampa=2, amps=90, ampr=120, lfo1_shape=S&H, lfo1_rate=77.78, lfo1_mode=Sync, lfo2_shape=S&H, lfo2_rate=61.11, lfo2_mode=Sync, lfo1>pitch=100, lfo2>ring=60, lfo2>pan=60
+FX Riser | level=-4.9, o1=67 50 60, noiselvl=45, u=3 50 100 20, f=ladder 22 35 10 0, a=400 1000 100 800, menv=6000 1000 100 800, modenv>cutoff=75, modenv>pitch=12st, rev=40 80
+FX Siren | level=-5.5, o1=33 50 90, f=12_db 74 10 10 0, a=10 1000 100 400, v=1 60, lfo1=sine 0.5hz, lfo1>pitch=6st, dly=35 1/8d 55, rev=35 78
+FX Dive Bomb | level=-14.1, o1=67 50 90, sync=30, f=acid 72 45 30 0, a=2 1000 100 600, menv=1 2200 0 600, modenv>pitch=12st, modenv>cutoff=25, dly=30 1/8d 50, rev=40 82
