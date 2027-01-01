@@ -6,6 +6,13 @@ Four operators, each with its own waveform, ratio, level and envelope, wired tog
 Operators that reach the output (blue in the diagram) are heard. Operators that feed another one (violet) shape its
 tone: turn a violet operator's Level up and the sound gets brighter, and its envelope makes that brightness move.
 
+## New in 1.4
+
+**100 programs instead of 28**, grouped by kind and all set to about the same loudness. The 28 old ones are all still here, with a category in front of the name. The
+programs have moved and been renamed, so a project that picked one of the old ones by number now finds another sound there.
+They are written in `bank.txt`; `tools/bank.py` turns that into code, measures every program and can record them all in one
+WAV (`docs/bank.md` in the SDK).
+
 ## New in 1.3
 
 **The same MODS, MATRIX and FX tabs as every Groundswell synth.** The last three tabs now have the same controls in the
@@ -98,9 +105,26 @@ to an operator set to Fixed.
 
 ## Programs
 
-Init EP, Tine Keys, Reed Keys, Snap Clav, Drawbars, House Organ, Glass Bell, Tower Bell, Music Box, Marimba, Vibes,
-Solid Bass, Growl Bass, Log Drum, Acid FM, Saw Lead, Whistle, Brass, Flute, Glass Pad, Ensemble, Deep Drift,
-Pluck Stab, Circuit Talk. With Shift: Vowel Bass and Five Colours (Cycle), Touch Keys (Velocity), Dice Mallet (Random).
+100 programs: a starting point, then the rest in groups. Each name starts with its group, so the flat list on the MPC stays in order.
+
+| Group | Programs |
+|---|---|
+| BASS: Basses | Solid Bass, Growl Bass, Log Drum, Acid FM, Vowel Bass, Lately, Round Finger, Slap Plate, Wood Thud, Glass Floor, Hollow Square, Reese Ratio, Feedback Snarl, Wheel Grinder |
+| LEAD: Leads | Saw Lead, Whistle, Talking Wire, Soft Square, Metal Edge, Octave Flute, Detuned Brass Solo, Sync Like, Reed Pipe, Wheel Talker, Ducks And Drakes |
+| KEYS: Keys | Tine Keys, Reed Keys, Snap Clav, Drawbars, House Organ, Touch Keys, Full Tines, Ballad Electric, Dark Electric, Glass Upright, Toy Celeste, Harpsichord, Percussive Organ, Cathedral Stops, Hollow Reed Organ, Tremolo Reeds |
+| PLUCK: Plucks | Pluck Stab, Steel Harp, Nylon Ratio, Koto Bend, Trance Glass, Clock Spring, Banjo Wire, Bubble, Rain Stick |
+| BELL: Bells and mallets | Glass Bell, Tower Bell, Music Box, Marimba, Vibes, Dice Mallet, Five Colours, Crystal Cloud, Gamelan, Celestial Chime, Steel Pan, Cow Metal, Singing Bowl |
+| STRG: Strings and brass | Brass, Ensemble, Soft Horns, Brass Section, Slow Bows, Tape Strings, Solo Fiddle |
+| VOX: Voices | Flute, Glass Choir, Ooh Ahh, Low Monks |
+| PAD: Pads | Glass Pad, Deep Drift, Warm Velvet, Ice Field, Slow Bloom, Fifth Air, Breathing Metal, Dust And Tape, Hollow Moon, Octave Halo |
+| SEQ: In time with the song | Sample Hold Glass, Gated Pad, Triplet Pulse, Ratio Climb, Duck And Ring, Opening Brass |
+| DRUM: Drums | FM Kick, FM Snare, FM Tom, Metal Tick, Wood Block |
+| FX: Effects and atmospheres | Circuit Talk, Falling Star, Alarm Ratio, Deep Machine |
+
+`bank.txt` holds them as text. After changing it: `python3 tools/bank.py build "plugins/FM Synth"`, then `tools/build.py`. They were
+written and levelled by measurement, so some will want adjusting by ear.
+
+With Shift: BASS Vowel Bass and BELL Five Colours (Cycle), KEYS Touch Keys (Velocity), BELL Dice Mallet (Random).
 
 ## Good to know
 

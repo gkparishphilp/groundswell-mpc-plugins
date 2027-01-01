@@ -312,7 +312,7 @@ private:
         info.name         = "FM Synth";
         info.vendor       = "Groundswell";                      // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC('G', 'Z', 'f', 'V');     // must match plugin.json "uid"
-        info.version      = 1300;
+        info.version      = 1400;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -880,7 +880,11 @@ private:
         for (int i = 0; i < len; ++i) { const float g = master_.process(); L[i] *= g; R[i] *= g; }
     }
 
-#include "Programs.inc"
+// The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+void addPrograms()
+{
+#include "Bank.inc"
+}
 
     static constexpr float kMaxIndex = 2.2f;      // a modulator at Level 100 %: cycles of phase (about 14 radians)
     static constexpr float kShiftHold = 0.32f;    // a shifted modulator's least depth: cycles of phase (2 radians)

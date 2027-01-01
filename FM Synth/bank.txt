@@ -1,0 +1,133 @@
+# FM Synth's programs. tools/bank.py turns this into src/Bank.inc; docs/bank.md has the format.
+def al = algo feedback
+def op1 = op1_ratio op1_level op1_vel op1_a op1_d op1_s op1_r
+def op2 = op2_ratio op2_level op2_vel op2_a op2_d op2_s op2_r
+def op3 = op3_ratio op3_level op3_vel op3_a op3_d op3_s op3_r
+def op4 = op4_ratio op4_level op4_vel op4_a op4_d op4_s op4_r
+def f = ftype cutoff reso fenv
+def fe = fa fd fs fr
+def u = unison detune width
+def pm = playmode glide
+
+Init | master=1.9, al=5_pairs 0
+
+# ---- BASS
+BASS Solid Bass | master=5.0, algo=3 Branch, feedback=22, playmode=Mono, op1_vel=25, op1_d=2500, op1_s=60, op1_r=90, op2_level=46, op2_vel=55, op2_d=420, op2_s=22, op2_r=90, op3_ratio=3, op3_level=26, op3_vel=60, op3_d=180, op3_r=90, op4_ratio=2, op4_level=32, op4_vel=75, op4_d=90, op4_r=60
+BASS Growl Bass | master=3.3, drive=20, algo=1 Stack, feedback=35, playmode=Legato, glide=70, op1_ratio=0.50, op1_vel=20, op1_d=2000, op1_s=85, op1_r=90, op2_ratio=0.50, op2_level=50, op2_vel=50, op2_d=600, op2_s=35, op2_r=90, op3_level=30, op3_vel=50, op3_d=350, op3_s=30, op3_r=90, op4_ratio=1, op4_level=38, op4_vel=50, op4_d=300, op4_s=40, op4_r=90, wheelfm=100, lfo1_rate=63.24
+BASS Log Drum | master=3.3, drive=25, algo=4 Split, playmode=Mono, op1_vel=15, op1_d=1400, op1_r=160, op2_level=20, op2_vel=40, op2_d=500, op2_r=160, op3_ratio=2, op3_level=34, op3_vel=80, op3_d=45, op3_r=40, op4_ratio=5, op4_level=24, op4_d=25, op4_r=25, pitchamt=12, pitchtime=35
+BASS Acid FM | master=-0.1, drive=30, algo=2 Merge, feedback=45, playmode=Mono, glide=40, op1_vel=20, op1_wave=Half, op1_d=1500, op1_s=70, op1_r=60, op2_level=55, op2_vel=40, op2_d=300, op2_s=35, op2_r=60, op3_ratio=2, op3_level=30, op3_d=250, op3_s=20, op3_r=60, op4_ratio=1, op4_level=40, op4_vel=40, op4_d=400, op4_s=40, op4_r=60, cutoff=420, reso=55, fenv=55, fd=220
+BASS Vowel Bass | master=-1.4, drive=15, algo=3 Branch, feedback=25, playmode=Mono, op1_vel=20, op1_s=45, op1_r=80, op2_level=58, op2_vel=35, op2_d=600, op2_s=45, op2_r=80, op3_level=22, op3_d=260, op3_s=10, op3_r=80, op4_ratio=1, op4_level=34, op4_vel=50, op4_d=260, op4_s=20, op4_r=60, shiftby=Cycle
+BASS Lately | master=4.7, al=3_branch 30, pm=mono, op1=1 100 25 1 1600 30 80, op2=1 52 60 1 260 10 80, op3=0.50 40 30 1 700 25 80, op4=3 30 80 1 70 0 60, drive=12
+BASS Round Finger | master=6.0, al=4_split 0, pm=mono, op1=1 100 30 2 1800 20 120, op2=1 22 50 1 500 5 120, op3=2 14 60 1 200 0 80, op4=1 20 70 1 90 0 60
+BASS Slap Plate | master=5.7, al=2_merge 20, pm=mono, op1=1 100 35 1 1100 20 70, op2=2 44 75 1 160 0 60, op3=5 26 90 1 60 0 50, op4=1 40 60 1 220 10 60, drive=15
+BASS Wood Thud | master=3.2, al=1_stack 0, pm=mono, op1=1 100 15 1 1800 0 140, op2=1.41 26 60 1 90 0 60, op3=2 14 70 1 45 0 40, op4=1 8 50 1 40 0 40, drive=35
+BASS Glass Floor | master=4.8, al=5_pairs 0, pm=mono, op1=1 100 10 1 2500 60 120, op2=1 20 40 1 800 20 120, op3=2 34 40 1 900 0 200, op4=7 22 80 1 140 0 120, cho=15, drive=25
+BASS Hollow Square | master=1.7, al=4_split 0, pm=legato 40, op1=1 100 15 2 2000 90 80, op2=2 40 25 1 1800 70 80, op3=1 0, op4=4 14 50 1 200 0 60
+BASS Reese Ratio | master=6.0, al=5_pairs 45, pm=legato 90, u=4 18 60, op1=0.50 95 15 4 3000 100 120, op2=0.50 48 20 1 3000 80 120, op3=1 50 15 4 3000 100 120, op4=1 40 20 1 3000 80 120, lfo1=tri 1bar, lfo1>fmamount=35
+BASS Feedback Snarl | master=-0.2, al=1_stack 78, pm=mono, op1=1 100 20 1 1600 75 60, op2=1 50 40 1 600 45 60, op3=1 26 50 1 300 25 60, op4=0.50 34 40 1 500 40 60, f=lp 2200 20 25, fe=1 240 20 120, drive=30
+BASS Wheel Grinder | master=0.7, al=2_merge 50, pm=mono, op1=0.50 100 20 1 2500 90 80, op2=1 40 30 1 2000 60 80, op3=1.50 20 30 1 1500 50 80, op4=1 30 30 1 1500 50 80, wheelfm=100, drive=25, modwheel>feedback=60
+
+# ---- LEAD
+LEAD Saw Lead | master=-2.0, width=45, algo=2 Merge, feedback=60, playmode=Legato, glide=60, unison=2, detune=9, op1_level=90, op1_vel=15, op1_a=3, op1_d=1000, op1_s=100, op1_r=160, op2_level=48, op2_vel=40, op2_a=5, op2_s=65, op2_r=160, op3_ratio=2, op3_level=26, op3_a=2, op3_d=500, op3_s=40, op3_r=160, op4_ratio=1, op4_level=34, op4_vel=40, op4_a=2, op4_d=900, op4_s=60, op4_r=160, lfo1_rate=76.37, lfo1_fade=700, fx_delay=28, fx_dlytone=60, fx_reverb=15, fx_revsize=62, fx_revtone=55, fx_revpre=12, lfo1>pitch=12.25
+LEAD Whistle | master=-4.1, algo=1 Stack, playmode=Legato, glide=90, op1_ratio=2, op1_level=90, op1_vel=15, op1_a=15, op1_d=1000, op1_s=100, op1_r=200, op2_ratio=2, op2_level=14, op2_vel=40, op2_a=30, op2_s=70, op2_r=200, op3_level=0, op3_vel=0, op3_d=500, op3_r=100, op4_ratio=1, op4_level=0, op4_vel=0, op4_d=500, op4_r=100, lfo1_fade=500, fx_delay=25, fx_dlytone=60, fx_reverb=25, fx_revsize=62, fx_revtone=55, fx_revpre=12, lfo1>pitch=13.54
+LEAD Talking Wire | master=-4.7, al=3_branch 50, pm=legato 60, op1=1 95 15 3 1200 95 150, op2=3 40 30 4 1000 60 150, op3=1 30 30 4 1000 50 150, op4=1 30 30 4 900 50 150, lfo1=tri 1/2, lfo1>op2level=50, lfo2=sine 5hz f500, lfo2>pitch=0.15st, dly=22 1/8d 35
+LEAD Soft Square | master=-4.3, al=4_split 0, pm=legato 70, op1=1 95 15 6 1200 100 180, op2=2 38 25 8 1200 75 180, op3=1 0, op4=1 10, lfo1=sine 5hz f600, lfo1>pitch=0.2st, rev=18
+LEAD Metal Edge | master=-1.7, al=1_stack 30, pm=mono 40, op1=1 95 20 2 1000 90 120, op2=1 46 40 2 800 55 120, op3=3 30 50 2 500 40 120, op4=7 18 60 2 260 20 100, modwheel>fmamount=70, dly=20 1/8 35
+LEAD Octave Flute | master=0.0, al=5_pairs 20, pm=legato 50, op1=1 90 15 25 1000 100 160, op2=1 12 30 30 800 60 160, op3=2 50 15 30 1000 90 160, op4=2 14 30 20 400 30 160, lfo1=sine 5hz f500, lfo1>pitch=0.18st, lfo1>level=12, rev=24
+LEAD Detuned Brass Solo | master=-3.2, al=4_split 60, pm=legato 60, u=2 14 50, op1=1 95 20 22 1200 92 160, op2=1 50 40 45 900 66 160, op3=1 20 40 40 700 45 160, op4=1 24 40 20 400 25 160, lfo1=sine 5hz f700, lfo1>pitch=0.14st, rev=16
+LEAD Sync Like | master=-4.2, al=1_stack 0, pm=mono 30, op1=1 95 15 2 1200 95 120, op2=1 60 25 2 1500 70 120, op3=1 40 25 2 1500 60 120, op4=1 20 20 2 1200 50 120, menv=1 900 20 200, modenv>fmamount=90, dly=22 1/8d 40
+LEAD Reed Pipe | master=-2.1, al=3_branch 20, pm=legato 40, op1_wave=Half, op1=1 95 20 18 1000 95 120, op2=2 26 35 20 800 60 120, op3=3 12 40 15 500 40 120, op4=1 14 30 15 500 40 120, lfo1=sine 4.8hz f600, lfo1>pitch=0.12st, rev=20
+LEAD Wheel Talker | master=-4.1, al=3_branch 30, pm=legato 50, op1=1 95 15 4 1200 95 150, op2=5 30 30 4 1000 60 150, op3=2 24 30 4 1000 50 150, op4=1 36 30 4 900 50 150, wheelfm=90, modwheel>op2level=60, dly=20 1/8d 36
+LEAD Ducks And Drakes | master=0.9, al=4_split 70, pm=mono 20, op1=1 95 20 2 700 70 90, op2=1 48 40 30 300 20 90, op3=1 24 40 2 300 20 90, op4=3 18 50 2 200 10 90, f=bp 1000 10 20, fe=40 260 10 100, drive=45
+
+# ---- KEYS
+KEYS Tine Keys | master=1.7, op1_level=95, op1_vel=35, op1_d=3500, op1_r=350, op2_level=34, op2_vel=70, op2_d=1600, op2_s=10, op2_r=350, op3_fine=4, op3_level=62, op3_vel=45, op3_d=2200, op4_level=24, op4_vel=90, op4_key=-40, op4_d=180, op4_r=150, lfo1_rate=66.77, fx_chorus=35, fx_dlytone=60, fx_reverb=22, fx_revsize=62, fx_revtone=55, fx_revpre=12, lfo1>level=6.38
+KEYS Reed Keys | master=-3.3, drive=18, algo=4 Split, feedback=12, op1_vel=45, op1_d=1500, op1_s=15, op1_r=180, op2_ratio=2, op2_level=34, op2_vel=85, op2_d=700, op2_s=20, op2_r=180, op3_level=34, op3_vel=80, op3_d=900, op3_s=25, op3_r=180, op4_ratio=5, op4_level=14, op4_vel=90, op4_d=90, op4_r=90, lfo1_rate=77.27, fx_chorus=12, fx_dlytone=60, fx_reverb=15, fx_revsize=62, fx_revtone=55, fx_revpre=12, lfo1>level=12.4
+KEYS Snap Clav | master=2.2, algo=3 Branch, feedback=30, op1_vel=45, op1_wave=Pulse, op1_d=900, op1_r=60, op2_ratio=3, op2_level=42, op2_vel=70, op2_d=500, op2_s=10, op2_r=60, op3_ratio=4, op3_level=30, op3_vel=80, op3_d=160, op3_r=60, op4_ratio=7, op4_level=26, op4_vel=90, op4_d=60, op4_r=60, ftype=HP, cutoff=120
+KEYS Drawbars | master=-1.3, width=30, algo=8 Organ, feedback=6, op1_ratio=0.50, op1_level=78, op1_vel=0, op1_a=2, op1_d=1000, op1_s=100, op1_r=40, op2_level=82, op2_vel=0, op2_a=2, op2_d=1000, op2_s=100, op2_r=40, op3_ratio=3, op3_level=52, op3_vel=0, op3_a=2, op3_d=1000, op3_s=100, op3_r=40, op4_ratio=4, op4_level=44, op4_vel=30, op4_d=180, op4_s=25, op4_r=40, lfo1_rate=78.13, fx_chorus=28, fx_dlytone=60, fx_reverb=18, fx_revsize=62, fx_revtone=55, fx_revpre=12, lfo1>pitch=7.071
+KEYS House Organ | master=1.3, op1_level=90, op1_vel=20, op1_d=700, op1_s=45, op1_r=120, op2_ratio=2, op2_level=48, op2_vel=40, op2_d=260, op2_s=30, op2_r=120, op3_ratio=0.50, op3_level=72, op3_vel=20, op3_d=500, op3_s=40, op3_r=120, op4_ratio=3, op4_level=46, op4_vel=50, op4_d=120, op4_s=15, op4_r=120, fx_chorus=20, fx_dlytone=60, fx_reverb=20, fx_revsize=62, fx_revtone=55, fx_revpre=12
+KEYS Touch Keys | master=1.8, algo=4 Split, op1_level=98, op1_d=4000, op1_r=400, op2_level=46, op2_vel=40, op2_d=2400, op2_s=10, op2_r=400, op3_level=30, op3_vel=45, op3_d=1600, op4_ratio=3, op4_level=12, op4_d=200, op4_r=150, shiftby=Velocity, shiftn=6, fx_chorus=25, fx_dlytone=60, fx_reverb=25, fx_revsize=62, fx_revtone=55, fx_revpre=12
+KEYS Full Tines | master=2.7, al=5_pairs 0, op1=1 95 35 1 3800 0 400, op2=1 30 70 1 1800 10 350, op3=1 60 40 1 2600 0 350, op4=14 44 70 1 220 0 160, op3_fine=-5, u=2 7 60, cho=45, rev=20
+KEYS Ballad Electric | master=1.2, al=5_pairs 0, op1=1 92 30 2 4500 0 600, op2=1 22 60 1 2400 10 500, op3=2 40 35 2 2600 0 500, op4=10 12 90 1 160 0 140, cho=40 0.4 50 dual, rev=28 65
+KEYS Dark Electric | master=-1.1, al=4_split 0, op1=1 100 40 2 2800 0 350, op2=1 50 55 1 1100 10 300, op3=2 14 80 1 300 0 200, op4=1 20 70 1 400 0 200, f=lp 2600 5 20, lfo1=sine 4.5hz, lfo1>pan=40, rev=14
+KEYS Glass Upright | master=1.3, al=2_merge 0, op1=1 100 45 1 2600 0 260, op2=1 40 70 1 900 5 240, op3=3 24 80 1 400 0 200, op4=7 16 95 1 90 0 80, op2_fine=3, rev=20
+KEYS Toy Celeste | master=3.5, al=5_pairs 0, op1=2 92 35 1 1300 0 500, op2=5 16 70 1 200 0 160, op3=4 44 40 1 900 0 400, op4=12 14 90 1 70 0 60, rev=28
+KEYS Harpsichord | master=4.5, al=6_fan 30, op1_wave=Pulse, op1=1 80 15 1 1300 0 90, op2=2 60 15 1 1000 0 90, op3=4 46 20 1 700 0 90, op4=3 34 30 1 500 20 90, f=hp 180 0 0, rev=20
+KEYS Percussive Organ | master=-1.3, al=8_organ 0, op1=1 85 0 2 1000 100 40, op2=2 60 0 2 1000 100 40, op3=3 52 20 1 220 0 40, op4=6 36 20 1 140 0 40, cho=35 5.5 35, rev=14
+KEYS Cathedral Stops | master=-4.1, al=8_organ 0, op1=0.50 75 0 20 1000 100 250, op2=1 82 0 20 1000 100 250, op3=2 62 0 25 1000 100 250, op4=4 46 0 30 1000 100 250, rev=55 85
+KEYS Hollow Reed Organ | master=-4.4, al=7_trio 30, op1=1 80 0 15 1000 100 90, op2=2 56 0 15 1000 100 90, op3=3 40 0 20 1000 100 90, op4=1 26 0 15 1000 100 90, op1_wave=Square, lfo1=sine 5.5hz, lfo1>level=12, rev=18
+KEYS Tremolo Reeds | master=-0.2, al=7_trio 45, op1=1 85 30 3 3000 70 180, op2=1 40 40 3 2000 50 180, op3=2 34 35 3 1800 40 180, op4=1 30 50 2 900 20 180, lfo1=sine 5.2hz, lfo1>level=35, rev=14
+
+# ---- PLUCK
+PLUCK Pluck Stab | master=3.1, width=70, feedback=25, unison=2, detune=10, op1_level=90, op1_d=380, op1_r=200, op2_ratio=2, op2_level=52, op2_vel=70, op2_d=180, op2_r=150, op3_ratio=0.50, op3_vel=30, op3_d=300, op3_r=200, op4_ratio=3, op4_level=44, op4_vel=70, op4_d=120, op4_r=120, fx_delay=35, fx_dlytone=60, fx_reverb=25, fx_revsize=62, fx_revtone=55, fx_revpre=12
+PLUCK Steel Harp | master=5.2, al=5_pairs 0, op1=1 95 40 1 1800 0 900, op2=3 20 75 1 200 0 200, op3=2 46 45 1 1200 0 700, op4=9 12 90 1 60 0 60, u=2 6 70, rev=30 65
+PLUCK Nylon Ratio | master=1.0, al=1_stack 0, op1=1 100 40 1 1300 0 250, op2=3 22 80 1 140 0 120, op3=1 20 60 1 300 0 200, op4=5 10 90 1 40 0 40, rev=18
+PLUCK Koto Bend | master=0.5, al=3_branch 20, op1=1 100 40 1 1000 0 300, op2=2 40 75 1 260 0 200, op3=5 46 60 1 160 0 80, op4=1 24 60 1 200 0 150, pitchamt=1.2, pitchtime=70, rev=24
+PLUCK Trance Glass | master=2.8, al=5_pairs 15, u=4 14 90, op1=1 90 35 1 360 0 260, op2=2 46 65 1 160 0 150, op3=2 52 35 1 280 0 220, op4=5 26 75 1 90 0 90, dly=32 1/8d 45, rev=24
+PLUCK Clock Spring | master=3.3, al=6_fan 0, op1=1 100 30 1 800 0 300, op2=4.24 62 40 1 260 0 180, op3=6.28 26 60 1 140 0 120, op4=3 34 80 1 60 0 60, dly=25 1/16d 40, rev=20, drive=20
+PLUCK Banjo Wire | master=0.5, al=2_merge 30, op1=1 100 35 1 420 0 120, op2=3 48 70 1 200 0 100, op3=7 22 85 1 60 0 50, op4=2 34 60 1 130 0 80, f=hp 200 0 0
+PLUCK Bubble | master=1.0, al=4_split 0, op1=1 100 40 1 260 0 160, op2=1 26 60 1 120 0 100, op3=1 0, op4=1 10, pitchamt=-3, pitchtime=18, random>pan=60, dly=35 1/8 45, rev=20
+PLUCK Rain Stick | master=1.6, al=6_fan 0, op1=3 100 30 1 420 0 260, op2=7 40 50 1 140 0 120, op3=11 24 60 1 80 0 80, op4=1.41 40 70 1 50 0 50, random>pan=80, random>op2level=50, dly=38 1/16d 52, rev=32, drive=35
+
+# ---- BELL
+BELL Glass Bell | master=-0.4, op1_level=90, op1_d=5000, op1_r=2500, op2_ratio=3.46, op2_level=42, op2_d=3000, op2_r=2000, op3_ratio=2, op3_fine=5, op3_level=55, op3_d=3500, op3_r=2000, op4_ratio=7, op4_level=26, op4_d=1200, op4_r=900, fx_dlytone=60, fx_reverb=40, fx_revsize=62, fx_revtone=55, fx_revpre=12
+BELL Tower Bell | master=3.3, algo=6 Fan, op1_level=80, op1_d=8000, op1_r=4000, op2_ratio=2.82, op2_level=55, op2_vel=40, op2_d=5000, op2_r=3000, op3_ratio=4.24, op3_level=40, op3_vel=50, op3_d=2500, op3_r=2000, op4_ratio=1.41, op4_level=34, op4_vel=60, op4_d=4000, op4_r=2000, fx_dlytone=60, fx_reverb=45, fx_revsize=62, fx_revtone=55, fx_revpre=12
+BELL Music Box | master=3.8, op1_ratio=4, op1_level=85, op1_d=1400, op1_r=900, op2_ratio=14, op2_level=13, op2_vel=70, op2_d=120, op2_r=120, op3_ratio=8, op3_level=36, op3_vel=50, op3_d=700, op3_r=500, op4_ratio=11, op4_level=15, op4_d=60, op4_r=60, fx_delay=12, fx_dlytone=60, fx_reverb=30, fx_revsize=62, fx_revtone=55, fx_revpre=12
+BELL Marimba | master=5.7, op1_vel=50, op1_key=10, op1_d=650, op1_r=250, op2_ratio=4, op2_level=34, op2_vel=80, op2_d=70, op2_r=60, op3_ratio=4, op3_level=34, op3_vel=60, op3_d=180, op3_r=120, op4_ratio=10, op4_level=24, op4_vel=90, op4_d=30, op4_r=30, fx_dlytone=60, fx_reverb=18, fx_revsize=62, fx_revtone=55, fx_revpre=12
+BELL Vibes | master=2.6, op1_level=95, op1_vel=45, op1_d=4000, op1_r=900, op2_ratio=4, op2_level=20, op2_vel=80, op2_d=200, op2_r=150, op3_ratio=4, op3_level=32, op3_vel=50, op3_d=1800, op3_r=600, op4_ratio=10, op4_level=16, op4_vel=90, op4_d=50, op4_r=50, fx_dlytone=60, fx_reverb=25, fx_revsize=62, fx_revtone=55, fx_revpre=12, lfo1>level=29
+BELL Dice Mallet | master=1.9, algo=2 Merge, feedback=10, op1_level=98, op1_vel=30, op1_d=2000, op1_r=600, op2_level=54, op2_vel=35, op2_d=1400, op2_r=500, op3_ratio=2, op3_level=26, op3_vel=45, op3_d=500, op3_r=250, op4_ratio=3.46, op4_level=18, op4_vel=65, op4_d=160, op4_r=120, shiftby=Random, shiftn=7, fx_delay=25, fx_dlytone=60, fx_reverb=35, fx_revsize=62, fx_revtone=55, fx_revpre=12
+BELL Five Colours | master=4.9, op1_vel=30, op1_d=1500, op1_r=350, op2_level=58, op2_vel=35, op2_d=1100, op3_ratio=2, op3_level=48, op3_vel=30, op3_d=1100, op4_ratio=1, op4_level=46, op4_vel=45, op4_d=700, shiftby=Cycle, shiftn=5, fx_chorus=10, fx_delay=30, fx_dlytone=60, fx_reverb=28, fx_revsize=62, fx_revtone=55, fx_revpre=12
+BELL Crystal Cloud | master=5.0, al=6_fan 0, op1=2 76 35 1 3500 0 2500, op2=5.19 44 45 1 2200 0 1800, op3=8 30 50 1 1300 0 1000, op4=3.46 22 70 1 900 0 700, dly=25 1/8d 45, rev=45 80
+BELL Gamelan | master=2.8, al=5_pairs 0, op1=1 95 40 1 2600 0 1200, op2=2.45 38 65 1 700 0 500, op3=2.82 48 45 1 1800 0 900, op4=4.71 26 75 1 260 0 200, op3_fine=12, rev=32 70
+BELL Celestial Chime | master=-0.4, al=5_pairs 0, u=2 9 90, op1=3 82 35 1 3000 0 2200, op2=3.46 24 60 1 1200 0 900, op3=6 42 40 1 1800 0 1400, op4=11 12 80 1 200 0 200, rev=50 85
+BELL Steel Pan | master=0.1, al=3_branch 0, op1=1 100 40 1 1000 0 350, op2=2 62 45 5 420 0 300, op3=3 18 70 1 160 0 120, op4=1 14 50 1 200 0 150, pitchamt=0.8, pitchtime=40, lfo1=sine 5.5hz, lfo1>level=14, rev=24
+BELL Cow Metal | master=0.9, al=5_pairs 0, op1=1.41 90 30 1 380 0 120, op2=2.45 30 60 1 160 0 80, op3=2 70 30 1 320 0 110, op4=3.14 26 60 1 120 0 80
+BELL Singing Bowl | master=1.5, al=6_fan 0, op1=1 85 25 60 9000 0 5000, op2=2.82 46 30 90 7000 0 4000, op3=5.19 26 35 60 4000 0 2500, op4=1.41 12 40 30 3000 0 2000, op2_fine=8, lfo1=sine 0.9hz, lfo1>level=18, rev=45 85
+
+# ---- STRG
+STRG Brass | master=-5.9, algo=4 Split, feedback=70, op1_level=95, op1_vel=30, op1_a=35, op1_d=1200, op1_s=88, op1_r=180, op2_level=52, op2_vel=45, op2_a=70, op2_d=700, op2_s=62, op2_r=200, op3_level=22, op3_vel=50, op3_a=50, op3_d=500, op3_s=40, op3_r=200, op4_ratio=1, op4_level=26, op4_vel=60, op4_a=20, op4_d=300, op4_s=20, pitchamt=-0.4, pitchtime=90, lfo1_rate=74.62, lfo1_fade=900, fx_chorus=15, fx_dlytone=60, fx_reverb=18, fx_revsize=62, fx_revtone=55, fx_revpre=12, lfo1>pitch=6.455
+STRG Ensemble | master=-3.7, width=100, algo=2 Merge, feedback=72, unison=4, detune=16, op1_level=80, op1_vel=10, op1_a=350, op1_d=3000, op1_s=95, op1_r=900, op2_level=44, op2_vel=15, op2_a=600, op2_d=3000, op2_s=75, op2_r=900, op3_ratio=2, op3_level=20, op3_vel=15, op3_a=900, op3_d=3000, op3_s=60, op3_r=900, op4_ratio=1, op4_level=26, op4_vel=15, op4_a=500, op4_d=3000, op4_s=70, op4_r=900, cutoff=3200, fenv=15, fa=1500, fs=70, fx_chorus=40, fx_dlytone=60, fx_reverb=40, fx_revsize=62, fx_revtone=55, fx_revpre=12
+STRG Soft Horns | master=-4.8, al=4_split 40, op1=1 95 30 60 1500 85 300, op2=1 40 45 110 1100 58 300, op3=1 14 40 90 800 40 300, op4=1 16 40 60 500 20 300, lfo1=sine 4.8hz f900, lfo1>pitch=0.06st, rev=28
+STRG Brass Section | master=-3.5, al=2_merge 62, u=2 11 80, op1=1 88 30 26 1200 90 200, op2=1 50 45 50 800 62 200, op3=2 18 50 40 500 40 200, op4=1 26 40 30 500 40 200, pitchamt=-0.3, pitchtime=70, rev=24
+STRG Slow Bows | master=-2.9, al=2_merge 66, u=4 13 100, op1=1 80 10 420 3000 95 700, op2=1 40 15 600 3000 72 700, op3=1 14 15 700 3000 60 700, op4=1 24 15 500 3000 65 700, f=lp 4200 5 0, lfo1=sine 5hz f1200, lfo1>pitch=0.06st, rev=34 70
+STRG Tape Strings | master=-2.1, al=5_pairs 60, u=2 18 90, op1=1 85 10 180 3000 92 500, op2=1 36 15 250 3000 66 500, op3=2 50 10 200 3000 85 500, op4=2 30 15 250 3000 60 500, f=lp 3200 8 0, lfo1=smooth 1.2hz, lfo1>pitch=0.12st, cho=40 0.6 50 ensemble, rev=22
+STRG Solo Fiddle | master=1.3, al=2_merge 64, pm=legato 50, op1=1 90 15 80 1500 92 220, op2=1 46 20 120 1500 72 220, op3=3 14 25 120 1500 55 220, op4=1 26 20 100 1500 60 220, lfo1=sine 5.6hz f500, lfo1>pitch=0.2st, rev=26
+
+# ---- VOX
+VOX Flute | master=-6.7, algo=3 Branch, feedback=65, op1_level=92, op1_vel=20, op1_a=60, op1_d=900, op1_s=90, op1_r=150, op2_ratio=2, op2_level=24, op2_vel=40, op2_a=80, op2_d=600, op2_s=70, op2_r=150, op3_level=12, op3_vel=20, op3_a=40, op3_d=400, op3_s=60, op3_r=100, op4_ratio=9, op4_level=12, op4_vel=60, op4_a=10, op4_d=110, op4_s=25, op4_r=80, lfo1_rate=73.75, lfo1_fade=800, fx_dlytone=60, fx_reverb=28, fx_revsize=62, fx_revtone=55, fx_revpre=12, lfo1>pitch=10, lfo1>level=5.26
+VOX Glass Choir | master=-2.3, al=5_pairs 10, u=2 12 90, op1=1 85 10 350 3000 92 900, op2=2 18 15 500 3000 60 900, op3=3 30 10 500 3000 70 900, op4=1 22 15 600 3000 60 900, lfo1=sine 4.6hz f900, lfo1>pitch=0.08st, cho=40 0.5 60 ensemble, rev=45 80
+VOX Ooh Ahh | master=-8.4, al=3_branch 15, op1=1 90 10 120 2000 95 400, op2=1 46 20 160 2000 70 400, op3=5 12 20 200 2000 60 400, op4=1 20 20 200 2000 60 400, lfo1=tri 1bar, lfo1>fmamount=55, u=2 8 70, rev=32 70
+VOX Low Monks | master=-5.0, al=3_branch 25, op1=0.50 92 10 200 3000 95 700, op2=3 16 20 260 3000 70 700, op3=5 10 20 260 3000 60 700, op4=0.50 34 20 200 3000 70 700, u=2 9 80, lfo1=sine 4hz f900, lfo1>pitch=0.08st, rev=50 86
+
+# ---- PAD
+PAD Glass Pad | master=-1.0, width=90, feedback=20, unison=2, detune=14, op1_level=85, op1_vel=15, op1_a=700, op1_d=4000, op1_s=85, op1_r=1800, op2_vel=20, op2_a=1800, op2_d=5000, op2_s=55, op2_r=1800, op3_ratio=2, op3_level=48, op3_vel=15, op3_a=1200, op3_d=4000, op3_s=70, op3_r=1800, op4_ratio=1, op4_level=34, op4_vel=20, op4_a=2500, op4_d=5000, op4_s=50, op4_r=1800, lfo1_rate=28.26, fx_chorus=45, fx_dlytone=60, fx_reverb=45, fx_revsize=62, fx_revtone=55, fx_revpre=12, lfo1>fmamount=30
+PAD Deep Drift | master=1.7, width=100, algo=7 Trio, feedback=40, unison=2, detune=20, op1_level=75, op1_vel=10, op1_a=2500, op1_d=8000, op1_s=80, op1_r=4000, op2_ratio=1.50, op2_level=45, op2_vel=10, op2_a=3500, op2_d=8000, op2_s=70, op2_r=4000, op3_ratio=4, op3_level=36, op3_vel=10, op3_a=4000, op3_d=9000, op3_s=60, op3_r=4000, op4_ratio=3.46, op4_level=40, op4_vel=10, op4_a=5000, op4_d=9000, op4_s=60, op4_r=4000, lfo1_rate=19.53, fx_chorus=20, fx_delay=30, fx_dlytime=1/2, fx_dlytone=60, fx_reverb=60, fx_revsize=62, fx_revtone=55, fx_revpre=12, lfo1>fmamount=60, lfo1>level=8.11
+PAD Warm Velvet | master=-2.0, al=5_pairs 30, u=2 12 90, op1=1 85 10 900 4000 90 1600, op2=1 30 15 1600 4000 55 1600, op3=0.50 48 10 900 4000 90 1600, op4=1 20 15 1800 4000 45 1600, f=lp 2600 8 15, fe=1800 3000 60 1500, cho=45, rev=40 80
+PAD Ice Field | master=1.0, al=6_fan 0, u=2 10 100, op1=1 72 10 1200 5000 80 3000, op2=3.46 30 15 1800 6000 50 3000, op3=7 20 15 2400 6000 40 3000, op4=4.24 20 15 2000 5000 40 3000, lfo1=tri 0.09hz, lfo1>fmamount=45, rev=60 92
+PAD Slow Bloom | master=-3.6, al=1_stack 35, u=2 14 90, op1=1 84 10 1400 5000 88 2200, op2=1 42 15 3000 6000 65 2200, op3=2 20 15 4000 6000 55 2200, op4=1 26 15 3000 6000 55 2200, cho=35, rev=45 82
+PAD Fifth Air | master=1.0, al=7_trio 20, u=2 9 100, op1=1 74 10 1000 4000 90 2400, op2=1.50 52 10 1400 4000 80 2400, op3=3 30 10 1900 4000 60 2400, op4=1 22 15 1600 4000 50 2400, lfo1=sine 0.2hz, lfo1>pan=45, rev=50 85
+PAD Breathing Metal | master=-5.6, al=5_pairs 20, u=2 12 100, op1=1 84 10 800 4000 88 1800, op2=2.45 32 15 1400 5000 60 1800, op3=2 44 10 900 4000 80 1800, op4=3.46 28 15 1600 5000 50 1800, lfo1=sine 1bar, lfo1>fmamount=60, lfo2=tri 0.12hz, lfo2>op3level=35, rev=45 82
+PAD Dust And Tape | master=-3.9, al=4_split 55, u=4 20 90, op1=1 84 10 500 3000 90 1200, op2=1 34 15 700 3000 62 1200, op3=2 14 15 800 3000 50 1200, op4=1 14 15 800 3000 45 1200, f=lp 1700 12 0, lfo1=smooth 0.8hz, lfo1>pitch=0.15st, lfo2=sh 1/8, lfo2>cutoff=10, rev=35 75
+PAD Hollow Moon | master=-9.4, al=4_split 0, u=2 8 90, op1=1 88 10 1000 4000 92 2000, op2=2 30 15 1400 5000 60 2000, op3=1 0, op4=3 10 15 2000 5000 40 2000, op1_wave=Square, f=lp 1400 15 20, fe=2400 4000 50 2000, rev=48 85
+PAD Octave Halo | master=-1.6, al=5_pairs 0, u=2 10 100, op1=1 84 10 900 4000 90 2000, op2=2 14 15 1600 5000 50 2000, op3=4 26 10 1600 4000 70 2000, op4=1 20 15 2200 5000 50 2000, lfo1=sine 0.25hz, lfo1>op3level=45, cho=40, rev=52 88
+
+# ---- SEQ
+SEQ Sample Hold Glass | master=1.0, al=5_pairs 10, op1=1 90 30 1 800 40 200, op2=3 30 40 1 600 30 200, op3=2 50 30 1 700 30 200, op4=5 26 50 1 300 20 150, lfo1=sh 1/16, lfo1>op2level=70, lfo1>op4level=60, lfo2=sine 2bars, lfo2>pan=50, dly=28 1/8d 45, rev=20
+SEQ Gated Pad | master=-4.8, al=5_pairs 30, u=2 14 90, op1=1 80 10 10 3000 95 200, op2=1 36 15 10 3000 75 200, op3=2 46 10 10 3000 85 200, op4=2 30 15 10 3000 65 200, lfo1=square 1/16, lfo1>level=100, lfo2=tri 4bars, lfo2>fmamount=50, dly=18 1/8d 35, rev=25
+SEQ Triplet Pulse | master=-9.4, al=4_split 20, op1=1 92 15 2 3000 95 160, op2=2 42 20 2 3000 70 160, op3=1 20 20 2 2000 50 160, op4=3 20 30 2 800 20 160, lfo1=down 1/8t, lfo1>level=90, lfo1>fmamount=60, dly=24 1/4 40
+SEQ Ratio Climb | master=1.7, al=3_branch 10, op1=1 96 25 1 900 30 200, op2=1 52 35 1 700 30 200, op3=2 22 40 1 300 10 150, op4=1 26 40 1 400 10 150, shiftby=Cycle, shiftn=8, dly=30 1/8d 48, rev=18
+SEQ Duck And Ring | master=-2.9, al=5_pairs 20, u=2 12 90, op1=1 82 10 20 3000 95 300, op2=1 30 15 20 3000 70 300, op3=3 36 10 20 3000 85 300, op4=3.46 20 15 20 3000 65 300, lfo1=down 1/4, lfo1>level=-90, rev=32 74
+SEQ Opening Brass | master=-5.8, al=2_merge 60, u=2 14 90, op1=1 86 10 6 3000 95 180, op2=1 44 15 6 3000 80 180, op3=2 20 15 6 3000 70 180, op4=1 28 15 6 3000 70 180, lfo1=down 1/16, lfo1>level=85, lfo2=up 2bars, lfo2>fmamount=60, dly=18 1/8d 36, rev=18
+
+# ---- DRUM
+DRUM FM Kick | master=0.2, al=4_split 0, pm=mono, op1=0.50 100 20 1 320 0 90, op2=1 20 40 1 40 0 30, op3=1 0, op4=1 10, pitchamt=36, pitchtime=45, drive=25
+DRUM FM Snare | master=5.0, al=5_pairs 100, pm=mono, op1=1 78 30 1 140 0 90, op2=1.41 40 50 1 60 0 50, op3=7 78 40 1 190 0 120, op4=11 95 40 1 200 0 120, pitchamt=7, pitchtime=20, f=hp 180 0 0, drive=40
+DRUM FM Tom | master=4.5, al=5_pairs 0, op1=1 100 35 1 420 0 200, op2=1.41 24 60 1 70 0 60, op3=1.50 34 40 1 160 0 120, op4=3 20 70 1 40 0 40, pitchamt=9, pitchtime=90, drive=30
+DRUM Metal Tick | master=4.7, al=1_stack 90, op1=8 90 40 1 70 0 50, op2=11 70 50 1 70 0 50, op3=5.19 60 50 1 60 0 40, op4=13 60 50 1 50 0 40, f=hp 3000 10 0, drive=35
+DRUM Wood Block | master=6.0, al=4_split 0, op1=2 100 35 1 90 0 50, op2=2.82 34 60 1 40 0 30, op3=1 0, op4=7 20 60 1 20 0 20, rev=8
+
+# ---- FX
+FX Circuit Talk | master=-4.1, algo=1 Stack, feedback=80, op1_level=80, op1_vel=20, op1_a=5, op1_d=3000, op1_s=70, op1_r=900, op2_ratio=2.45, op2_level=50, op2_vel=30, op2_a=5, op2_d=3000, op2_s=60, op2_r=900, op3_ratio=5.19, op3_level=30, op3_vel=30, op3_a=5, op3_d=2000, op3_s=50, op3_r=900, op4_ratio=0.50, op4_level=34, op4_vel=30, op4_a=5, op4_d=2000, op4_s=50, op4_r=900, lfo1_shape=S&H, lfo1_rate=77.78, lfo1_mode=Sync, fx_delay=35, fx_dlytone=60, fx_reverb=40, fx_revsize=62, fx_revtone=55, fx_revpre=12, lfo1>fmamount=90
+FX Falling Star | master=6.0, al=6_fan 30, op1=2 76 30 2 1800 0 1200, op2=4.24 44 40 2 1400 0 1000, op3=7 30 50 2 900 0 700, op4=3.14 40 60 2 1200 0 800, pitchamt=36, pitchtime=900, dly=40 1/8d 60, rev=50 85
+FX Alarm Ratio | master=-8.4, al=1_stack 40, op1=1 88 10 4 3000 95 200, op2=1.41 50 20 4 3000 80 200, op3=3.14 30 20 4 3000 70 200, op4=0.50 34 20 4 3000 70 200, lfo1=square 1/8, lfo1>pitch=5st, lfo2=up 1bar, lfo2>fmamount=70, dly=22 1/8 40
+FX Deep Machine | master=-9.4, al=2_merge 85, u=2 20 100, op1=0.25 90 10 400 5000 95 1800, op2=0.71 50 10 600 5000 80 1800, op3=2.82 34 10 900 5000 70 1800, op4=0.50 40 10 600 5000 80 1800, lfo1=smooth 0.5hz, lfo1>fmamount=70, lfo2=tri 0.1hz, lfo2>op3level=50, rev=45 88
