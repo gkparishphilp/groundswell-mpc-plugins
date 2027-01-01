@@ -15,6 +15,12 @@ in ─┬───────────────────────�
          └─────────────────────────────── x Feedback (or Freeze) ◄───────────────┘     (Ping-Pong: left and right swap on every repeat)
 ```
 
+## New in 2.4
+
+- **56 programs** (there were 32), in groups. The 32 from before sound exactly the same, but their numbers have moved and
+  their names now start with their group, so a MIDI program change or a note of a number needs checking. Saved songs keep
+  their own settings.
+
 ## The screen
 
 Six pages in the standard Groundswell layout: **PLAY**, **TIME**, **LOOP**, **MOD**, **TEXTURE** and **SWIRL**. Each
@@ -146,47 +152,76 @@ how long they last: Feedback still decides that (see "Level matching" below).
 
 ## Programs
 
-| Program | Character |
+56 programs, grouped by the word in front of the name: SLAP, DUB, TAPE, WIDE, WILD, BEAT and HAND (hold Throw). The first has no group: it is what a new Undertow starts with.
+They are written in `bank.txt`.
+
+<!-- bank -->
+| Program | What it does |
 |---|---|
 | Dub Echo | Dotted-eighth ping-pong, darkening repeats |
-| Dub Throws | Silent until you hold Throw, then a long tape-and-spring tail that tucks under the track |
-| Tape Echo | Dotted-eighth tape echo, darkening and wobbling |
-| Spring Dub | Dub echo into a drippy spring |
-| Ducked Dub | Dub echo that ducks out of the way while you play |
-| Twin Heads | Two tape heads: a dotted eighth and a straight eighth, head 2 to the right |
-| Reverse Dub | Quarter-note repeats played backwards |
-| Washout | Chorused repeats smeared by a spring inside the loop |
-| Orbit Dub | Dub echo that spirals round your head, 1/8 of a turn per repeat (headphones) |
-| Lo-Fi Tape | Heavy wobble and downsampling on worn tape |
-| Seasick Tape | Drifting pitch and time, light downsampling |
-| Slow Tide | A 900 ms glide: move the delay time and the repeats take a second to get there, warping on the way |
-| Dusty 45 | Worn tape with vinyl crackle echoing along with the repeats |
-| Bucket Brigade | Quarter-note analog-style repeats, no filter: the BBD does the darkening |
-| Bad Ground | Worn gear with 60 Hz mains buzzing in the loop (turn Age down for a cleaner drone) |
-| Rain on the Roof | A shower of fine noise behind the echoes, swelling on a four-bar LFO |
-| Triplet Machine | A quarter note against its triplet, heads spread across the stereo |
-| Half Crossed | Cross at 55%, so the repeats lean across the stereo instead of snapping side to side |
-| Slow Halo | Chorused quarter notes circling slowly (about 8 s a turn) in a still spring room |
-| Chorus Wash | Quarter-note repeats that widen and smear |
-| Flange Spiral | Repeats spiral into a jet flange |
-| Breathing Flange | Flanger depth swelling over 2 bars |
-| Auto-Wah Echo | Ringing band-pass that opens the harder you play |
-| Sample & Hold | Random filter steps every 1/16, different on each side |
-| Crushed Repeats | High-passed, bit-crushed dotted-sixteenths |
-| Octave Climb | Each repeat adds an octave above (50% Pitch Mix) |
-| Down the Well | Each repeat drops an octave |
-| Backwards Fifths | Reverse with a fifth stacked on each repeat and a touch of chorus |
-| Spiral Staircase | Every repeat an octave up and a sixth of a turn round, counter-clockwise |
-| Barber Pole | +25 Hz frequency shift at high feedback: endlessly rising |
-| Siren Sweep | Ringing band-pass repeats that decay slowly: sweep Cutoff |
-| Self-Oscillation | 110% feedback into a ringing band-pass: play Cutoff like an instrument |
+| DUB Spring Dub | Dub echo into a drippy spring |
+| DUB Ducked Dub | Dub echo that ducks out of the way while you play |
+| DUB Twin Heads | Two tape heads: a dotted eighth and a straight eighth, head 2 to the right |
+| DUB Reverse Dub | Quarter-note repeats played backwards |
+| DUB Washout | Chorused repeats smeared by a spring inside the loop |
+| DUB Orbit Dub | Dub echo that spirals round your head, 1/8 of a turn per repeat (headphones) |
+| DUB Steppers | Straight quarter notes, dark and driven, under a moving bass |
+| DUB Melodica Hall | Long dotted quarters in a big dark spring |
+| DUB Siren Tail | A band-pass that rises and falls over two bars of repeats |
+| SLAP Rockabilly | One tape slap at 115 ms, in the middle |
+| SLAP Thin Doubler | A 34 ms double on the other side: widens a mono part |
+| SLAP Tin Alley | Short, boxy repeats, like a metal walkway |
+| SLAP Spring Slap | A surf slap into a dripping spring |
+| TAPE Tape Echo | Dotted-eighth tape echo, darkening and wobbling |
+| TAPE Lo-Fi Tape | Heavy wobble and downsampling on worn tape |
+| TAPE Seasick Tape | Drifting pitch and time, light downsampling |
+| TAPE Slow Tide | A 900 ms glide: move the delay time and the repeats take a second to get there, warping on the way |
+| TAPE Dusty 45 | Worn tape with vinyl crackle echoing along with the repeats |
+| TAPE Bucket Brigade | Quarter-note analog-style repeats, no filter: the BBD does the darkening |
+| TAPE Bad Ground | Worn gear with 60 Hz mains buzzing in the loop (turn Age down for a cleaner drone) |
+| TAPE Rain on the Roof | A shower of fine noise behind the echoes, swelling on a four-bar LFO |
+| TAPE Four Track | Eighth notes off a worn home recorder |
+| TAPE Cold BBD | Dull, slightly chorused analogue repeats |
+| TAPE Night Radio | Narrow repeats with air drifting in and out behind them |
+| WIDE Half Crossed | Cross at 55%, so the repeats lean across the stereo instead of snapping side to side |
+| WIDE Slow Halo | Chorused quarter notes circling slowly (about 8 s a turn) in a still spring room |
+| WIDE Chorus Wash | Quarter-note repeats that widen and smear |
+| WIDE Flange Spiral | Repeats spiral into a jet flange |
+| WIDE Breathing Flange | Flanger depth swelling over 2 bars |
+| WIDE Phase Garden | Each repeat is phased a little more than the last |
+| WIDE Satellite | Repeats on a four-bar orbit round your head (headphones) |
+| WIDE Tape Curtain | Half notes on two heads, wide apart, softly chorused |
+| WILD Octave Climb | Each repeat adds an octave above (50% Pitch Mix) |
+| WILD Down the Well | Each repeat drops an octave |
+| WILD Backwards Fifths | Reverse with a fifth stacked on each repeat and a touch of chorus |
+| WILD Spiral Staircase | Every repeat an octave up and a sixth of a turn round, counter-clockwise |
+| WILD Barber Pole | +25 Hz frequency shift at high feedback: endlessly rising |
+| WILD Siren Sweep | Ringing band-pass repeats that decay slowly: sweep Cutoff |
+| WILD Self-Oscillation | 110% feedback into a ringing band-pass: play Cutoff like an instrument |
+| WILD Ring Machine | Every repeat rings a little further from the note |
+| WILD Octave Cellar | Repeats that sink by octaves into a spring |
+| WILD Reverse Halo | Backwards half notes with a shimmer of the octave above |
+| WILD Fourths Ladder | Each repeat is a fourth higher, for single notes |
+| BEAT Triplet Machine | A quarter note against its triplet, heads spread across the stereo |
+| BEAT Auto-Wah Echo | Ringing band-pass that opens the harder you play |
+| BEAT Sample & Hold | Random filter steps every 1/16, different on each side |
+| BEAT Crushed Repeats | High-passed, bit-crushed dotted-sixteenths |
+| BEAT Sixteenth Ghosts | Light sixteenths in the gaps of a beat |
+| BEAT Three Over Four | Triplets and straight eighths at once |
+| BEAT Hat Scatter | Fast high repeats whose tone jumps about |
+| BEAT Gated Fuzz Room | Fuzzy dotted sixteenths that duck under the hits |
+| HAND Dub Throws | Silent until you hold Throw, then a long tape-and-spring tail that tucks under the track |
+| HAND Spring Throws | Hold Throw: a quarter-note tail drenched in spring |
+| HAND Octave Throws | Hold Throw: what you catch climbs away by octaves |
+| HAND Crushed Throws | Hold Throw: a rattling crushed sixteenth |
+<!-- /bank -->
 
-2.3 put these in order, everyday dub first and the wildest last, and balanced them: only the repeats were changed (Mix
+2.3 balanced the 32 programs it had: only the repeats were changed (Mix
 and Limit), so the track itself stays put as you flip through. Ducked Dub is quieter by design, because its repeats wait
 for a gap, and Self-Oscillation and Dub Throws are a little louder than the rest. A song made before 2.3 keeps its own
 settings.
 
-Every program sets the Swirl controls (off, apart from Orbit Dub, Slow Halo and Spiral Staircase), so changing program never leaves one
+Every program sets the Swirl controls (off, apart from Orbit Dub, Slow Halo, Satellite and Spiral Staircase), so changing program never leaves one
 spinning.
 
 (The programs do not set Display; it stays as you leave it.)

@@ -90,6 +90,12 @@ in ─┬───────────────────────�
   size. While the transport is stopped, it runs free at the song tempo. Drift's wander follows the song
   position too, so a loop drifts the same way every time round.
 
+## New in 1.4
+
+- **67 programs** (there were 35), in groups. The 35 from before sound exactly the same, but their numbers have moved and
+  their names now start with their group, so a MIDI program change or a note of a number needs checking. Saved songs keep
+  their own settings.
+
 ## New in 1.3
 
 - **Answer** (Now, Beat, Bar) turns the cloud into a conversation. It is silent while you play. Once you have been quiet for
@@ -226,46 +232,83 @@ Its swarm lights up with the number of grains sounding, drifts while the cloud i
 
 ## Programs
 
+67 programs, grouped by the word in front of the name: CLOUD, CHORD, SHIM, PITCH, BEAT, SLICE, GLOW, SCAN, REPLY, HOLD (press Freeze) and RISE (hold Bloom). The first has no group: it is what a new Plankton starts with.
+They are written in `bank.txt`.
+
 All programs load with Freeze off (a program with Freeze on would catch silence). Hit Freeze or hold Catch
 while something is playing.
 
-| Program | Tail | Linger | Sound |
-|---|---|---|---|
-| Soft Cloud | 3 s | 1.5 s | 120 ms grains, a little spray and drift, gently smeared: the everyday cloud |
-| Frozen Pad | 6 s | 4 s | Long smooth grains spread wide with lots of spray: freeze a chord and it becomes a pad |
-| Shimmer Dust | 5 s | 2.5 s | +12 st with octave scatter (unison, +12, +24), feedback and smear: sparkle |
-| Reverse Swarm | 3 s | 1.5 s | Every grain backwards, sprayed over half a second |
-| Rhythmic Grains | Off | 0.5 s | Synced 1/16 grains, struck window, octave scatter, a quarter reversed: stutters on the grid |
-| Smear Wash | 8 s | 3 s | Long dense grains, full smear and 40 % feedback: a dark wash |
-| Glitch Plankton | Off | Off | 14 ms struck grains sprayed over a second, pentatonic scatter, half reversed: lets go at once |
-| Deep Sea | 6 s | 3 s | An octave down with fifth scatter, dark tone, smear and feedback |
-| Slow Motion | Off | 1 s | Scan at 40 % over a bar, live: everything in slow motion |
-| Crawl | 3 s | 3 s | Scan at 10 %: made for Freeze or Catch |
-| Rewind | Off | Off | The last bar running backwards |
-| Open Fifths | 5 s | 2.5 s | Fifths over two octaves |
-| Minor Haze | 6 s | 3 s | A minor 7th from every note |
-| Major Haze | 6 s | 3 s | A major 9th from every note |
-| Arp Cloud | 2.5 s | Off | A minor 7th running up two octaves in 1/16s |
-| Bounce | Off | Off | Every hit bounces like a dropped ball |
-| Drum Dust | Off | Off | Every hit bursts into sparkles, an octave or two up |
-| Slow Drip | Off | Off | Glowing echoes of each hit, further and further apart |
-| Loop Shuffle | Off | Off | 1/8 slices, 40 % swapped |
-| Slice Chaos | Off | Off | 1/16 slices, all swapped, a quarter reversed |
-| Fireflies | 5 s | 2.5 s | Short, bright, glowing grains |
-| Glow Worms | 7 s | 3 s | Long, low, glowing grains |
-| Rising Tide | 3 s | Off | Gentle until you hold Bloom: four bars up an octave |
-| Undertow Pull | 4 s | Off | Hold Bloom to sink an octave over a bar |
-| Call and Answer | – | Off | Your phrase comes back on the next beat |
-| Trading Bars | – | Off | Bar for bar: it fills every gap and stops when you play |
-| Chopped Reply | – | Off | Your phrase, cut into 1/16s and rearranged |
-| Ebb Tide | – | Off | Your phrase backwards, at 60 % speed |
-| One Finger | 5 s | 2.5 s | Play single notes in C major, get 7th chords |
-| Backing Part | – | Off | One phrase becomes a C minor 1-6-4-5 that goes on behind you |
-| Arp Changes | 2.5 s | Off | An arpeggio following 1-6-7-1 in C minor |
-| Riff Machine | 2 s | Off | Four ringing 1/16s to a note, C minor pentatonic |
-| Glass Harmonica | 7 s | 3 s | Long, slow, ringing notes in C major pentatonic |
-| Octave Diver | 2.5 s | Off | Down an octave over a bar, and back |
-| Wandering | 4 s | Off | A new interval every bar |
+<!-- bank -->
+| Program | What it does |
+|---|---|
+| Soft Cloud | 120 ms grains, a little spray and drift, gently smeared: the everyday cloud |
+| CLOUD Smear Wash | Long dense grains, full smear and 40 % feedback: a dark wash |
+| CLOUD Reverse Swarm | Every grain backwards, sprayed over half a second |
+| CLOUD Deep Sea | An octave down with fifth scatter, dark tone, smear and feedback |
+| CLOUD Thin Mist | Light, high and out of the way |
+| CLOUD Warm Blanket | Slow, dark and close |
+| CLOUD Endless Fog | Ten seconds of fog behind every note |
+| CLOUD Pollen | Hundreds of tiny specks |
+| CHORD Open Fifths | Fifths over two octaves |
+| CHORD Minor Haze | A minor 7th from every note |
+| CHORD Major Haze | A major 9th from every note |
+| CHORD Arp Cloud | A minor 7th running up two octaves in 1/16s |
+| CHORD One Finger | Play single notes in C major, get 7th chords |
+| CHORD Arp Changes | An arpeggio following 1-6-7-1 in C minor |
+| CHORD Sus Veil | Every note becomes an open suspended chord |
+| CHORD Ninth Choir | Dark minor ninths that stay in the key |
+| CHORD Falling Arp | Triplets running down a major seventh |
+| CHORD Changes In Major | The cloud moves through four chords while you hold one note |
+| SHIM Shimmer Dust | +12 st with octave scatter (unison, +12, +24), feedback and smear: sparkle |
+| SHIM Octave Halo | A smooth octave above the note |
+| SHIM Fifth Dust | Sparkling octaves and fifths |
+| SHIM Dark Undertone | An octave below, long and soft |
+| PITCH Octave Diver | Down an octave over a bar, and back |
+| PITCH Wandering | A new interval every bar |
+| PITCH Slow Climb | Every grain slides up an octave over two bars |
+| PITCH Detuned Crowd | A crowd of slightly wrong copies |
+| PITCH Sinking Fifth | Falls a fifth every bar |
+| BEAT Rhythmic Grains | Synced 1/16 grains, struck window, octave scatter, a quarter reversed: stutters on the grid |
+| BEAT Bounce | Every hit bounces like a dropped ball |
+| BEAT Drum Dust | Every hit bursts into sparkles, an octave or two up |
+| BEAT Slow Drip | Glowing echoes of each hit, further and further apart |
+| BEAT Glitch Plankton | 14 ms struck grains sprayed over a second, pentatonic scatter, half reversed: lets go at once |
+| BEAT Dotted Specks | Dotted eighths round the beat |
+| BEAT Ratchet | A fast mechanical rattle after each hit |
+| BEAT Wide Scatter | Each hit bursts into twenty pieces |
+| BEAT Low Bounce | A ball an octave down, bouncing to rest |
+| SLICE Loop Shuffle | 1/8 slices, 40 % swapped |
+| SLICE Slice Chaos | 1/16 slices, all swapped, a quarter reversed |
+| SLICE Half Shuffle | Whole beats change places now and then |
+| SLICE Backwards Pieces | More than half of the slices run backwards |
+| SLICE Ghost Copy | A shuffled copy an octave up behind the beat |
+| GLOW Fireflies | Short, bright, glowing grains |
+| GLOW Glow Worms | Long, low, glowing grains |
+| GLOW Riff Machine | Four ringing 1/16s to a note, C minor pentatonic |
+| GLOW Glass Harmonica | Long, slow, ringing notes in C major pentatonic |
+| GLOW Embers | A low warm ring from every hit |
+| GLOW Ice Crystals | High, glassy notes from a pentatonic scale |
+| GLOW Slow Bells | Long notes picked out of the beat, a few at a time |
+| SCAN Slow Motion | Scan at 40 % over a bar, live: everything in slow motion |
+| SCAN Crawl | Scan at 10 %: made for Freeze or Catch |
+| SCAN Rewind | The last bar running backwards |
+| SCAN Double Time | The last second again at twice the speed, same pitch |
+| SCAN Frozen River | Time almost stops |
+| SCAN Slow Backwards | The last two seconds, backwards and slow |
+| REPLY Call and Answer | Your phrase comes back on the next beat |
+| REPLY Trading Bars | Bar for bar: it fills every gap and stops when you play |
+| REPLY Chopped Reply | Your phrase, cut into 1/16s and rearranged |
+| REPLY Ebb Tide | Your phrase backwards, at 60 % speed |
+| REPLY Backing Part | One phrase becomes a C minor 1-6-4-5 that goes on behind you |
+| REPLY Octave Echo | Answers each phrase an octave up |
+| REPLY Dark Answer | The reply comes back low, on the next bar |
+| HOLD Frozen Pad | Long smooth grains spread wide with lots of spray: freeze a chord and it becomes a pad |
+| HOLD Glass Drone | Freeze a note: a wide, bright drone |
+| HOLD Grain Motor | Freeze anything: it ticks along in sixteenths |
+| RISE Rising Tide | Gentle until you hold Bloom: four bars up an octave |
+| RISE Undertow Pull | Hold Bloom to sink an octave over a bar |
+| RISE Fifth Lift | Hold Bloom: up a fifth over two bars |
+<!-- /bank -->
 
 The programs with a key are all in C: set **Key** and **Scale** to your song.
 

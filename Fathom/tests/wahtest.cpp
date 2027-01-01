@@ -1,9 +1,19 @@
 // Checks Fathom 1.6's wah voices and foot shapes. From plugins/Fathom:
 //   mkdir -p tests/build && clang++ -std=c++17 -O2 -I../../framework tests/wahtest.cpp -o tests/build/wahtest && tests/build/wahtest
-#include "../src/Fathom.cpp"
 #include <algorithm>
+#include <atomic>
+#include <cmath>
 #include <cstdarg>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
 #include <vector>
+
+#define private public          // the test reads the filters' positions
+#include "../src/Fathom.cpp"
+#undef private
 
 static int failures = 0;
 static void check(bool ok, const char* f, ...)

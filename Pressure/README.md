@@ -9,6 +9,12 @@ blows a drum loop apart, and the saturation **growls** harder the more it compre
 
 Insert effect, stereo in / stereo out. MIT licence.
 
+## New in 1.3
+
+- **43 programs** (there were 21), in groups. The 21 from before sound exactly the same, but their numbers have moved and
+  their names now start with their group, so a MIDI program change or a note of a number needs checking. Saved songs keep
+  their own settings.
+
 ## New in 1.2
 
 - **Dive**, a button to hold: the sound plunges into a full Implode crush, and comes up exactly where it was when
@@ -182,37 +188,58 @@ the harder Pressure squeezes, with the value in dB under it (it tops out at 20 d
 
 ## Programs
 
+43 programs, grouped by the word in front of the name: GLUE, DRUM, PUMP, VOICE, BASS, TONE and HAND (hold Dive). The first has no group: it is what a new Pressure starts with.
+They are written in `bank.txt`.
+
 All within about 1 dB of the dry sound on drums, plucks and pads.
 
-| Program | Settings |
+<!-- bank -->
+| Program | What it does |
 |---|---|
-| **Glue** | |
 | Gentle Glue | The master: Bus, Depth 38, Iron, SC HPF 90 Hz, about 1.5 dB of glue |
-| Master Warmth | Valve, Depth 28, Tape: rounder and softer |
-| Console Punch | Bus with a 25 ms attack, so hits jump out |
-| **Drums** | |
-| Drum Smash | Bite + Implode, half in parallel |
-| Loop Crush | Bite + Implode, Tape, 1/8 release |
-| Snap Back | Bite with an 18 ms attack: hard snap, short body |
-| Exploding Room | Depth 100 + Implode, lots of Bloom, 40 % in parallel |
-| Dirt Underneath | Clean drums with a filthy Iron crush under them |
-| Dusty Break | Valve, Tape, hiss: an old record |
-| **Pumping with the song** | |
-| Pumping Bus | Bus, 1/4 release, sidechain open so the kick drives it |
-| Eighth Breather | Bus, 1/8 release, deep Bloom |
-| Nervous Sixteens | Bite, Tube, 1/16 release |
-| Half Note Swell | Bus, 1/2 release, deep Bloom: slow swells |
-| **Voices and instruments** | |
-| Vocal Glass | Glass, Tube, SC HPF 120 Hz |
-| Vocal Up Front | Bite in parallel: every word at the front |
-| Bass Grip | Bite, 3 ms attack, Iron |
-| Rusty Bass | Valve, Iron, Growl 85 |
-| Warm Valve Tape | Valve, Tape, a little hiss: pads, keys, a soft master |
-| **Extreme** | |
-| Deep Trench | Glass at Depth 100, Growl 85, 1/2 release, Mid/Side |
-| **Made for the Dive button** | |
-| Two Bar Plunge | Almost clean until you hold Dive, which sinks over 2 bars |
-| Crush Depth | Bite, Tube, 1/8 release; Dive drops at once |
+| GLUE Master Warmth | Valve, Depth 28, Tape: rounder and softer |
+| GLUE Console Punch | Bus with a 25 ms attack, so hits jump out |
+| GLUE Clear Water | As clean as it goes: just holds things together |
+| GLUE Mid Side Master | Middle and sides held separately, so the width stays alive |
+| GLUE Loud And Proud | Pushed hard for a finished, forward mix |
+| GLUE Parallel Bus | Heavy compression under the untouched mix |
+| DRUM Drum Smash | Bite + Implode, half in parallel |
+| DRUM Loop Crush | Bite + Implode, Tape, 1/8 release |
+| DRUM Snap Back | Bite with an 18 ms attack: hard snap, short body |
+| DRUM Exploding Room | Depth 100 + Implode, lots of Bloom, 40 % in parallel |
+| DRUM Dirt Underneath | Clean drums with a filthy Iron crush under them |
+| DRUM Dusty Break | Valve, Tape, hiss: an old record |
+| DRUM Slow Hands | A slow attack lets every hit through, then clamps |
+| DRUM Flat Iron | Fast and hard: the hits are pressed flat |
+| DRUM Room Mic | The crushed room mic behind the kit |
+| DRUM Snare Spit | Crack and dirt, ignoring the kick |
+| DRUM Cardboard Kit | Thick, soft and boxy |
+| PUMP Pumping Bus | Bus, 1/4 release, sidechain open so the kick drives it |
+| PUMP Eighth Breather | Bus, 1/8 release, deep Bloom |
+| PUMP Nervous Sixteens | Bite, Tube, 1/16 release |
+| PUMP Half Note Swell | Bus, 1/2 release, deep Bloom: slow swells |
+| PUMP Four On The Floor | Ducks on the kick and is back by the next one |
+| PUMP Dotted Breath | Comes back on the dotted eighth: a lilt |
+| PUMP Bar Swell | One long swell a bar |
+| VOICE Vocal Glass | Glass, Tube, SC HPF 120 Hz |
+| VOICE Vocal Up Front | Bite in parallel: every word at the front |
+| VOICE Soft Hand | Gentle levelling for a part that jumps about |
+| VOICE Close Mic | Every small detail pulled forward |
+| VOICE Pinned Keys | Dead level, for pads and stabs that must not move |
+| BASS Bass Grip | Bite, 3 ms attack, Iron |
+| BASS Rusty Bass | Valve, Iron, Growl 85 |
+| BASS Steady Floor | Every note the same size, clean |
+| BASS Tube Chest | Warm and thick, with harmonics small speakers can play |
+| TONE Warm Valve Tape | Valve, Tape, a little hiss: pads, keys, a soft master |
+| TONE Deep Trench | Glass at Depth 100, Growl 85, 1/2 release, Mid/Side |
+| TONE Hot Tape | Tape pushed until it softens, with a light hold on the level |
+| TONE Iron Edge | Transformer bite with little squeeze |
+| TONE Blown Tube | As dirty as the tube goes |
+| HAND Two Bar Plunge | Almost clean until you hold Dive, which sinks over 2 bars |
+| HAND Crush Depth | Bite, Tube, 1/8 release; Dive drops at once |
+| HAND Slow Dive | Hold Dive: four bars down to the sea bed |
+| HAND Snap Crush | Hold Dive: crushed at once, back when you let go |
+<!-- /bank -->
 
 ## On the MPC Sample (Knob FX)
 

@@ -5,6 +5,7 @@
 //
 //   mkdir -p tests/build && clang++ -std=c++17 -O2 -I../../framework -o tests/build/listentest tests/listentest.cpp
 //   tests/build/listentest [demo.wav]          (run from plugins/Urchin)
+#include <cstdlib>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -18,6 +19,18 @@
 #include "../src/Urchin.cpp"
 #undef private
 #undef protected
+
+// A program's number, by its name with or without the group in front: the order of bank.txt may change.
+template <class P> static int programNamed(const P& p, const std::string& n)
+{
+    for (size_t i = 0; i < p.programs_.size(); ++i)
+    {
+        const std::string s = p.programs_[i].name;
+        if (s == n || (s.size() > n.size() && s.compare(s.size() - n.size() - 1, std::string::npos, " " + n) == 0)) return (int)i;
+    }
+    std::printf("FAIL  no program called %s\n", n.c_str());
+    std::exit(1);
+}
 
 static double SR = 44100.0;
 static int failures = 0, passes = 0;
@@ -933,7 +946,7 @@ int main(int argc, char** argv)
 
     // ---- 10b: the Howl button on every program, and everything at once ----
     {
-        Urchin names; double lo = 99, hi = -99, land = 0, pk = -99; std::string wl, wh, wa;
+        Urchin names; double lo = 99, hi = -99, land = 0, pk = -99; std::string wp; std::string wl, wh, wa;
         const Buf& in = *srcs[0].b; const Buf in2(in.begin(), in.begin() + (long)std::min(in.size(), (size_t)(8 * SR)));
         bool clean = true;
         for (int pr = 0; pr < (int)names.programs_.size(); ++pr)
@@ -948,10 +961,10 @@ int main(int argc, char** argv)
             const double h = d(3.5, 5), e = d(5.6, 8);
             if (h < lo) { lo = h; wl = names.programs_[(size_t)pr].name; } if (h > hi) { hi = h; wh = names.programs_[(size_t)pr].name; }
             if (std::fabs(e) > std::fabs(land)) { land = e; wa = names.programs_[(size_t)pr].name; }
-            int bad, sub; if (!cleanBuf(b, bad, sub) || !cleanBuf(c, bad, sub)) clean = false;
-            pk = std::max(pk, peakDb(c));
+            int bad, sub; if (!cleanBuf(b, bad, sub) || !cleanBuf(c, bad, sub)) { clean = false; std::printf("  not clean: %s\n", names.programs_[(size_t)pr].name.c_str()); }
+            if (peakDb(c) > pk) { pk = peakDb(c); wp = names.programs_[(size_t)pr].name; }
         }
-        std::printf("\nHowl Now on every program: held %+.1f (%s) to %+.1f dB (%s), after %+.1f dB (%s); mashing every button with Pulse and Auto on: peak %+.1f dBFS\n", lo, wl.c_str(), hi, wh.c_str(), land, wa.c_str(), pk);
+        std::printf("\nHowl Now on every program: held %+.1f (%s) to %+.1f dB (%s), after %+.1f dB (%s); mashing every button with Pulse and Auto on: peak %+.1f dBFS (%s)\n", lo, wl.c_str(), hi, wh.c_str(), land, wa.c_str(), pk, wp.c_str());
         check(lo > -6 && hi < 7 && std::fabs(land) < 1.0, "Howl Now keeps its place on every program, and leaves no trace");
         check(clean && pk < 8.0, "every button mashed at once stays clean and under +8 dBFS");
     }
@@ -1083,6 +1096,7 @@ int main(int argc, char** argv)
         const Buf m4 = sum4(drums(bpm, 4), bass(bpm, 4), synth(bpm, 4), guitar(bpm, 4), 0.7f, 0.6f, 0.6f, 0.8f);
         double tcur = 0;
         std::printf("\ndemo sections (%.0f BPM, 2 bars = %.1f s):\n", bpm, d2.size() / SR);
+        const Urchin names;
         auto section = [&](const char* what, const Buf& in, int program, Automation aut = nullptr, const Settings* s = nullptr)
         {
             std::printf("  %6.1f s  %s\n", tcur, what);
@@ -1100,17 +1114,17 @@ int main(int argc, char** argv)
         };
         section("dry: drums, bass, synth and guitar together", m4, -1);
         // One program per Spine, each on the four sources.
-        struct P { int prog; const char* spine; };
-        const P per[6] = {{2, "Gated Fuzz (Dying Battery)"}, {3, "Octave Fuzz (Octave Spit)"}, {4, "Torn Speaker"},
-                          {1, "Rectifier (Bass Grind)"}, {5, "Wavefolder (Folded Synth)"}, {6, "Overdrive (Gentle Hair)"}};
+        struct P { const char* prog; const char* spine; };
+        const P per[6] = {{"Dying Battery", "Gated Fuzz (Dying Battery)"}, {"Octave Spit", "Octave Fuzz (Octave Spit)"}, {"Torn Speaker", "Torn Speaker"},
+                          {"Bass Grind", "Rectifier (Bass Grind)"}, {"Folded Synth", "Wavefolder (Folded Synth)"}, {"Gentle Hair", "Overdrive (Gentle Hair)"}};
         const Src four[4] = {{"drums", &d2}, {"bass", &ba2}, {"synth", &s2}, {"guitar", &g2}};
         for (const P& p : per)
             for (const Src& s : four)
             {
                 const std::string w = std::string(p.spine) + ": " + s.name;
-                section(w.c_str(), *s.b, p.prog);
+                section(w.c_str(), *s.b, programNamed(names, p.prog));
             }
-        section("Drum Smasher: drums", d2, 0);
+        section("Drum Smasher: drums", d2, programNamed(names, "Drum Smasher"));
         // Starve: 0 -> 100 over 4 bars of guitar, so the battery dies as you listen.
         auto starveRamp = [](Urchin& u, size_t pos, size_t total) { u.set(kBias, 100.0f * (float)pos / (float)total); };
         Settings st; st.spine = kGated; st.drive = 50; st.bloom = 25; st.tone = -10;
@@ -1123,9 +1137,9 @@ int main(int argc, char** argv)
         const Buf g4 = guitar(bpm, 4);
         section("Spike 0 -> 100 on the guitar (Octave Fuzz, Drive 40)", g4, -1, spikeRamp, &so);
         const Buf g4b = guitar(bpm, 4);
-        section("Split, Twin Amps: guitar (Overdrive left, Gated Fuzz right)", g4b, 8);
-        section("Split, Split Spit: guitar (Octave Fuzz left, Torn Speaker right, Width 80)", g4b, 9);
-        section("Total Urchin: the mix", m4, 7);
+        section("Split, Twin Amps: guitar (Overdrive left, Gated Fuzz right)", g4b, programNamed(names, "Twin Amps"));
+        section("Split, Split Spit: guitar (Octave Fuzz left, Torn Speaker right, Width 80)", g4b, programNamed(names, "Split Spit"));
+        section("Total Urchin: the mix", m4, programNamed(names, "Total Urchin"));
         // One gain for the whole file (sections keep their levels relative to each other): peak -1 dBFS.
         float pk = 0.0f;
         for (size_t i = 0; i < L.size(); ++i) pk = std::max(pk, std::max(std::fabs(L[i]), std::fabs(R[i])));

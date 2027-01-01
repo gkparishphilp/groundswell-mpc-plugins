@@ -552,7 +552,7 @@ private:
         info.name         = "Conch";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1210;            // 1.2.0.0
+        info.version      = 1300;            // 1.3.0.0
         info.isInstrument = false;
         info.numInputs    = 2;
         info.numOutputs   = 2;
@@ -747,50 +747,8 @@ private:
     // ------------------------------------------------------------------------------------------
     void addPrograms()
     {
-        auto prog = [this](const char* name, std::initializer_list<std::pair<int, float>> changes)
-        {
-            std::vector<float> v((size_t)kNumParams);
-            for (int i = 0; i < kNumParams; ++i) v[(size_t)i] = param(i).def;
-            for (const auto& c : changes) v[(size_t)c.first] = c.second;
-            addProgram(name, v);
-        };
-        prog("Drum Strings", {{kSource, kSrcKey}});
-        prog("Glass Kit", {{kMaterial, kBell}, {kSource, kSrcKey}, {kDecay, 3.0f}, {kBright, 75}, {kSpread, 3},
-                           {kLowNote, 2}, {kTones, kNinth}, {kHits, 75}, {kHpf, 150}, {kMix, 50}, {kWidth, 85},
-                           {kShimmer, 15}});
-        prog("Hollow Shell", {{kMaterial, kPipe}, {kSource, kSrcKey}, {kDecay, 1.8f}, {kBright, 40}, {kSpread, 2},
-                              {kLowNote, 1}, {kHits, 60}, {kMix, 50}, {kShimmer, 25}, {kWidth, 70}});
-        prog("Mix Halo", {{kSource, kSrcListen}, {kDecay, 4.0f}, {kBright, 45}, {kSpread, 3}, {kLowNote, 2},
-                          {kTones, kSeventh}, {kHits, 20}, {kHpf, 200}, {kMix, 22}, {kWidth, 85}, {kDuck, 0},
-                          {kShimmer, 30}});
-        prog("Dub Pipes", {{kMaterial, kPipe}, {kSource, kSrcProg}, {kProg, 0}, {kChordLen, 2}, {kDecay, 3.0f},
-                           {kBright, 35}, {kSpread, 2}, {kLowNote, 1}, {kTones, kFifths}, {kHits, 80},
-                           {kDrive, 30}, {kDuck, 60}, {kMix, 45}});
-        prog("Frozen Chord", {{kSource, kSrcChord}, {kChordRoot, 9}, {kQuality, 12}, {kDecay, 12.0f},
-                              {kBright, 40}, {kSpread, 3}, {kLowNote, 1}, {kHits, 30}, {kMix, 40},
-                              {kShimmer, 35}, {kWidth, 90}, {kDuck, 0}});
-        prog("Gamelan Hits", {{kMaterial, kBell}, {kSource, kSrcKey}, {kDecay, 2.2f}, {kBright, 80}, {kSpread, 3},
-                              {kLowNote, 2}, {kTones, kFifths}, {kHits, 80}, {kHpf, 120}, {kMix, 50},
-                              {kWidth, 100}, {kShimmer, 15}});
-        prog("Listening Strings", {{kSource, kSrcListen}});
-        // 1.2: Strum, Pattern, Follow, the new bodies, My Chords, Sing and Bend
-        prog("Harp Roll", {{kSource, kSrcKey}, {kStrum, kStrumUp}, {kStrumTime, 380}, {kTones, kNinth}, {kDecay, 3.5f}, {kBright, 65}, {kHits, 85}, {kHpf, 180}, {kMix, 48}, {kWidth, 85}});
-        prog("Slow Harp Down", {{kSource, kSrcKey}, {kStrum, kStrumDown}, {kStrumTime, 900}, {kTones, kSeventh}, {kDecay, 5.0f}, {kBright, 50}, {kHits, 90}, {kHpf, 200}, {kMix, 45}, {kWidth, 90}, {kShimmer, 25}});
-        prog("Beat Arpeggio", {{kOutput, -2.0f}, {kSource, kSrcKey}, {kPattern, kPatUp}, {kStep, mpc::dsp::kDivisionSixteenth}, {kTones, kSeventh}, {kSpread, 2}, {kDecay, 1.2f}, {kBright, 70}, {kHits, 25}, {kHpf, 200}, {kMix, 50}});
-        prog("Beat Melody", {{kOutput, -2.5f}, {kSource, kSrcKey}, {kFollow, 100}, {kDecay, 1.6f}, {kBright, 60}, {kHits, 70}, {kHpf, 60}, {kMix, 50}, {kWidth, 70}});
-        prog("Thumb Piano", {{kBody, 1}, {kSource, kSrcKey}, {kFollow, 60}, {kSpread, 2}, {kLowNote, 2}, {kTones, kSeventh}, {kDecay, 1.5f}, {kBright, 60}, {kHits, 85}, {kMix, 52}});
-        prog("Kalimba Runs", {{kOutput, -2.0f}, {kBody, 1}, {kSource, kSrcKey}, {kPattern, kPatSkip}, {kStep, mpc::dsp::kDivisionSixteenth}, {kSpread, 2}, {kLowNote, 2}, {kTones, kNinth}, {kDecay, 1.0f}, {kBright, 70}, {kHits, 20}, {kMix, 52}, {kWidth, 80}});
-        prog("Singing Bowls", {{kBody, 2}, {kSource, kSrcKey}, {kStrum, kStrumRandom}, {kStrumTime, 600}, {kTones, kFifths}, {kDecay, 10.0f}, {kBright, 45}, {kHits, 90}, {kMix, 45}, {kWidth, 95}, {kDuck, 20}});
-        prog("Tuned Skins", {{kOutput, -2.0f}, {kBody, 3}, {kSource, kSrcKey}, {kFollow, 85}, {kTones, kFifths}, {kDecay, 0.7f}, {kBright, 55}, {kHits, 80}, {kHpf, 40}, {kMix, 50}, {kDuck, 0}, {kWidth, 50}});
-        prog("Shell Choir", {{kOutput, -3.0f}, {kBody, 4}, {kVowel, 50}, {kSource, kSrcKey}, {kDecay, 3.5f}, {kBright, 65}, {kShimmer, 45}, {kHits, 40}, {kTones, kSeventh}, {kMix, 48}, {kWidth, 90}});
-        prog("Talking Loop", {{kOutput, -3.0f}, {kBody, 4}, {kVowel, 78}, {kSource, kSrcKey}, {kPattern, kPatUpDown}, {kStep, mpc::dsp::kDivisionEighth}, {kStepNotes, 2}, {kDecay, 0.8f}, {kBright, 80}, {kHits, 15}, {kDrive, 35}, {kMix, 55}});
-        prog("Kick Low Hat High", {{kOutput, -2.0f}, {kMaterial, kBell}, {kSource, kSrcKey}, {kFollow, 100}, {kSpread, 4}, {kTones, kFifths}, {kDecay, 1.8f}, {kBright, 60}, {kHits, 80}, {kHpf, 40}, {kMix, 50}, {kWidth, 90}});
-        prog("Four Chord Song", {{kSource, kSrcProg}, {kKey, 0}, {kScale, 1}, {kMyChords, 4}, {kChord1, 1}, {kChord1 + 1, 5}, {kChord1 + 2, 6}, {kChord1 + 3, 4}, {kStrum, kStrumUp}, {kStrumTime, 90}, {kDecay, 2.5f}, {kHits, 70}, {kMix, 46}});
-        prog("Borrowed Chords", {{kOutput, -1.5f}, {kSource, kSrcProg}, {kKey, 0}, {kScale, 1}, {kMyChords, 8}, {kChord1, 1}, {kChord1 + 1, 13}, {kChord1 + 2, 6}, {kChord1 + 3, 0}, {kChord1 + 4, 4}, {kChord1 + 5, 15}, {kChord1 + 6, 1}, {kChord1 + 7, 5},
-                                 {kTones, kSeventh}, {kDecay, 3.0f}, {kBright, 50}, {kHits, 60}, {kShimmer, 20}, {kMix, 45}});
-        prog("Hold to Drone", {{kBody, 2}, {kSource, kSrcKey}, {kTones, kFifths}, {kSingTime, 3}, {kBendAmount, 12}, {kBendTime, 1200}, {kDecay, 2.0f}, {kHits, 70}, {kMix, 35}, {kWidth, 90}, {kShimmer, 30}});
-        prog("Bend and Dive", {{kMaterial, kBell}, {kSource, kSrcKey}, {kBendAmount, -12}, {kBendTime, 350}, {kSingTime, 0}, {kDecay, 5.0f}, {kBright, 60}, {kHits, 70}, {kMix, 45}});
-        prog("Lifting Choir", {{kOutput, -2.0f}, {kBody, 4}, {kVowel, 35}, {kSource, kSrcKey}, {kSingTime, 4}, {kBendAmount, 5}, {kBendTime, 2000}, {kDecay, 4.0f}, {kBright, 60}, {kShimmer, 50}, {kHits, 50}, {kMix, 40}, {kWidth, 100}});
+        // The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+#include "Bank.inc"
     }
 
     // ---- state ---------------------------------------------------------------------------------

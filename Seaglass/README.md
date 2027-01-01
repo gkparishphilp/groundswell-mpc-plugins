@@ -12,6 +12,12 @@ Tidepools waits for you to stop.
 It picks up where Abyss left off: Abyss's README lists a reverb freeze and a true shimmer tail as still to come,
 and Seaglass is built on Abyss's reverb.
 
+## New in 1.6
+
+- **44 programs** (there were 19), in groups. The 19 from before sound exactly the same, but their numbers have moved and
+  their names now start with their group, so a MIDI program change or a note of a number needs checking. Saved songs keep
+  their own settings.
+
 ## New in 1.5
 
 - **Space**: Room, Plate, Hall or Cathedral. Hall is the reverb Seaglass always had, and the default. Change it while
@@ -216,27 +222,57 @@ artwork in `art/` by `art/make_art.py`; after changing either, run
 
 ## Programs
 
-| Program | Character |
+44 programs, grouped by the word in front of the name: HALL, ROOM, SHIM (shimmer), MOVE, SWELL and LAYER (press Freeze). The first has no group: it is what a new Seaglass starts with.
+They are written in `bank.txt`.
+
+<!-- bank -->
+| Program | What it does |
 |---|---|
 | Seaglass | The default: a 5 s hall at 35 %. |
-| Rock Pool | Room, 0.9 s: close walls round a drum kit. |
-| Silver Sheet | Plate, 2.2 s, 25 ms pre-delay: vocals and snares. |
-| Frosted Shore | Short, bright and airy (2.8 s), for drums and vocals. |
-| Wave-Worn | Long and dark (12 s, Tone 2.6 kHz), lots of motion. |
-| Sea Cave | Cathedral, 9 s: huge, and slow to gather. |
-| Glass Chord | Built for Freeze + Add: 6 s decay, 400 ms Fade, Mix 70 %, Live 60 %. |
-| Endless Shoal | Ready to freeze: 20 s decay, 1.2 s Fade, Mix 60 %, Live 30 %. |
-| Shore Layers | Freeze + Add with the reverb fully live and a touch of shimmer: 10 s, 900 ms Fade, Mix 55 %. |
-| Living Glass | Freeze + Add through a slow phaser, so the held chord keeps moving. |
-| Tumbled Light | Classic octave shimmer (55 %), 10 s. |
-| Moon Pool | Shimmer up a fifth (Shift +7) over a long, wide 14 s tail with 60 ms pre-delay. |
-| Bell Buoy | Shift +19 st (an octave and a fifth), Shimmer 45 %, bright, Low Cut 250 Hz: bell-like overtones. |
-| Kelp Shadow | Shimmer an octave down (Shift -12): a dark tail that sinks. |
-| Drift Glass | Shift +14 ct, Shimmer 70 %, 16 s: the tail slowly rises and smears like a detuned chorus. |
-| Choir Loft | Cathedral with octave shimmer (40 %) and chorus: a wide, slow choir. |
-| Jet Foam | Plate, 4 s, through a slow deep flanger. |
-| Cobalt Bloom | Swell 85 %: the tail waits for gaps, with a touch of shimmer. |
-| Ghost Tide | Swell 100 % with a slow 4 s rise over an 18 s shimmering tail. |
+| HALL Wave-Worn | Long and dark (12 s, Tone 2.6 kHz), lots of motion. |
+| HALL Sea Cave | Cathedral, 9 s: huge, and slow to gather. |
+| HALL Velvet Hall | Warm and medium long: keys and strings |
+| HALL Late Concert | The note first, the hall a moment later |
+| HALL Stone Nave | A long dark nave |
+| HALL Thin Air | Only the top of the sound rings on |
+| HALL Mono Well | A narrow, dark tail straight down the middle |
+| ROOM Rock Pool | Room, 0.9 s: close walls round a drum kit. |
+| ROOM Silver Sheet | Plate, 2.2 s, 25 ms pre-delay: vocals and snares. |
+| ROOM Frosted Shore | Short, bright and airy (2.8 s), for drums and vocals. |
+| ROOM Tight Closet | Half a second of dark, close walls: glues a dry kit |
+| ROOM Tiled Bath | Hard, bright tiles |
+| ROOM Snare Plate | A short plate with the lows cut, for snares and claps |
+| ROOM Dark Plate | A dull plate that sits behind the beat |
+| ROOM Big Warehouse | A large concrete space, set well back |
+| SHIM Tumbled Light | Classic octave shimmer (55 %), 10 s. |
+| SHIM Moon Pool | Shimmer up a fifth (Shift +7) over a long, wide 14 s tail with 60 ms pre-delay. |
+| SHIM Bell Buoy | Shift +19 st (an octave and a fifth), Shimmer 45 %, bright, Low Cut 250 Hz: bell-like overtones. |
+| SHIM Kelp Shadow | Shimmer an octave down (Shift -12): a dark tail that sinks. |
+| SHIM Drift Glass | Shift +14 ct, Shimmer 70 %, 16 s: the tail slowly rises and smears like a detuned chorus. |
+| SHIM First Snow | Just a dusting of the octave above |
+| SHIM Two Octaves Up | A thin glitter two octaves up |
+| SHIM Amber Fourths | Stacked fourths: open and unresolved |
+| SHIM Abyssal | The tail sinks by octaves into the dark |
+| SHIM Sour Glass | A tail that slides slowly flat |
+| MOVE Choir Loft | Cathedral with octave shimmer (40 %) and chorus: a wide, slow choir. |
+| MOVE Jet Foam | Plate, 4 s, through a slow deep flanger. |
+| MOVE Chorus Plate | An eighties plate: rich, wide and slightly wobbly |
+| MOVE Slow Phase Hall | A hall whose colour turns over sixteen seconds |
+| MOVE Underwater Room | A small dark room that sways |
+| MOVE Jet Cathedral | A very slow flange through a huge tail |
+| SWELL Cobalt Bloom | Swell 85 %: the tail waits for gaps, with a touch of shimmer. |
+| SWELL Ghost Tide | Swell 100 % with a slow 4 s rise over an 18 s shimmering tail. |
+| SWELL After You | The tail steps back while you play and returns in every gap |
+| SWELL Breathing Room | Quick to come back, like a pumping plate |
+| SWELL Slow Dawn | A bright tail that takes six seconds to rise |
+| LAYER Glass Chord | Built for Freeze + Add: 6 s decay, 400 ms Fade, Mix 70 %, Live 60 %. |
+| LAYER Endless Shoal | Ready to freeze: 20 s decay, 1.2 s Fade, Mix 60 %, Live 30 %. |
+| LAYER Shore Layers | Freeze + Add with the reverb fully live and a touch of shimmer: 10 s, 900 ms Fade, Mix 55 %. |
+| LAYER Living Glass | Freeze + Add through a slow phaser, so the held chord keeps moving. |
+| LAYER Glass Organ | Freeze a chord: a soft, chorused organ |
+| LAYER Dark Drone | Freeze anything: a low, slow drone |
+| LAYER Silver Thread | Freeze for a thin bright line above the track |
+<!-- /bank -->
 
 The two Swell programs keep their tail down while you play, on purpose.
 

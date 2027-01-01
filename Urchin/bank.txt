@@ -1,0 +1,62 @@
+# Urchin's presets. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
+tags DRUM PULS = drums
+tags BASS = bass
+tags LEAD FUZZ DUAL = pluck
+tags HAND = drums press sting
+
+# The first one is what a new Urchin loads with, and what the MPC Sample plays.
+Drum Smasher | output=0!, drive=70, tone=15, focus=Mids, bias=15, bloom=50, blend=55 -- Drum bus: Gated Fuzz, Drive 70, Focus Mids, Bloom 50, Blend 55 (parallel), a little brighter
+
+DRUM Glue Fuzz | output=0!, spine=Overdrive, drive=40, focus=Mids, bias=20, bloom=35, blend=45, level=-4, sense=Auto -- Drum bus: Overdrive, Drive 40, Focus Mids, Blend 45, Input on Auto
+DRUM Crushed Room | output=0!, spine=Wall, drive=60, bias=45, bloom=70, blend=50, level=-4 -- Drum bus: Wall, Drive 60, Bloom 70, Blend 50: the room comes up between the hits
+DRUM Snare Hair | output=-0.0, spine=Rectifier, drive=45, tone=25, focus=Mids, bias=10, bloom=15, blend=40, low_keep=180 -- Grit on the snare and hats, the kick left alone
+DRUM Paper Cones | output=1.7, spine=Torn Speaker, drive=40, tone=10, bias=35, bloom=20, blend=80, low_keep=90 -- A small speaker giving up, mixed under the real kit
+DRUM Loop Chewer | output=-1.7, spine=Octave Fuzz, drive=60, tone=15, focus=Mids, bias=45, bloom=25, gate=20, blend=65 -- Ringing, metallic dirt round every hit
+DRUM Soft Clip Bus | output=1.5, spine=Overdrive, drive=18, tone=5, bias=10, bloom=10, blend=85, sense=Auto -- Just enough to round the peaks
+DRUM Boom And Grit | output=-1.4, spine=Gated Fuzz, drive=60, tone=-15, focus=Lows, bias=20, bloom=65, blend=45 -- The kick's tail turns into fuzz
+
+PULS Throb | output=0!, spine=Overdrive, drive=70, pulse=85 -- Pads, synths: Overdrive, Pulse to Drive on every beat
+PULS Tear On The Beat | output=0!, spine=Torn Speaker, drive=55, bias=10, pulse=80, pulserate=1/8, pulseto=Bias, pulseshape=Fall -- Bass, synths: Torn Speaker, Pulse to Bias on 1/8 notes, Fall
+PULS Chopped Fuzz | output=0!, drive=65, bias=15, pulse=100, pulserate=1/16, pulseto=Chop, pulseshape=Square -- Held chords: Gated Fuzz, Pulse to Chop on 1/16 notes, Square
+PULS Four Bar Tide | output=0!, spine=Wavefolder, bias=20, pulse=70, pulserate=4 Bars, pulseto=Tone -- Drones: Wavefolder, Pulse to Tone over 4 bars
+PULS Eighth Pump | output=-0.9, spine=Wall, drive=60, bias=30, blend=75, pulse=80, pulserate=1/8, pulseshape=Rise -- The fuzz breathes in on every eighth note
+PULS Triplet Chop | output=3.8, spine=Chainsaw, drive=60, bias=20, pulse=100, pulserate=1/8T, pulseto=Chop, pulseshape=Square -- Hard triplet gating
+PULS Slow Starve | output=3.6, spine=Gated Fuzz, drive=65, bias=45, bloom=30, pulse=90, pulserate=2 Bars, pulseto=Bias -- The battery dies and recovers over two bars
+PULS Tone Steps | output=-5.4, spine=Rectifier, drive=55, bias=25, pulse=85, pulserate=1/4, pulseto=Tone, pulseshape=Square -- Dark, bright, dark, bright
+
+BASS Bass Grind | output=0!, spine=Rectifier, drive=60, tone=-10, focus=Mids, bias=20, bloom=30, low_keep=130, stereo=Mono -- Bass: Rectifier (mostly half-wave), Drive 60, Focus Mids, Low Keep 130 Hz, Mono
+BASS Chain Bass | output=0!, spine=Chainsaw, drive=35, tone=-10, bias=10, low_keep=120, stereo=Mono -- Bass: Chainsaw, Drive 35, Low Keep 120 Hz, a little darker, Mono
+BASS Warm Tubes | output=1.7, spine=Overdrive, drive=38, tone=-15, focus=Lows, bias=25, bloom=15, low_keep=90, stereo=Mono -- Round overdrive with the sub kept clean
+BASS Folded Sub | output=1.8, spine=Wavefolder, drive=40, tone=-5, bias=15, bloom=10, low_keep=110, stereo=Mono -- Plain bass notes grow moving harmonics
+BASS Gated Growl | output=1.4, spine=Rectifier, drive=58, tone=-10, focus=Mids, bias=60, bloom=15, gate=35, low_keep=110, stereo=Mono -- Growling fuzz, cut short between notes
+BASS Octave Top | output=-0.2, spine=Octave Fuzz, drive=50, focus=Mids, bias=40, bloom=10, blend=55, low_keep=200, stereo=Mono -- An octave up on top, the note itself untouched
+
+LEAD Octave Spit | output=0!, spine=Octave Fuzz, drive=65, tone=10, focus=Mids, bias=80, bloom=30, gate=15, stereo=Mono -- Guitar leads: Octave Fuzz, Octave 80, Drive 65, Focus Mids, Gate 15, Mono
+LEAD Gentle Hair | output=0!, spine=Overdrive, drive=25, focus=Mids, bias=15, bloom=15, blend=70 -- A bit of grit on anything: Overdrive, Drive 25, Focus Mids, Blend 70
+LEAD Tight Chainsaw | output=0!, spine=Chainsaw, drive=65, bias=35, bloom=0, gate=30, stereo=Mono -- Guitar riffs: Chainsaw, Drive 65, Gate 30, no Bloom, Mono
+LEAD Feedback Solo | output=0!, spine=Wall, drive=70, bias=40, howl=55 -- Leads: Wall, Howl 55 at E5: hold a note and wait
+LEAD Singing Drive | output=-1.3, spine=Overdrive, drive=70, tone=5, focus=Mids, bias=20, bloom=35, low_keep=60 -- Smooth, long and vocal
+LEAD Razor Solo | output=-2.7, spine=Chainsaw, drive=80, tone=20, bias=20, bloom=10, gate=20, low_keep=110 -- Bright and cutting
+LEAD Violin Fuzz | output=0.3, spine=Wall, drive=55, tone=-35, focus=Mids, bias=15, bloom=30 -- The top rolled off: thick and bowed
+LEAD Howling Low | output=1.4, spine=Wall, drive=65, focus=Mids, bias=30, howl=35, howlpitch=60 -- Notes fall into a low feedback howl
+
+FUZZ Dying Battery | output=0!, drive=75, tone=-20, bias=75, bloom=40, gate=25, stereo=Mono -- Guitar, synth leads: Gated Fuzz, Starve 75, Drive 75, Bloom 40, Gate 25, darker, Mono
+FUZZ Torn Speaker | output=0!, spine=Torn Speaker, drive=55, bias=60, bloom=30 -- Anything that should sound broken: Torn Speaker, Tear 60, Drive 55, Bloom 30
+FUZZ Folded Synth | output=0!, spine=Wavefolder, drive=55, tone=5, bias=20, bloom=10 -- Synths: Wavefolder, Drive 55, Symm 20
+FUZZ Endless Wall | output=0!, spine=Wall, drive=80, bias=55, bloom=10 -- Guitar, pads: Wall, Drive 80, Scoop 55
+FUZZ Total Urchin | output=0!, spine=Rectifier, drive=85, spike=80, tone=20, focus=Mids, bias=90, bloom=60, gate=60 -- Ruin: Rectifier at Fold 90, Drive 85, Spike 80, Bloom 60, Gate Chop 20, brighter
+FUZZ Velcro Rip | output=0.5!, spine=Gated Fuzz, drive=90, tone=10, bias=90, bloom=5, gate=50, stereo=Mono -- Starved and spitting, over almost at once
+FUZZ Broken Radio | output=-4.5, spine=Torn Speaker, drive=75, tone=45, focus=Mids, bias=70, bloom=10, low_keep=250, blend=85 -- Thin, torn and far away
+FUZZ Glass Folds | output=-0.9, spine=Wavefolder, drive=85, tone=30, bias=55, bloom=5 -- Folded over and over: bright and bell-like
+FUZZ Warm Blanket | output=-2.8, spine=Wall, drive=45, tone=-60, focus=Lows, bias=10, bloom=20, blend=80 -- Dark, soft-edged and close
+
+DUAL Twin Amps | output=0!, spine=Overdrive, drive=55, focus=Mids, bias=20, spine_r=Gated Fuzz -- A mono guitar or bass, made wide: Split: Overdrive left, Gated Fuzz right, Drive 55, Focus Mids
+DUAL Split Spit | output=0!, spine=Octave Fuzz, drive=55, tone=5, focus=Mids, bias=70, gate=10, spine_r=Torn Speaker, width=80 -- Wide and wrong: Split: Octave Fuzz left, Torn Speaker right, Drive 55, Width 80
+DUAL Wall And Saw | output=0!, spine=Wall, drive=65, bias=35, spine_r=Chainsaw, width=80 -- Wide guitar: Split: Wall left, Chainsaw right, Width 80
+DUAL Clean And Ruined | output=-1.6, spine=Overdrive, drive=45, tone=10, bias=10, spine_r=Torn Speaker, width=100 -- Polite on the left, broken on the right
+DUAL Wide Folds | output=1.8, spine=Wavefolder, drive=50, bias=25, spine_r=Rectifier, width=90 -- Two ways to bend a wave, one each side
+DUAL Octave Halo | output=-1.9, spine=Overdrive, drive=40, focus=Mids, bias=15, bloom=20, spine_r=Octave Fuzz, width=70, blend=80 -- A drive with an octave leaning to one side
+
+HAND One Bar Ruin | output=0!, spine=Overdrive, drive=25, bias=15, blend=60, level=-4, stingtime=1 Bar -- Any track: A light parallel Overdrive; hold Sting and it takes a bar to go to pieces
+HAND Instant Ruin | output=-0.4, spine=Overdrive, drive=22, bias=10, blend=65 -- Hold Sting: destroyed at once, back when you let go
+HAND Four Bar Burn | output=-2.8, spine=Wall, drive=20, bias=15, blend=55, stingtime=4 Bars -- Hold Sting: four bars from polite to burning

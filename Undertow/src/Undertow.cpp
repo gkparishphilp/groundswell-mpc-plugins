@@ -663,132 +663,8 @@ public:
         addParam(throwOn);
         if (numParams() != kNumParams) mpc::log("Undertow: parameter count mismatch");
 
-        // Programs. The Time column is given as a division (D(9) = 1/8D) because the programs are synced.
-        // Divisions: 6=1/16D 7=1/8 8=1/4T 9=1/8D 10=1/4 12=1/4D. Filter 0..3 = Off/LP/BP/HP.
-        // FX 0..7 = Off/Chorus/Flanger/Phaser/Bitcrush/Downsample/Ring Mod/Fuzz.
-        // Pitch column: ST(12) = +12 semitones, HZ(40) = +40 Hz (the Pitch Mode column must match).
-        auto D = [](int division) { return syncTimeMs(division); };
-        auto ST = [](float semis) { return semis / (float)kMaxSemitones; };
-        auto HZ = [](float hz) { return std::cbrt(hz / kMaxShiftHz); };
-        // Modulation tail (21..32): LR(3) = LFO Rate position for the synced division 3 (1 bar), 13 = 1/16, 2 = 2 bars.
-        // Shapes 0..6 = Sine/Triangle/Saw Up/Saw Down/Square/Random/Drift.
-        auto LR = [](int division) { return lfoSyncPositionHz(division); };
-        //                                    Shape Mode Rate   Sprd L>Cut L>Pit L>FX L>Time E>Cut E>FX ESpd Duck
-        const std::vector<float> noMod     = { 0,    1,   LR(3),  90,  0,    0,    0,   0,     0,    0,   30,  0 };
-        // Freeze/Space tail (33..38):      Frz Space Decay Tone Drip Pos
-        const std::vector<float> noSpace = { 0,  0,    1.8f,  50,  50,  0 };
-        // Character tail (39..40):         Char Age   (0..2 = Digital/Tape/BBD)
-        const std::vector<float> digital = { 0,   50 };
-        // Head tail (41..45):           H2  Ratio Pan Tube Level
-        const std::vector<float> oneHead = { 0,  3,    0,  1,   0 };
-        // Noise tail (110..115):        Amt Type L>Noise Mains Glide Cross
-        //                               (types 0..4 = Hiss/Air/Crackle/Hum/Rain; mains 0 = 60 Hz, 1 = 50 Hz)
-        const std::vector<float> quiet = { 0,  0,   0,      0,    kGlideDefaultMs, 100 };
-        // Swirl tail (116..121):        Amt Mode Rate                               Dir Width Depth
-        //                               (modes 0..2 = Free/Sync/Echo; Rate is Hz in Free, a position (SW) otherwise)
-        auto SW = [](int step) { return swirlPositionHz(step); };
-        const std::vector<float> still = { 0,  (float)kSwirlEcho, SW(kSwirlDefaultStep), 0,  0,    70 };
-        // The display parameters (46..109) sit between the head tail and the noise tail; they are always 0.
-        // Every program sets the Swirl tail too (off unless given), so switching programs never leaves one spinning.
-        auto progH = [this, still](const char* name, std::vector<float> v, const std::vector<float>& mod,
-                                   const std::vector<float>& sp, const std::vector<float>& chr,
-                                   const std::vector<float>& hd,
-                                   const std::vector<float>& nz = { 0.0f, 0.0f, 0.0f, 0.0f, kGlideDefaultMs, 100.0f },
-                                   const std::vector<float>& sw = {}, int send = kSendAlways)
-        {
-            for (const std::vector<float>* tail : { &mod, &sp, &chr, &hd }) v.insert(v.end(), tail->begin(), tail->end());
-            v.resize((size_t)kEchoBase + (size_t)kEchoBars, 0.0f);
-            v.insert(v.end(), nz.begin(), nz.end());
-            const std::vector<float>& swirl = sw.empty() ? still : sw;
-            v.insert(v.end(), swirl.begin(), swirl.end());
-            v.insert(v.end(), { 0.0f, (float)send, 0.0f });   // Orbit, Send, Throw (122..124)
-            addProgram(name, std::move(v));
-        };
-        auto progC = [&](const char* name, std::vector<float> v, const std::vector<float>& mod,
-                         const std::vector<float>& sp, const std::vector<float>& chr,
-                         const std::vector<float>& nz = { 0.0f, 0.0f, 0.0f, 0.0f, kGlideDefaultMs, 100.0f })
-        {
-            progH(name, std::move(v), mod, sp, chr, oneHead, nz);
-        };
-        auto progS = [&](const char* name, std::vector<float> v, const std::vector<float>& mod, const std::vector<float>& sp)
-        {
-            progC(name, std::move(v), mod, sp, digital);
-        };
-        auto prog = [&](const char* name, std::vector<float> v, const std::vector<float>& mod) { progS(name, std::move(v), mod, noSpace); };
-        //                            Out Sync Div Time    Fb   Mix PP Wob Lim  Flt Cut     Res Drv  FX Amt Rate  PMd Pitch    PMix Rev In
-        // --- Everyday dub ---
-        prog("Dub Echo",         { 0, 1,  9, D(9),   60,  35, 1, 15, 30,  1, 1800,   35, 25,  0, 50, 30,  0, 0,        100, 0, 0 }, noMod);
-        // Dub Throws (2.3): nothing goes in until Throw is held. Then it is a loud, long tape-and-spring tail that
-        // tucks under the track while the track plays.
-        progH("Dub Throws",        { 0, 1,  9, D(9),   78,  50, 1, 18, 54,  1, 2800,   35, 35,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   { 0,    1,   LR(3),  90,  0,    0,    0,   0,     0,    0,   30,  25 },
-                                   { 0, 28, 2.4f, 45, 60, 0 }, { 1, 40 }, oneHead, { 0, 0, 0, 0, 150, 100 }, still, kSendThrows);
-        progC("Tape Echo",         { 0, 1,  9, D(9),   65,  40, 1, 20, 30,  1, 5000,   20, 30,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   noMod, noSpace, { 1, 45 }, { 26, kNoiseHiss, 0, 0, 220, 100 });
-        progS("Spring Dub",        { 0, 1,  9, D(9),   60,  29, 1, 15, 30,  1, 2000,   35, 25,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   noMod, { 0, 45, 2.4f, 45, 70, 0 });
-        prog("Ducked Dub",         { 0, 1,  9, D(9),   72,  50, 1, 15, 35,  1, 2200,   35, 25,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   { 0,    1,   LR(3),  90,  0,    0,    0,   0,     0,    0,   45, 75 });
-        progH("Twin Heads",        { 0, 1,  9, D(9),   62,  50, 1, 18, 30,  1, 4000,   25, 30,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   noMod, noSpace, { 1, 45 }, { 45, 3, 55, 1, 0 });      // 1/8D + a straight 1/8
-        prog("Reverse Dub",      { 0, 1, 10, D(10),  55,  35, 1, 10, 30,  1, 2500,   30, 25,  0, 50, 30,  0, 0,        100, 1, 0 }, noMod);
-        progS("Washout",           { 0, 1, 10, D(10),  70,  49, 1, 15, 75,  1, 3000,   25, 25,  1, 40, 20,  0, 0,        100, 0, 0 },
-                                   noMod, { 0, 60, 3.0f, 40, 60, 1 });
-        // Orbit Dub: each repeat lands 1/8 of a turn further round, so the trail circles you once every 8 echoes.
-        progH("Orbit Dub",         { 0, 1,  9, D(9),   66,  48, 1, 12, 30,  1, 2600,   30, 25,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   noMod, noSpace, { 1, 40 }, oneHead, { 0, 0, 0, 0, 150, 100 },
-                                   { 100, (float)kSwirlEcho, SW(4), 0, 0, 80 });
-        // --- Tape, chips and dust ---
-        progC("Lo-Fi Tape",      { 0, 1,  9, D(9),   55,  50, 1, 45, 30,  1, 2500,   15, 35,  5, 35, 60,  0, 0,        100, 0, 0 }, noMod,
-                                 noSpace, { 1, 75 }, { 48, kNoiseHiss, 0, 0, 260, 100 });
-        progC("Seasick Tape",      { 0, 1, 10, D(10),  60,  41, 1, 30, 30,  1, 3500,   20, 30,  5, 20, 40,  0, 0,        100, 0, 0 },
-                                   { 6,    1,   LR(2), 120,  0,    0.08f, 0,  40,     0,    0,   30,  0 }, noSpace, { 1, 55 },
-                                   { 34, kNoiseAir, 0, 0, 520, 100 });
-        // Glide at 900 ms: the repeats take almost a second to arrive at a new delay time, warping on the way.
-        progC("Slow Tide",         { 0, 1, 11, D(11),  70,  39, 1, 20, 35,  1, 2600,   30, 28,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   noMod, noSpace, { 1, 55 }, { 22, kNoiseHiss, 0, 0, 900, 100 });
-        progC("Dusty 45",          { 0, 1,  9, D(9),   66,  39, 1, 22, 35,  1, 3200,   25, 30,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   noMod, noSpace, { 1, 60 }, { 55, kNoiseCrackle, 0, 0, 300, 100 });
-        progC("Bucket Brigade",    { 0, 1, 10, D(10),  70,  34, 1, 10, 35,  0, 1800,   35, 40,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   noMod, noSpace, { 2, 50 }, { 30, kNoiseHiss, 0, 0, 150, 100 });
-        // Mains buzz: Age drives how rough it gets, so this one leans on it.
-        progC("Bad Ground",        { 0, 1,  8, D(8),   72,  37, 1, 16, 40,  1, 2000,   40, 35,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   noMod, noSpace, { 1, 85 }, { 46, kNoiseHum, 0, 0, 150, 100 });
-        progC("Rain on the Roof",  { 0, 1, 10, D(10),  72,  28, 1, 12, 35,  1, 2400,   30, 25,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   { 0,    1,   LR(1),  90,  0,    0,    0,   0,     0,    0,   30,  0 },
-                                   noSpace, digital, { 42, kNoiseRain, 45, 0, 150, 100 });
-        // --- Rhythm and stereo ---
-        progH("Triplet Machine",   { 0, 1, 10, D(10),  68,  37, 0, 12, 35,  1, 3000,   30, 35,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   noMod, noSpace, { 1, 60 }, { 55, 1, -60, 1, 0 });     // 1/4 + a 1/4 triplet
-        // Cross at 55%: the repeats lean across instead of snapping side to side, so the pattern wanders.
-        progC("Half Crossed",      { 0, 1,  9, D(9),   66,  39, 1, 14, 30,  1, 3400,   28, 25,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   noMod, noSpace, { 1, 40 }, { 18, kNoiseHiss, 0, 0, 150, 55 });
-        // Slow Halo: a slow free-running turn (about 8 s), with the spring standing still while the echoes move.
-        progH("Slow Halo",         { 0, 1, 10, D(10),  70,  23, 1, 10, 30,  1, 3800,   25, 20,  1, 30, 15,  0, 0,        100, 0, 0 },
-                                   noMod, { 0, 35, 2.6f, 45, 60, 0 }, digital, oneHead, { 0, 0, 0, 0, 150, 100 },
-                                   { 100, (float)kSwirlFree, 0.12f, 0, 60, 70 });
-        // --- Movement and colour ---
-        prog("Chorus Wash",      { 0, 1, 10, D(10),  65,  30, 1, 25, 30,  1, 4000,   20, 15,  1, 60, 25,  0, 0,        100, 0, 0 }, noMod);
-        prog("Flange Spiral",    { 0, 1,  8, D(8),   80,  27, 1, 10, 40,  1, 6000,   40, 20,  2, 70, 20,  0, 0,        100, 0, 0 }, noMod);
-        prog("Breathing Flange",   { 0, 1,  8, D(8),   75,  24, 1, 10, 40,  1, 6000,   35, 20,  2, 35, 15,  0, 0,        100, 0, 0 },
-                                   { 1,    1,   LR(2),  90,  0,    0,    55,  0,     0,    0,   30,  0 });
-        prog("Auto-Wah Echo",      { 0, 1,  9, D(9),   62,  50, 1, 10, 43,  2,  500,   70, 30,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   { 0,    1,   LR(3),  90,  0,    0,    0,   0,     3.0f, 0,   15,  0 });
-        prog("Sample & Hold",      { 0, 1,  7, D(7),   65,  49, 1,  5, 52,  2,  900,   65, 30,  0, 50, 30,  0, 0,        100, 0, 0 },
-                                   { 5,    1,   LR(13), 90,  2.5f, 0,    0,   0,     0,    0,   30,  0 });
-        prog("Crushed Repeats",  { 0, 1,  6, D(6),   70,  30, 1,  5, 40,  3,  300,   30, 30,  4, 65, 40,  0, 0,        100, 0, 0 }, noMod);
-        // --- Pitch ---
-        prog("Octave Climb",     { 0, 1, 10, D(10),  70,  22, 1,  5, 40,  1, 7000,   15, 15,  0, 50, 30,  0, ST(12),    50, 0, 0 }, noMod);
-        prog("Down the Well",    { 0, 1,  9, D(9),   72,  35, 1, 10, 40,  1, 3000,   25, 30,  0, 50, 30,  0, ST(-12),  100, 0, 0 }, noMod);
-        prog("Backwards Fifths", { 0, 1, 12, D(12),  65,  25, 1, 10, 40,  1, 5000,   20, 20,  1, 40, 20,  0, ST(7),     60, 1, 0 }, noMod);
-        // Spiral Staircase: every repeat an octave up and a sixth of a turn round, counter-clockwise.
-        progH("Spiral Staircase",  { 0, 1, 10, D(10),  70,  24, 1,  5, 40,  1, 7000,   15, 15,  0, 50, 30,  0, ST(12),    50, 0, 0 },
-                                   noMod, noSpace, digital, oneHead, { 0, 0, 0, 0, 150, 100 },
-                                   { 100, (float)kSwirlEcho, SW(5), 1, 0, 75 });
-        prog("Barber Pole",      { 0, 1,  7, D(7),   85,  22, 1,  0, 19,  0, 1800,   35, 20,  0, 50, 30,  1, HZ(25),   100, 0, 0 }, noMod);
-        // --- On the edge ---
-        prog("Siren Sweep",      { 0, 1,  7, D(7),   68,  38, 1, 10, 60,  2, 1200,   75, 40,  0, 50, 30,  0, 0,        100, 0, 0 }, noMod);
-        prog("Self-Oscillation", { 0, 1, 12, D(12), 110,  22, 1, 20, 40,  2,  800,   92, 55,  0, 50, 30,  0, 0,        100, 0, 0 }, noMod);
+        // The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+#include "Bank.inc"
     }
 
     void prepare(double sampleRate, int /*maxBlockSize*/) override
@@ -1549,7 +1425,7 @@ private:
         info.name         = "Undertow";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 2300;            // 2.3.0.0
+        info.version      = 2400;            // 2.4.0.0
         info.isInstrument = false;
         info.numInputs    = 2;
         info.numOutputs   = 2;

@@ -1,0 +1,70 @@
+# Jellyfish's presets. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
+tags CHOR TREM VIBE WARP = pluck
+tags FLNG PHAS = pad
+tags BEAT = mix
+tags BASS = bass
+
+# The first one is what a new Jellyfish loads with, and what the MPC Sample plays.
+Warm Chorus | output=0!, a_rate=0.6, a_depth=45, a_tone=-20, b_rate=0.25, b_depth=70, b_feedback=35, tentacles=15, vintage=25 -- 2-voice chorus, a little Vintage and Tentacles; Morph → slow 6-stage phaser
+
+CHOR Clean Sparkle | output=0!, morph=25, a_rate=0.7, a_depth=38, a_tone=8, a_mode=3, b_engine=Dimension, b_mode=4, spread=150, duck=25 -- 3-voice chorus blended with the widest Dimension button; Duck keeps the picking clear. For clean guitar and keys
+CHOR Dimension Wide | output=0!, a_engine=Dimension, a_mode=3, b_engine=Ensemble, b_rate=0.5, b_depth=50, b_mode=4, spread=120 -- Dimension button 3; B: wide Ensemble
+CHOR String Ensemble | output=0!, a_engine=Ensemble, a_rate=0.6, a_depth=70, a_tone=-10, a_mode=1, b_engine=Chorus, b_rate=0.4, b_depth=50, b_mode=3, spread=120, tentacles=10 -- Classic ensemble; B: 3-voice chorus
+CHOR Tentacle Swarm | output=0!, morph=35, a_rate=0.5, a_depth=60, a_mode=3, b_engine=Ensemble, b_rate=0.4, b_mode=4, spread=120, tentacles=85 -- 3-voice chorus with Tentacles 85 % blended with a wide Ensemble
+CHOR Pulse Chorus | output=0!, morph=50, routing=Series, a_rate=1.2, a_depth=85, b_engine=Auto-Pan, b_sync=1, b_div=1/2, b_mode=1, pulse=85, pulseshape=Gallop, pulsediv=1/16 -- Deep chorus gated by the Gallop pattern on 1/16, in series into a 1/2-note auto-pan
+CHOR Eighties Clean | a_rate=1.1, a_depth=55, a_tone=15, a_mode=4, b_engine=Dimension, b_mode=3, spread=180, morph=20, width=6 -- Four voices, bright and very wide: clean guitars, electric pianos
+CHOR Barely There | mix=70, a_engine=Dimension, a_mode=1, b_engine=Chorus, b_rate=0.3, b_depth=25, b_mode=2, spread=90 -- The gentlest width you can hear
+CHOR Twelve String | a_rate=0.35, a_depth=30, a_tone=30, a_mode=3, b_engine=Ensemble, b_rate=0.9, b_depth=35, b_mode=2, morph=40, spread=150, tentacles=20 -- Bright and doubled, like paired strings
+CHOR Warped Keys | output=1.6, a_rate=2.4, a_depth=62, a_tone=-10, a_mode=2, b_engine=Vibrato, b_rate=0.5, b_depth=25, morph=30, spread=110, vintage=45, tentacles=30 -- Fast, deep and out of sorts
+
+TREM Surf Tremolo | output=2!, a_engine=Tremolo, a_rate=6.2, a_depth=72, a_mode=1, b_engine=Tremolo, b_rate=3.4, b_depth=85, b_mode=1, spread=0 -- 6.2 Hz sine tremolo; B: slower and deeper
+TREM Ping-Pong Trem | output=2.5!, a_engine=Tremolo, a_sync=1, a_div=1/8, a_depth=80, a_mode=1, b_engine=Tremolo, b_sync=1, b_div=1/16, b_depth=90, b_mode=1, spread=180 -- Left and right take turns in 1/8 notes; B: 1/16
+TREM Chop Gate | output=1!, a_engine=Tremolo, a_sync=1, a_div=1/8, a_depth=100, a_mode=3, b_engine=Tremolo, b_sync=1, b_div=1/16, b_depth=100, b_mode=3, spread=0 -- A softened square gate in 1/8 notes; Flip doubles it to 1/16
+TREM Slow Pan | output=-1!, a_engine=Auto-Pan, a_sync=1, a_depth=80, a_mode=1, b_engine=Auto-Pan, b_sync=1, b_div=1/8, b_depth=70 -- Once round the stereo field per bar; B: 1/8 notes
+TREM Slow Harmonic | output=3.1!, a_engine=Tremolo, a_rate=3.2, a_depth=75, a_mode=2, b_engine=Tremolo, b_rate=5.5, b_depth=70, b_mode=2, spread=90, vintage=20 -- Lows and highs take turns, slowly
+TREM Triplet Chop | output=2.2!, a_engine=Tremolo, a_sync=1, a_div=1/8T, a_depth=95, a_mode=3, b_engine=Tremolo, b_sync=1, b_div=1/16T, b_depth=95, b_mode=3, spread=0 -- A hard gate in triplets
+TREM Circling Pan | a_engine=Auto-Pan, a_sync=1, a_div=1/2, a_depth=90, a_mode=1, b_engine=Tremolo, b_sync=1, b_div=1/4, b_depth=50, b_mode=1, morph=35 -- Left and right over half a bar, dipping as it goes
+
+VIBE Dusty Warble | output=0!, a_engine=Vibrato, a_rate=0.9, a_depth=30, a_tone=-35, a_mode=3, b_engine=Chorus, b_rate=0.5, b_depth=40, b_tone=-35, b_mode=1, spread=15, tentacles=45, vintage=60, tilt=-15 -- Random slow vibrato, dark, with Vintage and Tentacles: worn tape and old records; B: a dark 1-voice chorus
+VIBE Vintage Wobble | output=0!, a_rate=4.5, a_depth=35, a_tone=-40, a_mode=1, b_engine=Vibrato, b_rate=0.4, b_depth=30, spread=180, tentacles=30, vintage=80, tilt=-20 -- Fast 1-voice chorus warble, heavy Vintage, darkened; B: vibrato
+VIBE Seasick Vibrato | output=0!, a_engine=Vibrato, a_rate=0.35, a_depth=55, a_tone=-15, a_mode=3, b_engine=Tremolo, b_sync=1, b_div=1/8, b_depth=50, spread=40, tentacles=50, vintage=40 -- Drift vibrato with Tentacles and Vintage; B: 1/8 tremolo
+VIBE Underwater | output=1.5!, morph=50, routing=Series, a_engine=Vibrato, a_rate=0.7, a_depth=60, a_tone=-75, a_mode=1, b_rate=0.25, b_depth=80, b_feedback=50, b_tone=-60, b_mode=3, spread=120, tentacles=35 -- Dark vibrato into a dark 8-stage phaser, in series
+VIBE Pitchy Lead | a_engine=Vibrato, a_rate=5.2, a_depth=28, a_mode=1, b_engine=Chorus, b_rate=0.6, b_depth=40, spread=0, follow=60, followtgt=Depth -- Vibrato that grows as you dig in
+VIBE Old Projector | output=3.1, a_engine=Vibrato, a_rate=1.6, a_depth=24, a_tone=-45, a_mode=3, b_engine=Tremolo, b_rate=7, b_depth=35, b_mode=1, morph=45, vintage=90, tilt=-25, spread=20, tentacles=40 -- Warble and flicker, all worn
+
+WARP Shifter Spiral | output=0!, mix=70, a_engine=Freq Shift, a_rate=0.5, a_depth=30, a_feedback=70, a_tone=-30, a_mode=3, b_engine=Freq Shift, b_rate=2, b_depth=40, b_feedback=50 -- Split frequency shifter with feedback (left spirals up, right down), darkened
+WARP Drift Apart | output=1.5!, mix=50, a_engine=Freq Shift, a_rate=0.25, a_depth=0, a_mode=3, b_engine=Freq Shift, b_rate=2, b_depth=0, b_mode=3 -- Left shifted up and right shifted down by 0.25 Hz, half and half with the dry: a phase that never repeats; B: 2 Hz
+WARP Ring Bell | output=2!, mix=45, a_engine=Freq Shift, a_rate=2.2, a_depth=100, a_mode=4, b_engine=Freq Shift, b_rate=6, b_depth=100, b_mode=4, spread=30 -- Ring modulation at 220 Hz under the dry sound; B: 600 Hz
+WARP Slow Sirens | mix=60, a_engine=Freq Shift, a_rate=0.1, a_depth=15, a_feedback=85, a_mode=3, b_engine=Freq Shift, b_rate=0.15, b_depth=20, b_feedback=80, b_mode=3, morph=50, spread=180 -- Echoes of the note slide apart without end
+WARP Broken Bell Tower | output=0.6!, mix=55, a_engine=Freq Shift, a_rate=4, a_depth=100, a_mode=4, b_engine=Flanger, b_rate=0.1, b_depth=60, b_feedback=80, b_mode=1, routing=Series, morph=50, spread=90 -- Ring modulation into a resonant flanger
+
+FLNG Jet Flange | output=-5!, a_engine=Flanger, a_rate=0.12, a_depth=75, a_feedback=78, a_tone=10, a_mode=1, b_engine=Thru-Zero, b_rate=0.15, spread=60, follow=30, followtgt=Speed -- Slow flanger, strong positive feedback, Follow → Speed; B: through-zero
+FLNG Tape Flange | output=0!, a_engine=Thru-Zero, a_rate=0.09, a_depth=70, b_engine=Thru-Zero, b_rate=0.09, b_depth=70, b_mode=1, spread=0, vintage=25 -- Through-zero that adds as it crosses, slow, with Vintage; B: the same sweep cancelling. Morph between the two
+FLNG Through-Zero | output=0!, a_engine=Thru-Zero, a_rate=0.15, a_depth=60, a_mode=1, b_engine=Flanger, b_rate=0.1, b_depth=70, b_feedback=50, spread=30, duck=40 -- Negative-polarity through-zero sweep with Duck; B: feedback flanger
+FLNG Metal Flange | output=-0.5!, a_engine=Flanger, a_rate=0.2, a_depth=60, a_feedback=-80, b_engine=Flanger, b_rate=2.5, b_depth=35, b_feedback=55, b_mode=1 -- Negative feedback flanger: hollow and metallic; B: a fast, shallow one
+FLNG Barber Pole Up | output=-2!, a_engine=Barber Flg, a_rate=0.08, a_depth=65, a_feedback=55, a_mode=1, b_engine=Barber Phs, b_rate=0.06, b_depth=70, b_feedback=40, spread=45 -- Endless rising flanger; B: endless falling phaser
+FLNG Flange-to-Phase | output=0!, morph=50, a_engine=Flanger, a_sync=1, a_div=2/1, a_depth=70, a_feedback=60, b_sync=1, b_depth=75, b_feedback=50, b_mode=3 -- 2/1 flanger and 1/1 8-stage phaser in parallel, Morph at 50 %
+FLNG Slow Metal Sea | output=-2.1, a_engine=Flanger, a_rate=0.05, a_depth=85, a_feedback=60, a_mode=1, b_engine=Flanger, b_rate=0.07, b_depth=80, b_feedback=-60, b_mode=1, morph=50, spread=180 -- Two very slow flangers pulling against each other
+FLNG Hollow Pipe | output=-2.2, a_engine=Flanger, a_rate=0.1, a_depth=12, a_feedback=-88, a_mode=1, b_engine=Flanger, b_rate=0.1, b_depth=30, b_feedback=88, b_mode=1, spread=30 -- Nearly still and very resonant: everything sounds through a tube
+FLNG Falling Barber | output=1.3, a_engine=Barber Flg, a_rate=0.1, a_depth=70, a_feedback=50, a_mode=2, b_engine=Barber Phs, b_rate=0.12, b_depth=75, b_feedback=45, b_mode=2, morph=35, spread=120 -- An endless sweep that never arrives
+
+PHAS Six-Stage Phase | output=0!, a_engine=Phaser, a_rate=0.35, a_depth=70, a_feedback=45, b_rate=0.2, b_depth=80, b_feedback=60, b_mode=4, follow=25 -- Classic 6-stage phaser with feedback, Follow → Depth; B: 12-stage
+PHAS Slow Four | output=0!, a_engine=Phaser, a_rate=0.18, a_depth=72, a_mode=1, b_rate=1.6, b_depth=65, b_mode=1, spread=0, vintage=30 -- 4-stage phaser, very slow, no feedback, a little Vintage; B: the same pedal turned up fast
+PHAS Two-Bar Phase | output=0!, a_engine=Phaser, a_sync=1, a_div=2/1, a_depth=80, a_feedback=55, a_mode=3, b_engine=Barber Phs, b_rate=0.1, b_depth=70, b_feedback=40, b_mode=1, spread=60, duck=30 -- 8-stage phaser locked to 2 bars, with Duck: for drum loops; B: barber-pole phaser
+PHAS Swirl Phaser | output=3!, a_engine=Barber Phs, a_rate=0.1, a_depth=75, a_feedback=50, a_mode=1, b_depth=70, b_mode=3, spread=180 -- Barber-pole phaser with Spread 180° (left and right rising out of step)
+PHAS Soft Electric | output=1.2, a_engine=Phaser, a_rate=0.45, a_depth=55, a_feedback=20, a_mode=1, b_engine=Chorus, b_rate=0.5, b_depth=30, morph=25, spread=60, vintage=20 -- Four soft stages for electric piano
+PHAS Deep Eight | a_engine=Phaser, a_sync=1, a_div=1/1, a_depth=90, a_feedback=70, a_mode=3, b_engine=Phaser, b_sync=1, b_div=1/2, b_depth=70, b_feedback=40, b_mode=4, spread=120 -- A strong, resonant sweep every bar
+PHAS Played Phase | a_engine=Phaser, a_rate=0.2, a_depth=45, a_feedback=50, a_mode=2, b_engine=Barber Phs, b_rate=0.1, b_depth=60, b_mode=1, follow=80, followtgt=Both, spread=90 -- Playing harder turns it faster and deeper
+
+BEAT Whole Mix Sweep | output=0!, a_engine=Phaser, a_sync=1, a_div=2/1, a_depth=75, a_feedback=40, b_engine=Thru-Zero, b_sync=1, b_div=2/1, b_depth=65, spread=40, duck=25, lowkeep=180, fliptime=1/2 -- 6-stage phaser over 2 bars, dry below 180 Hz; Flip glides to a through-zero sweep over a 1/2 note
+BEAT Flip Side | output=0!, a_rate=0.5, a_depth=30, b_engine=Flanger, b_rate=0.35, b_depth=80, b_feedback=75, b_mode=1, vintage=15 -- A gentle chorus; hold Flip for a jet flanger
+BEAT Slow Build | output=0!, a_rate=0.4, a_depth=35, b_engine=Flanger, b_rate=0.2, b_depth=80, b_feedback=75, b_mode=1, lowkeep=150, fliptime=2 Bars -- Hold Flip: a mild chorus turns into a jet flanger over 2 bars. Dry below 150 Hz
+BEAT Offbeat Jets | output=0!, a_engine=Phaser, a_rate=0.25, a_depth=70, a_feedback=40, b_engine=Flanger, b_depth=75, b_feedback=78, b_mode=1, pulse=100, pulseshape=Offbeat, pulsediv=1/16, lowkeep=150, pulsetgt=Morph -- A slow phaser with a jet flanger on the offbeats. Dry below 150 Hz
+BEAT Tresillo Swap | output=0!, a_engine=Dimension, a_mode=3, b_engine=Freq Shift, b_rate=2.2, b_depth=100, b_mode=4, spread=60, pulse=60, pulseshape=Tresillo, pulsediv=1/16, lowkeep=150, pulsetgt=Morph -- Dimension, with ring modulation coming in on a tresillo. Dry below 150 Hz
+BEAT Clave Flange | output=-0.7!, a_engine=Flanger, a_rate=0.3, a_depth=65, a_feedback=70, a_mode=1, b_engine=Chorus, b_rate=0.6, b_depth=40, pulse=100, pulseshape=Clave, pulsediv=1/16, lowkeep=160 -- A flange that opens on the clave
+BEAT Pumping Width | output=-1.0, a_engine=Dimension, a_mode=4, b_engine=Ensemble, b_rate=0.5, b_depth=70, b_mode=1, morph=50, pulse=100, pulseshape=Pump, pulsediv=1/4, lowkeep=150, spread=180 -- Width that breathes with the kick
+BEAT Stutter Phase | a_engine=Phaser, a_rate=0.15, a_depth=85, a_feedback=65, a_mode=4, b_engine=Tremolo, b_sync=1, b_div=1/16, b_depth=90, b_mode=3, pulse=100, pulseshape=Stutter, pulsediv=1/16, pulsetgt=Morph, lowkeep=120 -- Jumps between a phaser and a chopper
+
+BASS Bass Chorus | output=0!, a_rate=0.5, a_depth=60, b_depth=70, b_feedback=30, b_mode=1, spread=120, vintage=15, lowkeep=220 -- 2-voice chorus with everything below 220 Hz dry; B: a slow 4-stage phaser
+BASS Wide Top | a_engine=Dimension, a_mode=4, b_engine=Chorus, b_rate=0.3, b_depth=45, b_mode=3, morph=40, spread=180, lowkeep=300 -- Lows stay in the middle, the top spreads
+BASS Phase Walk | output=1.1, a_engine=Phaser, a_sync=1, a_div=1/1, a_depth=75, a_feedback=55, a_mode=2, b_engine=Phaser, b_rate=0.3, b_depth=60, b_mode=1, lowkeep=160, spread=20 -- A resonant phaser once a bar, above 160 Hz

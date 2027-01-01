@@ -265,7 +265,7 @@ public:
         i.name = "Seaglass";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'v', 'X', 'f');   // == "uid" in plugin.json. Never change.
-        i.version = 1500;
+        i.version = 1600;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -340,38 +340,8 @@ public:
 
         if (numParams() != kNumParams) mpc::log("Seaglass: parameter count mismatch (%d vs %d)", numParams(), (int)kNumParams);
 
-        auto program = [this](const char* name, std::initializer_list<std::pair<int, float>> overrides)
-        {
-            std::vector<float> v((size_t)numParams());
-            for (int i = 0; i < numParams(); ++i) v[(size_t)i] = param(i).def;
-            for (const auto& o : overrides) v[(size_t)o.first] = o.second;
-            addProgram(name, std::move(v));
-        };
-        // Output makes up for the dry signal that a high Mix takes away, so programs sit at about one level.
-        // Everyday reverbs.
-        program("Seaglass", {});
-        program("Rock Pool", {{kSpace, kSpRoom}, {kMix, 32}, {kDecay, 0.9f}, {kPreDelay, 5}, {kTone, 8000}, {kMotion, 25}, {kLowCut, 150}});
-        program("Silver Sheet", {{kSpace, kSpPlate}, {kMix, 35}, {kDecay, 2.2f}, {kPreDelay, 25}, {kTone, 9000}, {kMotion, 30}, {kLowCut, 200}});
-        program("Frosted Shore", {{kMix, 30}, {kDecay, 2.8f}, {kPreDelay, 30}, {kTone, 9500}, {kMotion, 30}, {kLowCut, 180}});
-        program("Wave-Worn", {{kMix, 45}, {kDecay, 12}, {kTone, 2600}, {kLowCut, 70}, {kMotion, 60}, {kPreDelay, 40}, {kOutput, 0.5f}});
-        program("Sea Cave", {{kSpace, kSpCathedral}, {kMix, 45}, {kDecay, 9}, {kPreDelay, 30}, {kTone, 5000}, {kMotion, 35}, {kLowCut, 90}, {kOutput, 0.5f}});
-        // Freeze: hold a chord, or build one with Add.
-        program("Glass Chord", {{kMix, 70}, {kDecay, 6}, {kFade, 400}, {kLive, 60}, {kTone, 7000}, {kMotion, 45}, {kOutput, 2.0f}});
-        program("Endless Shoal", {{kMix, 60}, {kDecay, 20}, {kFade, 1200}, {kTone, 6000}, {kMotion, 45}, {kPreDelay, 10}, {kLive, 30}, {kOutput, 2.0f}});
-        program("Shore Layers", {{kMix, 55}, {kDecay, 10}, {kFade, 900}, {kLive, 100}, {kShimmer, 25}, {kTone, 6500}, {kMotion, 50}, {kOutput, 1.5f}});
-        program("Living Glass", {{kMix, 60}, {kDecay, 8}, {kFade, 600}, {kLive, 60}, {kTone, 6500}, {kTailFx, TailFx::kPhaser}, {kFxAmount, 70}, {kFxRate, 0.12f}, {kOutput, 2.0f}});
-        // Shimmer: an octave, a fifth, a fifth over an octave, an octave down, a few cents (+14).
-        program("Tumbled Light", {{kMix, 45}, {kDecay, 10}, {kTone, 8000}, {kShimmer, 55}, {kMotion, 45}, {kOutput, 0.5f}});
-        program("Moon Pool", {{kMix, 50}, {kDecay, 14}, {kTone, 6500}, {kShimmer, 45}, {kShift, shiftForSemis(7)}, {kMotion, 55}, {kPreDelay, 60}, {kOutput, 1.0f}});
-        program("Bell Buoy", {{kMix, 45}, {kDecay, 9}, {kShimmer, 45}, {kShift, shiftForSemis(19)}, {kTone, 9500}, {kLowCut, 250}, {kPreDelay, 35}, {kOutput, 0.5f}});
-        program("Kelp Shadow", {{kMix, 40}, {kDecay, 9}, {kTone, 3800}, {kShimmer, 40}, {kShift, shiftForSemis(-12)}, {kLowCut, 60}, {kWidth, 85}});
-        program("Drift Glass", {{kMix, 55}, {kDecay, 16}, {kShimmer, 70}, {kShift, 0.075f}, {kTone, 6000}, {kMotion, 30}, {kWidth, 100}, {kOutput, 1.5f}});
-        program("Choir Loft", {{kSpace, kSpCathedral}, {kMix, 50}, {kDecay, 12}, {kShimmer, 40}, {kTone, 6500}, {kLowCut, 180}, {kTailFx, TailFx::kChorus}, {kFxAmount, 60}, {kFxRate, 0.3f}, {kOutput, 1.0f}});
-        // Movement: the tail through a flanger (Living Glass and Choir Loft have the other two).
-        program("Jet Foam", {{kSpace, kSpPlate}, {kMix, 45}, {kDecay, 4}, {kTone, 9000}, {kLowCut, 180}, {kTailFx, TailFx::kFlange}, {kFxAmount, 75}, {kFxRate, 0.15f}, {kOutput, 0.5f}});
-        // Swell: the tail waits for the gaps.
-        program("Cobalt Bloom", {{kMix, 50}, {kDecay, 8}, {kSwell, 85}, {kRise, 2.5f}, {kShimmer, 20}, {kTone, 7500}, {kOutput, 1.5f}});
-        program("Ghost Tide", {{kMix, 60}, {kDecay, 18}, {kSwell, 100}, {kRise, 4.0f}, {kShimmer, 30}, {kTone, 5500}, {kMotion, 55}, {kOutput, 3.0f}});
+        // The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+#include "Bank.inc"
     }
 
     // ----- lifecycle ------------------------------------------------------------------------------

@@ -1,0 +1,62 @@
+# Pressure's presets. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
+tags GLUE = mix
+tags DRUM PUMP = drums
+tags VOICE = pluck
+tags BASS = bass
+tags TONE = mix
+# A bus compressor is a gentle thing: programs may be closer to each other, and to the dry sound, than other effects'.
+subtle 0.5
+tags HAND = mix press dive
+names release = 1/32 1/16t 1/16 1/8t 1/16d 1/8 1/4t 1/8d 1/4 1/2t 1/4d 1/2 1/2d 1bar 2bars
+
+# The first one is what a new Pressure loads with, and what the MPC Sample plays.
+Gentle Glue | output=0!, depth=38, colour=Iron, growl=20, sc_hpf=90 -- The master: Bus, Depth 38, Iron, SC HPF 90 Hz, about 1.5 dB of glue
+
+GLUE Master Warmth | output=0!, depth=28, hull=Valve, growl=28, sc_hpf=80 -- Valve, Depth 28, Tape: rounder and softer
+GLUE Console Punch | output=0!, depth=52, colour=Tube, growl=25, attack=0.802493, tide=Free, release=0.438512, sc_hpf=80 -- Bus with a 25 ms attack, so hits jump out
+GLUE Clear Water | depth=48, hull=Glass, colour=Iron, growl=5, attack=0.35, sc_hpf=60 -- As clean as it goes: just holds things together
+GLUE Mid Side Master | output=-1.1, depth=55, hull=Bus, colour=Tape, growl=25, sc_hpf=110, link=0, stereo=Mid/Side, bloom=25 -- Middle and sides held separately, so the width stays alive
+GLUE Loud And Proud | depth=68, hull=Bus, colour=Tape, growl=42, attack=0.62, sc_hpf=90, bloom=10 -- Pushed hard for a finished, forward mix
+GLUE Parallel Bus | depth=78, hull=Bite, colour=Tape, growl=35, blend=42, sc_hpf=80 -- Heavy compression under the untouched mix
+
+DRUM Drum Smash | output=0!, depth=75, hull=Bite, implode=1, colour=Tube, growl=55, tide=Free, release=0.300177, bloom=30, blend=50, breath=10 -- Bite + Implode, half in parallel
+DRUM Loop Crush | output=0!, depth=85, hull=Bite, implode=1, growl=70, attack=0.599845, tide=Sync, release=1/8, bloom=40, blend=80, breath=25 -- Bite + Implode, Tape, 1/8 release
+DRUM Snap Back | output=0!, depth=60, hull=Bite, colour=Iron, growl=30, attack=0.76113, tide=Free, release=0.340226 -- Bite with an 18 ms attack: hard snap, short body
+DRUM Exploding Room | output=0!, depth=100, hull=Bite, implode=1, growl=45, bloom=70, blend=40, breath=20 -- Depth 100 + Implode, lots of Bloom, 40 % in parallel
+DRUM Dirt Underneath | output=0!, depth=90, hull=Bite, colour=Iron, growl=95, tide=Free, release=0.250021, blend=38 -- Clean drums with a filthy Iron crush under them
+DRUM Dusty Break | output=0!, depth=72, hull=Valve, growl=75, bloom=15, breath=45 -- Valve, Tape, hiss: an old record
+DRUM Slow Hands | output=-1.4, depth=58, hull=Bus, colour=Iron, growl=20, attack=0.9, tide=Free, release=0.3 -- A slow attack lets every hit through, then clamps
+DRUM Flat Iron | output=-1.4, depth=80, hull=Bite, colour=Iron, growl=30, attack=0.18, tide=Free, release=0.22 -- Fast and hard: the hits are pressed flat
+DRUM Room Mic | depth=92, hull=Bite, implode=1, colour=Tape, growl=60, tide=Free, release=0.42, bloom=55, blend=62 -- The crushed room mic behind the kit
+DRUM Snare Spit | depth=66, hull=Bite, colour=Tube, growl=72, attack=0.7, tide=Free, release=0.2, sc_hpf=160 -- Crack and dirt, ignoring the kick
+DRUM Cardboard Kit | output=-1.3, depth=74, hull=Valve, colour=Tape, growl=88, attack=0.3, bloom=5, breath=35 -- Thick, soft and boxy
+
+PUMP Pumping Bus | output=0!, depth=65, growl=30, attack=0.659024, tide=Sync, release=1/4, bloom=45 -- Bus, 1/4 release, sidechain open so the kick drives it
+PUMP Eighth Breather | output=0!, depth=82, growl=40, attack=0.484474, tide=Sync, release=1/8, bloom=80 -- Bus, 1/8 release, deep Bloom
+PUMP Nervous Sixteens | output=0!, depth=80, hull=Bite, colour=Tube, growl=50, tide=Sync, release=1/16, bloom=60, blend=75 -- Bite, Tube, 1/16 release
+PUMP Half Note Swell | output=0!, depth=75, growl=25, attack=0.397198, tide=Sync, release=1/2, bloom=80 -- Bus, 1/2 release, deep Bloom: slow swells
+PUMP Four On The Floor | output=-1.9, depth=78, hull=Bus, colour=Tape, growl=22, attack=0.25, tide=Sync, release=1/4, bloom=65 -- Ducks on the kick and is back by the next one
+PUMP Dotted Breath | output=-1.3, depth=92, hull=Glass, colour=Tape, growl=35, attack=0.12, tide=Sync, release=1/8d, bloom=100 -- Comes back on the dotted eighth: a lilt
+PUMP Bar Swell | output=-1.6, depth=82, hull=Glass, colour=Iron, growl=20, attack=0.2, tide=Sync, release=1bar, bloom=90 -- One long swell a bar
+
+VOICE Vocal Glass | output=0!, depth=50, hull=Glass, colour=Tube, growl=25, sc_hpf=120 -- Glass, Tube, SC HPF 120 Hz
+VOICE Vocal Up Front | output=0!, depth=72, hull=Bite, colour=Tube, attack=0.484474, tide=Free, release=0.415006, blend=60, sc_hpf=130 -- Bite in parallel: every word at the front
+VOICE Soft Hand | output=1.1, depth=55, hull=Valve, colour=Tube, growl=40, attack=0.3, sc_hpf=60, breath=20 -- Gentle levelling for a part that jumps about
+VOICE Close Mic | depth=70, hull=Glass, colour=Tape, growl=30, attack=0.4, tide=Free, release=0.5, bloom=20, breath=25, sc_hpf=130 -- Every small detail pulled forward
+VOICE Pinned Keys | depth=84, hull=Bite, colour=Iron, growl=18, attack=0.3, tide=Free, release=0.55, blend=80 -- Dead level, for pads and stabs that must not move
+
+BASS Bass Grip | output=0!, depth=55, hull=Bite, colour=Iron, growl=45, attack=0.535526, tide=Free, release=0.388356 -- Bite, 3 ms attack, Iron
+BASS Rusty Bass | output=0!, depth=70, hull=Valve, colour=Iron, growl=85 -- Valve, Iron, Growl 85
+BASS Steady Floor | output=1.2, depth=62, hull=Glass, colour=Tape, growl=20, attack=0.5, tide=Free, release=0.48 -- Every note the same size, clean
+BASS Tube Chest | output=1.3, depth=58, hull=Valve, colour=Tube, growl=70, attack=0.6 -- Warm and thick, with harmonics small speakers can play
+
+TONE Warm Valve Tape | output=0!, depth=45, hull=Valve, growl=50, bloom=10, sc_hpf=70, breath=20 -- Valve, Tape, a little hiss: pads, keys, a soft master
+TONE Deep Trench | output=0!, depth=100, hull=Glass, colour=Tube, growl=85, tide=Sync, release=1/2, bloom=60, sc_hpf=60, link=70, stereo=Mid/Side, breath=35 -- Glass at Depth 100, Growl 85, 1/2 release, Mid/Side
+TONE Hot Tape | depth=34, hull=Glass, colour=Tape, growl=100, attack=0.5, breath=15 -- Tape pushed until it softens, with a light hold on the level
+TONE Iron Edge | depth=40, hull=Bus, colour=Iron, growl=100, breath=40 -- Transformer bite with little squeeze
+TONE Blown Tube | depth=48, hull=Valve, colour=Tube, growl=100, blend=75 -- As dirty as the tube goes
+
+HAND Two Bar Plunge | output=0!, depth=30, colour=Iron, growl=20, sc_hpf=80, divetime=2 Bars -- Almost clean until you hold Dive, which sinks over 2 bars
+HAND Crush Depth | output=0!, depth=45, hull=Bite, colour=Tube, growl=40, tide=Sync, release=1/8, bloom=35, blend=70, breath=15 -- Bite, Tube, 1/8 release; Dive drops at once
+HAND Slow Dive | depth=34, hull=Bus, colour=Iron, growl=15, sc_hpf=80, divetime=4 Bars -- Hold Dive: four bars down to the sea bed
+HAND Snap Crush | depth=40, hull=Bite, colour=Tape, growl=30, divetime=Instant, bloom=30 -- Hold Dive: crushed at once, back when you let go

@@ -252,7 +252,7 @@ public:
         i.name = "Plankton";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', '3', 'D', 'd');   // == "uid" in plugin.json. Never change.
-        i.version = 1300;   // 1.3.0.0
+        i.version = 1400;   // 1.4.0.0
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -367,92 +367,8 @@ public:
 
         if (numParams() != kNumParams) mpc::log("Plankton: parameter count mismatch (%d vs %d)", numParams(), (int)kNumParams);
 
-        auto program = [this](const char* name, std::initializer_list<std::pair<int, float>> overrides)
-        {
-            std::vector<float> v((size_t)numParams());
-            for (int i = 0; i < numParams(); ++i) v[(size_t)i] = param(i).def;
-            for (const auto& o : overrides) v[(size_t)o.first] = o.second;
-            addProgram(name, std::move(v));
-        };
-        program("Soft Cloud", {{kTail, 3000}, {kLinger, 1500}, {kSize, 120}, {kDensity, 18}, {kPosition, 150}, {kSpray, 120}, {kShape, 15},
-                               {kSpread, 60}, {kDrift, 25}, {kSmear, 35}, {kTone, -15}, {kMix, 50}});
-        program("Frozen Pad", {{kTail, 6000}, {kLinger, 4000}, {kSize, 320}, {kDensity, 30}, {kPosition, 400}, {kSpray, 600}, {kShape, 0},
-                               {kSpread, 85}, {kDrift, 55}, {kDriftRate, 0.12f}, {kSmear, 70}, {kTone, -20}, {kMix, 75}, {kOutput, 1.5f}});
-        program("Shimmer Dust", {{kTail, 5000}, {kLinger, 2500}, {kSize, 90}, {kDensity, 40}, {kPosition, 120}, {kSpray, 300}, {kPitch, 12},
-                                 {kScatter, 12}, {kSnap, kSnOctave}, {kShape, 10}, {kSpread, 95}, {kDrift, 20},
-                                 {kFeedback, 25}, {kSmear, 55}, {kTone, 15}, {kMix, 45}});
-        program("Reverse Swarm", {{kTail, 3000}, {kLinger, 1500}, {kSize, 180}, {kDensity, 26}, {kPosition, 300}, {kSpray, 500}, {kScatter, 0.3f},
-                                  {kReverse, 100}, {kShape, 25}, {kSpread, 80}, {kDrift, 30}, {kSmear, 25}, {kMix, 55}});
-        program("Rhythmic Grains", {{kLinger, 500}, {kSync, 1}, {kDivision, kDivisionSixteenth}, {kSize, 70}, {kPosition, 250},
-                                    {kSpray, 0}, {kScatter, 12}, {kSnap, kSnOctave}, {kReverse, 25}, {kShape, 75},
-                                    {kSpread, 50}, {kDrift, 15}, {kDriftRate, 0.5f}, {kSmear, 5}, {kMix, 60}, {kOutput, 2}});
-        program("Smear Wash", {{kTail, 8000}, {kLinger, 3000}, {kSize, 300}, {kDensity, 50}, {kPosition, 500}, {kSpray, 800}, {kScatter, 0.2f},
-                               {kShape, 0}, {kSpread, 90}, {kDrift, 40}, {kFeedback, 40}, {kSmear, 100}, {kTone, -30}, {kMix, 65}});
-        program("Glitch Plankton", {{kSize, 14}, {kDensity, 60}, {kPosition, 80}, {kSpray, 900}, {kScatter, 12},
-                                    {kSnap, kSnScale}, {kReverse, 50}, {kShape, 90}, {kSpread, 100}, {kDrift, 0},
-                                    {kSmear, 0}, {kMix, 50}, {kOutput, 1}});
-        program("Deep Sea", {{kTail, 6000}, {kLinger, 3000}, {kSize, 250}, {kDensity, 22}, {kPosition, 350}, {kSpray, 400}, {kPitch, -12},
-                             {kScatter, 7}, {kSnap, kSnFifth}, {kShape, 5}, {kSpread, 70}, {kDrift, 40},
-                             {kFeedback, 20}, {kSmear, 60}, {kTone, -60}, {kMix, 60}, {kOutput, 1.5f}});
-        // Scan
-        program("Slow Motion", {{kScan, 1}, {kScanSpeed, 40}, {kSync, 1}, {kScanLength, 1.4f}, {kDivision, kDivisionSixteenth}, {kSize, 220}, {kPosition, 60},
-                                {kSpray, 10}, {kShape, 0}, {kDrift, 0}, {kSpread, 40}, {kSmear, 20}, {kMix, 80}, {kLinger, 1000}, {kOutput, 2}});
-        program("Crawl", {{kScan, 1}, {kScanSpeed, 10}, {kScanLength, 2.0f}, {kSize, 160}, {kDensity, 40}, {kPosition, 20}, {kSpray, 30},
-                          {kShape, 0}, {kDrift, 0}, {kSpread, 50}, {kSmear, 30}, {kMix, 80}, {kLinger, 3000}, {kTail, 3000}, {kOutput, 1}});
-        program("Rewind", {{kScan, 1}, {kScanSpeed, -100}, {kSync, 1}, {kScanLength, 1.6f}, {kDivision, kDivisionSixteenth}, {kSize, 200}, {kPosition, 20},
-                           {kSpray, 0}, {kReverse, 100}, {kShape, 30}, {kDrift, 0}, {kSpread, 40}, {kSmear, 10}, {kMix, 65}});
-        // Chords
-        program("Open Fifths", {{kChord, 2}, {kOctaves, 1}, {kTail, 5000}, {kLinger, 2500}, {kSize, 200}, {kDensity, 32}, {kSpray, 250}, {kShape, 0},
-                                {kSpread, 90}, {kDrift, 10}, {kSmear, 60}, {kTone, -20}, {kMix, 60}, {kQuality, 1}});
-        program("Minor Haze", {{kChord, 7}, {kTail, 6000}, {kLinger, 3000}, {kSize, 280}, {kDensity, 30}, {kSpray, 300}, {kShape, 0},
-                               {kSpread, 90}, {kDrift, 10}, {kSmear, 70}, {kTone, -25}, {kMix, 60}, {kQuality, 1}});
-        program("Major Haze", {{kChord, 11}, {kTail, 6000}, {kLinger, 3000}, {kSize, 260}, {kDensity, 32}, {kSpray, 300}, {kShape, 0},
-                               {kSpread, 95}, {kDrift, 10}, {kSmear, 65}, {kTone, -10}, {kMix, 60}, {kQuality, 1}});
-        program("Arp Cloud", {{kChord, 7}, {kOrder, 1}, {kOctaves, 1}, {kSync, 1}, {kDivision, kDivisionSixteenth}, {kSize, 170}, {kPosition, 60}, {kSpray, 0},
-                              {kShape, 80}, {kSpread, 70}, {kDrift, 0}, {kSmear, 15}, {kTail, 2500}, {kMix, 65}, {kQuality, 1}, {kOutput, 2}});
-        // Hits
-        program("Bounce", {{kHits, 2}, {kHitGrains, 9}, {kHitLength, 900}, {kCloud, 0}, {kSize, 90}, {kShape, 85}, {kSpread, 70}, {kSmear, 5},
-                           {kDrift, 0}, {kMix, 55}});
-        program("Drum Dust", {{kHits, 1}, {kHitGrains, 14}, {kHitLength, 600}, {kCloud, 0}, {kSize, 45}, {kShape, 80}, {kPitch, 12}, {kScatter, 12},
-                              {kSnap, kSnOctave}, {kSpread, 100}, {kSmear, 20}, {kDrift, 0}, {kMix, 50}, {kQuality, 1}});
-        program("Slow Drip", {{kHits, 3}, {kHitGrains, 7}, {kHitLength, 1600}, {kCloud, 0}, {kSize, 130}, {kShape, 75}, {kScatter, 7}, {kSnap, kSnFifth},
-                              {kSpread, 90}, {kSmear, 35}, {kGlow, 45}, {kGlowTone, 1200}, {kDrift, 0}, {kMix, 55}});
-        // Shuffle
-        program("Loop Shuffle", {{kSync, 1}, {kDivision, kDivisionEighth}, {kShuffle, 40}, {kSpread, 0}, {kDrift, 0}, {kSmear, 0}, {kMix, 100}});
-        program("Slice Chaos", {{kSync, 1}, {kDivision, kDivisionSixteenth}, {kShuffle, 100}, {kReverse, 25}, {kSpread, 50}, {kDrift, 0}, {kSmear, 0}, {kMix, 100}});
-        // Glow
-        program("Fireflies", {{kGlow, 90}, {kGlowTone, 2200}, {kSize, 110}, {kDensity, 26}, {kSpray, 500}, {kShape, 60}, {kSpread, 100}, {kDrift, 25},
-                              {kSmear, 25}, {kTail, 5000}, {kLinger, 2500}, {kMix, 55}});
-        program("Glow Worms", {{kGlow, 75}, {kGlowTone, 550}, {kSize, 300}, {kDensity, 24}, {kSpray, 600}, {kShape, 0}, {kSpread, 90}, {kDrift, 45},
-                               {kSmear, 60}, {kTail, 7000}, {kLinger, 3000}, {kMix, 65}});
-        // Made for the Bloom button
-        program("Rising Tide", {{kBloomTime, 5}, {kBloomRise, 12}, {kSize, 140}, {kDensity, 20}, {kSpray, 100}, {kShape, 10}, {kSmear, 30}, {kDrift, 15},
-                                {kTail, 3000}, {kMix, 35}, {kQuality, 1}});
-        program("Undertow Pull", {{kBloomTime, 3}, {kBloomRise, -12}, {kSize, 180}, {kDensity, 20}, {kSpray, 150}, {kShape, 0}, {kSmear, 45}, {kDrift, 20},
-                                  {kTone, -25}, {kTail, 4000}, {kMix, 40}});
-
-        // Answer
-        program("Call and Answer", {{kAnswer, 2}, {kRepeats, 45}, {kSize, 110}, {kDensity, 40}, {kSpray, 30}, {kShape, 10}, {kDrift, 0}, {kSmear, 35}, {kSpread, 70}, {kMix, 50}, {kOutput, 2.5f}});
-        program("Trading Bars", {{kAnswer, 3}, {kRepeats, 90}, {kTrade, 100}, {kSize, 160}, {kDensity, 34}, {kSpray, 80}, {kShape, 0}, {kDrift, 10}, {kSmear, 50}, {kSpread, 90}, {kMix, 50}, {kOutput, 2.5f}});
-        program("Chopped Reply", {{kAnswer, 2}, {kRepeats, 65}, {kSync, 1}, {kDivision, kDivisionSixteenth}, {kShuffle, 75}, {kReverse, 15}, {kSpread, 60}, {kDrift, 0}, {kSmear, 5}, {kMix, 50}, {kOutput, 2.5f}});
-        program("Ebb Tide", {{kAnswer, 3}, {kGap, 400}, {kRepeats, 50}, {kScan, 1}, {kScanSpeed, -60}, {kReverse, 100}, {kSize, 220}, {kDensity, 30}, {kSpray, 30}, {kShape, 0},
-                              {kDrift, 0}, {kSmear, 55}, {kTone, -15}, {kSpread, 80}, {kMix, 50}, {kOutput, 2.5f}});
-        // In key. All in C: set Key and Scale to your song.
-        program("One Finger", {{kScale, 1}, {kChord, 8}, {kTail, 5000}, {kLinger, 2500}, {kSize, 240}, {kDensity, 36}, {kSpray, 120}, {kShape, 0}, {kSpread, 90}, {kDrift, 0}, {kSmear, 60},
-                                {kMix, 60}, {kQuality, 1}});
-        program("Backing Part", {{kScale, 2}, {kProg, 1}, {kChord, 7}, {kAnswer, 3}, {kRepeats, 97}, {kTrade, 85}, {kSize, 260}, {kDensity, 40}, {kSpray, 150}, {kShape, 0}, {kSpread, 90},
-                                  {kDrift, 0}, {kSmear, 65}, {kTone, -20}, {kMix, 50}, {kQuality, 1}, {kOutput, 2.5f}});
-        program("Arp Changes", {{kScale, 2}, {kProg, 4}, {kChord, 7}, {kOrder, 1}, {kOctaves, 1}, {kSync, 1}, {kDivision, kDivisionSixteenth}, {kSize, 170}, {kPosition, 60}, {kSpray, 0},
-                                 {kShape, 80}, {kSpread, 70}, {kDrift, 0}, {kSmear, 15}, {kTail, 2500}, {kMix, 65}, {kQuality, 1}, {kOutput, 2}});
-        // Tuned Glow
-        program("Riff Machine", {{kGlow, 100}, {kGlowTone, 700}, {kGlowRing, 55}, {kGlowHold, 4}, {kScale, 8}, {kSync, 1}, {kDivision, kDivisionSixteenth}, {kSize, 150}, {kPosition, 60},
-                                  {kSpray, 60}, {kShape, 70}, {kSpread, 80}, {kDrift, 0}, {kSmear, 10}, {kTail, 2000}, {kMix, 60}});
-        program("Glass Harmonica", {{kGlow, 100}, {kGlowTone, 1300}, {kGlowRing, 95}, {kGlowHold, 9}, {kScale, 7}, {kSize, 420}, {kDensity, 24}, {kSpray, 400}, {kShape, 0}, {kSpread, 95},
-                                     {kDrift, 20}, {kSmear, 70}, {kTail, 7000}, {kLinger, 3000}, {kMix, 60}});
-        // Glide
-        program("Octave Diver", {{kGlide, 1}, {kGlideDepth, 12}, {kGlideTime, 2}, {kSize, 90}, {kDensity, 60}, {kSpray, 60}, {kShape, 5}, {kDrift, 0}, {kSmear, 40}, {kTail, 2500}, {kMix, 55}});
-        program("Wandering", {{kGlide, 3}, {kGlideDepth, 12}, {kGlideTime, 2}, {kSize, 140}, {kDensity, 45}, {kSpray, 150}, {kShape, 0}, {kDrift, 10}, {kSmear, 50}, {kSpread, 85},
-                               {kTail, 4000}, {kMix, 55}});
+        // The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+#include "Bank.inc"
 
         buildBaseWindows();
         rebuildWindow(get(kShape) * 0.01f);

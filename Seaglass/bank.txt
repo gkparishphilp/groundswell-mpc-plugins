@@ -1,0 +1,57 @@
+# Seaglass's presets. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
+tags ROOM = drums
+tags HALL SHIM MOVE = pluck
+tags SWELL = gaps
+tags LAYER = pad press freeze
+
+# The first one is what a new Seaglass loads with, and what the MPC Sample plays.
+Seaglass | output=0!  -- The default: a 5 s hall at 35 %.
+
+HALL Wave-Worn | output=0.5!, mix=45, decay=12, predelay=40, tone=2600, lowcut=70, motion=60 -- Long and dark (12 s, Tone 2.6 kHz), lots of motion.
+HALL Sea Cave | output=0.5!, mix=45, decay=9, predelay=30, tone=5000, lowcut=90, motion=35, space=Cathedral -- Cathedral, 9 s: huge, and slow to gather.
+HALL Velvet Hall | mix=34, decay=3.6, predelay=35, tone=4500, lowcut=140, motion=35 -- Warm and medium long: keys and strings
+HALL Late Concert | mix=38, decay=6.5, predelay=70, tone=6000, lowcut=160, motion=30, space=Hall -- The note first, the hall a moment later
+HALL Stone Nave | output=1.5, mix=44, decay=14, predelay=55, tone=3600, lowcut=100, motion=25, space=Cathedral -- A long dark nave
+HALL Thin Air | mix=40, decay=8, predelay=20, tone=13000, lowcut=700, motion=45 -- Only the top of the sound rings on
+HALL Mono Well | output=1.4, mix=40, decay=4.5, predelay=10, tone=2800, lowcut=90, motion=15, width=0, space=Plate -- A narrow, dark tail straight down the middle
+
+ROOM Rock Pool | output=0!, mix=32, decay=0.9, predelay=5, tone=8000, lowcut=150, motion=25, space=Room -- Room, 0.9 s: close walls round a drum kit.
+ROOM Silver Sheet | output=0!, decay=2.2, predelay=25, tone=9000, lowcut=200, motion=30, space=Plate -- Plate, 2.2 s, 25 ms pre-delay: vocals and snares.
+ROOM Frosted Shore | output=0!, mix=30, decay=2.8, predelay=30, tone=9500, lowcut=180, motion=30 -- Short, bright and airy (2.8 s), for drums and vocals.
+ROOM Tight Closet | mix=26, decay=0.5, predelay=0, tone=5000, lowcut=200, motion=10, width=70, space=Room -- Half a second of dark, close walls: glues a dry kit
+ROOM Tiled Bath | mix=36, decay=1.3, predelay=3, tone=14000, lowcut=180, motion=15, space=Room -- Hard, bright tiles
+ROOM Snare Plate | mix=32, decay=1.5, predelay=12, tone=10500, lowcut=420, motion=20, space=Plate -- A short plate with the lows cut, for snares and claps
+ROOM Dark Plate | mix=32, decay=2.8, predelay=18, tone=3200, lowcut=160, motion=35, space=Plate -- A dull plate that sits behind the beat
+ROOM Big Warehouse | mix=34, decay=3.4, predelay=45, tone=4200, lowcut=110, motion=20, space=Cathedral -- A large concrete space, set well back
+
+SHIM Tumbled Light | output=0.5!, mix=45, decay=10, tone=8000, motion=45, shimmer=55 -- Classic octave shimmer (55 %), 10 s.
+SHIM Moon Pool | output=1!, mix=50, decay=14, predelay=60, tone=6500, motion=55, shimmer=45, shift=0.416667 -- Shimmer up a fifth (Shift +7) over a long, wide 14 s tail with 60 ms pre-delay.
+SHIM Bell Buoy | output=0.5!, mix=45, decay=9, predelay=35, tone=9500, lowcut=250, shimmer=45, shift=0.816667 -- Shift +19 st (an octave and a fifth), Shimmer 45 %, bright, Low Cut 250 Hz: bell-like overtones.
+SHIM Kelp Shadow | output=0!, mix=40, decay=9, tone=3800, lowcut=60, width=85, shimmer=40, shift=-0.583333 -- Shimmer an octave down (Shift -12): a dark tail that sinks.
+SHIM Drift Glass | output=1.5!, mix=55, decay=16, tone=6000, motion=30, shimmer=70, shift=0.075 -- Shift +14 ct, Shimmer 70 %, 16 s: the tail slowly rises and smears like a detuned chorus.
+SHIM First Snow | mix=42, decay=7, predelay=40, tone=11000, lowcut=300, motion=35, shimmer=28, shift=0.583333 -- Just a dusting of the octave above
+SHIM Two Octaves Up | mix=40, decay=10, predelay=50, tone=12000, lowcut=350, motion=50, shimmer=42, shift=0.983333 -- A thin glitter two octaves up
+SHIM Amber Fourths | output=1.1, mix=44, decay=10, tone=5000, lowcut=140, motion=40, shimmer=48, shift=0.35 -- Stacked fourths: open and unresolved
+SHIM Abyssal | output=1.7, mix=44, decay=16, tone=2600, lowcut=40, motion=55, shimmer=55, shift=-0.583333, space=Cathedral -- The tail sinks by octaves into the dark
+SHIM Sour Glass | mix=42, decay=9, tone=7000, lowcut=180, motion=60, shimmer=50, shift=-0.075 -- A tail that slides slowly flat
+
+MOVE Choir Loft | output=1!, mix=50, decay=12, tone=6500, lowcut=180, shimmer=40, space=Cathedral, tailfx=Chorus, fxamount=60, fxrate=0.3 -- Cathedral with octave shimmer (40 %) and chorus: a wide, slow choir.
+MOVE Jet Foam | output=0.5!, mix=45, decay=4, tone=9000, lowcut=180, space=Plate, tailfx=Flange, fxamount=75, fxrate=0.15 -- Plate, 4 s, through a slow deep flanger.
+MOVE Chorus Plate | mix=36, decay=3, predelay=15, tone=8000, lowcut=180, space=Plate, tailfx=Chorus, fxamount=70, fxrate=0.6 -- An eighties plate: rich, wide and slightly wobbly
+MOVE Slow Phase Hall | output=1.0, mix=42, decay=8, tone=7000, lowcut=150, tailfx=Phaser, fxamount=80, fxrate=0.06 -- A hall whose colour turns over sixteen seconds
+MOVE Underwater Room | output=1.3, mix=46, decay=2.4, tone=2400, lowcut=80, motion=90, space=Room, tailfx=Phaser, fxamount=85, fxrate=0.9 -- A small dark room that sways
+MOVE Jet Cathedral | output=1.1, mix=42, decay=11, tone=9500, lowcut=260, space=Cathedral, tailfx=Flange, fxamount=65, fxrate=0.05 -- A very slow flange through a huge tail
+
+SWELL Cobalt Bloom | output=1.5!, mix=50, decay=8, tone=7500, shimmer=20, swell=85, rise=2.5 -- Swell 85 %: the tail waits for gaps, with a touch of shimmer.
+SWELL Ghost Tide | output=3!, mix=60, decay=18, tone=5500, motion=55, shimmer=30, swell=100, rise=4 -- Swell 100 % with a slow 4 s rise over an 18 s shimmering tail.
+SWELL After You | output=2.4, mix=46, decay=5, predelay=0, tone=7000, lowcut=160, swell=70, rise=0.6 -- The tail steps back while you play and returns in every gap
+SWELL Breathing Room | output=3.0, mix=50, decay=3, predelay=0, tone=6000, lowcut=120, swell=90, rise=0.3, space=Plate -- Quick to come back, like a pumping plate
+SWELL Slow Dawn | output=3.9, mix=56, decay=20, predelay=0, tone=8000, lowcut=200, swell=95, rise=6, shimmer=35, motion=60 -- A bright tail that takes six seconds to rise
+
+LAYER Glass Chord | output=2!, mix=70, decay=6, motion=45, fade=400, live=60 -- Built for Freeze + Add: 6 s decay, 400 ms Fade, Mix 70 %, Live 60 %.
+LAYER Endless Shoal | output=2!, mix=60, decay=20, predelay=10, tone=6000, motion=45, fade=1200, live=30 -- Ready to freeze: 20 s decay, 1.2 s Fade, Mix 60 %, Live 30 %.
+LAYER Shore Layers | output=1.5!, mix=55, decay=10, tone=6500, motion=50, fade=900, shimmer=25 -- Freeze + Add with the reverb fully live and a touch of shimmer: 10 s, 900 ms Fade, Mix 55 %.
+LAYER Living Glass | output=2!, mix=60, decay=8, tone=6500, fade=600, live=60, tailfx=Phaser, fxamount=70, fxrate=0.12 -- Freeze + Add through a slow phaser, so the held chord keeps moving.
+LAYER Glass Organ | mix=65, decay=10, tone=5500, lowcut=100, motion=20, fade=150, live=70, shimmer=20, tailfx=Chorus, fxamount=45, fxrate=0.8 -- Freeze a chord: a soft, chorused organ
+LAYER Dark Drone | output=2.9, mix=65, decay=24, tone=1900, lowcut=40, motion=65, fade=2500, live=30, shimmer=30, shift=-0.583333 -- Freeze anything: a low, slow drone
+LAYER Silver Thread | output=3.1, mix=52, decay=12, tone=14000, lowcut=800, motion=50, fade=1500, live=80, shimmer=40, shift=0.583333 -- Freeze for a thin bright line above the track

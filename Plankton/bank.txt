@@ -1,0 +1,88 @@
+# Plankton's presets. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
+tags CLOUD CHORD SHIM PITCH = pluck
+tags BEAT SLICE = drums
+tags GLOW = drums
+tags SCAN = pad
+tags REPLY = gaps
+tags HOLD = pad press freeze
+tags RISE = pad press bloom
+
+# The first one is what a new Plankton loads with, and what the MPC Sample plays.
+Soft Cloud | output=0!, size=120, density=18, spray=120, shape=15, drift=25, smear=35, tone=-15, linger=1500, tail=3000 -- 120 ms grains, a little spray and drift, gently smeared: the everyday cloud
+
+CLOUD Smear Wash | output=0!, mix=65, size=300, density=50, position=500, spray=800, scatter=0.2, shape=0, spread=90, drift=40, feedback=40, smear=100, tone=-30, linger=3000, tail=8000 -- Long dense grains, full smear and 40 % feedback: a dark wash
+CLOUD Reverse Swarm | output=0!, mix=55, size=180, density=26, position=300, spray=500, scatter=0.3, reverse=100, shape=25, spread=80, drift=30, linger=1500, tail=3000 -- Every grain backwards, sprayed over half a second
+CLOUD Deep Sea | output=1.5!, mix=60, size=250, density=22, position=350, spray=400, pitch=-12, scatter=7, snap=5th, shape=5, spread=70, drift=40, feedback=20, smear=60, tone=-60, linger=3000, tail=6000 -- An octave down with fifth scatter, dark tone, smear and feedback
+CLOUD Thin Mist | output=-1.1, mix=35, size=60, density=35, position=80, spray=150, shape=25, spread=90, drift=15, smear=30, tone=35, tail=1500, linger=700 -- Light, high and out of the way
+CLOUD Warm Blanket | output=0.1, mix=45, size=350, density=20, position=250, spray=250, shape=0, spread=70, drift=30, smear=60, tone=-45, tail=5000, linger=2500 -- Slow, dark and close
+CLOUD Endless Fog | output=-0.2, mix=55, size=450, density=26, position=800, spray=900, shape=0, spread=100, drift=50, driftrate=0.08, smear=90, tone=-25, feedback=30, tail=10000, linger=6000, quality=Clean -- Ten seconds of fog behind every note
+CLOUD Pollen | output=-0.3, mix=45, size=18, density=90, position=200, spray=700, shape=70, spread=100, drift=40, smear=10, tone=20, tail=3000, linger=1500 -- Hundreds of tiny specks
+
+CHORD Open Fifths | output=0!, mix=60, size=200, density=32, spray=250, shape=0, spread=90, drift=10, smear=60, tone=-20, linger=2500, tail=5000, chord=5th, octaves=2, quality=Clean -- Fifths over two octaves
+CHORD Minor Haze | output=0!, mix=60, size=280, density=30, spray=300, shape=0, spread=90, drift=10, smear=70, tone=-25, linger=3000, tail=6000, chord=Minor 7, quality=Clean -- A minor 7th from every note
+CHORD Major Haze | output=0!, mix=60, size=260, density=32, spray=300, shape=0, spread=95, drift=10, smear=65, tone=-10, linger=3000, tail=6000, chord=Major 9, quality=Clean -- A major 9th from every note
+CHORD Arp Cloud | output=2!, mix=65, size=170, position=60, spray=0, shape=80, spread=70, drift=0, smear=15, sync=1, tail=2500, chord=Minor 7, order=Up, octaves=2, quality=Clean -- A minor 7th running up two octaves in 1/16s
+CHORD One Finger | output=0!, mix=60, size=240, density=36, spray=120, shape=0, spread=90, drift=0, smear=60, linger=2500, tail=5000, chord=Major 7, quality=Clean, scale=Major -- Play single notes in C major, get 7th chords
+CHORD Arp Changes | output=2!, mix=65, size=170, position=60, spray=0, shape=80, spread=70, drift=0, smear=15, sync=1, tail=2500, chord=Minor 7, order=Up, octaves=2, quality=Clean, scale=Minor, prog=1-6-7-1 -- An arpeggio following 1-6-7-1 in C minor
+CHORD Sus Veil | output=-0.0, mix=55, size=260, density=32, spray=300, shape=0, spread=95, drift=10, smear=65, tone=-5, linger=3000, tail=6000, chord=Sus 2, octaves=2, quality=Clean -- Every note becomes an open suspended chord
+CHORD Ninth Choir | output=0.4, mix=55, size=300, density=34, spray=250, shape=0, spread=90, drift=15, smear=75, tone=-30, linger=3000, tail=7000, chord=Minor 9, quality=Clean, scale=Minor -- Dark minor ninths that stay in the key
+CHORD Falling Arp | output=1.3, mix=55, size=130, position=60, spray=0, shape=75, spread=80, drift=0, smear=10, sync=1, division=1/8T, tail=3000, chord=Major 7, order=Down, octaves=2, quality=Clean, scale=Major -- Triplets running down a major seventh
+CHORD Changes In Major | output=-0.1, mix=52, size=260, density=34, spray=200, shape=0, spread=90, drift=5, smear=60, linger=2500, tail=5000, chord=Major, quality=Clean, scale=Major, prog=1-5-6-4, proglen=1 Bar -- The cloud moves through four chords while you hold one note
+
+SHIM Shimmer Dust | output=0!, mix=45, density=40, position=120, spray=300, pitch=12, scatter=12, snap=Oct, shape=10, spread=95, feedback=25, smear=55, tone=15, linger=2500, tail=5000 -- +12 st with octave scatter (unison, +12, +24), feedback and smear: sparkle
+SHIM Octave Halo | mix=42, size=200, density=32, position=200, spray=300, pitch=12, shape=0, spread=90, drift=15, smear=70, feedback=30, tone=5, tail=6000, linger=3000, quality=Clean -- A smooth octave above the note
+SHIM Fifth Dust | output=-0.5, mix=42, size=70, density=45, position=150, spray=350, pitch=12, scatter=7, snap=5th, shape=30, spread=100, smear=40, tone=20, tail=4000, linger=2000, quality=Clean -- Sparkling octaves and fifths
+SHIM Dark Undertone | output=-0.2, mix=45, size=300, density=26, position=250, spray=300, pitch=-12, shape=0, spread=60, drift=20, smear=65, tone=-30, feedback=20, tail=6000, linger=3000, quality=Clean -- An octave below, long and soft
+
+PITCH Octave Diver | output=0!, mix=55, density=60, spray=60, shape=5, drift=0, smear=40, tail=2500, glide=Down -- Down an octave over a bar, and back
+PITCH Wandering | output=0!, mix=55, size=140, density=45, spray=150, shape=0, spread=85, drift=10, smear=50, tail=4000, glide=Mixed -- A new interval every bar
+PITCH Slow Climb | output=-0.3, mix=50, size=140, density=45, spray=80, shape=5, spread=70, drift=0, smear=40, tail=3000, linger=1500, glide=Up, glidedepth=12, glidetime=2 Bars -- Every grain slides up an octave over two bars
+PITCH Detuned Crowd | output=-0.4, mix=50, size=160, density=50, spray=120, scatter=0.4, shape=0, spread=100, drift=30, smear=30, tail=2000, linger=1000 -- A crowd of slightly wrong copies
+PITCH Sinking Fifth | output=-0.3, mix=50, size=180, density=40, spray=60, shape=0, spread=75, drift=0, smear=50, tone=-15, tail=4000, linger=2000, glide=Down, glidedepth=7, glidetime=1 Bar -- Falls a fifth every bar
+
+BEAT Rhythmic Grains | output=2!, mix=60, size=70, position=250, spray=0, scatter=12, snap=Oct, reverse=25, shape=75, spread=50, drift=15, driftrate=0.5, smear=5, sync=1, linger=500 -- Synced 1/16 grains, struck window, octave scatter, a quarter reversed: stutters on the grid
+BEAT Bounce | output=0!, mix=55, shape=85, spread=70, drift=0, smear=5, hits=Bounce, hitgrains=9, hitlen=900, cloud=0 -- Every hit bounces like a dropped ball
+BEAT Drum Dust | output=0!, size=45, pitch=12, scatter=12, snap=Oct, shape=80, spread=100, drift=0, smear=20, hits=Scatter, hitgrains=14, hitlen=600, cloud=0, quality=Clean -- Every hit bursts into sparkles, an octave or two up
+BEAT Slow Drip | output=0!, mix=55, size=130, scatter=7, snap=5th, shape=75, spread=90, drift=0, smear=35, hits=Slow, hitgrains=7, hitlen=1600, cloud=0, glow=45, glowtone=1200 -- Glowing echoes of each hit, further and further apart
+BEAT Glitch Plankton | output=1!, size=14, density=60, position=80, spray=900, scatter=12, snap=Scale, reverse=50, shape=90, spread=100, drift=0, smear=0 -- 14 ms struck grains sprayed over a second, pentatonic scatter, half reversed: lets go at once
+BEAT Dotted Specks | output=1.4, mix=50, size=60, position=200, spray=0, shape=80, spread=70, drift=0, smear=5, sync=1, division=1/8D, linger=800, tail=1000 -- Dotted eighths round the beat
+BEAT Ratchet | output=0.9, mix=50, size=25, position=60, spray=0, shape=90, spread=40, drift=0, smear=0, sync=1, division=1/32, tone=15, linger=250, tail=300 -- A fast mechanical rattle after each hit
+BEAT Wide Scatter | output=-2.5, mix=50, size=70, shape=70, spread=100, drift=0, smear=10, hits=Scatter, hitgrains=20, hitlen=1200, cloud=0, scatter=0.5, spray=60 -- Each hit bursts into twenty pieces
+BEAT Low Bounce | output=-0.4, mix=50, size=120, pitch=-12, shape=80, spread=50, drift=0, smear=5, hits=Bounce, hitgrains=6, hitlen=700, cloud=0, tone=-20, quality=Clean -- A ball an octave down, bouncing to rest
+
+SLICE Loop Shuffle | output=0!, mix=100, spread=0, drift=0, smear=0, sync=1, division=1/8, shuffle=40 -- 1/8 slices, 40 % swapped
+SLICE Slice Chaos | output=0!, mix=100, reverse=25, spread=50, drift=0, smear=0, sync=1, shuffle=100 -- 1/16 slices, all swapped, a quarter reversed
+SLICE Half Shuffle | mix=100, spread=0, drift=0, smear=0, sync=1, division=1/4, shuffle=50 -- Whole beats change places now and then
+SLICE Backwards Pieces | output=-2.4, mix=100, spread=20, drift=0, smear=0, sync=1, division=1/8, shuffle=30, reverse=60 -- More than half of the slices run backwards
+SLICE Ghost Copy | output=-2.0, mix=45, spread=80, drift=0, smear=20, sync=1, division=1/16, shuffle=80, pitch=12, tone=10, quality=Clean -- A shuffled copy an octave up behind the beat
+
+GLOW Fireflies | output=0!, mix=55, size=110, density=26, spray=500, shape=60, spread=100, drift=25, linger=2500, tail=5000, glow=90, glowtone=2200 -- Short, bright, glowing grains
+GLOW Glow Worms | output=0!, mix=65, size=300, density=24, spray=600, shape=0, spread=90, drift=45, smear=60, linger=3000, tail=7000, glow=75, glowtone=550 -- Long, low, glowing grains
+GLOW Riff Machine | output=0!, mix=60, size=150, position=60, spray=60, shape=70, spread=80, drift=0, smear=10, sync=1, tail=2000, glow=100, glowtone=700, scale=Penta Min, glowring=55, glowhold=4 -- Four ringing 1/16s to a note, C minor pentatonic
+GLOW Glass Harmonica | output=0!, mix=60, size=420, density=24, spray=400, shape=0, spread=95, smear=70, linger=3000, tail=7000, glow=100, glowtone=1300, scale=Penta Maj, glowring=95, glowhold=9 -- Long, slow, ringing notes in C major pentatonic
+GLOW Embers | output=0.3, mix=50, size=200, density=22, spray=400, shape=10, spread=80, drift=20, smear=40, tone=-20, linger=2000, tail=4000, glow=85, glowtone=350 -- A low warm ring from every hit
+GLOW Ice Crystals | output=-0.2, mix=50, size=60, density=40, spray=500, shape=50, spread=100, drift=10, smear=20, tone=20, linger=1500, tail=4000, glow=90, glowtone=3800, scale=Penta Maj, glowring=40, glowhold=2 -- High, glassy notes from a pentatonic scale
+GLOW Slow Bells | output=0.1, mix=55, size=300, density=20, spray=200, shape=20, spread=90, drift=5, smear=50, linger=3000, tail=6000, glow=100, glowtone=900, scale=Minor, glowring=80, glowhold=6 -- Long notes picked out of the beat, a few at a time
+
+SCAN Slow Motion | output=2!, mix=80, size=220, position=60, spray=10, shape=0, spread=40, drift=0, smear=20, sync=1, linger=1000, scan=1, scanspeed=40, scanlen=1.4 -- Scan at 40 % over a bar, live: everything in slow motion
+SCAN Crawl | output=1!, mix=80, size=160, density=40, position=20, spray=30, shape=0, spread=50, drift=0, smear=30, linger=3000, tail=3000, scan=1, scanspeed=10 -- Scan at 10 %: made for Freeze or Catch
+SCAN Rewind | output=0!, mix=65, size=200, position=20, spray=0, reverse=100, shape=30, spread=40, drift=0, smear=10, sync=1, scan=1, scanspeed=-100, scanlen=1.6 -- The last bar running backwards
+SCAN Double Time | output=-0.0, mix=75, size=90, density=40, position=20, spray=5, shape=10, spread=30, drift=0, smear=5, sync=0, scan=1, scanspeed=200, scanlen=1 -- The last second again at twice the speed, same pitch
+SCAN Frozen River | output=2.0, mix=62, size=400, density=30, position=50, spray=80, shape=0, spread=90, drift=0, smear=70, linger=4000, tail=5000, scan=1, scanspeed=4, scanlen=3, quality=Clean -- Time almost stops
+SCAN Slow Backwards | output=2.1, mix=65, size=260, density=30, position=30, spray=20, shape=0, spread=60, drift=0, smear=40, linger=1500, tail=2500, scan=1, scanspeed=-35, scanlen=2 -- The last two seconds, backwards and slow
+
+REPLY Call and Answer | output=2.5!, size=110, density=40, spray=30, shape=10, spread=70, drift=0, smear=35, answer=Beat, repeats=45 -- Your phrase comes back on the next beat
+REPLY Trading Bars | output=2.5!, size=160, density=34, shape=0, spread=90, drift=10, smear=50, answer=Bar, repeats=90, trade=100 -- Bar for bar: it fills every gap and stops when you play
+REPLY Chopped Reply | output=2.5!, reverse=15, drift=0, smear=5, sync=1, shuffle=75, answer=Beat, repeats=65 -- Your phrase, cut into 1/16s and rearranged
+REPLY Ebb Tide | output=2.5!, size=220, density=30, spray=30, reverse=100, shape=0, spread=80, drift=0, smear=55, tone=-15, scan=1, scanspeed=-60, answer=Bar, gap=400, repeats=50 -- Your phrase backwards, at 60 % speed
+REPLY Backing Part | output=2.5!, size=260, density=40, spray=150, shape=0, spread=90, drift=0, smear=65, tone=-20, chord=Minor 7, quality=Clean, answer=Bar, repeats=97, trade=85, scale=Minor, prog=1-6-4-5 -- One phrase becomes a C minor 1-6-4-5 that goes on behind you
+REPLY Octave Echo | output=-0.1, size=130, density=40, spray=20, pitch=12, shape=10, spread=80, drift=0, smear=30, answer=Beat, repeats=55, quality=Clean -- Answers each phrase an octave up
+REPLY Dark Answer | output=1.0, size=260, density=34, spray=80, pitch=-12, shape=0, spread=80, drift=0, smear=60, tone=-35, answer=Bar, repeats=60, quality=Clean -- The reply comes back low, on the next bar
+
+HOLD Frozen Pad | output=1.5!, mix=75, size=320, density=30, position=400, spray=600, shape=0, spread=85, drift=55, driftrate=0.12, smear=70, tone=-20, linger=4000, tail=6000 -- Long smooth grains spread wide with lots of spray: freeze a chord and it becomes a pad
+HOLD Glass Drone | output=0.3, mix=75, size=400, density=36, position=300, spray=500, shape=0, spread=100, drift=30, driftrate=0.1, smear=85, tone=10, pitch=12, scatter=12, snap=Oct, linger=4000, tail=7000, quality=Clean -- Freeze a note: a wide, bright drone
+HOLD Grain Motor | output=4.3, mix=70, size=50, position=150, spray=0, shape=70, spread=50, drift=10, smear=5, sync=1, division=1/16, linger=1000, tail=1000 -- Freeze anything: it ticks along in sixteenths
+
+RISE Rising Tide | output=0!, mix=35, size=140, density=20, spray=100, shape=10, drift=15, smear=30, tail=3000, bloomtime=4 Bars, quality=Clean -- Gentle until you hold Bloom: four bars up an octave
+RISE Undertow Pull | output=0!, mix=40, size=180, density=20, spray=150, shape=0, smear=45, tone=-25, tail=4000, bloomrise=-12 -- Hold Bloom to sink an octave over a bar
+RISE Fifth Lift | output=-0.2, mix=40, size=160, density=26, spray=120, shape=5, spread=80, drift=10, smear=40, tail=3500, bloomtime=2 Bars, bloomrise=7, quality=Clean -- Hold Bloom: up a fifth over two bars

@@ -34,6 +34,12 @@ about 1.5 dB of the input level, and **Mix** blends it in, so it is usable on a 
 | A little age on a whole mix | **Mix Patina**, or any program with Wear 20–35 % |
 | Endless decay and renewal | **Lifespan**: generations bounce up and down, the tide steps bar by bar |
 
+## New in 1.3
+
+- **37 programs** (there were 19), in groups. The 19 from before sound exactly the same, but their numbers have moved and
+  their names now start with their group, so a MIDI program change or a note of a number needs checking. Saved songs keep
+  their own settings.
+
 ## New in 1.2
 
 - **Sink**: hold it and the tape wears right out while the motor drags and the pitch sinks; let go and you are back in
@@ -198,27 +204,50 @@ Index order is permanent (projects store it). Meters are written by the plugin a
 
 ## Programs
 
+37 programs, grouped by the word in front of the name: WORN, SAMP (old samplers), RUIN, TAPE, BEAT and HAND (hold Sink). The first has no group: it is what a new Low Tide starts with.
+They are written in `bank.txt`.
+
+<!-- bank -->
 | Program | What it does |
 |---|---|
 | Worn Shores | The default: 6 generations over 2-bar passes, an 8-bar swell, occasional accidents |
-| Dub Of A Dub | 12 generations a bar at a time, Memory 40 % so old passes linger, strong print-through |
-| Eight Bar Erosion | Hi-fi on bar 1, wrecked by bar 8, washed clean on bar 9 (Erode tide plus Restart every 8 passes), light crunch |
-| Lifespan | Generations bounce up and down every bar, the tide climbs in steps, a 1-bar accident pattern |
-| Slow Rust | Wears out over 32 bars and washes back, up to 12 dubs |
-| Mix Patina | Gentle: a little hiss, wear and wobble, no accidents. For a bus or a whole mix |
-| Old Friend | A steady, warm cassette copy: no tide, no accidents |
-| Fourth Copy | Four dubs down and staying there: dull, hissy, a rare dropout |
-| Warped Cassette | Heavy wow and flutter, frequent drags, slips, crinkles and channel cuts on a 2-bar pattern, drifting azimuth |
-| Sour Strings | Deep, slow wow on a dull copy, no accidents: for strings, keys and old samples |
-| Tired Motor | Drags and slips on a 2-bar pattern |
-| Sampler Crunch | Old-sampler grit (Rec Pitch +12, Dirty filters), light tape |
-| Dusty Break | Sampler grit on a fourth copy, with hiss that pumps with the drums |
-| Eight Bit Shells | 8 bits, no filters, very low rate: harsh and bright |
-| Smooth Resample | A dark, clean-filtered resample |
-| Disintegration | Memory 90 %, 16 generations over 4-bar passes: the loop keeps replaying itself and falls apart |
-| Chewed Tape | Accidents all over the 8ths, the same every bar |
-| Clean Until Sunk | Untouched (Wear 0) until you hold Sink |
-| Deep Sink | A little grit; hold Sink and it drops an octave |
+| WORN Dub Of A Dub | 12 generations a bar at a time, Memory 40 % so old passes linger, strong print-through |
+| WORN Eight Bar Erosion | Hi-fi on bar 1, wrecked by bar 8, washed clean on bar 9 (Erode tide plus Restart every 8 passes), light crunch |
+| WORN Lifespan | Generations bounce up and down every bar, the tide climbs in steps, a 1-bar accident pattern |
+| WORN Slow Rust | Wears out over 32 bars and washes back, up to 12 dubs |
+| WORN Mix Patina | Gentle: a little hiss, wear and wobble, no accidents. For a bus or a whole mix |
+| WORN Old Friend | A steady, warm cassette copy: no tide, no accidents |
+| WORN Fourth Copy | Four dubs down and staying there: dull, hissy, a rare dropout |
+| WORN Shelf Copy | A tape that has been played, but looked after |
+| WORN Mixtape | A friend's cassette: dull, hissy and a bit crooked |
+| WORN Car Stereo | One side comes and goes |
+| WORN Bounced Down | Copies on copies with the clean signal still underneath |
+| SAMP Sampler Crunch | Old-sampler grit (Rec Pitch +12, Dirty filters), light tape |
+| SAMP Eight Bit Shells | 8 bits, no filters, very low rate: harsh and bright |
+| SAMP Smooth Resample | A dark, clean-filtered resample |
+| SAMP Twelve Bit Warm | The classic sampler: thick and slightly rough |
+| SAMP Fast Forward | Sampled far too fast to save memory: gritty and aliased |
+| SAMP Toy Memory | A toy keyboard's idea of your loop |
+| RUIN Disintegration | Memory 90 %, 16 generations over 4-bar passes: the loop keeps replaying itself and falls apart |
+| RUIN Chewed Tape | Accidents all over the 8ths, the same every bar |
+| RUIN Lost Reel | Found in a flooded basement |
+| RUIN Rising Water | Clean to ruined and back every four bars |
+| RUIN Dropout City | Holes everywhere, in a two-bar pattern |
+| TAPE Warped Cassette | Heavy wow and flutter, frequent drags, slips, crinkles and channel cuts on a 2-bar pattern, drifting azimuth |
+| TAPE Sour Strings | Deep, slow wow on a dull copy, no accidents: for strings, keys and old samples |
+| TAPE Tired Motor | Drags and slips on a 2-bar pattern |
+| TAPE Slow Reels | A slow, seasick drift in pitch and little else |
+| TAPE Fluttering Pad | Fast, nervous flutter |
+| TAPE Choir On Tape | Blurred, with the last pass still faintly there |
+| BEAT Dusty Break | Sampler grit on a fourth copy, with hiss that pumps with the drums |
+| BEAT Pocket Sampler | Crunchy drums with hiss that breathes with them |
+| BEAT Tape Saturated Kit | Rounded, tucked-in drums |
+| BEAT Skipping Loop | Slips in time, the same ones every bar |
+| HAND Clean Until Sunk | Untouched (Wear 0) until you hold Sink |
+| HAND Deep Sink | A little grit; hold Sink and it drops an octave |
+| HAND Quick Dip | Hold Sink: two semitones down and under |
+| HAND Worn Then Sunk | Already worn; Sink drops it a fifth into murk |
+<!-- /bank -->
 
 ## Tips
 
@@ -259,7 +288,7 @@ Index order is permanent (projects store it). Meters are written by the plugin a
   - Sink drops the pitch as set (3.7 st of 4 a second or two in) and returns to exactly the song; pressing, letting go
     and stabbing at it do not click; from Wear 0 the output is the input again half a second after; a 39 s hold holds up.
 
-  It also renders all 19 programs, 8 bars each at 92 BPM, to `build/low-tide-demo.wav`.
+  It also renders every program, 8 bars each at 92 BPM, to `build/low-tide-demo.wav`.
 - `host_sim test` passes with no failures at 44.1, 48 and 96 kHz. It gives two warnings, both
   understood:
   - The meters are not saved (deliberate).

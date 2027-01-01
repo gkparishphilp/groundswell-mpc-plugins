@@ -2,6 +2,7 @@
 //
 //   mkdir -p tests/build && clang++ -std=c++17 -O2 -I../../framework tests/listentest.cpp -o tests/build/listentest
 //   tests/build/listentest [demo.wav]          (run from plugins/Low Tide)
+#include <cstdlib>
 #include <vector>
 #include <cstdio>
 #include <cmath>
@@ -23,6 +24,18 @@ static long long g_now = 0;
 #include "../src/LowTide.cpp"
 #undef private
 #undef protected
+
+// A program's number, by its name with or without the group in front: the order of bank.txt may change.
+template <class P> static int programNamed(const P& p, const std::string& n)
+{
+    for (size_t i = 0; i < p.programs_.size(); ++i)
+    {
+        const std::string s = p.programs_[i].name;
+        if (s == n || (s.size() > n.size() && s.compare(s.size() - n.size() - 1, std::string::npos, " " + n) == 0)) return (int)i;
+    }
+    std::printf("FAIL  no program called %s\n", n.c_str());
+    std::exit(1);
+}
 
 static const double SR = 44100.0;
 static int failures = 0;
@@ -247,7 +260,7 @@ int main(int argc, char** argv)
     {
         std::vector<float> in = makeLoop(bpm, 3);
         LowTide p; p.prepare(SR, 512);
-        p.setProgram(8); p.set(kOutput, 0);    // Warped Cassette: everything on
+        p.setProgram(programNamed(p, "Warped Cassette")); p.set(kOutput, 0);    // Warped Cassette: everything on
         p.set(kWear, 0); p.set(kMemory, 0); p.reset();
         Render o = render(p, in, bpm, true);
         double md = 0.0; for (size_t i = 0; i < in.size(); ++i) md = std::max(md, (double)std::fabs(o.l[i] - in[i]));
@@ -505,7 +518,7 @@ int main(int argc, char** argv)
         }
         {   // Held far longer than its tape is long.
             const std::vector<float> in = makeLoop(bpm, 20);
-            LowTide p; p.prepare(SR, 512); p.setProgram(p.numPrograms() - 1); p.reset();
+            LowTide p; p.prepare(SR, 512); p.setProgram(programNamed(p, "Deep Sink")); p.reset();
             Render o = drive(p, in, 128, [](double t) { return t >= 1; });
             double pk = 0; bool fin = true; for (float v : o.l) { fin = fin && std::isfinite(v); pk = std::max(pk, (double)std::fabs(v)); }
             const double lv = dB(rms(o.l, (long long)(30 * SR), (long long)(39 * SR)) / rms(in, (long long)(30 * SR), (long long)(39 * SR)));
@@ -517,7 +530,7 @@ int main(int argc, char** argv)
     // ==== 9. CPU, roughly (desktop), the busiest program ====
     {
         std::vector<float> in = makeLoop(bpm, 8);
-        LowTide p; p.prepare(SR, 512); p.setProgram(8); p.set(kCrunch, 80); p.set(kMemory, 50); p.set(kSink, 1); p.reset();
+        LowTide p; p.prepare(SR, 512); p.setProgram(programNamed(p, "Warped Cassette")); p.set(kCrunch, 80); p.set(kMemory, 50); p.set(kSink, 1); p.reset();
         const auto t0 = std::chrono::steady_clock::now();
         render(p, in, bpm, true);
         const double sec = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();

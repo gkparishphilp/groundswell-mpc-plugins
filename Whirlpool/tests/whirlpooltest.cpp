@@ -4,6 +4,7 @@
 //
 //   mkdir -p tests/build && clang++ -std=c++17 -O2 -I../../framework tests/whirlpooltest.cpp -o tests/build/whirlpooltest
 //   tests/build/whirlpooltest [demo.wav]          (run from plugins/Whirlpool; log goes to stdout)
+#include <cstdlib>
 #include <vector>
 #include <cstdio>
 #include <cmath>
@@ -19,6 +20,18 @@
 #include "../src/Whirlpool.cpp"
 #undef private
 #undef protected
+
+// A program's number, by its name with or without the group in front: the order of bank.txt may change.
+template <class P> static int programNamed(const P& p, const std::string& n)
+{
+    for (size_t i = 0; i < p.programs_.size(); ++i)
+    {
+        const std::string s = p.programs_[i].name;
+        if (s == n || (s.size() > n.size() && s.compare(s.size() - n.size() - 1, std::string::npos, " " + n) == 0)) return (int)i;
+    }
+    std::printf("FAIL  no program called %s\n", n.c_str());
+    std::exit(1);
+}
 
 static const double SR = 44100.0;
 static int failures = 0, passes = 0;
@@ -918,7 +931,7 @@ int main(int argc, char** argv)
         {
             const double D = 30;
             const Buf org = renderOrgan(secs(D), chords(0, D, 2.5, prog1), jazz, 0.45f);
-            fresh(p); program(p, 0); p.reset(); Buf l, r;
+            fresh(p); program(p, programNamed(p, "Classic Chorale")); p.reset(); Buf l, r;
             runMono(p, org, l, r, 128, Song(), [&](long long s)
             {
                 const double t = (double)s / SR;
@@ -931,7 +944,7 @@ int main(int argc, char** argv)
         {
             const double D = 12;
             const Buf org = renderOrgan(secs(D), chords(0, D, 1.5, prog2), full, 0.6f);
-            fresh(p); program(p, 10); p.reset(); Buf l, r; runMono(p, org, l, r, 128);
+            fresh(p); program(p, programNamed(p, "Growl Cabinet")); p.reset(); Buf l, r; runMono(p, org, l, r, 128);
             append("Growl Cabinet: Drive 62 %, tremolo", l, r);
         }
         // 3. Sync: drums + organ at 110 BPM, quantised to the bar, Slow/Fast every 2 bars
@@ -940,7 +953,7 @@ int main(int argc, char** argv)
             const double bar = 4 * 60.0 / 110.0, D = 8 * bar;
             Buf mix = renderOrgan(secs(D), chords(0, D, bar, prog1, 0.05), jazz, 0.35f);
             addDrums(mix, 110, 0, D, 0.5f);
-            fresh(p); program(p, 3); p.reset(); Buf l, r;
+            fresh(p); program(p, programNamed(p, "Synced Spin")); p.reset(); Buf l, r;
             runMono(p, mix, l, r, 128, song, [&](long long s) { const double t = (double)s / SR; p.set(W::kSpeed, ((int)((t + 0.4 * bar) / (2 * bar)) % 2) ? 1 : 0); });
             append("Synced Spin: 110 BPM, half note / 1/16, Fast pressed mid-bar lands on the bar", l, r);
         }
@@ -950,7 +963,7 @@ int main(int argc, char** argv)
             const double D = 22;
             Buf pad(secs(D), 0.0f);
             addPad(pad, chords(0, D - 1, 5.3, {{50, 57, 62, 65, 69}, {46, 53, 58, 62, 65}, {43, 50, 55, 58, 62}, {45, 52, 57, 61, 64}}, 0.0), 0.5f);
-            fresh(p); program(p, 4); p.reset(); Buf l, r; runMono(p, pad, l, r, 128, song);
+            fresh(p); program(p, programNamed(p, "Spiral Pad")); p.reset(); Buf l, r; runMono(p, pad, l, r, 128, song);
             append("Spiral Pad: 3:5:7 locked to the bar at 90 BPM, a little Orbit", l, r);
         }
         // 5. Spiral drum loop
@@ -967,7 +980,7 @@ int main(int argc, char** argv)
         {
             const double D = 24;
             const Buf org = renderOrgan(secs(D), chords(0, D, 3, prog2), full, 0.45f);
-            fresh(p); program(p, 5); p.set(W::kMix, 85); p.reset(); Buf l, r;
+            fresh(p); program(p, programNamed(p, "Vortex Shimmer")); p.set(W::kMix, 85); p.reset(); Buf l, r;
             runMono(p, org, l, r, 64, Song(), [&](long long s)
             {
                 const double t = (double)s / SR;
@@ -981,7 +994,7 @@ int main(int argc, char** argv)
             const double D = 22;
             auto expr = [](double t) { const double ph = std::fmod(t, 5.5) / 5.5; return (float)(0.12 + 0.88 * std::pow(std::sin(3.14159 * ph), 2.0)); };
             const Buf org = renderOrgan(secs(D), chords(0, D, 1.375, prog1), gospel, 0.6f, expr);
-            fresh(p); program(p, 2); p.reset(); Buf l, r; runMono(p, org, l, r, 128);
+            fresh(p); program(p, programNamed(p, "Gospel Swell")); p.reset(); Buf l, r; runMono(p, org, l, r, 128);
             append("Gospel Swell (Surge): swells spin the rotors up, the soft parts let them coast", l, r);
         }
         // 8. Submerge: organ sinks and comes back up, then drums underwater
@@ -989,7 +1002,7 @@ int main(int argc, char** argv)
             const double D = 22;
             Buf org = renderOrgan(secs(D), chords(0, D, 2.75, prog2), jazz, 0.45f);
             addDrums(org, 96, 14, 8, 0.4f);
-            fresh(p); program(p, 7); p.reset(); Buf l, r;
+            fresh(p); program(p, programNamed(p, "Submerged Organ")); p.reset(); Buf l, r;
             runMono(p, org, l, r, 128, Song(), [&](long long s)
             {
                 const double t = (double)s / SR;
@@ -1003,7 +1016,7 @@ int main(int argc, char** argv)
             const double bar = 2.4, D = 8 * bar;
             Buf mix(secs(D), 0.0f); addDrums(mix, 100, 0, D, 0.5f);
             addPad(mix, chords(0, D, 2 * bar, {{57, 64, 69, 72}, {53, 60, 65, 69}}, 0.0), 0.3f);
-            fresh(p); program(p, 8); p.reset(); Buf l, r; runMono(p, mix, l, r, 128, song);
+            fresh(p); program(p, programNamed(p, "Orbiting Loop")); p.reset(); Buf l, r; runMono(p, mix, l, r, 128, song);
             append("Orbiting Loop: one circle per bar round the listener", l, r);
         }
 

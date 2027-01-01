@@ -6,6 +6,7 @@
 //
 //   mkdir -p tests/build && clang++ -std=c++17 -O2 -I../../framework -Isrc tests/jellyfishtest.cpp -o tests/build/jellyfishtest
 //   tests/build/jellyfishtest [demo.wav]          (run from plugins/Jellyfish; log goes to stdout)
+#include <cstdlib>
 #include <vector>
 #include <cstdio>
 #include <cmath>
@@ -22,6 +23,18 @@
 #include "../src/Jellyfish.cpp"
 #undef private
 #undef protected
+
+// A program's number, by its name with or without the group in front: the order of bank.txt may change.
+template <class P> static int programNamed(const P& p, const std::string& n)
+{
+    for (size_t i = 0; i < p.programs_.size(); ++i)
+    {
+        const std::string s = p.programs_[i].name;
+        if (s == n || (s.size() > n.size() && s.compare(s.size() - n.size() - 1, std::string::npos, " " + n) == 0)) return (int)i;
+    }
+    std::printf("FAIL  no program called %s\n", n.c_str());
+    std::exit(1);
+}
 
 static const double SR = 44100.0;
 static int failures = 0, passes = 0;
@@ -970,9 +983,9 @@ int main(int argc, char** argv)
         const double bpm = 100.0, secLen = 10.0;
         struct D { int prog; int src; bool morphSweep; };
         // sources: 0 pluck, 1 pad, 2 drums, 3 vocal, 4 pad + drums
-        auto prog = [&](const char* n) { for (size_t i = 0; i < p.programs_.size(); ++i) if (p.programs_[i].name == n) return (int)i; return 0; };
+        auto prog = [&](const char* n) { return programNamed(p, n); };
         const D tour[] = {{prog("Warm Chorus"), 0, false}, {prog("Dimension Wide"), 1, false}, {prog("String Ensemble"), 1, false}, {prog("Jet Flange"), 2, false}, {prog("Through-Zero"), 4, false}, {prog("Barber Pole Up"), 1, false}, {prog("Six-Stage Phase"), 0, false},
-                          {prog("Swirl Phaser"), 1, false}, {prog("Shifter Spiral"), 3, false}, {prog("Tentacle Swarm"), 1, false}, {prog("Pulse Chorus"), 0, false}, {prog("Seasick Vibrato"), 3, false}, {prog("Morph Flange-to-Phase"), 2, true}, {prog("Vintage Wobble"), 0, false}};
+                          {prog("Swirl Phaser"), 1, false}, {prog("Shifter Spiral"), 3, false}, {prog("Tentacle Swarm"), 1, false}, {prog("Pulse Chorus"), 0, false}, {prog("Seasick Vibrato"), 3, false}, {prog("Flange-to-Phase"), 2, true}, {prog("Vintage Wobble"), 0, false}};
         const Buf srcs[5] = {pluckLine(secLen, bpm), padChords(secLen, bpm), drumLoop(secLen, bpm), vocal(secLen),
                              [&] { Buf a = padChords(secLen, bpm), b = drumLoop(secLen, bpm); for (size_t i = 0; i < a.size(); ++i) a[i] = 1.6f * a[i] + 0.6f * b[i]; return a; }()};
         const char* srcName[5] = {"pluck", "pad", "drums", "vocal", "pad + drums"};

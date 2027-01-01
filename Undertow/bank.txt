@@ -1,0 +1,72 @@
+# Undertow's presets. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
+tags SLAP DUB TAPE WIDE WILD = pluck
+tags BEAT = drums
+tags HAND = drums press throw
+names lforate = 8bars 4bars 2bars 1bar 1/2d 1/2 1/4d 1/2t 1/4 1/8d 1/4t 1/8 1/8t 1/16 1/16t 1/32
+names swrate = 16bars 8bars 4bars 2bars 1bar 1/2d 1/2 1/4d 1/4 1/8
+names time = 1/64 1/32t 1/32 1/16t 1/16 1/8t 1/16d 1/8 1/4t 1/8d 1/4 1/2t 1/4d 1/2 1/2d 1/1 2/1
+
+# The first one is what a new Undertow loads with, and what the MPC Sample plays.
+Dub Echo | output=0!, time=1/8d, feedback=60 -- Dotted-eighth ping-pong, darkening repeats
+
+DUB Spring Dub | output=0!, time=1/8d, feedback=60, mix=29, cutoff=2000, space=45, sdecay=2.4, stone=45, drip=70 -- Dub echo into a drippy spring
+DUB Ducked Dub | output=0!, time=1/8d, feedback=72, mix=50, limit=35, cutoff=2200, envspeed=45, duck=75 -- Dub echo that ducks out of the way while you play
+DUB Twin Heads | output=0!, time=1/8d, feedback=62, mix=50, wobble=18, cutoff=4000, reso=25, drive=30, char=Tape, age=45, head2=45, h2pan=55 -- Two tape heads: a dotted eighth and a straight eighth, head 2 to the right
+DUB Reverse Dub | output=0!, div=1/4, time=1/4, wobble=10, cutoff=2500, reso=30, reverse=1 -- Quarter-note repeats played backwards
+DUB Washout | output=0!, div=1/4, time=1/4, feedback=70, mix=49, limit=75, cutoff=3000, reso=25, fxtype=Chorus, fxamount=40, fxrate=20, space=60, sdecay=3, stone=40, drip=60, spos=In Loop -- Chorused repeats smeared by a spring inside the loop
+DUB Orbit Dub | output=0!, time=1/8d, feedback=66, mix=48, wobble=12, cutoff=2600, reso=30, char=Tape, age=40, swirl=100, swdepth=80 -- Dub echo that spirals round your head, 1/8 of a turn per repeat (headphones)
+DUB Steppers | output=0.0, div=1/4, time=1/4, feedback=76, mix=42, limit=45, cutoff=1500, reso=45, drive=40, char=Tape, age=50, duck=35, space=20, sdecay=2.2 -- Straight quarter notes, dark and driven, under a moving bass
+DUB Melodica Hall | output=-1.4, div=1/4D, time=1/4D, feedback=64, mix=36, wobble=22, cutoff=2400, reso=30, char=Tape, age=50, space=70, sdecay=4, stone=35, drip=45 -- Long dotted quarters in a big dark spring
+DUB Siren Tail | output=-1.1, div=1/8D, time=1/8D, feedback=82, mix=36, limit=55, fmode=BP, cutoff=1100, reso=60, drive=35, lfoshape=Sine, lforate=2bars, lfocut=1.6, char=Tape -- A band-pass that rises and falls over two bars of repeats
+
+SLAP Rockabilly | output=-1.3, sync=Free, time=115, feedback=8, mix=36, pingpong=0, wobble=8, cutoff=5500, reso=10, char=Tape, age=30 -- One tape slap at 115 ms, in the middle
+SLAP Thin Doubler | output=-1.2, sync=Free, time=34, feedback=0, mix=42, wobble=35, fmode=Off, drive=8, cross=100 -- A 34 ms double on the other side: widens a mono part
+SLAP Tin Alley | output=-0.1, sync=Free, time=82, feedback=42, mix=34, wobble=4, fmode=BP, cutoff=1500, reso=40, drive=35, fxtype=Downsample, fxamount=25 -- Short, boxy repeats, like a metal walkway
+SLAP Spring Slap | output=-2.5, sync=Free, time=140, feedback=18, mix=34, pingpong=0, cutoff=4200, reso=15, char=Tape, age=35, space=55, sdecay=1.4, stone=60, drip=75 -- A surf slap into a dripping spring
+
+TAPE Tape Echo | output=0!, time=1/8d, feedback=65, mix=40, wobble=20, cutoff=5000, reso=20, drive=30, char=Tape, age=45, noise=26, glide=220 -- Dotted-eighth tape echo, darkening and wobbling
+TAPE Lo-Fi Tape | output=0!, time=1/8d, mix=50, wobble=45, cutoff=2500, reso=15, drive=35, fxtype=Downsample, fxamount=35, fxrate=60, char=Tape, age=75, noise=48, glide=260 -- Heavy wobble and downsampling on worn tape
+TAPE Seasick Tape | output=0!, div=1/4, time=1/4, feedback=60, mix=41, wobble=30, cutoff=3500, reso=20, drive=30, fxtype=Downsample, fxamount=20, fxrate=40, lfoshape=Drift, lforate=2bars, lfospread=120, lfopitch=0.08, lfotime=40, char=Tape, age=55, noise=34, ntype=Air, glide=520 -- Drifting pitch and time, light downsampling
+TAPE Slow Tide | output=0!, div=1/2T, time=1/2t, feedback=70, mix=39, wobble=20, limit=35, cutoff=2600, reso=30, drive=28, char=Tape, age=55, noise=22, glide=900 -- A 900 ms glide: move the delay time and the repeats take a second to get there, warping on the way
+TAPE Dusty 45 | output=0!, time=1/8d, feedback=66, mix=39, wobble=22, limit=35, cutoff=3200, reso=25, drive=30, char=Tape, age=60, noise=55, ntype=Crackle, glide=300 -- Worn tape with vinyl crackle echoing along with the repeats
+TAPE Bucket Brigade | output=0!, div=1/4, time=1/4, feedback=70, mix=34, wobble=10, limit=35, fmode=Off, drive=40, char=BBD, noise=30 -- Quarter-note analog-style repeats, no filter: the BBD does the darkening
+TAPE Bad Ground | output=0!, div=1/4T, time=1/4t, feedback=72, mix=37, wobble=16, limit=40, cutoff=2000, reso=40, drive=35, char=Tape, age=85, noise=46, ntype=Hum -- Worn gear with 60 Hz mains buzzing in the loop (turn Age down for a cleaner drone)
+TAPE Rain on the Roof | output=0!, div=1/4, time=1/4, feedback=72, mix=28, wobble=12, limit=35, cutoff=2400, reso=30, lforate=4bars, noise=42, ntype=Rain, lfonoise=45 -- A shower of fine noise behind the echoes, swelling on a four-bar LFO
+TAPE Four Track | output=0.0, div=1/8, time=1/8, feedback=45, mix=32, wobble=28, cutoff=3800, reso=12, drive=45, char=Tape, age=65, noise=20 -- Eighth notes off a worn home recorder
+TAPE Cold BBD | output=0.0, div=1/8D, time=1/8D, feedback=58, mix=34, wobble=6, fmode=LP, cutoff=2800, reso=10, drive=15, char=BBD, age=70, fxtype=Chorus, fxamount=25, fxrate=20 -- Dull, slightly chorused analogue repeats
+TAPE Night Radio | output=0.0, div=1/4, time=1/4, feedback=62, mix=34, wobble=18, fmode=BP, cutoff=1300, reso=25, drive=40, char=Tape, age=70, noise=38, ntype=Air, lforate=4bars, lfonoise=40 -- Narrow repeats with air drifting in and out behind them
+
+WIDE Half Crossed | output=0!, time=1/8d, feedback=66, mix=39, wobble=14, cutoff=3400, reso=28, char=Tape, age=40, noise=18, cross=55 -- Cross at 55%, so the repeats lean across the stereo instead of snapping side to side
+WIDE Slow Halo | output=0!, div=1/4, time=1/4, feedback=70, mix=23, wobble=10, cutoff=3800, reso=25, drive=20, fxtype=Chorus, fxamount=30, fxrate=15, space=35, sdecay=2.6, stone=45, drip=60, swirl=100, swmode=Free, swrate=0.12, swwidth=60 -- Chorused quarter notes circling slowly (about 8 s a turn) in a still spring room
+WIDE Chorus Wash | output=0!, div=1/4, time=1/4, feedback=65, mix=30, wobble=25, cutoff=4000, reso=20, drive=15, fxtype=Chorus, fxamount=60, fxrate=25 -- Quarter-note repeats that widen and smear
+WIDE Flange Spiral | output=0!, div=1/4T, time=1/4t, feedback=80, mix=27, wobble=10, limit=40, cutoff=6000, reso=40, drive=20, fxtype=Flanger, fxamount=70, fxrate=20 -- Repeats spiral into a jet flange
+WIDE Breathing Flange | output=0!, div=1/4T, time=1/4t, feedback=75, mix=24, wobble=10, limit=40, cutoff=6000, drive=20, fxtype=Flanger, fxamount=35, fxrate=15, lfoshape=Triangle, lforate=2bars, lfofx=55 -- Flanger depth swelling over 2 bars
+WIDE Phase Garden | output=-0.0, div=1/4, time=1/4, feedback=68, mix=34, cutoff=4500, reso=15, fxtype=Phaser, fxamount=65, fxrate=18, lforate=4bars, lfofx=40, wobble=12 -- Each repeat is phased a little more than the last
+WIDE Satellite | output=-0.5, div=1/8D, time=1/8D, feedback=72, mix=34, cutoff=5000, reso=12, swirl=100, swmode=Sync, swrate=4bars, swwidth=40, swdepth=85, space=25 -- Repeats on a four-bar orbit round your head (headphones)
+WIDE Tape Curtain | output=0.0, div=1/2, time=1/2, feedback=60, mix=38, wobble=32, cutoff=3000, reso=10, char=Tape, age=45, head2=65, hratio=3/4, h2pan=80, fxtype=Chorus, fxamount=35, fxrate=15, space=30 -- Half notes on two heads, wide apart, softly chorused
+
+WILD Octave Climb | output=0!, div=1/4, time=1/4, feedback=70, mix=22, wobble=5, limit=40, cutoff=7000, reso=15, drive=15, pitch=0.5, pmix=50 -- Each repeat adds an octave above (50% Pitch Mix)
+WILD Down the Well | output=0!, time=1/8d, feedback=72, wobble=10, limit=40, cutoff=3000, reso=25, drive=30, pitch=-0.5 -- Each repeat drops an octave
+WILD Backwards Fifths | output=0!, div=1/4D, time=1/4d, feedback=65, mix=25, wobble=10, limit=40, cutoff=5000, reso=20, drive=20, fxtype=Chorus, fxamount=40, fxrate=20, pitch=0.291667, pmix=60, reverse=1 -- Reverse with a fifth stacked on each repeat and a touch of chorus
+WILD Spiral Staircase | output=0!, div=1/4, time=1/4, feedback=70, mix=24, wobble=5, limit=40, cutoff=7000, reso=15, drive=15, pitch=0.5, pmix=50, swirl=100, swrate=1/2d, swdir=Counter, swdepth=75 -- Every repeat an octave up and a sixth of a turn round, counter-clockwise
+WILD Barber Pole | output=0!, div=1/8, time=1/8, feedback=85, mix=22, wobble=0, limit=19, fmode=Off, drive=20, pmode=Hz, pitch=0.292402 -- +25 Hz frequency shift at high feedback: endlessly rising
+WILD Siren Sweep | output=0!, div=1/8, time=1/8, feedback=68, mix=38, wobble=10, limit=60, fmode=BP, cutoff=1200, reso=75, drive=40 -- Ringing band-pass repeats that decay slowly: sweep Cutoff
+WILD Self-Oscillation | output=0!, div=1/4D, time=1/4d, feedback=110, mix=22, wobble=20, limit=40, fmode=BP, cutoff=800, reso=92, drive=55 -- 110% feedback into a ringing band-pass: play Cutoff like an instrument
+WILD Ring Machine | output=-0.6, div=1/8, time=1/8, feedback=66, mix=26, cutoff=5000, fxtype=Ring Mod, fxamount=55, fxrate=35, drive=25, limit=45 -- Every repeat rings a little further from the note
+WILD Octave Cellar | output=0.0, div=1/4, time=1/4, feedback=66, mix=30, cutoff=2200, reso=30, pitch=-0.5, pmix=45, drive=35, space=40, sdecay=3.5, stone=30, spos=In Loop -- Repeats that sink by octaves into a spring
+WILD Reverse Halo | output=-0.6, div=1/2, time=1/2, feedback=58, mix=36, reverse=1, cutoff=6000, reso=10, pitch=0.5, pmix=35, fxtype=Chorus, fxamount=40, fxrate=12, space=45, sdecay=3.5 -- Backwards half notes with a shimmer of the octave above
+WILD Fourths Ladder | output=0.0, div=1/8D, time=1/8D, feedback=64, mix=26, pitch=0.208333, pmix=70, cutoff=6500, reso=10, duck=25 -- Each repeat is a fourth higher, for single notes
+
+BEAT Triplet Machine | output=0!, div=1/4, time=1/4, feedback=68, mix=37, pingpong=0, wobble=12, limit=35, cutoff=3000, reso=30, drive=35, char=Tape, age=60, head2=55, hratio=1/3, h2pan=-60 -- A quarter note against its triplet, heads spread across the stereo
+BEAT Auto-Wah Echo | output=0!, time=1/8d, feedback=62, mix=50, wobble=10, limit=43, fmode=BP, cutoff=500, reso=70, drive=30, envcut=3, envspeed=15 -- Ringing band-pass that opens the harder you play
+BEAT Sample & Hold | output=0!, div=1/8, time=1/8, feedback=65, mix=49, wobble=5, limit=52, fmode=BP, cutoff=900, reso=65, drive=30, lfoshape=Random, lforate=1/16, lfocut=2.5 -- Random filter steps every 1/16, different on each side
+BEAT Crushed Repeats | output=0!, div=1/16D, time=1/16d, feedback=70, mix=30, wobble=5, limit=40, fmode=HP, cutoff=300, reso=30, drive=30, fxtype=Bitcrush, fxamount=65, fxrate=40 -- High-passed, bit-crushed dotted-sixteenths
+BEAT Sixteenth Ghosts | output=0.0, div=1/16, time=1/16, feedback=35, mix=28, fmode=HP, cutoff=900, reso=20, wobble=4, limit=20, duck=30 -- Light sixteenths in the gaps of a beat
+BEAT Three Over Four | output=0.0, div=1/8T, time=1/8T, feedback=62, mix=32, cutoff=3200, reso=25, drive=30, head2=45, hratio=3/2, h2pan=-60, char=Tape, age=35 -- Triplets and straight eighths at once
+BEAT Hat Scatter | output=0.0, div=1/32, time=1/32, feedback=72, mix=24, fmode=HP, cutoff=2500, reso=30, lfoshape=Random, lforate=1/8, lfocut=1.4, lfospread=180, wobble=0 -- Fast high repeats whose tone jumps about
+BEAT Gated Fuzz Room | output=0.0, div=1/16D, time=1/16D, feedback=55, mix=24, cutoff=2600, fxtype=Fuzz, fxamount=45, drive=45, duck=45, limit=45 -- Fuzzy dotted sixteenths that duck under the hits
+
+HAND Dub Throws | output=0!, time=1/8d, feedback=78, mix=50, wobble=18, limit=54, cutoff=2800, drive=35, duck=25, space=28, sdecay=2.4, stone=45, drip=60, char=Tape, age=40, send=Throws -- Silent until you hold Throw, then a long tape-and-spring tail that tucks under the track
+HAND Spring Throws | div=1/4, time=1/4, feedback=72, mix=48, cutoff=2600, reso=30, drive=30, char=Tape, age=40, space=65, sdecay=3.5, drip=75, send=Throws -- Hold Throw: a quarter-note tail drenched in spring
+HAND Octave Throws | output=0.0, div=1/8D, time=1/8D, feedback=76, mix=42, cutoff=6000, reso=10, pitch=0.5, pmix=45, send=Throws, space=25 -- Hold Throw: what you catch climbs away by octaves
+HAND Crushed Throws | output=0.0, div=1/16, time=1/16, feedback=82, mix=40, fmode=BP, cutoff=1600, reso=45, drive=40, fxtype=Bitcrush, fxamount=60, fxrate=45, send=Throws, limit=45 -- Hold Throw: a rattling crushed sixteenth

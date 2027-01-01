@@ -578,7 +578,7 @@ private:
         info.name         = "Wipeout";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1200;           // 1.2.0.0
+        info.version      = 1300;           // 1.3.0.0
         info.isInstrument = false;
         info.numInputs    = 2;
         info.numOutputs   = 2;
@@ -609,116 +609,10 @@ private:
         programScenes_.push_back(bank);
     }
 
-    void sceneProgram(const char* name, Changes a, Changes b, Changes c, Changes d)
-    {
-        std::vector<float> v;
-        for (int i = 0; i < kNumParams; ++i) v.push_back(param(i).def);
-        for (const auto& ch : a) v[(size_t)ch.first] = ch.second;
-        addSceneProgram(name, v, b, c, d);
-    }
-
     void addPrograms()
     {
-        // Programs: scene A first, then what B, C and D change. A program starts on A.
-        // The 1.0 programs are written as rows (every control after Pattern at its default); the 1.2 ones name what they set.
-        // Bar Fills must stay first: its scenes are what a new instance and a 1.0 song get.
-        //                                 Out Chnc Slc Len  Mix  Rev Half Tape Gate Vary Roll Dcy Hold Grid Off Smth Pat
-
-        // fills
-        addSceneProgram("Bar Fills",    {0,  50,  4,  1,  100,  0,   0,   0,   0,   0,   0,   0,  0,   2,  12, 3,   0},
-            {{kLength, 2}, {kRoll, 50}, {kOffset, 8}},                                     // B: half-bar fill from beat 3, rolling
-            {{kChance, 80}, {kSlice, 2}, {kLength, 2}, {kRoll, 100}, {kGrid, 3}, {kOffset, 24}},   // C: a roll-up every 2 bars
-            {{kChance, 100}, {kLength, 2}, {kTape, 100}, {kGrid, 4}, {kOffset, 56}});      // D: tape stop at the end of 4 bars
-        addSceneProgram("Snare Rolls",  {0,  70,  2,  1,  100,  0,   0,   0,   0,   0,   100, 0,  0,   2,  12, 3,   0},
-            {{kLength, 2}, {kOffset, 8}},                                                  // B: half-bar roll
-            {{kChance, 100}, {kLength, 3}, {kGrid, 3}, {kOffset, 16}},                     // C: a bar of roll every 2 bars
-            {{kChance, 100}, {kLength, 3}, {kDecay, 30}, {kGrid, 4}, {kOffset, 48}});      // D: bar 4 of every 4 rolls
-        sceneProgram("Bouncing Ball", {{kChance, 100}, {kSlice, 2}, {kLength, 2}, {kGrid, 3}, {kOffset, 24}, {kRush, 80}, {kDecay, 12}},
-            {{kLength, 3}, {kOffset, 16}, {kSlice, 0}},  // B: a whole bar of it
-            {{kRush, -80}},  // C: it slows down instead
-            {{kClimb, 2}, {kRush, 60}});  // D: bouncing upwards
-        sceneProgram("Falling Fill", {{kChance, 100}, {kSlice, 4}, {kLength, 2}, {kGrid, 3}, {kOffset, 24}, {kClimb, -2}, {kSweep, -45}},
-            {{kSlice, 2}, {kClimb, -5}},  // B: bigger steps
-            {{kLength, 3}, {kOffset, 16}, {kClimb, -1}},  // C: a bar, a semitone at a time
-            {{kClimb, 2}, {kSweep, 0}});  // D: up instead
-
-        // breaks
-        addSceneProgram("Tape Breaks",  {0,  45,  4,  2,  100,  0,   0,   80,  0,   0,   0,   0,  0,   2,  8,  3,   0},
-            {{kTape, 40}, {kRoll, 40}},                                                    // B: tape stops and rolls
-            {{kChance, 70}, {kLength, 3}, {kGrid, 3}, {kOffset, 16}},                      // C: a whole-bar stop on bar 2
-            {{kChance, 100}, {kTape, 100}, {kLength, 4}, {kGrid, 5}, {kOffset, 96}});      // D: a 2-bar stop ending 8 bars
-        sceneProgram("Breakbeat Chop", {{kChance, 100}, {kSlice, 2}, {kLength, 3}, {kGrid, 3}, {kOffset, 16}, {kShuffle, 100}},
-            {{kSlice, 4}},  // B: smaller pieces
-            {{kGrid, 2}, {kOffset, 8}, {kLength, 2}},  // C: the second half of every bar
-            {{kLength, 4}, {kGrid, 2}, {kOffset, 0}, {kReverse, 20}});  // D: all the time, some of it backwards
-        sceneProgram("Jungle Edits", {{kChance, 80}, {kSlice, 4}, {kLength, 2}, {kGrid, 1}, {kOffset, 0}, {kShuffle, 80}, {kRoll, 35}, {kReverse, 15}},
-            {{kChance, 50}},  // B: more of the break left alone
-            {{kSlice, 2}, {kRush, 60}, {kRoll, 0}},  // C: pieces that speed up
-            {{kHalf, 40}, {kShuffle, 100}, {kClimb, 3}});  // D: some of it an octave down
-        sceneProgram("Turntable", {{kChance, 70}, {kSlice, 4}, {kLength, 1}, {kGrid, 2}, {kOffset, 12}, {kScratch, 100}},
-            {{kSlice, 2}},  // B: slower hands
-            {{kLength, 2}, {kOffset, 8}},  // C: half a bar, with a spin-back
-            {{kChance, 50}, {kGrid, 0}, {kOffset, 0}, {kVary, 60}, {kLength, 0}});  // D: little scratches anywhere
-        sceneProgram("Rewind", {{kChance, 100}, {kSlice, 4}, {kLength, 2}, {kGrid, 4}, {kOffset, 56}, {kScratch, 100}},
-            {{kLength, 3}, {kOffset, 48}},  // B: a bar
-            {{kGrid, 5}, {kOffset, 112}, {kLength, 3}, {kSlice, 2}},  // C: bar 8 of every 8
-            {{kGrid, 3}, {kOffset, 24}});  // D: every 2 bars
-
-        // transitions
-        addSceneProgram("Transitions",  {0,  100, 2,  4,  100,  0,   0,   0,   0,   0,   100, 0,  0,   5,  96, 3,   0},
-            {{kLength, 3}, {kOffset, 112}},                                                // B: a 1-bar roll on bar 8
-            {{kLength, 3}, {kOffset, 112}, {kRoll, 0}, {kTape, 100}},                      // C: a 1-bar tape stop on bar 8
-            {{kLength, 5}, {kOffset, 64}});                                                // D: a 4-bar build from bar 5
-        sceneProgram("Riser", {{kChance, 100}, {kSlice, 2}, {kLength, 4}, {kGrid, 5}, {kOffset, 96}, {kRoll, 100}, {kClimb, 0.5}, {kSweep, 70}, {kSweepType, 1}},
-            {{kLength, 3}, {kOffset, 112}, {kClimb, 1}},  // B: one bar
-            {{kLength, 5}, {kOffset, 64}, {kClimb, 0.25}},  // C: four bars
-            {{kRoll, 0}, {kRush, 100}, {kSlice, 0}});  // D: speeding up smoothly
-        sceneProgram("Under Water", {{kChance, 100}, {kLength, 4}, {kSlice, 2}, {kGrid, 5}, {kOffset, 96}, {kSweep, -65}, {kShuffle, 100}},
-            {{kLength, 3}, {kOffset, 112}, {kShuffle, 0}, {kTape, 100}, {kSweep, -40}},  // B: a dark tape stop
-            {{kShuffle, 0}, {kSlice, 0}, {kClimb, -1}},  // C: sinking repeats
-            {{kSweep, 65}});  // D: coming up for air
-        sceneProgram("Build And Drop", {{kChance, 100}, {kSlice, 0}, {kLength, 4}, {kGrid, 5}, {kOffset, 96}, {kRush, 90}, {kSweep, 55}, {kSweepType, 1}},
-            {{kLength, 3}, {kOffset, 112}},  // B: shorter
-            {{kSlice, 2}, {kRush, 0}, {kRoll, 100}, {kSweep, 75}},  // C: as a roll
-            {{kLength, 2}, {kOffset, 120}, {kTape, 100}, {kSweep, 0}, {kRush, 0}});  // D: the last half bar stops
-
-        // textures
-        addSceneProgram("Trance Gate",  {0,  50,  5,  2,  100,  0,   0,   0,   100, 0,   30,  0,  0,   1,  4,  2,   0},
-            {{kChance, 100}, {kRoll, 0}},                                                  // B: gate all the time
-            {{kSlice, 6}, {kRoll, 60}},                                                    // C: faster chops
-            {{kChance, 100}, {kGate, 0}, {kTape, 100}, {kGrid, 4}, {kOffset, 56}});        // D: breakdown tape stop
-        sceneProgram("Opening Gate", {{kChance, 100}, {kSlice, 4}, {kLength, 3}, {kGrid, 2}, {kOffset, 0}, {kGate, 100}, {kSweep, 60}},
-            {{kSlice, 2}},  // B: slower
-            {{kLength, 4}, {kGrid, 3}, {kRush, 50}},  // C: two bars, faster and faster
-            {{kSweep, -60}});  // D: closing
-        addSceneProgram("Reverse Wash", {0,  40,  2,  1,  80,   80,  30,  0,   0,   20,  0,   30, 0,   1,  0,  6,   0},
-            {{kChance, 70}},                                                               // B: more often
-            {{kReverse, 100}, {kHalf, 70}},                                                // C: all backwards, mostly low
-            {{kLength, 2}, {kDecay, 60}, {kMix, 60}});                                     // D: long, fading tails
-        sceneProgram("Half Time", {{kChance, 100}, {kSlice, 0}, {kLength, 3}, {kGrid, 2}, {kOffset, 0}, {kShuffle, 100}, {kHalf, 100}},
-            {{kSlice, 2}},  // B: smaller pieces
-            {{kGrid, 3}, {kOffset, 16}, {kHalf, 50}},  // C: every other bar
-            {{kSweep, -35}, {kReverse, 30}});  // D: darker, some backwards
-
-        // glitches
-        addSceneProgram("Glitch Storm", {0,  60,  6,  0,  100,  40,  25,  0,   20,  60,  0,   0,  0,   0,  0,  2,   0},
-            {{kChance, 30}, {kVary, 30}},                                                  // B: sparser
-            {{kChance, 90}, {kReverse, 60}, {kDecay, 40}},                                 // C: nearly constant
-            {{kSlice, 5}, {kHalf, 50}, {kRoll, 60}, {kMix, 80}});                          // D: triplets, lower, rolling
-        sceneProgram("Full Mangle", {{kChance, 75}, {kSlice, 4}, {kLength, 1}, {kGrid, 0}, {kOffset, 0}, {kShuffle, 30}, {kScratch, 25}, {kTape, 10}, {kGate, 15}, {kReverse, 30}, {kVary, 50}, {kRoll, 25}},
-            {{kChance, 40}},  // B: less of it
-            {{kClimb, 3}, {kRush, 50}},  // C: and everything climbs
-            {{kClimb, -4}, {kSweep, -40}, {kHalf, 30}});  // D: and everything sinks
-
-        // played by hand: Chance is 0, the buttons do it all
-        addSceneProgram("Hold To Play", {0,  0,   4,  1,  100,  25,  0,   0,   0,   0,   0,   0,  0,   2,  0,  3,   0},
-            {{kSlice, 2}},                                                                 // B: 1/8 repeats
-            {{kSlice, 6}, {kReverse, 50}},                                                 // C: 1/32 buzz
-            {{kSlice, 3}, {kDecay, 40}});                                                  // D: 1/8T, fading
-        sceneProgram("Button Deck", {{kChance, 0}, {kSlice, 4}, {kLength, 3}, {kStopTime, 1}},
-            {{kSlice, 2}, {kClimb, 1}, {kSweep, 50}, {kSweepType, 1}},  // B: Stutter climbs and thins out over a bar
-            {{kSlice, 0}, {kRush, 100}},  // C: Stutter speeds up
-            {{kSlice, 2}, {kClimb, -2}, {kSweep, -50}, {kDecay, 5}});  // D: Stutter sinks
+        // The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+#include "Bank.inc"
     }
 
     void loadBank(const SceneBank& bank)

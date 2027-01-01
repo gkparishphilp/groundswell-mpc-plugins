@@ -1,0 +1,76 @@
+// Generated from bank.txt by tools/bank.py. Do not edit: change bank.txt and run it again.
+// Included inside addPrograms(). Each program starts from the parameters' defaults; a number is a parameter's index.
+{
+    const auto bank = [this](const char* name, std::initializer_list<std::pair<int, float>> changes)
+    {
+        std::vector<float> v;
+        for (int i = 0; i < numParams(); ++i) v.push_back(param(i).def);
+        for (const auto& c : changes) v[(size_t)c.first] = c.second;
+        addProgram(name, std::move(v));
+    };
+    bank("Slow Orbit", {{0, 0.f}});
+    bank("ORBIT Halo", {{0, 1.5f}, {3, 1.8f}, {4, 30.f}, {9, 30.f}, {10, 55.f}, {14, 0.153846f}, {18, 15.f}, {20, 120.f}});
+    bank("ORBIT Hall Orbit", {{0, 0.f}, {3, 2.f}, {9, 35.f}, {14, 0.153846f}, {20, 80.f}, {65, 2.f}, {66, 70.f}});
+    bank("ORBIT Speaker Orbit", {{0, 0.f}, {3, 1.2f}, {6, 40.f}, {9, 15.f}, {64, 1.f}});
+    bank("ORBIT Formation A", {{0, 0.f}});
+    bank("ORBIT Formation B", {{0, 0.f}, {19, 120.f}});
+    bank("ORBIT Formation C", {{0, 0.f}, {19, 240.f}});
+    bank("ORBIT Lazy Eight Bars", {{3, 1.3f}, {5, 40.f}, {9, 25.f}, {14, 0.0769231f}, {17, 20.f}, {20, 150.f}});
+    bank("ORBIT Counter Clock", {{0, -0.6f}, {3, 1.1f}, {8, 40.f}, {9, 15.f}, {14, 0.307692f}, {15, 1.f}, {17, 35.f}});
+    bank("ORBIT Tilted Ring", {{0, 1.2f}, {3, 1.4f}, {9, 20.f}, {14, 0.230769f}, {17, 20.f}, {18, 40.f}});
+    bank("ORBIT Close Spin", {{0, -4.1f}, {3, 0.5f}, {5, 5.f}, {8, 50.f}, {9, 5.f}, {14, 0.461538f}, {17, 5.f}});
+    bank("PATH Pendulum Keys", {{0, 0.f}, {5, 50.f}, {9, 15.f}, {12, 3.f}, {17, 25.f}});
+    bank("PATH Ping-Pong", {{0, 0.f}, {9, 12.f}, {12, 4.f}, {14, 0.461538f}, {20, 20.f}});
+    bank("PATH Drift Away", {{0, 2.5f}, {3, 2.5f}, {9, 35.f}, {10, 60.f}, {12, 5.f}, {13, 0.f}, {14, 0.30103f}, {16, 100.f}, {17, 60.f}, {20, 200.f}});
+    bank("PATH Tide", {{0, 1.f}, {3, 2.f}, {7, 80.f}, {9, 40.f}, {10, 55.f}, {12, 6.f}, {17, 90.f}});
+    bank("PATH Fly-by", {{0, 3.f}, {3, 1.5f}, {8, 70.f}, {9, 25.f}, {12, 7.f}, {16, 60.f}});
+    bank("PATH Swell Swing", {{0, 0.f}, {12, 3.f}, {14, 0.307692f}, {16, 25.f}, {17, 10.f}, {23, 60.f}, {24, 900.f}, {26, 90.f}});
+    bank("PATH Slow Figure Eight", {{0, -1.f}, {3, 1.5f}, {9, 25.f}, {12, 2.f}, {14, 0.153846f}, {16, 70.f}, {17, 50.f}});
+    bank("PATH Quick Pendulum", {{0, -1.2f}, {5, 15.f}, {9, 10.f}, {12, 3.f}, {14, 0.461538f}, {16, 35.f}, {17, 10.f}});
+    bank("PATH Nearer And Further", {{0, 1.7f}, {3, 2.f}, {7, 70.f}, {8, 35.f}, {9, 35.f}, {12, 6.f}, {14, 0.153846f}, {17, 70.f}});
+    bank("PATH Half Bar Passes", {{0, 2.1f}, {3, 1.2f}, {8, 60.f}, {9, 15.f}, {12, 7.f}, {14, 0.461538f}, {16, 70.f}});
+    bank("PERC Hat Orbit", {{0, 0.f}, {3, 0.8f}, {5, 10.f}, {7, 40.f}, {9, 8.f}, {14, 0.307692f}, {17, 10.f}});
+    bank("PERC Kick Push", {{0, 1.5f}, {3, 0.8f}, {5, 0.f}, {7, 75.f}, {9, 30.f}, {12, 0.f}, {23, 3.f}, {24, 250.f}, {28, 80.f}});
+    bank("PERC Step Around", {{0, 0.f}, {9, 15.f}, {12, 8.f}, {17, 20.f}, {20, 60.f}});
+    bank("PERC Scatter Percs", {{0, 0.f}, {3, 1.2f}, {5, 0.f}, {12, 9.f}, {16, 100.f}, {17, 50.f}, {20, 12.f}});
+    bank("PERC Dancing Hats", {{0, -1.f}, {3, 0.9f}, {5, 0.f}, {8, 0.f}, {9, 10.f}, {17, 40.f}, {20, 12.f}, {73, 6.f}});
+    bank("PERC Four Corners", {{0, 0.f}, {5, 10.f}, {8, 0.f}, {20, 25.f}, {65, 1.f}, {73, 2.f}, {74, 2.f}});
+    bank("PERC Steps In Thirds", {{0, 1.7f}, {5, 5.f}, {9, 10.f}, {12, 8.f}, {17, 10.f}, {20, 15.f}, {21, 120.f}});
+    bank("PERC Shaker Ripple", {{0, -1.4f}, {3, 0.9f}, {5, 0.f}, {8, 0.f}, {9, 8.f}, {12, 0.f}, {20, 10.f}, {73, 5.f}, {74, 4.f}});
+    bank("PERC Stair Climb", {{5, 5.f}, {8, 0.f}, {9, 10.f}, {12, 0.f}, {20, 15.f}, {73, 4.f}, {74, 2.f}});
+    bank("PERC Kick Stays Home", {{0, 1.1f}, {7, 40.f}, {9, 8.f}, {14, 0.307692f}, {17, 15.f}, {30, 1.f}, {33, 0.f}, {34, 60.f}, {35, 100.f}});
+    bank("PERC Near And Far Hits", {{3, 1.f}, {5, 10.f}, {7, 75.f}, {8, 0.f}, {9, 25.f}, {12, 0.f}, {20, 15.f}, {73, 7.f}, {74, 1.f}});
+    bank("STAY Front & Centre", {{0, 1.f}, {9, 10.f}, {12, 0.f}});
+    bank("STAY Behind You", {{0, 2.f}, {2, 180.f}, {3, 1.2f}, {12, 0.f}});
+    bank("STAY Overhead", {{0, 2.5f}, {3, 1.2f}, {4, 60.f}, {12, 0.f}});
+    bank("STAY Whisper", {{0, -5.5f}, {2, -70.f}, {3, 0.3f}, {5, 0.f}, {8, 0.f}, {9, 3.f}, {12, 0.f}});
+    bank("STAY Far Away", {{0, 1.f}, {3, 6.f}, {7, 80.f}, {9, 50.f}, {10, 65.f}, {12, 0.f}});
+    bank("STAY Left Shoulder", {{2, -110.f}, {3, 0.7f}, {5, 10.f}, {9, 8.f}, {12, 0.f}});
+    bank("STAY Wide In Front", {{0, 4.3f}, {2, 0.f}, {3, 1.2f}, {5, 100.f}, {9, 15.f}, {12, 0.f}});
+    bank("STAY Under The Floor", {{0, 5.f}, {3, 1.5f}, {4, -75.f}, {7, 70.f}, {9, 20.f}, {12, 0.f}});
+    bank("STAY Across The Street", {{0, 3.3f}, {2, 45.f}, {3, 4.f}, {5, 10.f}, {7, 75.f}, {9, 35.f}, {12, 0.f}, {65, 4.f}, {66, 70.f}});
+    bank("ROOM Cave Call", {{0, 0.f}, {3, 2.5f}, {9, 40.f}, {12, 3.f}, {14, 0.153846f}, {16, 35.f}, {38, 30.f}, {41, 9.f}, {42, 45.f}, {43, 120.f}, {44, 60.f}, {65, 3.f}, {66, 80.f}});
+    bank("ROOM Street Pass", {{0, 2.5f}, {3, 1.5f}, {8, 90.f}, {9, 25.f}, {12, 7.f}, {16, 80.f}, {65, 4.f}, {66, 80.f}});
+    bank("ROOM Deep End", {{0, 0.f}, {9, 45.f}, {12, 5.f}, {13, 0.f}, {14, 0.359727f}, {16, 70.f}, {17, 40.f}, {20, 300.f}, {65, 5.f}});
+    bank("ROOM Party Next Door", {{0, 2.f}, {2, -60.f}, {3, 1.5f}, {5, 0.f}, {9, 30.f}, {12, 0.f}, {65, 6.f}, {66, 70.f}});
+    bank("ROOM Dry Studio", {{0, 1.4f}, {3, 1.f}, {5, 60.f}, {9, 25.f}, {10, 20.f}, {12, 0.f}, {65, 1.f}, {66, 50.f}});
+    bank("ROOM Back Of The Hall", {{0, -1.3f}, {3, 5.f}, {5, 50.f}, {7, 70.f}, {9, 60.f}, {10, 85.f}, {12, 0.f}, {65, 2.f}, {66, 90.f}});
+    bank("ROOM Flooded Cave", {{0, -3.4f}, {3, 2.5f}, {9, 55.f}, {10, 90.f}, {12, 5.f}, {13, 0.f}, {14, 0.25f}, {16, 60.f}, {20, 300.f}, {65, 3.f}, {66, 100.f}});
+    bank("ROOM Diving Bell", {{0, -1.2f}, {3, 1.5f}, {5, 70.f}, {7, 70.f}, {9, 50.f}, {12, 0.f}, {65, 5.f}, {66, 80.f}});
+    bank("ECHO Comet Trail", {{0, 0.f}, {14, 0.307692f}, {38, 45.f}, {41, 2.f}, {42, 60.f}, {43, 0.f}, {44, 45.f}});
+    bank("ECHO Echo Circle", {{0, 0.f}, {12, 0.f}, {38, 50.f}, {41, 8.f}, {42, 60.f}, {44, 35.f}});
+    bank("ECHO Front-Back", {{0, 1.f}, {12, 0.f}, {38, 50.f}, {42, 55.f}, {43, 180.f}});
+    bank("ECHO Swirl Echo", {{0, 0.f}, {14, 0.307692f}, {38, 45.f}, {41, 5.f}, {42, 60.f}, {43, -45.f}});
+    bank("ECHO Slow Creep", {{0, 1.f}, {2, -30.f}, {3, 1.5f}, {12, 0.f}, {38, 40.f}, {39, 450.f}, {40, 0.f}, {42, 75.f}, {43, 25.f}, {44, 50.f}});
+    bank("ECHO Triplet Ring", {{0, -1.f}, {14, 0.230769f}, {38, 45.f}, {41, 4.f}, {42, 65.f}, {43, 60.f}, {44, 30.f}});
+    bank("ECHO Left Right Answer", {{0, -3.f}, {2, -60.f}, {5, 10.f}, {12, 0.f}, {38, 55.f}, {41, 6.f}, {42, 45.f}, {43, 120.f}, {44, 40.f}});
+    bank("ECHO Ducked Trail", {{0, -0.8f}, {14, 0.307692f}, {38, 60.f}, {41, 5.f}, {42, 70.f}, {43, 30.f}, {44, 50.f}, {45, 70.f}});
+    bank("PAD Prism Pad", {{0, 2.f}, {3, 1.5f}, {5, 50.f}, {9, 30.f}, {10, 60.f}, {14, 0.153846f}, {20, 150.f}, {30, 1.f}});
+    bank("PAD Flock Pad", {{0, 0.f}, {3, 1.4f}, {5, 60.f}, {9, 30.f}, {14, 0.0769231f}, {20, 200.f}, {65, 2.f}, {66, 40.f}, {76, 3.f}, {78, 50.f}});
+    bank("PAD Slow Swarm", {{0, 5.f}, {3, 1.6f}, {5, 50.f}, {9, 30.f}, {14, 0.0769231f}, {20, 250.f}, {76, 2.f}, {77, 100.f}, {78, 70.f}});
+    bank("PAD Split Currents", {{0, 2.5f}, {3, 1.5f}, {5, 50.f}, {9, 30.f}, {14, 0.0769231f}, {20, 200.f}, {30, 1.f}, {33, 20.f}, {34, 80.f}, {35, 100.f}, {36, 180.f}, {37, 90.f}});
+    bank("PAD Ceiling", {{0, 2.f}, {3, 1.5f}, {4, 50.f}, {5, 70.f}, {9, 35.f}, {10, 60.f}, {12, 3.f}, {14, 0.0769231f}, {16, 60.f}, {17, 10.f}, {65, 2.f}});
+    bank("HAND Vanishing Act", {{0, 0.f}, {9, 15.f}, {12, 0.f}, {65, 2.f}, {66, 40.f}, {68, 3.f}, {69, 6.f}, {71, 4.f}, {72, 0.25f}});
+    bank("HAND Dizzy Spell", {{0, 0.5f}, {8, 50.f}, {9, 12.f}, {12, 0.f}, {68, 1.f}, {69, 8.f}, {71, 1.f}, {72, 0.5f}});
+    bank("HAND Long Goodbye", {{0, -0.5f}, {9, 30.f}, {12, 0.f}, {65, 3.f}, {66, 60.f}, {68, 4.f}, {69, 2.f}, {71, 8.f}, {72, 2.f}});
+}

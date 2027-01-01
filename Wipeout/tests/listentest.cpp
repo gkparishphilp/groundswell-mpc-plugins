@@ -2,6 +2,7 @@
 //
 //   mkdir -p tests/build && clang++ -std=c++17 -O2 -I../../framework tests/listentest.cpp -o tests/build/listentest && tests/build/listentest [out.wav]
 //   (run from plugins/Wipeout)
+#include <cstdlib>
 #include <vector>
 #include <cstring>
 #include <cstdio>
@@ -24,6 +25,18 @@ static long long g_now = 0;          // sample at the start of the current block
 #include "../src/Wipeout.cpp"
 #undef private
 #undef protected
+
+// A program's number, by its name with or without the group in front: the order of bank.txt may change.
+template <class P> static int programNamed(const P& p, const std::string& n)
+{
+    for (size_t i = 0; i < p.programs_.size(); ++i)
+    {
+        const std::string s = p.programs_[i].name;
+        if (s == n || (s.size() > n.size() && s.compare(s.size() - n.size() - 1, std::string::npos, " " + n) == 0)) return (int)i;
+    }
+    std::printf("FAIL  no program called %s\n", n.c_str());
+    std::exit(1);
+}
 
 static const double SR = 44100.0;
 static const double BPM = 120.0;
@@ -463,7 +476,7 @@ int main(int argc, char** argv)
 
     // ---- 12. Transitions: an 8-bar grid, a 2-bar roll into the next phrase (the "Transitions" program) ----
     {
-        Wipeout p; p.prepare(SR, 512); setAll(p, p.programs_[9].plainValues); p.reset();
+        Wipeout p; p.prepare(SR, 512); const int transitions = programNamed(p, "Transitions"); setAll(p, p.programs_[(size_t)transitions].plainValues); p.reset();
         render(p, in, 128, true, oL, oR);
         const bool placed = g_events.size() == 2 && std::llabs(g_events[0].sample - (long long)(24 * SPB)) <= 1
                             && std::llabs(g_events[1].sample - (long long)(56 * SPB)) <= 1;
@@ -477,7 +490,7 @@ int main(int argc, char** argv)
         }
         const double back = maxAbsDiffAfter(oL, in, (long long)(32 * SPB) + F + 2, (long long)(56 * SPB) - 1);
         std::printf("transitions (program \"%s\"): events at beats %.3f and %.3f (want 24 and 56); %d/%d repeats 1/8 -> 1/16 -> 1/32; dry between: max |out - in| %.1e\n",
-                    p.programs_[9].name.c_str(), g_events.empty() ? -1.0 : g_events[0].sample / SPB,
+                    p.programs_[(size_t)transitions].name.c_str(), g_events.empty() ? -1.0 : g_events[0].sample / SPB,
                     g_events.size() < 2 ? -1.0 : g_events[1].sample / SPB, ok, n, back);
         check(placed, "Grid 8 Bars + Offset 7.1.1: a 2-bar event on the last two bars of each 8");
         check(n > 20 && ok == n, "a 2-bar roll: 1/8 for its first third, then 1/16, then 1/32");
@@ -545,7 +558,7 @@ int main(int argc, char** argv)
         check(oldOk, "scenes: a 1.0 project loads into scene A");
 
         // programs bring four scenes and start on A
-        p.setProgram(9);   // Transitions
+        p.setProgram(programNamed(p, "Transitions"));
         const bool progA = p.getInt(kScene) == 0 && p.getInt(kOffset) == 96 && p.getInt(kLength) == 4 && near(p.get(kRoll), 100);
         p.set(kScene, 2.0f);
         const bool progC = near(p.get(kTape), 100) && near(p.get(kRoll), 0) && p.getInt(kLength) == 3 && p.getInt(kOffset) == 112;
@@ -567,7 +580,7 @@ int main(int argc, char** argv)
         check(aN > 0 && aOk == aN && dN == 3 && dOk == 3, "scenes: switching A -> D changes what plays from the next roll");
 
         // no clicks when scenes change mid-event (Glitch Storm: D changes Mix, Slice, Half, Roll)
-        Wipeout c; c.prepare(SR, 512); c.setProgram(17); c.reset();
+        Wipeout c; c.prepare(SR, 512); c.setProgram(programNamed(c, "Glitch Storm")); c.reset();
         render(c, sine, 64, true, oL, oR, [&](Wipeout& w, long long pos) { w.set(kScene, (float)((pos / 9600) % 4)); });
         double maxD = 0.0;
         for (int i = 1; i < total; ++i) maxD = std::fmax(maxD, std::fabs(oL[(size_t)i] - oL[(size_t)i - 1]));
@@ -804,7 +817,7 @@ int main(int argc, char** argv)
     {
         Wipeout a; a.prepare(SR, 512); a.setProgram(0); a.set(kChance, 77); a.set(kScene, 2.0f); a.set(kHold, 1.0f);
         const std::vector<uint8_t> st = songChunk(a, 18, true);
-        Wipeout b; b.prepare(SR, 512); b.setProgram(b.numPrograms() - 1);         // busy with something else
+        Wipeout b; b.prepare(SR, 512); b.setProgram(programNamed(b, "Button Deck"));         // busy with something else
         for (int i : kSceneParams) if (i >= kShuffle) b.set(i, b.param(i).max);
         const bool ok = b.internalLoadState(st.data(), st.size());
         bool off = true; for (int s2 = 0; s2 < kNumScenes; ++s2) for (int i : kSceneParams) if (i >= kShuffle) off = off && std::fabs(b.scenes_[s2][i].load() - b.param(i).toNormalised(b.param(i).def)) < 1e-6;
@@ -850,10 +863,10 @@ int main(int argc, char** argv)
     if (argc > 1)
     {
         Wipeout p; p.prepare(SR, 512); p.reset();
-        const int progs[4] = {0, 1, 4, 17};      // Bar Fills, Snare Rolls, Tape Breaks, Glitch Storm
+        const char* const progs[4] = {"Bar Fills", "Snare Rolls", "Tape Breaks", "Glitch Storm"};
         std::vector<float> dL, dR;
         render(p, in, 128, true, dL, dR, [&](Wipeout& q, long long pos) {
-            const int want = progs[(int)(pos / (16 * SPB)) % 4];
+            const int want = programNamed(q, progs[(int)(pos / (16 * SPB)) % 4]);
             static int last = -1;
             if (want != last) { setAll(q, q.programs_[(size_t)want].plainValues); last = want; }
         });

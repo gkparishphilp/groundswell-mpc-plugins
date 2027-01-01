@@ -16,6 +16,12 @@ demand); a **Howl** that blooms under your notes; two new Spines, **Wall** and *
 distortion in time with the song; **Input**, with an Auto setting for quiet tracks; 22 programs; and the standard layout.
 Songs and programs from 1.2 sound exactly the same. Version 1.1 added Split and Width, and made Starve properly audible.
 
+## New in 1.4
+
+- **48 programs** (there were 22), in groups. The 22 from before sound exactly the same, but their numbers have moved and
+  their names now start with their group, so a MIDI program change or a note of a number needs checking. Saved songs keep
+  their own settings.
+
 ## How it works
 
 ```
@@ -146,30 +152,61 @@ python3 tools/build.py plugins/Urchin
 
 ## Programs
 
-| Program | For | Settings |
-|---|---|---|
-| **Drum Smasher** | Drum bus | Gated Fuzz, Drive 70, Focus Mids, Bloom 50, Blend 55 (parallel), a little brighter |
-| **Bass Grind** | Bass | Rectifier (mostly half-wave), Drive 60, Focus Mids, Low Keep 130 Hz, Mono |
-| **Dying Battery** | Guitar, synth leads | Gated Fuzz, Starve 75, Drive 75, Bloom 40, Gate 25, darker, Mono |
-| **Octave Spit** | Guitar leads | Octave Fuzz, Octave 80, Drive 65, Focus Mids, Gate 15, Mono |
-| **Torn Speaker** | Anything that should sound broken | Torn Speaker, Tear 60, Drive 55, Bloom 30 |
-| **Folded Synth** | Synths | Wavefolder, Drive 55, Symm 20 |
-| **Gentle Hair** | A bit of grit on anything | Overdrive, Drive 25, Focus Mids, Blend 70 |
-| **Total Urchin** | Ruin | Rectifier at Fold 90, Drive 85, Spike 80, Bloom 60, Gate Chop 20, brighter |
-| **Twin Amps** | A mono guitar or bass, made wide | Split: Overdrive left, Gated Fuzz right, Drive 55, Focus Mids |
-| **Split Spit** | Wide and wrong | Split: Octave Fuzz left, Torn Speaker right, Drive 55, Width 80 |
-| **Glue Fuzz** | Drum bus | Overdrive, Drive 40, Focus Mids, Blend 45, Input on Auto |
-| **Crushed Room** | Drum bus | Wall, Drive 60, Bloom 70, Blend 50: the room comes up between the hits |
-| **Chain Bass** | Bass | Chainsaw, Drive 35, Low Keep 120 Hz, a little darker, Mono |
-| **Endless Wall** | Guitar, pads | Wall, Drive 80, Scoop 55 |
-| **Tight Chainsaw** | Guitar riffs | Chainsaw, Drive 65, Gate 30, no Bloom, Mono |
-| **Wall And Saw** | Wide guitar | Split: Wall left, Chainsaw right, Width 80 |
-| **Throb** | Pads, synths | Overdrive, Pulse to Drive on every beat |
-| **Tear On The Beat** | Bass, synths | Torn Speaker, Pulse to Bias on 1/8 notes, Fall |
-| **Chopped Fuzz** | Held chords | Gated Fuzz, Pulse to Chop on 1/16 notes, Square |
-| **Four Bar Tide** | Drones | Wavefolder, Pulse to Tone over 4 bars |
-| **Feedback Solo** | Leads | Wall, Howl 55 at E5: hold a note and wait |
-| **One Bar Ruin** | Any track | A light parallel Overdrive; hold Sting and it takes a bar to go to pieces |
+48 programs, grouped by the word in front of the name: DRUM, PULS (moves with the song), BASS, LEAD, FUZZ, DUAL (a Spine each side) and HAND (hold Sting). The first has no group: it is what a new Urchin starts with.
+They are written in `bank.txt`.
+
+<!-- bank -->
+| Program | What it does |
+|---|---|
+| Drum Smasher | Drum bus: Gated Fuzz, Drive 70, Focus Mids, Bloom 50, Blend 55 (parallel), a little brighter |
+| DRUM Glue Fuzz | Drum bus: Overdrive, Drive 40, Focus Mids, Blend 45, Input on Auto |
+| DRUM Crushed Room | Drum bus: Wall, Drive 60, Bloom 70, Blend 50: the room comes up between the hits |
+| DRUM Snare Hair | Grit on the snare and hats, the kick left alone |
+| DRUM Paper Cones | A small speaker giving up, mixed under the real kit |
+| DRUM Loop Chewer | Ringing, metallic dirt round every hit |
+| DRUM Soft Clip Bus | Just enough to round the peaks |
+| DRUM Boom And Grit | The kick's tail turns into fuzz |
+| PULS Throb | Pads, synths: Overdrive, Pulse to Drive on every beat |
+| PULS Tear On The Beat | Bass, synths: Torn Speaker, Pulse to Bias on 1/8 notes, Fall |
+| PULS Chopped Fuzz | Held chords: Gated Fuzz, Pulse to Chop on 1/16 notes, Square |
+| PULS Four Bar Tide | Drones: Wavefolder, Pulse to Tone over 4 bars |
+| PULS Eighth Pump | The fuzz breathes in on every eighth note |
+| PULS Triplet Chop | Hard triplet gating |
+| PULS Slow Starve | The battery dies and recovers over two bars |
+| PULS Tone Steps | Dark, bright, dark, bright |
+| BASS Bass Grind | Bass: Rectifier (mostly half-wave), Drive 60, Focus Mids, Low Keep 130 Hz, Mono |
+| BASS Chain Bass | Bass: Chainsaw, Drive 35, Low Keep 120 Hz, a little darker, Mono |
+| BASS Warm Tubes | Round overdrive with the sub kept clean |
+| BASS Folded Sub | Plain bass notes grow moving harmonics |
+| BASS Gated Growl | Growling fuzz, cut short between notes |
+| BASS Octave Top | An octave up on top, the note itself untouched |
+| LEAD Octave Spit | Guitar leads: Octave Fuzz, Octave 80, Drive 65, Focus Mids, Gate 15, Mono |
+| LEAD Gentle Hair | A bit of grit on anything: Overdrive, Drive 25, Focus Mids, Blend 70 |
+| LEAD Tight Chainsaw | Guitar riffs: Chainsaw, Drive 65, Gate 30, no Bloom, Mono |
+| LEAD Feedback Solo | Leads: Wall, Howl 55 at E5: hold a note and wait |
+| LEAD Singing Drive | Smooth, long and vocal |
+| LEAD Razor Solo | Bright and cutting |
+| LEAD Violin Fuzz | The top rolled off: thick and bowed |
+| LEAD Howling Low | Notes fall into a low feedback howl |
+| FUZZ Dying Battery | Guitar, synth leads: Gated Fuzz, Starve 75, Drive 75, Bloom 40, Gate 25, darker, Mono |
+| FUZZ Torn Speaker | Anything that should sound broken: Torn Speaker, Tear 60, Drive 55, Bloom 30 |
+| FUZZ Folded Synth | Synths: Wavefolder, Drive 55, Symm 20 |
+| FUZZ Endless Wall | Guitar, pads: Wall, Drive 80, Scoop 55 |
+| FUZZ Total Urchin | Ruin: Rectifier at Fold 90, Drive 85, Spike 80, Bloom 60, Gate Chop 20, brighter |
+| FUZZ Velcro Rip | Starved and spitting, over almost at once |
+| FUZZ Broken Radio | Thin, torn and far away |
+| FUZZ Glass Folds | Folded over and over: bright and bell-like |
+| FUZZ Warm Blanket | Dark, soft-edged and close |
+| DUAL Twin Amps | A mono guitar or bass, made wide: Split: Overdrive left, Gated Fuzz right, Drive 55, Focus Mids |
+| DUAL Split Spit | Wide and wrong: Split: Octave Fuzz left, Torn Speaker right, Drive 55, Width 80 |
+| DUAL Wall And Saw | Wide guitar: Split: Wall left, Chainsaw right, Width 80 |
+| DUAL Clean And Ruined | Polite on the left, broken on the right |
+| DUAL Wide Folds | Two ways to bend a wave, one each side |
+| DUAL Octave Halo | A drive with an octave leaning to one side |
+| HAND One Bar Ruin | Any track: A light parallel Overdrive; hold Sting and it takes a bar to go to pieces |
+| HAND Instant Ruin | Hold Sting: destroyed at once, back when you let go |
+| HAND Four Bar Burn | Hold Sting: four bars from polite to burning |
+<!-- /bank -->
 
 ## On the MPC Sample (Knob FX)
 
@@ -230,7 +267,7 @@ on hardware. If an older MPC struggles, switch to Mono: that is what it is for.
 - **Split**: each side is exactly its Spine run on its own (residual under -140 dB); the two sides really differ and sit
   within 2.3 dB of each other (Overdrive and Gated Fuzz on the guitar); Width 0 makes them identical, Width 50 halves
   the side signal; changing Spine R mid-note is click-free; Split costs no more than Stereo.
-- All 22 programs are clean and within 5 dB of the input on the mix.
+- All 48 programs are clean and within 5 dB of the input on the mix.
 - **1.3**: Wall sustains and its Scoop scoops; Howl is in tune (within 5 cents), dies away when let go or when the playing
   stops, and can't run away on any Spine; Sting and Howl Now on every program, on drums and more: no level jump, no burst on
   letting go, the same level afterwards; Sting Time to the bar; each Pulse target on the beat, with no clicks or spikes; Auto Input;

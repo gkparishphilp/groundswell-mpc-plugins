@@ -3,6 +3,7 @@
 //
 //   mkdir -p tests/build && clang++ -std=c++17 -O2 -I../../framework tests/planktontest.cpp -o tests/build/planktontest
 //   tests/build/planktontest [demo.wav]          (run from plugins/Plankton; log goes to stdout)
+#include <cstdlib>
 #include <vector>
 #include <cstdio>
 #include <cmath>
@@ -22,6 +23,18 @@ static long long g_now = 0;          // absolute sample at the start of the curr
 #include "../src/Plankton.cpp"
 #undef private
 #undef protected
+
+// A program's number, by its name with or without the group in front: the order of bank.txt may change.
+template <class P> static int programNamed(const P& p, const std::string& n)
+{
+    for (size_t i = 0; i < p.programs_.size(); ++i)
+    {
+        const std::string s = p.programs_[i].name;
+        if (s == n || (s.size() > n.size() && s.compare(s.size() - n.size() - 1, std::string::npos, " " + n) == 0)) return (int)i;
+    }
+    std::printf("FAIL  no program called %s\n", n.c_str());
+    std::exit(1);
+}
 
 static const double SR = 44100.0;
 static int failures = 0, passes = 0;
@@ -395,7 +408,7 @@ int main(int argc, char** argv)
             check(bad == 0 && distinct >= std::min(s.count, 5), "Scatter 24 st, Snap %s: all %zu grains on the grid (%d different intervals)", s.name, g_births.size(), distinct);
         }
         // Shimmer Dust's octave scatter around +12: only 0, +12, +24 above the input
-        Plankton p; p.prepare(SR, 512); p.setProgram(2); p.set(Plankton::kDrift, 0); p.reset();
+        Plankton p; p.prepare(SR, 512); p.setProgram(programNamed(p, "Shimmer Dust")); p.set(Plankton::kDrift, 0); p.reset();
         g_births.clear();
         run(p, in, in, oL, oR, BLOCK);
         int bad = 0; for (const Birth& b : g_births) { const float st = 12.0f * std::log2(b.rate); if (std::fabs(st) > 0.01f && std::fabs(st - 12) > 0.01f && std::fabs(st - 24) > 0.01f) ++bad; }
@@ -663,7 +676,7 @@ int main(int argc, char** argv)
     // =============================================================================================
     std::printf("\n== 5. Feedback stays bounded ==\n");
     {
-        Plankton p; p.prepare(SR, 512); p.setProgram(5);   // Smear Wash
+        Plankton p; p.prepare(SR, 512); p.setProgram(programNamed(p, "Smear Wash"));
         p.set(Plankton::kFeedback, 100); p.set(Plankton::kPitch, 12); p.set(Plankton::kScatter, 12); p.set(Plankton::kSnap, 1);
         p.set(Plankton::kDensity, 120); p.set(Plankton::kSize, 300); p.set(Plankton::kMix, 100); p.set(Plankton::kOutput, 6);
         p.reset();
@@ -728,7 +741,7 @@ int main(int argc, char** argv)
         // Sample rates
         for (double sr : {44100.0, 48000.0, 96000.0})
         {
-            Plankton p; p.prepare(sr, 256); p.setProgram(2); p.reset();
+            Plankton p; p.prepare(sr, 256); p.setProgram(programNamed(p, "Shimmer Dust")); p.reset();
             const size_t n = (size_t)(2 * sr);
             Buf in = noise(n, 30, 0.5f), oL(n), oR(n);
             bool fin = true;
@@ -1123,19 +1136,19 @@ int main(int argc, char** argv)
         chordPad(padL, padR, secN, {{146.83, 220.0, 277.18, 349.23}, {116.54, 174.61, 233.08, 293.66}, {130.81, 196.0, 261.63, 329.63}}, 4.0);
         voice(voL, voR, secN);
         Buf stL, stR; stabs(stL, stR, secN);
-        struct Section { const char* name; int program; int source; double freezeAt, releaseAt; double sourceStop; };
+        struct Section { const char* name; const char* program; int source; double freezeAt, releaseAt; double sourceStop; };
         // source: 0 drums, 1 pad, 2 voice, 3 chord stabs. freeze/release in seconds within the section (<0: none).
         const Section sections[] = {
-            {"dry drums", -1, 0, -1, -1, 99}, {"Rhythmic Grains on drums (synced, 96 BPM)", 4, 0, -1, -1, 99},
-            {"Glitch Plankton on drums", 6, 0, -1, -1, 99}, {"Smear Wash on drums", 5, 0, -1, -1, 99},
-            {"dry pad", -1, 1, -1, -1, 99}, {"Soft Cloud on the pad", 0, 1, -1, -1, 99},
-            {"Frozen Pad: Freeze at 3 s, pad stops at 4 s, release at 7 s (Linger 4 s)", 1, 1, 3.0, 7.0, 4.0},
-            {"Shimmer Dust on the pad", 2, 1, -1, -1, 99},
-            {"dry voice", -1, 2, -1, -1, 99}, {"Reverse Swarm on the voice", 3, 2, -1, -1, 99},
-            {"Deep Sea on the voice", 7, 2, -1, -1, 99},
-            {"Soft Cloud on the voice: Catch held 4-8 s while the voice goes on (Linger 1.5 s)", 0, 2, 4.0, 8.0, 99},
-            {"dry chord stabs", -1, 3, -1, -1, 99}, {"Shimmer Dust on the stabs (Tail 5 s)", 2, 3, -1, -1, 99},
-            {"Deep Sea on the stabs (Tail 6 s)", 7, 3, -1, -1, 99},
+            {"dry drums", nullptr, 0, -1, -1, 99}, {"Rhythmic Grains on drums (synced, 96 BPM)", "Rhythmic Grains", 0, -1, -1, 99},
+            {"Glitch Plankton on drums", "Glitch Plankton", 0, -1, -1, 99}, {"Smear Wash on drums", "Smear Wash", 0, -1, -1, 99},
+            {"dry pad", nullptr, 1, -1, -1, 99}, {"Soft Cloud on the pad", "Soft Cloud", 1, -1, -1, 99},
+            {"Frozen Pad: Freeze at 3 s, pad stops at 4 s, release at 7 s (Linger 4 s)", "Frozen Pad", 1, 3.0, 7.0, 4.0},
+            {"Shimmer Dust on the pad", "Shimmer Dust", 1, -1, -1, 99},
+            {"dry voice", nullptr, 2, -1, -1, 99}, {"Reverse Swarm on the voice", "Reverse Swarm", 2, -1, -1, 99},
+            {"Deep Sea on the voice", "Deep Sea", 2, -1, -1, 99},
+            {"Soft Cloud on the voice: Catch held 4-8 s while the voice goes on (Linger 1.5 s)", "Soft Cloud", 2, 4.0, 8.0, 99},
+            {"dry chord stabs", nullptr, 3, -1, -1, 99}, {"Shimmer Dust on the stabs (Tail 5 s)", "Shimmer Dust", 3, -1, -1, 99},
+            {"Deep Sea on the stabs (Tail 6 s)", "Deep Sea", 3, -1, -1, 99},
         };
         Buf outL, outR;
         double t = 0;
@@ -1147,12 +1160,12 @@ int main(int argc, char** argv)
             Buf inL = sl, inR = sr;
             for (size_t i = (size_t)(s.sourceStop * SR); i < secN; ++i) { inL[i] = 0; inR[i] = 0; }
             Buf oL, oR;
-            if (s.program < 0) { oL = inL; oR = inR; }
+            if (s.program == nullptr) { oL = inL; oR = inR; }
             else
             {
-                Plankton p; p.prepare(SR, 512); p.setProgram(s.program); p.reset();
+                Plankton p; p.prepare(SR, 512); p.setProgram(programNamed(p, s.program)); p.reset();
                 Song song; song.playing = (s.source == 0); song.bpm = bpm;
-                const int param = (s.program == 0 && s.freezeAt > 0) ? Plankton::kCatch : Plankton::kFreeze;
+                const int param = (std::string(s.program) == "Soft Cloud" && s.freezeAt > 0) ? Plankton::kCatch : Plankton::kFreeze;
                 run(p, inL, inR, oL, oR, 256, song, [&](long long smp) {
                     if (s.freezeAt > 0 && smp == (long long)(s.freezeAt * SR) / 256 * 256) p.set(param, 1);
                     if (s.releaseAt > 0 && smp == (long long)(s.releaseAt * SR) / 256 * 256) p.set(param, 0);

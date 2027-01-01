@@ -21,6 +21,12 @@ keys, vocals and drum loops in mind. It also runs on the MPC Sample as a Knob FX
 
 The rotary speaker is not here: that is [Whirlpool](../Whirlpool/).
 
+## New in 1.3
+
+- **55 programs** (there were 33), in groups. The 33 from before sound exactly the same, but their numbers have moved and
+  their names now start with their group, so a MIDI program change or a note of a number needs checking. Saved songs keep
+  their own settings.
+
 ## New in 1.2
 
 - **Low Keep**: everything below a chosen frequency (up to 600 Hz) stays dry, so bass lines, whole drum loops and mixes
@@ -232,41 +238,68 @@ rather than a menu, because what its four positions are called depends on the en
 
 ## Programs
 
-| # | Program | What it does |
-|---|---|---|
-| 0 | Warm Chorus | 2-voice chorus, a little Vintage and Tentacles; Morph → slow 6-stage phaser |
-| 1 | Clean Sparkle | 3-voice chorus blended with the widest Dimension button; Duck keeps the picking clear. For clean guitar and keys |
-| 2 | Dimension Wide | Dimension button 3; B: wide Ensemble |
-| 3 | String Ensemble | Classic ensemble; B: 3-voice chorus |
-| 4 | Tentacle Swarm | 3-voice chorus with Tentacles 85 % blended with a wide Ensemble |
-| 5 | Jet Flange | Slow flanger, strong positive feedback, Follow → Speed; B: through-zero |
-| 6 | Tape Flange | Through-zero that adds as it crosses, slow, with Vintage; B: the same sweep cancelling. Morph between the two |
-| 7 | Through-Zero | Negative-polarity through-zero sweep with Duck; B: feedback flanger |
-| 8 | Metal Flange | Negative feedback flanger: hollow and metallic; B: a fast, shallow one |
-| 9 | Barber Pole Up | Endless rising flanger; B: endless falling phaser |
-| 10 | Six-Stage Phase | Classic 6-stage phaser with feedback, Follow → Depth; B: 12-stage |
-| 11 | Slow Four | 4-stage phaser, very slow, no feedback, a little Vintage; B: the same pedal turned up fast |
-| 12 | Two-Bar Phase | 8-stage phaser locked to 2 bars, with Duck: for drum loops; B: barber-pole phaser |
-| 13 | Swirl Phaser | Barber-pole phaser with Spread 180° (left and right rising out of step) |
-| 14 | Surf Tremolo | 6.2 Hz sine tremolo; B: slower and deeper |
-| 15 | Ping-Pong Trem | Left and right take turns in 1/8 notes; B: 1/16 |
-| 16 | Chop Gate | A softened square gate in 1/8 notes; Flip doubles it to 1/16 |
-| 17 | Slow Pan | Once round the stereo field per bar; B: 1/8 notes |
-| 18 | Pulse Chorus | Deep chorus gated by the Gallop pattern on 1/16, in series into a 1/2-note auto-pan |
-| 19 | Dusty Warble | Random slow vibrato, dark, with Vintage and Tentacles: worn tape and old records; B: a dark 1-voice chorus |
-| 20 | Vintage Wobble | Fast 1-voice chorus warble, heavy Vintage, darkened; B: vibrato |
-| 21 | Seasick Vibrato | Drift vibrato with Tentacles and Vintage; B: 1/8 tremolo |
-| 22 | Underwater | Dark vibrato into a dark 8-stage phaser, in series |
-| 23 | Shifter Spiral | Split frequency shifter with feedback (left spirals up, right down), darkened |
-| 24 | Drift Apart | Left shifted up and right shifted down by 0.25 Hz, half and half with the dry: a phase that never repeats; B: 2 Hz |
-| 25 | Ring Bell | Ring modulation at 220 Hz under the dry sound; B: 600 Hz |
-| 26 | Bass Chorus | 2-voice chorus with everything below 220 Hz dry; B: a slow 4-stage phaser |
-| 27 | Whole Mix Sweep | 6-stage phaser over 2 bars, dry below 180 Hz; Flip glides to a through-zero sweep over a 1/2 note |
-| 28 | Flip Side | A gentle chorus; hold Flip for a jet flanger |
-| 29 | Morph Flange-to-Phase | 2/1 flanger and 1/1 8-stage phaser in parallel, Morph at 50 % |
-| 30 | Slow Build | Hold Flip: a mild chorus turns into a jet flanger over 2 bars. Dry below 150 Hz |
-| 31 | Offbeat Jets | A slow phaser with a jet flanger on the offbeats. Dry below 150 Hz |
-| 32 | Tresillo Swap | Dimension, with ring modulation coming in on a tresillo. Dry below 150 Hz |
+55 programs, grouped by the word in front of the name: CHOR, TREM, VIBE, WARP, FLNG, PHAS, BEAT and BASS. The first has no group: it is what a new Jellyfish starts with.
+They are written in `bank.txt`.
+
+<!-- bank -->
+| Program | What it does |
+|---|---|
+| Warm Chorus | 2-voice chorus, a little Vintage and Tentacles; Morph → slow 6-stage phaser |
+| CHOR Clean Sparkle | 3-voice chorus blended with the widest Dimension button; Duck keeps the picking clear. For clean guitar and keys |
+| CHOR Dimension Wide | Dimension button 3; B: wide Ensemble |
+| CHOR String Ensemble | Classic ensemble; B: 3-voice chorus |
+| CHOR Tentacle Swarm | 3-voice chorus with Tentacles 85 % blended with a wide Ensemble |
+| CHOR Pulse Chorus | Deep chorus gated by the Gallop pattern on 1/16, in series into a 1/2-note auto-pan |
+| CHOR Eighties Clean | Four voices, bright and very wide: clean guitars, electric pianos |
+| CHOR Barely There | The gentlest width you can hear |
+| CHOR Twelve String | Bright and doubled, like paired strings |
+| CHOR Warped Keys | Fast, deep and out of sorts |
+| TREM Surf Tremolo | 6.2 Hz sine tremolo; B: slower and deeper |
+| TREM Ping-Pong Trem | Left and right take turns in 1/8 notes; B: 1/16 |
+| TREM Chop Gate | A softened square gate in 1/8 notes; Flip doubles it to 1/16 |
+| TREM Slow Pan | Once round the stereo field per bar; B: 1/8 notes |
+| TREM Slow Harmonic | Lows and highs take turns, slowly |
+| TREM Triplet Chop | A hard gate in triplets |
+| TREM Circling Pan | Left and right over half a bar, dipping as it goes |
+| VIBE Dusty Warble | Random slow vibrato, dark, with Vintage and Tentacles: worn tape and old records; B: a dark 1-voice chorus |
+| VIBE Vintage Wobble | Fast 1-voice chorus warble, heavy Vintage, darkened; B: vibrato |
+| VIBE Seasick Vibrato | Drift vibrato with Tentacles and Vintage; B: 1/8 tremolo |
+| VIBE Underwater | Dark vibrato into a dark 8-stage phaser, in series |
+| VIBE Pitchy Lead | Vibrato that grows as you dig in |
+| VIBE Old Projector | Warble and flicker, all worn |
+| WARP Shifter Spiral | Split frequency shifter with feedback (left spirals up, right down), darkened |
+| WARP Drift Apart | Left shifted up and right shifted down by 0.25 Hz, half and half with the dry: a phase that never repeats; B: 2 Hz |
+| WARP Ring Bell | Ring modulation at 220 Hz under the dry sound; B: 600 Hz |
+| WARP Slow Sirens | Echoes of the note slide apart without end |
+| WARP Broken Bell Tower | Ring modulation into a resonant flanger |
+| FLNG Jet Flange | Slow flanger, strong positive feedback, Follow → Speed; B: through-zero |
+| FLNG Tape Flange | Through-zero that adds as it crosses, slow, with Vintage; B: the same sweep cancelling. Morph between the two |
+| FLNG Through-Zero | Negative-polarity through-zero sweep with Duck; B: feedback flanger |
+| FLNG Metal Flange | Negative feedback flanger: hollow and metallic; B: a fast, shallow one |
+| FLNG Barber Pole Up | Endless rising flanger; B: endless falling phaser |
+| FLNG Flange-to-Phase | 2/1 flanger and 1/1 8-stage phaser in parallel, Morph at 50 % |
+| FLNG Slow Metal Sea | Two very slow flangers pulling against each other |
+| FLNG Hollow Pipe | Nearly still and very resonant: everything sounds through a tube |
+| FLNG Falling Barber | An endless sweep that never arrives |
+| PHAS Six-Stage Phase | Classic 6-stage phaser with feedback, Follow → Depth; B: 12-stage |
+| PHAS Slow Four | 4-stage phaser, very slow, no feedback, a little Vintage; B: the same pedal turned up fast |
+| PHAS Two-Bar Phase | 8-stage phaser locked to 2 bars, with Duck: for drum loops; B: barber-pole phaser |
+| PHAS Swirl Phaser | Barber-pole phaser with Spread 180° (left and right rising out of step) |
+| PHAS Soft Electric | Four soft stages for electric piano |
+| PHAS Deep Eight | A strong, resonant sweep every bar |
+| PHAS Played Phase | Playing harder turns it faster and deeper |
+| BEAT Whole Mix Sweep | 6-stage phaser over 2 bars, dry below 180 Hz; Flip glides to a through-zero sweep over a 1/2 note |
+| BEAT Flip Side | A gentle chorus; hold Flip for a jet flanger |
+| BEAT Slow Build | Hold Flip: a mild chorus turns into a jet flanger over 2 bars. Dry below 150 Hz |
+| BEAT Offbeat Jets | A slow phaser with a jet flanger on the offbeats. Dry below 150 Hz |
+| BEAT Tresillo Swap | Dimension, with ring modulation coming in on a tresillo. Dry below 150 Hz |
+| BEAT Clave Flange | A flange that opens on the clave |
+| BEAT Pumping Width | Width that breathes with the kick |
+| BEAT Stutter Phase | Jumps between a phaser and a chopper |
+| BASS Bass Chorus | 2-voice chorus with everything below 220 Hz dry; B: a slow 4-stage phaser |
+| BASS Wide Top | Lows stay in the middle, the top spreads |
+| BASS Phase Walk | A resonant phaser once a bar, above 160 Hz |
+<!-- /bank -->
 
 ## Demo
 
@@ -287,7 +320,7 @@ playing, so synced rates and Pulse lock to the song.
 | 1:34 | Tentacle Swarm | synth pad |
 | 1:45 | Pulse Chorus | plucked line |
 | 1:55 | Seasick Vibrato | vocal-ish |
-| 2:06 | Morph Flange-to-Phase | drum loop, Morph swept 0 → 100 → 0 % |
+| 2:06 | Flange-to-Phase | drum loop, Morph swept 0 → 100 → 0 % |
 | 2:16 | Vintage Wobble | plucked line |
 
 ## Testing
@@ -333,7 +366,7 @@ tests/build/jellyfishtest
   as does a random parameter storm.
 - **Twists:** Tentacles, Follow (Depth and Speed), Duck, and Vintage (gated hiss, darkening) each do what they
   say.
-- **Programs:** all 33 are within ±1 dB of the input (stereo power), with peak ≤ 1.19 on a pad and drums mix.
+- **Programs:** all 55 are between 2 dB under and 3 dB over the input (stereo power), with peak ≤ 1.19 on a pad and drums mix.
 
 `host_sim test` passes 21 with no failures at 44.1, 48 and 96 kHz, and with blocks of 32 and 512 while playing.
 

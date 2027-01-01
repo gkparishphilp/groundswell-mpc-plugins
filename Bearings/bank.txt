@@ -1,0 +1,85 @@
+# Bearings's presets. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
+tags ORBIT = pluck
+tags PATH MOVE = pluck
+tags PERC = drums
+tags STAY ROOM = mix
+tags ECHO = pluck
+tags PAD = pad
+tags HAND = pluck press whirl away
+names rate = 16bars 8bars 4bars 2bars 1bar 1/2d 1/2 1/4d 1/4 1/8d 1/4t 1/8 1/8t 1/16
+
+# The first one is what a new Bearings loads with, and what the MPC Sample plays.
+Slow Orbit | output=0!  -- The default: round your head every 2 bars, a little nearer in front and behind
+
+ORBIT Halo | output=1.5!, distance=1.8, height=30, room=30, room_size=55, rate=4bars, tilt=15, glide=120 -- A slow 4-bar orbit above you, tilted, with more room
+ORBIT Hall Orbit | output=0!, distance=2, room=35, rate=4bars, glide=80, place=Hall, walls=70 -- A 4-bar orbit in a hall
+ORBIT Speaker Orbit | output=0!, distance=1.2, intensity=40, room=15, listen=Speakers -- The orbit for a pair of speakers
+ORBIT Formation A | output=0!  -- Put A, B and C on three tracks: three sounds evenly spaced on one ring, turning together
+ORBIT Formation B | output=0!, phase=120 -- The second of the three, a third of a turn on
+ORBIT Formation C | output=0!, phase=240 -- The third, two thirds on
+ORBIT Lazy Eight Bars | rate=8bars, reach=20, room=25, width=40, distance=1.3, glide=150 -- So slow you only notice it has moved
+ORBIT Counter Clock | output=-0.6, rate=1bar, direction=Counter, reach=35, doppler=40, room=15, distance=1.1 -- The other way round, once a bar
+ORBIT Tilted Ring | output=1.2, rate=2bars, tilt=40, reach=20, distance=1.4, room=20 -- Passes over your head on one side and under on the other
+ORBIT Close Spin | output=-4.1, rate=1/2, distance=0.5, reach=5, width=5, doppler=50, room=5 -- Tight and quick, right at your ears
+
+PATH Pendulum Keys | output=0!, width=50, room=15, path=Pendulum, reach=25 -- A 2-bar swing from ear to ear through the front, wide stereo
+PATH Ping-Pong | output=0!, room=12, path=Ping-Pong, rate=1/2, glide=20 -- Ear to ear, a jump every beat
+PATH Drift Away | output=2.5!, distance=2.5, room=35, room_size=60, path=Drift, sync=Free, rate=0.30103, sweep=100, reach=60, glide=200 -- Free, slow random wandering all round you, set back in the room
+PATH Tide | output=1!, distance=2, depth=80, room=40, room_size=55, path=Tide, reach=90 -- Breathes towards you and away every 2 bars
+PATH Fly-by | output=3!, distance=1.5, doppler=70, room=25, path=Fly-by, sweep=60 -- Passes in front from left to right and back, with the Doppler drop
+PATH Swell Swing | output=0!, path=Pendulum, rate=1bar, sweep=25, reach=10, fol_att=60, fol_rel=900, fol_size=90 -- A small swing that widens when the part gets louder
+PATH Slow Figure Eight | output=-1.0, path=Figure 8, rate=4bars, sweep=70, reach=50, distance=1.5, room=25 -- Crosses in front of you and loops out each side
+PATH Quick Pendulum | output=-1.2, path=Pendulum, rate=1/2, sweep=35, reach=10, width=15, room=10 -- A short swing, twice a bar
+PATH Nearer And Further | output=1.7!, path=Tide, rate=4bars, reach=70, distance=2, depth=70, room=35, doppler=35 -- Comes and goes over four bars without turning
+PATH Half Bar Passes | output=2.1, path=Fly-by, rate=1/2, sweep=70, distance=1.2, doppler=60, room=15 -- Something rushes past every half bar
+
+
+PERC Hat Orbit | output=0!, distance=0.8, width=10, depth=40, room=8, rate=1bar, reach=10 -- Close, once a bar; for hats and shakers
+PERC Kick Push | output=1.5!, distance=0.8, width=0, depth=75, room=30, path=Fixed, fol_att=3, fol_rel=250, fol_push=80 -- Stays still, but each loud hit pushes it back into the room
+PERC Step Around | output=0!, room=15, path=Step, reach=20, glide=60 -- A quarter turn round you per hit
+PERC Scatter Percs | output=0!, distance=1.2, width=0, path=Scatter, sweep=100, reach=50, glide=12 -- A new spot anywhere round you per hit, with a short glide
+PERC Dancing Hats | output=-1!, distance=0.9, width=0, doppler=0, room=10, reach=40, glide=12, dance=Gallop -- Gallop in 1/16s, sharp jumps
+PERC Four Corners | output=0!, width=10, doppler=0, glide=25, place=Studio, dance=Corners, dance_step=1/8 -- A corner of the room every 1/8
+PERC Steps In Thirds | output=1.7, path=Step, step=120, reach=10, width=5, glide=15, room=10 -- Each hit jumps a third of the way round
+PERC Shaker Ripple | output=-1.4, width=0, distance=0.9, doppler=0, room=8, dance=Ripple, dance_step=1/16, glide=10, path=Fixed -- Sixteenths ripple from side to side
+PERC Stair Climb | width=5, doppler=0, room=10, dance=Stairs, dance_step=1/8, glide=15, path=Fixed -- Hits climb round you in eighth-note steps
+PERC Kick Stays Home | output=1.1, split=1, low_size=0, mid_size=60, high_size=100, rate=1bar, reach=15, room=8, depth=40 -- Lows stay in the middle while the top turns round them
+PERC Near And Far Hits | path=Fixed, dance=Near-Far, dance_step=1/4, distance=1, depth=75, doppler=0, room=25, glide=15, width=10 -- Every other beat is across the room
+
+STAY Front & Centre | output=1!, room=10, path=Fixed -- Still, in front at 1 m: just the head and room
+STAY Behind You | output=2!, azimuth=180, distance=1.2, path=Fixed -- Still, behind you
+STAY Overhead | output=2.5!, distance=1.2, height=60, path=Fixed -- Still, above you
+STAY Whisper | output=-5.5!, azimuth=-70, distance=0.3, width=0, doppler=0, room=3, path=Fixed -- Very close, at your left ear (Output -8 dB: the near ear gets nearly all of it)
+STAY Far Away | output=1!, distance=6, depth=80, room=50, room_size=65, path=Fixed -- Still, far off and roomy
+STAY Left Shoulder | path=Fixed, azimuth=-110, distance=0.7, width=10, room=8 -- Just behind you on the left
+STAY Wide In Front | output=4.3, path=Fixed, azimuth=0, distance=1.2, width=100, room=15 -- Stretched right across the front
+STAY Under The Floor | output=5.0, path=Fixed, height=-75, distance=1.5, room=20, depth=70 -- From somewhere below
+STAY Across The Street | output=3.3!, path=Fixed, azimuth=45, distance=4, place=Street, walls=70, room=35, depth=75, width=10 -- Small, off to the right, outdoors
+
+ROOM Cave Call | output=0!, distance=2.5, room=40, path=Pendulum, rate=4bars, sweep=35, echo=30, echo_div=1/4D, feedback=45, echo_step=120, damping=60, place=Cave, walls=80 -- Swings in a cave, with echoes that turn away into the dark
+ROOM Street Pass | output=2.5!, distance=1.5, doppler=90, room=25, path=Fly-by, sweep=80, place=Street, walls=80 -- Drives past between the houses, with full Doppler
+ROOM Deep End | output=0!, room=45, path=Drift, sync=Free, rate=0.359727, sweep=70, reach=40, glide=300, place=Underwater -- Drifts about under water
+ROOM Party Next Door | output=2!, azimuth=-60, distance=1.5, width=0, room=30, path=Fixed, place=Next Door, walls=70 -- Still, through the wall to your left
+ROOM Dry Studio | output=1.4!, path=Fixed, place=Studio, walls=50, room=25, room_size=20, distance=1, width=60 -- A small treated room round the sound
+ROOM Back Of The Hall | output=-1.3, path=Fixed, place=Hall, walls=90, room=60, room_size=85, distance=5, depth=70, width=50 -- The cheap seats
+ROOM Flooded Cave | output=-3.4, path=Drift, sync=Free, rate=0.25, sweep=60, place=Cave, walls=100, room=55, room_size=90, distance=2.5, glide=300 -- Wandering in a very large cave
+ROOM Diving Bell | output=-1.2, path=Fixed, place=Underwater, walls=80, room=50, distance=1.5, depth=70, width=70 -- Everything through the water
+
+ECHO Comet Trail | output=0!, rate=1bar, echo=45, echo_div=1/16, feedback=60, echo_step=0, damping=45 -- Orbits once a bar, trailing 1/16 echoes that stay where they were played
+ECHO Echo Circle | output=0!, path=Fixed, echo=50, echo_div=1/4, feedback=60, damping=35 -- Still in front; the 1/4 echoes walk round you
+ECHO Front-Back | output=1!, path=Fixed, echo=50, feedback=55, echo_step=180 -- Dotted-1/8 echoes that bounce behind you and back
+ECHO Swirl Echo | output=0!, rate=1bar, echo=45, echo_div=1/8, feedback=60, echo_step=-45 -- Orbits one way while the 1/8 echoes turn the other way
+ECHO Slow Creep | output=1!, azimuth=-30, distance=1.5, path=Fixed, echo=40, echo_time=450, echo_sync=Free, feedback=75, echo_step=25, damping=50 -- Free 450 ms echoes that creep round a little at a time
+ECHO Triplet Ring | output=-1.0, rate=2bars, echo=45, echo_div=1/8T, feedback=65, echo_step=60, damping=30 -- Triplet repeats in a ring round you
+ECHO Left Right Answer | output=-3.0, path=Fixed, azimuth=-60, echo=55, echo_div=1/8D, feedback=45, echo_step=120, damping=40, width=10 -- Said on the left, answered on the right
+ECHO Ducked Trail | output=-0.8, rate=1bar, echo=60, echo_div=1/8, feedback=70, echo_step=30, damping=50, echo_duck=70 -- The trail waits until you stop playing
+
+PAD Prism Pad | output=2!, distance=1.5, width=50, room=30, room_size=60, rate=4bars, glide=150, split=1 -- Split: mids and highs orbit 120° apart, bass stays put
+PAD Flock Pad | output=0!, distance=1.4, width=60, room=30, rate=8bars, glide=200, place=Hall, walls=40, flock=4, stray=50 -- Four copies circling slowly in a hall; for pads and voices
+PAD Slow Swarm | output=5.0, rate=8bars, flock=3, fan=100, stray=70, distance=1.6, width=50, room=30, glide=250 -- Three copies wandering apart
+PAD Split Currents | output=2.5!, split=1, low_size=20, mid_size=80, high_size=100, mid_phase=180, high_phase=90, rate=8bars, distance=1.5, width=50, room=30, glide=200 -- Lows, mids and highs each on their own slow course
+PAD Ceiling | output=2!, path=Pendulum, rate=8bars, height=50, sweep=60, reach=10, distance=1.5, width=70, room=35, room_size=60, place=Hall -- A wide pad swaying overhead
+
+HAND Vanishing Act | output=0!, room=15, path=Fixed, place=Hall, walls=40, whirl_time=3, whirl_speed=6, away_time=4, return=0.25 -- Still, set up for the buttons: hold Send Away for four seconds, let go on the drop
+HAND Dizzy Spell | output=0.5!, path=Fixed, room=12, whirl_time=1, whirl_speed=8, away_time=1, return=0.5, doppler=50 -- Hold Whirl: spinning fast within a second
+HAND Long Goodbye | output=-0.5, path=Fixed, room=30, place=Cave, walls=60, whirl_time=4, whirl_speed=2, away_time=8, return=2 -- Hold Send Away: eight seconds to vanish into a cave

@@ -15,6 +15,12 @@ setups in **Scenes A–D** to switch between by touch or from the sequence's aut
 Undertow does echoes; Wipeout cuts the audio up instead. Nothing is added between events: the dry
 track passes through bit-for-bit.
 
+## New in 1.3
+
+- **40 programs** (there were 21), in groups. The 21 from before sound exactly the same, but their numbers have moved and
+  their names now start with their group, so a MIDI program change or a note of a number needs checking. Saved songs keep
+  their own settings.
+
 ## New in 1.2
 
 - **Seven buttons to hold**: Stutter, Stop, Reverse, Half Speed, Gate, Scratch and Shuffle. Each starts in time, and
@@ -145,32 +151,56 @@ that is over before its 1/16 comes does nothing. The buttons can be automated, a
 
 ## Programs
 
+40 programs, grouped by the word in front of the name: FILL, BRK, TRAN, GLIT, TEXT and HAND (played with the buttons). The first has no group: it is what a new Wipeout starts with.
+They are written in `bank.txt`.
+
 Each program has four scenes. A is the program as listed; B, C and D are variations that go from
 busier to a break or transition. A program always starts on scene A.
 
-| Group | Program | A | B | C | D |
-|---|---|---|---|---|---|
-| Fills | Bar Fills | 1/16 repeat on beat 4 of half the bars | half-bar rolling fill from beat 3 | 1/8 roll-up over the last half of every 2 bars | a half-bar tape stop at the end of every 4 bars |
-|  | Snare Rolls | 1/8 roll on beat 4 | half-bar roll | a bar of roll every 2 bars | bar 4 of every 4 rolls, fading |
-|  | Bouncing Ball | half-bar repeats that speed up and fade, every 2 bars | a whole bar of it | it slows down instead | bouncing upwards |
-|  | Falling Fill | a half-bar 1/16 fill that sinks and darkens, every 2 bars | bigger steps | a bar, a semitone at a time | up instead |
-| Breaks | Tape Breaks | half-bar tape stops from beat 3 | tape stops and rolls | a whole-bar stop on bar 2 of every 2 | a 2-bar stop over the last two bars of every 8 |
-|  | Breakbeat Chop | every other bar shuffled in 1/8s | smaller pieces | the second half of every bar | all the time, some of it backwards |
-|  | Jungle Edits | 1/16 shuffles most of the time, some rolling | more of the break left alone | pieces that speed up | some of it an octave down |
-|  | Turntable | scratches on beat 4 | slower hands | half a bar, with a spin-back | little scratches anywhere |
-|  | Rewind | half a bar of scratching and a spin-back every 4 bars | a bar | bar 8 of every 8 | every 2 bars |
-| Transitions | Transitions | a 2-bar 1/8 → 1/16 → 1/32 roll over the last two bars of every 8 | a 1-bar roll on bar 8 | a 1-bar tape stop on bar 8 | a 4-bar build from bar 5 |
-|  | Riser | a 2-bar roll that climbs and thins out, every 8 | one bar | four bars | speeding up smoothly |
-|  | Under Water | 2 bars of shuffle that sink under a closing filter, every 8 | a dark tape stop | sinking repeats | coming up for air |
-|  | Build And Drop | 2 bars of repeats that speed up and thin out, every 8 | shorter | as a roll | the last half bar stops |
-| Textures | Trance Gate | 1/16T gates, sometimes rolling | gating all the time | faster (1/32) chops | gate off: a breakdown tape stop every 4 bars |
-|  | Opening Gate | 1/16 gate whose filter opens over every bar | slower | two bars, faster and faster | closing |
-|  | Reverse Wash | backwards 1/8 washes every half bar | more often | all backwards, mostly an octave down | half-bar events, fading tails, 60% mix |
-|  | Half Time | the last bar shuffled in 1/4s at half speed, all the time | smaller pieces | every other bar | darker, some backwards |
-| Glitches | Glitch Storm | busy 1/32 glitches on every beat | sparser | nearly constant, more reverse, decaying | triplet slices, lower, rolling, 80% mix |
-|  | Full Mangle | every event there is, on every beat | less of it | and everything climbs | and everything sinks |
-| By hand | Hold To Play | Chance 0: Stutter with 1/16 repeats | 1/8 | 1/32, half reversed | 1/8T, fading |
-|  | Button Deck | Chance 0: the buttons, with 1/16 slices | Stutter climbs and thins out over a bar | Stutter speeds up | Stutter sinks |
+<!-- bank -->
+| Program | What it does |
+|---|---|
+| Bar Fills | 1/16 repeat on beat 4 of half the bars; B: half-bar rolling fill from beat 3; C: 1/8 roll-up over the last half of every 2 bars; D: a half-bar tape stop at the end of every 4 bars |
+| FILL Snare Rolls | 1/8 roll on beat 4; B: half-bar roll; C: a bar of roll every 2 bars; D: bar 4 of every 4 rolls, fading |
+| FILL Bouncing Ball | half-bar repeats that speed up and fade, every 2 bars; B: a whole bar of it; C: it slows down instead; D: bouncing upwards |
+| FILL Falling Fill | a half-bar 1/16 fill that sinks and darkens, every 2 bars; B: bigger steps; C: a bar, a semitone at a time; D: up instead |
+| FILL Last Eighth | A short buzz on the last eighth of every two bars; B: slower; C: every bar; D: a whole beat, rolling |
+| FILL Triplet Turn | Half a bar of triplets every two bars; B: faster; C: a bar of slow ones; D: climbing |
+| FILL Echo Out | The last hit repeats and fades; B: quicker; C: a dark bar; D: backwards |
+| FILL Dice Fill | Something different on beats 2 and 4; B: less often; C: the same two bars of luck again and again; D: tiny ones |
+| BRK Tape Breaks | half-bar tape stops from beat 3; B: tape stops and rolls; C: a whole-bar stop on bar 2 of every 2; D: a 2-bar stop over the last two bars of every 8 |
+| BRK Breakbeat Chop | every other bar shuffled in 1/8s; B: smaller pieces; C: the second half of every bar; D: all the time, some of it backwards |
+| BRK Jungle Edits | 1/16 shuffles most of the time, some rolling; B: more of the break left alone; C: pieces that speed up; D: some of it an octave down |
+| BRK Turntable | scratches on beat 4; B: slower hands; C: half a bar, with a spin-back; D: little scratches anywhere |
+| BRK Rewind | half a bar of scratching and a spin-back every 4 bars; B: a bar; C: bar 8 of every 8; D: every 2 bars |
+| BRK Backspin Bar | A bar of scratching every four; B: half a bar; C: backwards instead; D: scratch or tape stop |
+| BRK Half Speed Turn | The end of every two bars drops an octave; B: a whole bar; C: smaller pieces; D: or stops |
+| BRK Shuffled Beat | A new order that repeats every four bars; B: never the same twice; C: finer; D: only the second half of each bar |
+| BRK Dropout Stops | Short tape stops on beat 4; B: on 2 and 4; C: longer; D: some chopped instead |
+| TRAN Transitions | a 2-bar 1/8 → 1/16 → 1/32 roll over the last two bars of every 8; B: a 1-bar roll on bar 8; C: a 1-bar tape stop on bar 8; D: a 4-bar build from bar 5 |
+| TRAN Riser | a 2-bar roll that climbs and thins out, every 8; B: one bar; C: four bars; D: speeding up smoothly |
+| TRAN Under Water | 2 bars of shuffle that sink under a closing filter, every 8; B: a dark tape stop; C: sinking repeats; D: coming up for air |
+| TRAN Build And Drop | 2 bars of repeats that speed up and thin out, every 8; B: shorter; C: as a roll; D: the last half bar stops |
+| TRAN One Bar Lift | A rising bar at the end of every four; B: in pitch too; C: speeding up; D: a tape stop |
+| TRAN Slow Sink | Four bars of falling repeats; B: two; C: slowing down; D: some backwards |
+| TRAN Gate Build | The track is chopped finer and thinner into the drop; B: four bars; C: steady; D: one bar |
+| GLIT Glitch Storm | busy 1/32 glitches on every beat; B: sparser; C: nearly constant, more reverse, decaying; D: triplet slices, lower, rolling, 80% mix |
+| GLIT Full Mangle | every event there is, on every beat; B: less of it; C: and everything climbs; D: and everything sinks |
+| GLIT Tiny Errors | Small, rare skips; B: more; C: reversed; D: gaps |
+| GLIT Pitch Ladder | Repeats that jump up in fourths; B: down; C: small quick steps; D: octaves |
+| GLIT Motor Failure | Repeats grind to a halt; B: or race away; C: tape stops too; D: scratching |
+| TEXT Trance Gate | 1/16T gates, sometimes rolling; B: gating all the time; C: faster (1/32) chops; D: gate off: a breakdown tape stop every 4 bars |
+| TEXT Opening Gate | 1/16 gate whose filter opens over every bar; B: slower; C: two bars, faster and faster; D: closing |
+| TEXT Reverse Wash | backwards 1/8 washes every half bar; B: more often; C: all backwards, mostly an octave down; D: half-bar events, fading tails, 60% mix |
+| TEXT Half Time | the last bar shuffled in 1/4s at half speed, all the time; B: smaller pieces; C: every other bar; D: darker, some backwards |
+| TEXT Sixteenth Gate | A steady sixteenth gate all the time; B: eighths; C: changing lengths; D: closing over each bar |
+| TEXT Ghost Repeats | Quiet, dull repeats behind the beat; B: more; C: an octave down; D: backwards |
+| TEXT Backwards World | Every other bar runs backwards; B: all the time; C: in shorter pieces; D: and slow |
+| HAND Hold To Play | Chance 0: Stutter with 1/16 repeats; B: 1/8; C: 1/32, half reversed; D: 1/8T, fading |
+| HAND Button Deck | Chance 0: the buttons, with 1/16 slices; B: Stutter climbs and thins out over a bar; C: Stutter speeds up; D: Stutter sinks |
+| HAND Roll Pad | Hold Stutter for a roll that gets faster; B: from quarters; C: climbing; D: fading away |
+| HAND Octave Buttons | Hold Stutter to leap up by octaves; B: down; C: fifths; D: falling fourths |
+<!-- /bank -->
 
 ## Tips
 

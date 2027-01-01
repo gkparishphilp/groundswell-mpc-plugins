@@ -799,70 +799,8 @@ public:
         addParam(mpc::floatParam ("stray",      "Stray",       0.0f,  100.0f, 20.0f,  "%",  0));
         meter(mpc::floatParam("el_now", "El Now", -90.0f, 90.0f, 0.0f, "", 0));
 
-        // Programs: every parameter from its default, then the few each program changes.
-        std::vector<float> defaults;
-        for (int i = 0; i < numParams(); ++i) defaults.push_back(param(i).def);
-        auto prog = [this, &defaults](const char* name, std::initializer_list<std::pair<int, float>> changes)
-        {
-            std::vector<float> v = defaults;
-            for (const auto& c : changes) v[(size_t)c.first] = c.second;
-            addProgram(name, v);
-        };
-        // Moving.
-        prog("Slow Orbit",     {});
-        prog("Halo",           {{kRate, syncPos(2)}, {kHeight, 30}, {kTilt, 15}, {kDistance, 1.8f}, {kRoom, 30},
-                                {kRoomSize, 55}, {kGlide, 120}, {kOutput, 1.5f}});
-        prog("Hat Orbit",      {{kRate, syncPos(4)}, {kDistance, 0.8f}, {kReach, 10}, {kDepth, 40}, {kRoom, 8}, {kWidth, 10}});
-        prog("Pendulum Keys",  {{kPath, kPendulum}, {kSweep, 50}, {kReach, 25}, {kWidth, 50}, {kRoom, 15}});
-        prog("Ping-Pong",      {{kPath, kPingPong}, {kRate, syncPos(6)}, {kSweep, 50}, {kGlide, 20}, {kRoom, 12}});
-        prog("Drift Away",     {{kPath, kDrift}, {kSync, 0}, {kRate, freePos(0.08f)}, {kSweep, 100}, {kReach, 60},
-                                {kDistance, 2.5f}, {kRoom, 35}, {kRoomSize, 60}, {kGlide, 200}, {kOutput, 2.5f}});
-        prog("Tide",           {{kPath, kTide}, {kReach, 90}, {kDistance, 2.0f}, {kDepth, 80}, {kRoom, 40}, {kRoomSize, 55}, {kOutput, 1}});
-        prog("Fly-by",         {{kPath, kFlyBy}, {kSweep, 60}, {kDistance, 1.5f}, {kDoppler, 70}, {kRoom, 25}, {kOutput, 3}});
-        prog("Kick Push",      {{kPath, kFixed}, {kDistance, 0.8f}, {kFolPush, 80}, {kFolAttack, 3}, {kFolRelease, 250},
-                                {kRoom, 30}, {kDepth, 75}, {kWidth, 0}, {kOutput, 1.5f}});
-        prog("Step Around",    {{kPath, kStep}, {kStepAngle, 90}, {kReach, 20}, {kGlide, 60}, {kRoom, 15}});
-        prog("Scatter Percs",  {{kPath, kScatter}, {kSweep, 100}, {kReach, 50}, {kGlide, 12}, {kRoom, 20}, {kDistance, 1.2f},
-                                {kWidth, 0}});
-        prog("Prism Pad",      {{kSplit, 1}, {kRate, syncPos(2)}, {kWidth, 50}, {kRoom, 30}, {kRoomSize, 60},
-                                {kDistance, 1.5f}, {kGlide, 150}, {kOutput, 2}});
-        prog("Formation A",    {{kPhase, 0}});
-        prog("Formation B",    {{kPhase, 120}});
-        prog("Formation C",    {{kPhase, 240}});
-        prog("Swell Swing",    {{kPath, kPendulum}, {kRate, syncPos(4)}, {kSweep, 25}, {kReach, 10}, {kFolSize, 90},
-                                {kFolAttack, 60}, {kFolRelease, 900}, {kRoom, 20}});
-        // Still.
-        prog("Front & Centre", {{kPath, kFixed}, {kRoom, 10}, {kOutput, 1}});
-        prog("Behind You",     {{kPath, kFixed}, {kAzimuth, 180}, {kDistance, 1.2f}, {kOutput, 2}});
-        prog("Overhead",       {{kPath, kFixed}, {kHeight, 60}, {kDistance, 1.2f}, {kOutput, 2.5f}});
-        prog("Whisper",        {{kPath, kFixed}, {kAzimuth, -70}, {kDistance, 0.3f}, {kRoom, 3}, {kWidth, 0},
-                                {kDoppler, 0}, {kOutput, -5.5f}});
-        prog("Far Away",       {{kPath, kFixed}, {kDistance, 6.0f}, {kDepth, 80}, {kRoom, 50}, {kRoomSize, 65}, {kOutput, 1}});
-        // With echoes.
-        prog("Comet Trail",    {{kRate, syncPos(4)}, {kEcho, 45}, {kEchoDiv, kE16}, {kFeedback, 60}, {kEchoStep, 0},
-                                {kDamping, 45}});
-        prog("Echo Circle",    {{kPath, kFixed}, {kEcho, 50}, {kEchoDiv, kE4}, {kFeedback, 60}, {kEchoStep, 90},
-                                {kDamping, 35}});
-        prog("Front-Back",     {{kPath, kFixed}, {kEcho, 50}, {kEchoDiv, kE8D}, {kFeedback, 55}, {kEchoStep, 180}, {kOutput, 1}});
-        prog("Swirl Echo",     {{kRate, syncPos(4)}, {kEcho, 45}, {kEchoDiv, kE8}, {kFeedback, 60}, {kEchoStep, -45}});
-        prog("Slow Creep",     {{kPath, kFixed}, {kAzimuth, -30}, {kDistance, 1.5f}, {kEcho, 40}, {kEchoSync, 0},
-                                {kEchoTime, 450}, {kFeedback, 75}, {kEchoStep, 25}, {kDamping, 50}, {kOutput, 1}});
-        // 2.1: places, Dance, Flock, the held moves, speakers.
-        using namespace bearings;
-        prog("Hall Orbit",     {{kPlace, kPlaceHall}, {kRate, syncPos(2)}, {kDistance, 2.0f}, {kRoom, 35}, {kWalls, 70}, {kGlide, 80}});
-        prog("Cave Call",      {{kPlace, kPlaceCave}, {kPath, kPendulum}, {kRate, syncPos(2)}, {kSweep, 35}, {kDistance, 2.5f}, {kRoom, 40},
-                                {kWalls, 80}, {kEcho, 30}, {kEchoDiv, kE4D}, {kFeedback, 45}, {kEchoStep, 120}, {kDamping, 60}});
-        prog("Street Pass",    {{kPlace, kPlaceStreet}, {kPath, kFlyBy}, {kSweep, 80}, {kDistance, 1.5f}, {kDoppler, 90}, {kRoom, 25}, {kWalls, 80}, {kOutput, 2.5f}});
-        prog("Deep End",       {{kPlace, kPlaceWater}, {kPath, kDrift}, {kSync, 0}, {kRate, freePos(0.12f)}, {kSweep, 70}, {kReach, 40}, {kRoom, 45},
-                                {kWalls, 60}, {kGlide, 300}});
-        prog("Party Next Door", {{kPlace, kPlaceNextDoor}, {kPath, kFixed}, {kAzimuth, -60}, {kDistance, 1.5f}, {kRoom, 30}, {kWalls, 70}, {kWidth, 0}, {kOutput, 2}});
-        prog("Dancing Hats",   {{kDance, 6}, {kDanceStep, 4}, {kReach, 40}, {kGlide, 12}, {kDistance, 0.9f}, {kRoom, 10}, {kWidth, 0}, {kDoppler, 0}, {kOutput, -1}});
-        prog("Four Corners",   {{kDance, 2}, {kDanceStep, 2}, {kGlide, 25}, {kPlace, kPlaceStudio}, {kWalls, 60}, {kRoom, 20}, {kWidth, 10}, {kDoppler, 0}});
-        prog("Flock Pad",      {{kFlock, 3}, {kStray, 50}, {kRate, syncPos(1)}, {kDistance, 1.4f}, {kPlace, kPlaceHall}, {kWalls, 40}, {kRoom, 30},
-                                {kWidth, 60}, {kGlide, 200}});
-        prog("Vanishing Act",  {{kPath, kFixed}, {kPlace, kPlaceHall}, {kWalls, 40}, {kRoom, 15}, {kAwayTime, 4.0f}, {kReturn, 0.25f},
-                                {kWhirlTime, 3.0f}, {kWhirlSpeed, 6.0f}});
-        prog("Speaker Orbit",  {{kListen, 1}, {kDistance, 1.2f}, {kSweep, 50}, {kRoom, 15}, {kIntensity, 40}});
+        // The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+#include "Bank.inc"
     }
 
     void prepare(double sampleRate, int) override
@@ -1181,7 +1119,7 @@ private:
         info.name         = "Bearings";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 2100;           // 2.1.0.0
+        info.version      = 2200;           // 2.2.0.0
         info.isInstrument = false;
         info.numInputs    = 2;
         info.numOutputs   = 2;

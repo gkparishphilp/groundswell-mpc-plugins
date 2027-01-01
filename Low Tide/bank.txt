@@ -1,0 +1,51 @@
+# Low Tide's presets. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
+tags WORN SAMP RUIN = mix
+tags TAPE = pad
+tags BEAT = drums
+tags HAND = mix press sink
+listen 16
+
+# The first one is what a new Low Tide loads with, and what the MPC Sample plays.
+Worn Shores | output=0!  -- The default: 6 generations over 2-bar passes, an 8-bar swell, occasional accidents
+
+WORN Dub Of A Dub | output=2!, wear=60, gens=12, bars=1 Bar, memory=40, tidedepth=0, chance=10, density=Halves, drag=0, slip=0, print=45, azimuth=30, azdrift=30, hiss=35, breathe=50, wow=25, flutter=20 -- 12 generations a bar at a time, Memory 40 % so old passes linger, strong print-through
+WORN Eight Bar Erosion | output=0!, wear=85, gens=7, bars=1 Bar, atcap=Restart, tidedepth=100, tideshape=Erode, chance=20, severity=50, crunch=30, pitch=7, print=30, azimuth=35, hiss=35, wow=35, flutter=30 -- Hi-fi on bar 1, wrecked by bar 8, washed clean on bar 9 (Erode tide plus Restart every 8 passes), light crunch
+WORN Lifespan | output=1.5!, wear=75, bars=1 Bar, atcap=Bounce, memory=25, tidedepth=60, tiderate=4 Bars, tideshape=Steps, chance=20, severity=50, pattern=1 Bar, crunch=20, print=30 -- Generations bounce up and down every bar, the tide climbs in steps, a 1-bar accident pattern
+WORN Slow Rust | output=0!, wear=80, gens=12, bars=4 Bars, tidedepth=70, tiderate=32 Bars, tideshape=Erode, chance=12, wow=35 -- Wears out over 32 bars and washes back, up to 12 dubs
+WORN Mix Patina | output=0!, wear=35, gens=4, tidedepth=30, tiderate=16 Bars, chance=0, severity=30, slip=0, crinkle=0, print=15, azimuth=10, azdrift=30, hiss=15, breathe=25, wow=15, flutter=15 -- Gentle: a little hiss, wear and wobble, no accidents. For a bus or a whole mix
+WORN Old Friend | output=0!, gens=2, bars=1 Bar, tidedepth=0, chance=0, print=10, azimuth=12, hiss=15, breathe=55, wow=22, flutter=18 -- A steady, warm cassette copy: no tide, no accidents
+WORN Fourth Copy | output=0!, gens=4, bars=1 Bar, tidedepth=0, chance=6, drag=0, slip=0, print=30, azimuth=40, hiss=40, breathe=60 -- Four dubs down and staying there: dull, hissy, a rare dropout
+WORN Shelf Copy | wear=35, gens=3, bars=1 Bar, tidedepth=10, chance=2, severity=20, crunch=0, print=45, azimuth=5, hiss=45, breathe=80, wow=12, flutter=35 -- A tape that has been played, but looked after
+WORN Mixtape | wear=62, gens=5, bars=1 Bar, tidedepth=25, tiderate=16 Bars, tideshape=Drift, chance=25, density=Halves, severity=55, chancut=1, drag=0, crunch=25, pitch=7, print=55, azimuth=75, azdrift=60, hiss=50, breathe=65, wow=45, flutter=30 -- A friend's cassette: dull, hissy and a bit crooked
+WORN Car Stereo | output=1.1, wear=60, gens=6, bars=1 Bar, tidedepth=0, chance=10, severity=35, chancut=1, azimuth=60, azdrift=20, hiss=25, wow=45, flutter=45, crunch=15 -- One side comes and goes
+WORN Bounced Down | output=1.2, mix=75, wear=65, gens=8, bars=1 Bar, atcap=Bounce, tidedepth=0, chance=0, print=50, azimuth=20, hiss=30, wow=18, flutter=12 -- Copies on copies with the clean signal still underneath
+
+SAMP Sampler Crunch | output=0!, gens=2, tidedepth=0, chance=0, severity=30, crunch=90, pitch=12, print=10, azimuth=10, azdrift=20, hiss=15, breathe=30, wow=15, flutter=15 -- Old-sampler grit (Rec Pitch +12, Dirty filters), light tape
+SAMP Eight Bit Shells | output=0!, gens=1, tidedepth=0, chance=0, crunch=100, pitch=17, bits=8, filters=Raw, print=0, azimuth=0, hiss=5, wow=10, flutter=10 -- 8 bits, no filters, very low rate: harsh and bright
+SAMP Smooth Resample | output=0!, gens=1, tidedepth=0, chance=0, crunch=100, pitch=10, filters=Clean, print=5, azimuth=8, hiss=10, wow=20, flutter=10 -- A dark, clean-filtered resample
+SAMP Twelve Bit Warm | wear=15, gens=1, bars=1 Bar, tidedepth=0, chance=0, crunch=75, pitch=5, bits=12, filters=Dirty, print=0, azimuth=0, hiss=8, wow=8, flutter=5 -- The classic sampler: thick and slightly rough
+SAMP Fast Forward | wear=20, gens=1, bars=1 Bar, tidedepth=0, chance=0, crunch=100, pitch=20, bits=12, filters=Raw, print=0, azimuth=5, hiss=10, wow=12, flutter=10 -- Sampled far too fast to save memory: gritty and aliased
+SAMP Toy Memory | wear=25, gens=2, bars=1 Bar, tidedepth=0, chance=0, crunch=100, pitch=24, bits=9, filters=Dirty, print=5, azimuth=10, hiss=20, wow=25, flutter=15 -- A toy keyboard's idea of your loop
+
+RUIN Disintegration | output=0!, wear=70, gens=16, bars=4 Bars, memory=90, tidedepth=30, tiderate=16 Bars, tideshape=Ebb, chance=25, density=Halves, severity=60, slip=0, print=40, azimuth=40, azdrift=50, hiss=45, breathe=50, wow=40, flutter=30 -- Memory 90 %, 16 generations over 4-bar passes: the loop keeps replaying itself and falls apart
+RUIN Chewed Tape | output=2!, wear=65, bars=1 Bar, tidedepth=30, tideshape=Drift, chance=75, density=8ths, severity=75, drag=0, chancut=1, pattern=1 Bar, azimuth=40, wow=35, flutter=50 -- Accidents all over the 8ths, the same every bar
+RUIN Lost Reel | output=3.0, wear=90, gens=12, bars=1 Bar, memory=60, tidedepth=40, tiderate=4 Bars, tideshape=Drift, chance=55, density=Beats, severity=80, chancut=1, print=60, azimuth=70, azdrift=70, hiss=60, breathe=35, wow=70, flutter=50 -- Found in a flooded basement
+RUIN Rising Water | wear=95, gens=10, bars=1 Bar, tidedepth=100, tiderate=4 Bars, tideshape=Swell, chance=20, severity=50, crunch=40, pitch=10, print=40, azimuth=50, hiss=50, wow=60, flutter=35 -- Clean to ruined and back every four bars
+RUIN Dropout City | output=1.2, wear=45, gens=4, bars=1 Bar, tidedepth=0, chance=90, density=8ths, severity=85, dropout=1, drag=0, slip=0, crinkle=0, pattern=2 Bars, azimuth=25, hiss=35, wow=20, flutter=20 -- Holes everywhere, in a two-bar pattern
+
+TAPE Warped Cassette | output=1!, wear=60, gens=4, tidedepth=40, tiderate=4 Bars, tideshape=Drift, chance=45, severity=70, chancut=1, pattern=2 Bars, print=20, azimuth=45, azdrift=70, hiss=40, breathe=50, wow=80, flutter=60 -- Heavy wow and flutter, frequent drags, slips, crinkles and channel cuts on a 2-bar pattern, drifting azimuth
+TAPE Sour Strings | output=0!, gens=5, bars=1 Bar, tidedepth=0, chance=0, print=15, azimuth=30, azdrift=60, breathe=55, wow=100, flutter=12 -- Deep, slow wow on a dull copy, no accidents: for strings, keys and old samples
+TAPE Tired Motor | output=0!, gens=3, tidedepth=0, chance=40, density=Halves, severity=65, dropout=0, crinkle=0, pattern=2 Bars, wow=65, flutter=35 -- Drags and slips on a 2-bar pattern
+TAPE Slow Reels | wear=30, gens=3, bars=1 Bar, tidedepth=0, chance=0, print=12, azimuth=15, hiss=12, wow=70, flutter=8 -- A slow, seasick drift in pitch and little else
+TAPE Fluttering Pad | wear=35, gens=3, bars=1 Bar, tidedepth=0, chance=0, print=10, azimuth=20, hiss=15, wow=15, flutter=90 -- Fast, nervous flutter
+TAPE Choir On Tape | output=3.8, wear=50, gens=5, bars=1 Bar, memory=45, tidedepth=20, tideshape=Swell, chance=0, print=55, azimuth=35, azdrift=45, hiss=28, breathe=70, wow=42, flutter=22 -- Blurred, with the last pass still faintly there
+
+BEAT Dusty Break | output=0!, gens=4, bars=1 Bar, tidedepth=0, chance=8, drag=0, slip=0, crunch=65, pitch=8, print=15, azimuth=20, hiss=45, breathe=80, wow=40, flutter=20 -- Sampler grit on a fourth copy, with hiss that pumps with the drums
+BEAT Pocket Sampler | output=2.0, gens=2, bars=1 Bar, wear=35, tidedepth=0, chance=0, crunch=82, pitch=9, bits=12, print=8, azimuth=12, hiss=28, breathe=75, wow=14, flutter=12 -- Crunchy drums with hiss that breathes with them
+BEAT Tape Saturated Kit | output=1.8, gens=6, bars=1 Bar, wear=45, tidedepth=0, chance=0, crunch=20, pitch=5, print=20, azimuth=10, hiss=18, wow=10, flutter=18 -- Rounded, tucked-in drums
+BEAT Skipping Loop | output=2.1, gens=3, bars=1 Bar, wear=45, tidedepth=0, chance=55, density=8ths, severity=60, dropout=0, crinkle=0, drag=0, slip=1, pattern=1 Bar, crunch=35, pitch=7, hiss=25, wow=20 -- Slips in time, the same ones every bar
+
+HAND Clean Until Sunk | output=0!, wear=0, gens=3, tidedepth=0, chance=0, wow=60, sinkpitch=5 -- Untouched (Wear 0) until you hold Sink
+HAND Deep Sink | output=0!, wear=30, gens=2, tidedepth=0, chance=0, crunch=25, pitch=9, wow=40, sinkpitch=12 -- A little grit; hold Sink and it drops an octave
+HAND Quick Dip | wear=20, gens=2, bars=1 Bar, tidedepth=0, chance=0, print=8, hiss=12, wow=20, flutter=10, sinkpitch=2 -- Hold Sink: two semitones down and under
+HAND Worn Then Sunk | wear=65, gens=7, bars=1 Bar, tidedepth=20, chance=15, severity=45, crunch=35, pitch=8, print=35, azimuth=40, hiss=40, wow=45, flutter=30, sinkpitch=7 -- Already worn; Sink drops it a fifth into murk

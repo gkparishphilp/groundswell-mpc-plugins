@@ -16,6 +16,12 @@ An effect, by Groundswell. MIT licence.
 On speakers with **Listen On** at Phones, you still get the left/right placement, distance and room, but the sense
 of a sound behind you or above you mostly disappears. Speakers mode (below) brings back the width, not the behind.
 
+## New in 2.2
+
+- **65 programs** (there were 36), in groups. The 36 from before sound exactly the same, but their numbers have moved and
+  their names now start with their group, so a MIDI program change or a note of a number needs checking. Saved songs keep
+  their own settings.
+
 ## How it works
 
 Bearings renders the sound through a model of a listener's head. No recordings of real ears are used, so it needs
@@ -264,42 +270,78 @@ python3 tools/build.py plugins/Bearings
 
 ## Presets
 
-| Program | |
+65 programs, grouped by the word in front of the name: ORBIT, PATH, PERC, STAY, ROOM, ECHO, PAD and HAND (hold Whirl or Send Away). The first has no group: it is what a new Bearings starts with.
+They are written in `bank.txt`.
+
+<!-- bank -->
+| Program | What it does |
 |---|---|
-| **Slow Orbit** | The default: round your head every 2 bars, a little nearer in front and behind |
-| **Halo** | A slow 4-bar orbit above you, tilted, with more room |
-| **Hat Orbit** | Close, once a bar; for hats and shakers |
-| **Pendulum Keys** | A 2-bar swing from ear to ear through the front, wide stereo |
-| **Ping-Pong** | Ear to ear, a jump every beat |
-| **Drift Away** | Free, slow random wandering all round you, set back in the room |
-| **Tide** | Breathes towards you and away every 2 bars |
-| **Fly-by** | Passes in front from left to right and back, with the Doppler drop |
-| **Kick Push** | Stays still, but each loud hit pushes it back into the room |
-| **Step Around** | A quarter turn round you per hit |
-| **Scatter Percs** | A new spot anywhere round you per hit, with a short glide |
-| **Prism Pad** | Split: mids and highs orbit 120° apart, bass stays put |
-| **Formation A / B / C** | The same orbit at 0°, 120° and 240°: one on each of three tracks |
-| **Swell Swing** | A small swing that widens when the part gets louder |
-| **Front & Centre** | Still, in front at 1 m: just the head and room |
-| **Behind You** | Still, behind you |
-| **Overhead** | Still, above you |
-| **Whisper** | Very close, at your left ear (Output -8 dB: the near ear gets nearly all of it) |
-| **Far Away** | Still, far off and roomy |
-| **Comet Trail** | Orbits once a bar, trailing 1/16 echoes that stay where they were played |
-| **Echo Circle** | Still in front; the 1/4 echoes walk round you |
-| **Front-Back** | Dotted-1/8 echoes that bounce behind you and back |
-| **Swirl Echo** | Orbits one way while the 1/8 echoes turn the other way |
-| **Slow Creep** | Free 450 ms echoes that creep round a little at a time |
-| **Hall Orbit** | A 4-bar orbit in a hall |
-| **Cave Call** | Swings in a cave, with echoes that turn away into the dark |
-| **Street Pass** | Drives past between the houses, with full Doppler |
-| **Deep End** | Drifts about under water |
-| **Party Next Door** | Still, through the wall to your left |
-| **Dancing Hats** | Gallop in 1/16s, sharp jumps |
-| **Four Corners** | A corner of the room every 1/8 |
-| **Flock Pad** | Four copies circling slowly in a hall; for pads and voices |
-| **Vanishing Act** | Still, set up for the buttons: hold Send Away for four seconds, let go on the drop |
-| **Speaker Orbit** | The orbit for a pair of speakers |
+| Slow Orbit | The default: round your head every 2 bars, a little nearer in front and behind |
+| ORBIT Halo | A slow 4-bar orbit above you, tilted, with more room |
+| ORBIT Hall Orbit | A 4-bar orbit in a hall |
+| ORBIT Speaker Orbit | The orbit for a pair of speakers |
+| ORBIT Formation A | Put A, B and C on three tracks: three sounds evenly spaced on one ring, turning together |
+| ORBIT Formation B | The second of the three, a third of a turn on |
+| ORBIT Formation C | The third, two thirds on |
+| ORBIT Lazy Eight Bars | So slow you only notice it has moved |
+| ORBIT Counter Clock | The other way round, once a bar |
+| ORBIT Tilted Ring | Passes over your head on one side and under on the other |
+| ORBIT Close Spin | Tight and quick, right at your ears |
+| PATH Pendulum Keys | A 2-bar swing from ear to ear through the front, wide stereo |
+| PATH Ping-Pong | Ear to ear, a jump every beat |
+| PATH Drift Away | Free, slow random wandering all round you, set back in the room |
+| PATH Tide | Breathes towards you and away every 2 bars |
+| PATH Fly-by | Passes in front from left to right and back, with the Doppler drop |
+| PATH Swell Swing | A small swing that widens when the part gets louder |
+| PATH Slow Figure Eight | Crosses in front of you and loops out each side |
+| PATH Quick Pendulum | A short swing, twice a bar |
+| PATH Nearer And Further | Comes and goes over four bars without turning |
+| PATH Half Bar Passes | Something rushes past every half bar |
+| PERC Hat Orbit | Close, once a bar; for hats and shakers |
+| PERC Kick Push | Stays still, but each loud hit pushes it back into the room |
+| PERC Step Around | A quarter turn round you per hit |
+| PERC Scatter Percs | A new spot anywhere round you per hit, with a short glide |
+| PERC Dancing Hats | Gallop in 1/16s, sharp jumps |
+| PERC Four Corners | A corner of the room every 1/8 |
+| PERC Steps In Thirds | Each hit jumps a third of the way round |
+| PERC Shaker Ripple | Sixteenths ripple from side to side |
+| PERC Stair Climb | Hits climb round you in eighth-note steps |
+| PERC Kick Stays Home | Lows stay in the middle while the top turns round them |
+| PERC Near And Far Hits | Every other beat is across the room |
+| STAY Front & Centre | Still, in front at 1 m: just the head and room |
+| STAY Behind You | Still, behind you |
+| STAY Overhead | Still, above you |
+| STAY Whisper | Very close, at your left ear (Output -8 dB: the near ear gets nearly all of it) |
+| STAY Far Away | Still, far off and roomy |
+| STAY Left Shoulder | Just behind you on the left |
+| STAY Wide In Front | Stretched right across the front |
+| STAY Under The Floor | From somewhere below |
+| STAY Across The Street | Small, off to the right, outdoors |
+| ROOM Cave Call | Swings in a cave, with echoes that turn away into the dark |
+| ROOM Street Pass | Drives past between the houses, with full Doppler |
+| ROOM Deep End | Drifts about under water |
+| ROOM Party Next Door | Still, through the wall to your left |
+| ROOM Dry Studio | A small treated room round the sound |
+| ROOM Back Of The Hall | The cheap seats |
+| ROOM Flooded Cave | Wandering in a very large cave |
+| ROOM Diving Bell | Everything through the water |
+| ECHO Comet Trail | Orbits once a bar, trailing 1/16 echoes that stay where they were played |
+| ECHO Echo Circle | Still in front; the 1/4 echoes walk round you |
+| ECHO Front-Back | Dotted-1/8 echoes that bounce behind you and back |
+| ECHO Swirl Echo | Orbits one way while the 1/8 echoes turn the other way |
+| ECHO Slow Creep | Free 450 ms echoes that creep round a little at a time |
+| ECHO Triplet Ring | Triplet repeats in a ring round you |
+| ECHO Left Right Answer | Said on the left, answered on the right |
+| ECHO Ducked Trail | The trail waits until you stop playing |
+| PAD Prism Pad | Split: mids and highs orbit 120° apart, bass stays put |
+| PAD Flock Pad | Four copies circling slowly in a hall; for pads and voices |
+| PAD Slow Swarm | Three copies wandering apart |
+| PAD Split Currents | Lows, mids and highs each on their own slow course |
+| PAD Ceiling | A wide pad swaying overhead |
+| HAND Vanishing Act | Still, set up for the buttons: hold Send Away for four seconds, let go on the drop |
+| HAND Dizzy Spell | Hold Whirl: spinning fast within a second |
+| HAND Long Goodbye | Hold Send Away: eight seconds to vanish into a cave |
+<!-- /bank -->
 
 2.1 also evened out the levels: thirteen of the 2.0 programs were quiet and now carry a little Output. Saved songs keep
 their own settings, so they do not change.

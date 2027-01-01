@@ -189,44 +189,8 @@ public:
         addParam(sink);
         addParam(intParam("sinkpitch", "Sink Pitch", 0, 12, 4, "st"));
 
-        // Every program starts from the defaults (Worn Shores) and changes what it needs.
-        // Wearing out in time with the song
-        prog("Worn Shores", {});
-        prog("Dub Of A Dub", {{kWear, 60}, {kGens, 12}, {kBars, 0}, {kMemory, 40}, {kTideDepth, 0}, {kChance, 10}, {kDensity, 1},
-             {kDrag, 0}, {kSlip, 0}, {kPrint, 45}, {kAzimuth, 30}, {kAzDrift, 30}, {kHiss, 35}, {kBreathe, 50}, {kWow, 25}, {kFlutter, 20}, {kOutput, 2.0f}});
-        prog("Eight Bar Erosion", {{kWear, 85}, {kGens, 7}, {kBars, 0}, {kAtCap, 1}, {kTideDepth, 100}, {kTideShape, 1}, {kChance, 20},
-             {kSeverity, 50}, {kCrunch, 30}, {kPitch, 7}, {kPrint, 30}, {kAzimuth, 35}, {kHiss, 35}, {kWow, 35}, {kFlutter, 30}});
-        prog("Lifespan", {{kWear, 75}, {kBars, 0}, {kAtCap, 2}, {kMemory, 25}, {kTideDepth, 60}, {kTideRate, 2}, {kTideShape, 3},
-             {kChance, 20}, {kSeverity, 50}, {kPattern, 1}, {kCrunch, 20}, {kPrint, 30}, {kOutput, 1.5f}});
-        prog("Slow Rust", {{kWear, 80}, {kGens, 12}, {kBars, 2}, {kTideDepth, 70}, {kTideRate, 5}, {kTideShape, 1}, {kChance, 12}, {kWow, 35}});
-        // Worn, and staying that way
-        prog("Mix Patina", {{kWear, 35}, {kGens, 4}, {kTideDepth, 30}, {kTideRate, 4}, {kChance, 0}, {kSeverity, 30}, {kSlip, 0}, {kCrinkle, 0},
-             {kPrint, 15}, {kAzimuth, 10}, {kAzDrift, 30}, {kHiss, 15}, {kBreathe, 25}, {kWow, 15}, {kFlutter, 15}});
-        prog("Old Friend", {{kGens, 2}, {kBars, 0}, {kTideDepth, 0}, {kChance, 0}, {kPrint, 10}, {kAzimuth, 12}, {kHiss, 15}, {kBreathe, 55}, {kWow, 22}, {kFlutter, 18}});
-        prog("Fourth Copy", {{kGens, 4}, {kBars, 0}, {kTideDepth, 0}, {kChance, 6}, {kDrag, 0}, {kSlip, 0}, {kPrint, 30}, {kAzimuth, 40}, {kHiss, 40}, {kBreathe, 60}});
-        // Wobble
-        prog("Warped Cassette", {{kWear, 60}, {kGens, 4}, {kTideDepth, 40}, {kTideRate, 2}, {kTideShape, 4}, {kChance, 45}, {kSeverity, 70},
-             {kChanCut, 1}, {kPattern, 2}, {kPrint, 20}, {kAzimuth, 45}, {kAzDrift, 70}, {kHiss, 40}, {kBreathe, 50}, {kWow, 80}, {kFlutter, 60}, {kOutput, 1.0f}});
-        prog("Sour Strings", {{kGens, 5}, {kBars, 0}, {kTideDepth, 0}, {kChance, 0}, {kPrint, 15}, {kAzimuth, 30}, {kAzDrift, 60}, {kHiss, 30},
-             {kBreathe, 55}, {kWow, 100}, {kFlutter, 12}});
-        prog("Tired Motor", {{kGens, 3}, {kTideDepth, 0}, {kChance, 40}, {kDensity, 1}, {kSeverity, 65}, {kDropout, 0}, {kCrinkle, 0}, {kPattern, 2},
-             {kWow, 65}, {kFlutter, 35}});
-        // Samplers
-        prog("Sampler Crunch", {{kGens, 2}, {kTideDepth, 0}, {kChance, 0}, {kSeverity, 30}, {kCrunch, 90}, {kPitch, 12}, {kPrint, 10}, {kAzimuth, 10},
-             {kAzDrift, 20}, {kHiss, 15}, {kBreathe, 30}, {kWow, 15}, {kFlutter, 15}});
-        prog("Dusty Break", {{kGens, 4}, {kBars, 0}, {kTideDepth, 0}, {kChance, 8}, {kDrag, 0}, {kSlip, 0}, {kCrunch, 65}, {kPitch, 8}, {kPrint, 15}, {kAzimuth, 20},
-             {kHiss, 45}, {kBreathe, 80}, {kWow, 40}, {kFlutter, 20}});
-        prog("Eight Bit Shells", {{kGens, 1}, {kTideDepth, 0}, {kChance, 0}, {kCrunch, 100}, {kPitch, 17}, {kBits, 8}, {kFilters, 2}, {kPrint, 0}, {kAzimuth, 0},
-             {kHiss, 5}, {kWow, 10}, {kFlutter, 10}});
-        prog("Smooth Resample", {{kGens, 1}, {kTideDepth, 0}, {kChance, 0}, {kCrunch, 100}, {kPitch, 10}, {kFilters, 0}, {kPrint, 5}, {kAzimuth, 8}, {kHiss, 10}, {kWow, 20}, {kFlutter, 10}});
-        // Falling apart
-        prog("Disintegration", {{kWear, 70}, {kGens, 16}, {kBars, 2}, {kMemory, 90}, {kTideDepth, 30}, {kTideRate, 4}, {kTideShape, 2}, {kChance, 25},
-             {kDensity, 1}, {kSeverity, 60}, {kSlip, 0}, {kPrint, 40}, {kAzimuth, 40}, {kAzDrift, 50}, {kHiss, 45}, {kBreathe, 50}, {kWow, 40}, {kFlutter, 30}});
-        prog("Chewed Tape", {{kWear, 65}, {kGens, 6}, {kBars, 0}, {kTideDepth, 30}, {kTideShape, 4}, {kChance, 75}, {kDensity, 3}, {kSeverity, 75}, {kDrag, 0}, {kChanCut, 1},
-             {kPattern, 1}, {kAzimuth, 40}, {kWow, 35}, {kFlutter, 50}, {kOutput, 2.0f}});
-        // Made for the Sink button
-        prog("Clean Until Sunk", {{kWear, 0}, {kGens, 3}, {kTideDepth, 0}, {kChance, 0}, {kWow, 60}, {kSinkPitch, 5}});
-        prog("Deep Sink", {{kWear, 30}, {kGens, 2}, {kTideDepth, 0}, {kChance, 0}, {kCrunch, 25}, {kPitch, 9}, {kWow, 40}, {kSinkPitch, 12}});
+        // The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+#include "Bank.inc"
     }
 
     void prepare(double sampleRate, int maxBlockSize) override
@@ -682,15 +646,6 @@ private:
         sinkX_ = 1.0f; sinkD_ = 0.0f; sinkRate_ = 0.0f; sinkPos_ = 0;
     }
 
-    struct PV { int i; float v; };
-    void prog(const char* name, std::initializer_list<PV> changes)
-    {
-        std::vector<float> v((size_t)kNumParams);
-        for (int i = 0; i < kNumParams; ++i) v[(size_t)i] = param(i).def;
-        for (const PV& c : changes) v[(size_t)c.i] = c.v;
-        addProgram(name, v);
-    }
-
     struct Acc
     {
         int   type = kAccNone;
@@ -705,7 +660,7 @@ private:
         info.name         = "Low Tide";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1200;           // 1.2.0.0
+        info.version      = 1300;           // 1.3.0.0
         info.isInstrument = false;
         info.numInputs    = 2;
         info.numOutputs   = 2;

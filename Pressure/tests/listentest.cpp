@@ -710,16 +710,16 @@ int main(int argc, char** argv)
         }
         // Every program: near its own level going down, held, and above all when it lands.
         {
-            double wf = 0, wh = 0, wa = 0, low = 0;
+            double wf = 0, wh = 0, wa = 0, low = 0; std::string wl;
             for (int pi = 0; pi < (int)Pressure().programs_.size(); ++pi)
                 for (const Buf* in : {&dr, &mx})
                 {
                     Pressure p, q; p.prepare(SR, 512); q.prepare(SR, 512); p.setProgram(pi); q.setProgram(pi); p.set(kDiveTime, 0); q.set(kDiveTime, 0); p.reset(); q.reset();
                     const Buf a = dive(p, *in, 128, [](double t) { return t >= 6 && t < 10; }), b = dive(q, *in, 128, never);
                     auto df = [&](double x, double y) { return lev(a, x, y) - lev(b, x, y); };
-                    wf = std::max(wf, std::fabs(df(6, 7))); wh = std::max(wh, std::fabs(df(8, 10))); wa = std::max(wa, std::fabs(df(11, 12))); low = std::min(low, df(10, 10.5));
+                    wf = std::max(wf, std::fabs(df(6, 7))); wh = std::max(wh, std::fabs(df(8, 10))); wa = std::max(wa, std::fabs(df(11, 12))); if (df(10, 10.5) < low) { low = df(10, 10.5); wl = p.programName(pi); }
                 }
-            std::snprintf(msg, sizeof msg, "Dive on every program: worst %.1f dB in the first second, %.1f dB held; lands at most %.1f dB down, %.1f dB off a second later", wf, wh, -low, wa);
+            std::snprintf(msg, sizeof msg, "Dive on every program: worst %.1f dB in the first second, %.1f dB held; lands at most %.1f dB down (%s), %.1f dB off a second later", wf, wh, -low, wl.c_str(), wa);
             check(wf < 7.5 && wh < 3.0 && low > -3.0 && wa < 1.0, msg);
         }
         bool clean = true; double wp = 0;

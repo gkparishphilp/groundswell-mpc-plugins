@@ -212,53 +212,8 @@ public:
             addParam(m);
         }
 
-        // Spine R values: 0 = Same, 1 + Spine = that Spine on the right.
-        //                                Out  Spine       Drive Spike Tone Focus  Bias Bloom Gate Blend LowK  Level St SpineR          Width
-        // Drums and whole beats
-        row("Drum Smasher",      { 0.0f, kGated,     70,   0,   15, kMids,  15,  50,   0,   55,   20,  0.0f, 0, 0,              100 });
-        prog("Glue Fuzz",        {{kSpine, kOverdrive}, {kDrive, 40}, {kBias, 20}, {kBloom, 35}, {kFocus, kMids}, {kBlend, 45}, {kLevel, -4}, {kSense, 1}});
-        prog("Crushed Room",     {{kSpine, kWall}, {kDrive, 60}, {kBias, 45}, {kBloom, 70}, {kBlend, 50}, {kLevel, -4}});
-        // Bass
-        row("Bass Grind",        { 0.0f, kRectifier, 60,   0,  -10, kMids,  20,  30,   0,  100,  130,  0.0f, 1, 0,              100 });
-        prog("Chain Bass",       {{kSpine, kChainsaw}, {kDrive, 35}, {kBias, 10}, {kTone, -10}, {kLowKeep, 120}, {kStereo, 1}});
-        // Notes: guitars, keys, synths
-        row("Dying Battery",     { 0.0f, kGated,     75,   0,  -20, kFlat,  75,  40,  25,  100,   20,  0.0f, 1, 0,              100 });
-        row("Octave Spit",       { 0.0f, kOctave,    65,   0,   10, kMids,  80,  30,  15,  100,   20,  0.0f, 1, 0,              100 });
-        row("Torn Speaker",      { 0.0f, kSpeaker,   55,   0,    0, kFlat,  60,  30,   0,  100,   20,  0.0f, 0, 0,              100 });
-        row("Folded Synth",      { 0.0f, kFolder,    55,   0,    5, kFlat,  20,  10,   0,  100,   20,  0.0f, 0, 0,              100 });
-        row("Gentle Hair",       { 0.0f, kOverdrive, 25,   0,    0, kMids,  15,  15,   0,   70,   20,  0.0f, 0, 0,              100 });
-        prog("Endless Wall",     {{kSpine, kWall}, {kDrive, 80}, {kBias, 55}, {kBloom, 10}});
-        prog("Tight Chainsaw",   {{kSpine, kChainsaw}, {kDrive, 65}, {kBias, 35}, {kBloom, 0}, {kGate, 30}, {kStereo, 1}});
-        // Two circuits
-        row("Twin Amps",         { 0.0f, kOverdrive, 55,   0,    0, kMids,  20,  25,   0,  100,   20,  0.0f, 0, 1 + kGated,     100 });
-        row("Split Spit",        { 0.0f, kOctave,    55,   0,    5, kMids,  70,  25,  10,  100,   20,  0.0f, 0, 1 + kSpeaker,    80 });
-        prog("Wall And Saw",     {{kSpine, kWall}, {kSpineR, 1 + kChainsaw}, {kDrive, 65}, {kBias, 35}, {kWidth, 80}});
-        // In time with the song
-        prog("Throb",            {{kSpine, kOverdrive}, {kDrive, 70}, {kBias, 25}, {kPulse, 85}, {kPulseRate, 3}, {kPulseTo, kToDrive}});
-        prog("Tear On The Beat", {{kSpine, kSpeaker}, {kDrive, 55}, {kBias, 10}, {kPulse, 80}, {kPulseRate, 2}, {kPulseTo, kToBias}, {kPulseShape, 1}});
-        prog("Chopped Fuzz",     {{kSpine, kGated}, {kDrive, 65}, {kBias, 15}, {kPulse, 100}, {kPulseRate, 0}, {kPulseTo, kToChop}, {kPulseShape, 3}});
-        prog("Four Bar Tide",    {{kSpine, kFolder}, {kDrive, 50}, {kBias, 20}, {kPulse, 70}, {kPulseRate, 7}, {kPulseTo, kToTone}});
-        // Made for the Sting and Howl buttons
-        prog("Feedback Solo",    {{kSpine, kWall}, {kDrive, 70}, {kBias, 40}, {kHowl, 55}, {kHowlPitch, 76}});
-        prog("One Bar Ruin",     {{kSpine, kOverdrive}, {kDrive, 25}, {kBias, 15}, {kBlend, 60}, {kLevel, -4}, {kStingTime, 3}});
-        // Everything
-        row("Total Urchin",      { 0.0f, kRectifier, 85,  80,   20, kMids,  90,  60,  60,  100,   20,  0.0f, 0, 0,              100 });
-    }
-
-    // A 1.3 program: the controls that differ from their defaults.
-    void prog(const char* name, std::initializer_list<std::pair<int, float>> sets)
-    {
-        std::vector<float> v;
-        for (int i = 0; i < kNumParams; ++i) v.push_back(param(i).def);
-        for (const auto& s : sets) v[(size_t)s.first] = s.second;
-        addProgram(name, v);
-    }
-
-    // A 1.0 program: every control it does not name is at its default, which is off for everything added since.
-    void row(const char* name, std::vector<float> v)
-    {
-        for (int i = (int)v.size(); i < kNumParams; ++i) v.push_back(param(i).def);
-        addProgram(name, v);
+        // The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+#include "Bank.inc"
     }
 
     void prepare(double sampleRate, int maxBlockSize) override
@@ -536,7 +491,7 @@ private:
         info.name           = "Urchin";
         info.vendor         = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId       = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version        = 1300;            // 1.3.0.0
+        info.version        = 1400;            // 1.4.0.0
         info.isInstrument   = false;
         info.numInputs      = 2;
         info.numOutputs     = 2;

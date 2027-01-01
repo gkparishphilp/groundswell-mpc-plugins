@@ -1,0 +1,71 @@
+# Whirlpool's presets. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
+tags ORGN VORT = pad
+tags AMP KEYS = pluck
+tags SYNC = pad
+tags LOOP = mix
+tags DEEP = pad
+tags DIVE = mix press plunge
+tags STOP = mix press brakehold
+
+# The first one is what a new Whirlpool loads with, and what the MPC Sample plays.
+Classic Chorale | output=0! -- The defaults: slow, 120° mics, a little room
+
+ORGN Classic Tremolo | output=0!, speed=Fast -- The same at Fast
+ORGN Gospel Swell | output=0!, hornaccel=0.7, drumaccel=3.5, drive=18, surge=85, response=450 -- Surge 85 % with a little drive: swells spin it up, soft passages coast down
+ORGN Wooden Box | output=0!, drive=22, cabinet=Wood, drivetype=Tube -- Wood cabinet, a little Tube: warm chorale
+ORGN Submerged Organ | output=4!, distance=40, submerge=70, bubbles=45 -- Submerge 70 % with bubbles
+ORGN Ballad Slow | output=2.4, hornslow=0.6, drumslow=0.5, micangle=140, distance=35, drive=8 -- Slower than standard, mics well back
+ORGN Percussive Jazz | output=1.5, hornslow=0.9, hornaccel=0.5, drumaccel=2, balance=15, drive=12, distance=12, cabinet=Wood, drivetype=Tube -- Close, woody and quick to spin up
+ORGN Full Scream | output=-1.3, speed=Fast, hornfast=7.4, drumfast=6.4, drive=48, balance=25, distance=15, micangle=150 -- Fast and overdriven, horn up front
+ORGN Heavy Drum | hornslow=0.7, drumslow=0.9, balance=-45, crossover=1100, drive=15, cabinet=Wood -- The bass rotor does most of the work
+ORGN Church Distance | output=4.2, hornslow=0.7, distance=90, amdepth=80, micangle=180 -- Heard from the far end of the room
+
+VORT Vortex Shimmer | output=2!, mix=70, mode=Vortex, hornaccel=0.5, horndecel=0.8, drumaccel=1, drumdecel=1.5, doppler=140, micangle=150, spin=88 -- Vortex at about 33 rev/s with extra Doppler, 70 % wet: metallic shimmer
+VORT Seasick | output=1.5!, mode=Vortex, doppler=200, amdepth=60, spin=12, submerge=25, bubbles=0 -- Vortex at 0.12 rev/s, Doppler 200 %, a touch of Submerge: a slow, queasy lurch
+VORT Rising Whirl | output=5.5, mode=Vortex, spin=75, doppler=110, amdepth=70, micangle=140, mix=75 -- A sound that seems to climb for ever
+VORT Falling Whirl | output=5.6, mode=Vortex, spin=25, doppler=110, amdepth=70, micangle=140, mix=75 -- The same, sinking
+VORT Counter Spiral | output=6.4, mode=Spiral, spiral=2:-3:4, hornslow=0.5, drumslow=0.4, doppler=140, amdepth=90, orbit=40, orbitrate=0.1 -- Three rotors, one of them the wrong way round
+
+AMP Tube Growl | output=-4.5!, speed=Fast, drive=65, distance=12, cabinet=Wood, drivetype=Tube -- Wood, Tube 65 %, tremolo
+AMP Growl Cabinet | output=-4!, speed=Fast, balance=15, drive=62, micangle=100, distance=10 -- Drive 62 %, tremolo, a little more horn, close mics
+AMP Little Combo | output=-4!, drive=35, distance=15, cabinet=Small, drivetype=Tube -- Small cabinet, Tube: guitars and leads
+AMP Broken Speaker | output=-4!, hornslow=1.1, drive=28, distance=10, cabinet=Torn, drivetype=Tube -- Torn cabinet, Tube
+AMP Guitar Swirl | output=-3.9, drive=20, hornslow=1.2, distance=15, cabinet=Small -- A small cabinet, turning a bit faster than an organ's
+AMP Bluesy Throb | output=-4!, speed=Fast, hornfast=4.5, drumfast=4, drive=40, distance=12, cabinet=Small, drivetype=Tube -- A slow tremolo with tube grit
+AMP Shredded Horn | output=-2!, speed=Fast, drive=68, balance=25, distance=8, cabinet=Torn, drivetype=Tube -- Mostly horn, pushed until it tears
+
+KEYS Electric Keys | output=1!, mix=65, amdepth=70, micangle=150, surge=40, response=600, stereoin=Stereo -- Stereo, 65 % wet, playing harder spins it up a little
+KEYS Wide Pad | output=1!, hornslow=0.45, drumslow=0.38, micangle=160, distance=35, stereoin=Stereo -- Stereo, very slow, wide mics
+KEYS Soft Suitcase | output=3.7, mix=55, hornslow=1, amdepth=55, doppler=70, distance=30, stereoin=Stereo -- A light turn for electric piano
+KEYS Touch Spin | output=3.8, mix=75, amdepth=85, micangle=150, surge=75, response=200, hornaccel=0.4, drumaccel=1.5, stereoin=Stereo -- Play harder and it speeds up at once
+KEYS Glass Bells | output=4.0, mix=60, speed=Fast, hornfast=5, drumfast=4.2, balance=40, amdepth=60, doppler=80, distance=20, stereoin=Stereo -- A quick, bright shimmer for bells
+
+SYNC Synced Spin | output=0!, distance=20, sync=1, quantise=Bar -- Sync, half note / 1/16, Quantise to the bar
+SYNC Spiral Pad | output=2!, mode=Spiral, amdepth=80, micangle=170, distance=45, sync=1, slowdiv=1 Bar, spiral=3:5:7, orbit=25, orbitdiv=4 Bars -- Spiral 3:5:7 locked to the bar, wide mics, more room, a quarter of Orbit over 4 bars
+SYNC Wandering Rotor | output=0!, drive=10, sync=1, quantise=Beat, auto=Wander -- Auto Wander on the beat grid, a little drive
+SYNC Quarter Turns | output=3.3, sync=1, slowdiv=1/4, fastdiv=1/16T, quantise=Beat, distance=15 -- One turn a beat
+SYNC Two Bar Drift | output=3.5, sync=1, slowdiv=2 Bars, fastdiv=1/8, micangle=170, distance=25, quantise=Bar -- One slow turn every two bars
+SYNC Auto Two Bars | output=3.4, sync=1, slowdiv=1/2, fastdiv=1/16, auto=2 Bars, quantise=Bar, hornaccel=0.6, drumaccel=2 -- Slow and fast by turns, two bars of each
+SYNC Spiral Steps | output=3.7, mode=Spiral, spiral=1:2:4, sync=1, slowdiv=1 Bar, amdepth=100, micangle=150, distance=20 -- Three rotors at one, two and four turns a bar
+
+LOOP Whole Mix | output=0!, mix=45, doppler=50, amdepth=60, distance=20, stereoin=Stereo -- Stereo, under half wet, gentle: for a whole beat
+LOOP Worn Loop | output=0!, mix=80, amdepth=70, sync=1, slowdiv=1 Bar, cabinet=Torn, stereoin=Stereo -- Torn, Stereo, one turn a bar
+LOOP Orbiting Loop | output=2.5!, mix=85, doppler=50, amdepth=45, sync=1, slowdiv=1 Bar, orbit=85 -- One circle per bar round the listener, gentle synced rotor underneath
+LOOP Gentle Lift | output=2.2, mix=30, hornslow=0.5, doppler=35, amdepth=50, distance=25, stereoin=Stereo -- Barely there: a little air round a whole loop
+LOOP Eighth Chop | output=2.8, mix=75, speed=Fast, sync=1, fastdiv=1/8, amdepth=150, doppler=20, distance=5, micangle=180, stereoin=Stereo -- Deep tremolo on the eighth notes
+LOOP Round The Room | output=2.1, mix=90, doppler=40, amdepth=40, sync=1, slowdiv=1/2, orbit=100, orbitdiv=2 Bars, stereoin=Stereo -- The whole loop walks round you every two bars
+
+DEEP Shipwreck | output=2!, mode=Spiral, spiral=2:-3:4, submerge=45, bubbles=60, cabinet=Torn, stereoin=Stereo -- Torn, half underwater, bands turning against each other
+DEEP Under The Pier | output=2.7, submerge=35, bubbles=20, hornslow=0.5, drumslow=0.4, stereoin=Stereo -- Half under: dulled and swaying
+DEEP Sea Floor | output=-3.0, submerge=100, bubbles=10, hornslow=0.3, drumslow=0.25, doppler=160, distance=60, stereoin=Stereo -- As deep as it goes
+DEEP Bubble Bath | output=3.3, submerge=50, bubbles=100, mode=Spiral, hornslow=1.2, stereoin=Stereo -- More bubbles than water
+
+DIVE Down The Drain | output=0!, distance=20, stereoin=Stereo, plungetime=2 Bars, plungeto=92 -- Hold Plunge: two bars down to 43 rev/s
+DIVE Quick Plunge | output=2.8, mix=70, distance=15, stereoin=Stereo, plungetime=1/2, plungeto=80 -- Hold Plunge: under in half a bar
+DIVE Four Bar Sink | output=3.3, mix=60, hornslow=0.6, distance=20, stereoin=Stereo, plungetime=4 Bars, plungeto=100 -- Hold Plunge: four bars to the very bottom
+
+STOP Brake Stop | output=2!, brake=1, park=150, distance=15 -- Loads with the Brake on, parked at 150°: a static, filtered cabinet tone
+STOP Tape Stop | output=1.5!, mix=55, amdepth=70, stereoin=Stereo, braketype=Tape -- Hold the Brake: a 0.8 s tape-stop, and back in time
+STOP Power Cut | output=-2.5!, speed=Fast, drive=30, cabinet=Wood, drivetype=Tube, braketype=Tape, tapetime=2 -- Tremolo in a Wood box; the Brake takes two seconds to die
+STOP Slow Reel | output=2.9, mix=45, amdepth=50, stereoin=Stereo, braketype=Tape, tapetime=3 -- Hold Brake: a three-second tape stop
+STOP Front Parked | mix=100, distance=20, park=0, horndecel=0.5, drumdecel=1, stereoin=Stereo -- Hold Brake: both rotors stop facing you

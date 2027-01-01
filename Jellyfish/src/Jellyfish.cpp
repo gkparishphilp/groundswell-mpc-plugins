@@ -432,7 +432,7 @@ private:
         i.name = "Jellyfish";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'w', 'H', 'B');
-        i.version = 1200;
+        i.version = 1300;
         i.isInstrument = false;
         i.numInputs = 2; i.numOutputs = 2;
         i.tailSamples = 44100;    // ~1 s: high-feedback flanges and shifter spirals ring on
@@ -689,122 +689,10 @@ private:
     // ------------------------------------------------------------------------------------------------------
     // Programs. Each starts from the defaults and changes what it needs.
     // ------------------------------------------------------------------------------------------------------
-    struct PV { int i; float v; };
-    void prog(const char* name, std::initializer_list<PV> changes)
-    {
-        std::vector<float> v((size_t)kNumParams);
-        for (int i = 0; i < kNumParams; ++i) v[(size_t)i] = param(i).def;
-        for (const PV& c : changes) v[(size_t)c.i] = c.v;
-        addProgram(name, v);
-    }
     void addPrograms()
     {
-        // Chorus. Program 0 is also the MPC Sample's whole personality (it loads program 0 and shows six knobs):
-        // a warm chorus that Morph turns into a slow phaser.
-        prog("Warm Chorus", {{kAEngine, kChorus}, {kAMode, 2}, {kARate, 0.6f}, {kADepth, 45}, {kATone, -20},
-                             {kBEngine, kPhaser}, {kBMode, 2}, {kBRate, 0.25f}, {kBDepth, 70}, {kBFeedback, 35},
-                             {kTentacles, 15}, {kVintage, 25}, {kSpread, 90}});
-        prog("Clean Sparkle", {{kAEngine, kChorus}, {kAMode, 3}, {kARate, 0.7f}, {kADepth, 38}, {kATone, 8},
-             {kBEngine, kDimension}, {kBMode, 4},
-             {kMorph, 25}, {kSpread, 150}, {kDuck, 25}});
-        prog("Dimension Wide", {{kAEngine, kDimension}, {kAMode, 3}, {kADepth, 50},
-                                {kBEngine, kEnsemble}, {kBMode, 4}, {kBRate, 0.5f}, {kBDepth, 50}, {kSpread, 120}});
-        prog("String Ensemble", {{kAEngine, kEnsemble}, {kAMode, 1}, {kARate, 0.6f}, {kADepth, 70}, {kATone, -10},
-                                 {kBEngine, kChorus}, {kBMode, 3}, {kBRate, 0.4f}, {kBDepth, 50}, {kSpread, 120},
-                                 {kTentacles, 10}});
-        prog("Tentacle Swarm", {{kAEngine, kChorus}, {kAMode, 3}, {kARate, 0.5f}, {kADepth, 60},
-                                {kBEngine, kEnsemble}, {kBMode, 4}, {kBRate, 0.4f}, {kBDepth, 60},
-                                {kMorph, 35}, {kTentacles, 85}, {kSpread, 120}});
-        // Flangers
-        prog("Jet Flange", {{kAEngine, kFlanger}, {kAMode, 1}, {kARate, 0.12f}, {kADepth, 75}, {kAFeedback, 78}, {kATone, 10},
-                            {kBEngine, kThruZero}, {kBRate, 0.15f}, {kBDepth, 60}, {kSpread, 60},
-                            {kFollow, 30}, {kFollowTgt, 0}, {kOutput, -5.0f}});
-        prog("Tape Flange", {{kAEngine, kThruZero}, {kAMode, 2}, {kARate, 0.09f}, {kADepth, 70},
-             {kBEngine, kThruZero}, {kBMode, 1}, {kBRate, 0.09f}, {kBDepth, 70},
-             {kSpread, 0}, {kVintage, 25}});
-        prog("Through-Zero", {{kAEngine, kThruZero}, {kAMode, 1}, {kARate, 0.15f}, {kADepth, 60}, {kAFeedback, 0},
-                              {kBEngine, kFlanger}, {kBRate, 0.1f}, {kBDepth, 70}, {kBFeedback, 50},
-                              {kSpread, 30}, {kDuck, 40}});
-        prog("Metal Flange", {{kAEngine, kFlanger}, {kAMode, 2}, {kARate, 0.2f}, {kADepth, 60}, {kAFeedback, -80},
-             {kBEngine, kFlanger}, {kBMode, 1}, {kBRate, 2.5f}, {kBDepth, 35}, {kBFeedback, 55},
-             {kSpread, 90}, {kOutput, -0.5f}});
-        prog("Barber Pole Up", {{kAEngine, kBarberFlange}, {kAMode, 1}, {kARate, 0.08f}, {kADepth, 65}, {kAFeedback, 55},
-                                {kBEngine, kBarberPhase}, {kBMode, 2}, {kBRate, 0.06f}, {kBDepth, 70}, {kBFeedback, 40},
-                                {kSpread, 45}, {kOutput, -2.0f}});
-        // Phasers
-        prog("Six-Stage Phase", {{kAEngine, kPhaser}, {kAMode, 2}, {kARate, 0.35f}, {kADepth, 70}, {kAFeedback, 45},
-                                 {kBEngine, kPhaser}, {kBMode, 4}, {kBRate, 0.2f}, {kBDepth, 80}, {kBFeedback, 60},
-                                 {kSpread, 90}, {kFollow, 25}, {kFollowTgt, 1}});
-        prog("Slow Four", {{kAEngine, kPhaser}, {kAMode, 1}, {kARate, 0.18f}, {kADepth, 72},
-             {kBEngine, kPhaser}, {kBMode, 1}, {kBRate, 1.6f}, {kBDepth, 65},
-             {kSpread, 0}, {kVintage, 30}});
-        prog("Two-Bar Phase", {{kAEngine, kPhaser}, {kAMode, 3}, {kASync, 1}, {kADiv, 16}, {kADepth, 80}, {kAFeedback, 55},
-             {kBEngine, kBarberPhase}, {kBMode, 1}, {kBRate, 0.1f}, {kBDepth, 70}, {kBFeedback, 40},
-             {kSpread, 60}, {kDuck, 30}});
-        prog("Swirl Phaser", {{kAEngine, kBarberPhase}, {kAMode, 1}, {kARate, 0.1f}, {kADepth, 75}, {kAFeedback, 50},
-                              {kBEngine, kPhaser}, {kBMode, 3}, {kBRate, 0.3f}, {kBDepth, 70}, {kSpread, 180}, {kOutput, 3.0f}});
-        // Tremolo and pan
-        prog("Surf Tremolo", {{kAEngine, kTremolo}, {kAMode, 1}, {kARate, 6.2f}, {kADepth, 72},
-             {kBEngine, kTremolo}, {kBMode, 1}, {kBRate, 3.4f}, {kBDepth, 85},
-             {kSpread, 0}, {kOutput, 2.0f}});
-        prog("Ping-Pong Trem", {{kAEngine, kTremolo}, {kAMode, 1}, {kASync, 1}, {kADiv, mpc::dsp::kDivisionEighth}, {kADepth, 80},
-             {kBEngine, kTremolo}, {kBMode, 1}, {kBSync, 1}, {kBDiv, mpc::dsp::kDivisionSixteenth}, {kBDepth, 90},
-             {kSpread, 180}, {kOutput, 2.5f}});
-        prog("Chop Gate", {{kAEngine, kTremolo}, {kAMode, 3}, {kASync, 1}, {kADiv, mpc::dsp::kDivisionEighth}, {kADepth, 100},
-             {kBEngine, kTremolo}, {kBMode, 3}, {kBSync, 1}, {kBDiv, mpc::dsp::kDivisionSixteenth}, {kBDepth, 100},
-             {kSpread, 0}, {kOutput, 1.0f}});
-        prog("Slow Pan", {{kAEngine, kAutoPan}, {kAMode, 1}, {kASync, 1}, {kADiv, mpc::dsp::kDivisionBar}, {kADepth, 80},
-             {kBEngine, kAutoPan}, {kBMode, 2}, {kBSync, 1}, {kBDiv, mpc::dsp::kDivisionEighth}, {kBDepth, 70}, {kOutput, -1.0f}});
-        prog("Pulse Chorus", {{kAEngine, kChorus}, {kAMode, 2}, {kARate, 1.2f}, {kADepth, 85},
-                              {kBEngine, kAutoPan}, {kBSync, 1}, {kBDiv, mpc::dsp::kDivisionHalf}, {kBDepth, 60}, {kBMode, 1},
-                              {kRouting, 0}, {kMorph, 50}, {kPulse, 85}, {kPulseShape, 7}, {kPulseDiv, mpc::dsp::kDivisionSixteenth}});
-        // Worn and wobbly
-        prog("Dusty Warble", {{kAEngine, kVibrato}, {kAMode, 3}, {kARate, 0.9f}, {kADepth, 30}, {kATone, -35},
-             {kBEngine, kChorus}, {kBMode, 1}, {kBRate, 0.5f}, {kBDepth, 40}, {kBTone, -35},
-             {kTentacles, 45}, {kVintage, 60}, {kSpread, 15}, {kTilt, -15}});
-        prog("Vintage Wobble", {{kAEngine, kChorus}, {kAMode, 1}, {kARate, 4.5f}, {kADepth, 35}, {kATone, -40},
-                                {kBEngine, kVibrato}, {kBRate, 0.4f}, {kBDepth, 30},
-                                {kVintage, 80}, {kTentacles, 30}, {kSpread, 180}, {kTilt, -20}});
-        prog("Seasick Vibrato", {{kAEngine, kVibrato}, {kAMode, 3}, {kARate, 0.35f}, {kADepth, 55}, {kATone, -15},
-                                 {kBEngine, kTremolo}, {kBSync, 1}, {kBDiv, mpc::dsp::kDivisionEighth}, {kBDepth, 50},
-                                 {kTentacles, 50}, {kVintage, 40}, {kSpread, 40}});
-        prog("Underwater", {{kAEngine, kVibrato}, {kAMode, 1}, {kARate, 0.7f}, {kADepth, 60}, {kATone, -75},
-             {kBEngine, kPhaser}, {kBMode, 3}, {kBRate, 0.25f}, {kBDepth, 80}, {kBFeedback, 50}, {kBTone, -60},
-             {kRouting, 0}, {kMorph, 50}, {kTentacles, 35}, {kSpread, 120}, {kOutput, 1.5f}});
-        // Shifters
-        prog("Shifter Spiral", {{kAEngine, kFreqShift}, {kAMode, 3}, {kARate, 0.5f}, {kADepth, 30}, {kAFeedback, 70}, {kATone, -30},
-                                {kBEngine, kFreqShift}, {kBMode, 2}, {kBRate, 2.0f}, {kBDepth, 40}, {kBFeedback, 50},
-                                {kMix, 70}, {kSpread, 90}});
-        prog("Drift Apart", {{kAEngine, kFreqShift}, {kAMode, 3}, {kARate, 0.25f}, {kADepth, 0},
-             {kBEngine, kFreqShift}, {kBMode, 3}, {kBRate, 2.0f}, {kBDepth, 0},
-             {kMix, 50}, {kSpread, 90}, {kOutput, 1.5f}});
-        prog("Ring Bell", {{kAEngine, kFreqShift}, {kAMode, 4}, {kARate, 2.2f}, {kADepth, 100},
-             {kBEngine, kFreqShift}, {kBMode, 4}, {kBRate, 6.0f}, {kBDepth, 100},
-             {kMix, 45}, {kSpread, 30}, {kOutput, 2.0f}});
-        // The low end stays dry
-        prog("Bass Chorus", {{kAEngine, kChorus}, {kAMode, 2}, {kARate, 0.5f}, {kADepth, 60},
-             {kBEngine, kPhaser}, {kBMode, 1}, {kBRate, 0.3f}, {kBDepth, 70}, {kBFeedback, 30},
-             {kLowKeep, 220}, {kSpread, 120}, {kVintage, 15}});
-        prog("Whole Mix Sweep", {{kAEngine, kPhaser}, {kAMode, 2}, {kASync, 1}, {kADiv, 16}, {kADepth, 75}, {kAFeedback, 40},
-             {kBEngine, kThruZero}, {kBMode, 2}, {kBSync, 1}, {kBDiv, 16}, {kBDepth, 65},
-             {kLowKeep, 180}, {kSpread, 40}, {kDuck, 25}, {kFlipTime, 3}});
-        // Two slots at play: hold Flip, or turn Morph
-        prog("Flip Side", {{kAEngine, kChorus}, {kAMode, 2}, {kARate, 0.5f}, {kADepth, 30},
-             {kBEngine, kFlanger}, {kBMode, 1}, {kBRate, 0.35f}, {kBDepth, 80}, {kBFeedback, 75},
-             {kSpread, 90}, {kVintage, 15}});
-        prog("Morph Flange-to-Phase", {{kAEngine, kFlanger}, {kASync, 1}, {kADiv, 16}, {kADepth, 70}, {kAFeedback, 60},
-                                       {kBEngine, kPhaser}, {kBSync, 1}, {kBDiv, mpc::dsp::kDivisionBar}, {kBMode, 3}, {kBDepth, 75}, {kBFeedback, 50},
-                                       {kMorph, 50}, {kSpread, 90}});
-        prog("Slow Build", {{kAEngine, kChorus}, {kAMode, 2}, {kARate, 0.4f}, {kADepth, 35},
-             {kBEngine, kFlanger}, {kBMode, 1}, {kBRate, 0.2f}, {kBDepth, 80}, {kBFeedback, 75},
-             {kFlipTime, 5}, {kLowKeep, 150}, {kSpread, 90}});
-        // Pulse swaps the slots in time
-        prog("Offbeat Jets", {{kAEngine, kPhaser}, {kAMode, 2}, {kARate, 0.25f}, {kADepth, 70}, {kAFeedback, 40},
-             {kBEngine, kFlanger}, {kBMode, 1}, {kBRate, 0.3f}, {kBDepth, 75}, {kBFeedback, 78},
-             {kPulse, 100}, {kPulseShape, 8}, {kPulseDiv, mpc::dsp::kDivisionSixteenth}, {kPulseTgt, 1}, {kLowKeep, 150}});
-        prog("Tresillo Swap", {{kAEngine, kDimension}, {kAMode, 3}, {kADepth, 50},
-             {kBEngine, kFreqShift}, {kBMode, 4}, {kBRate, 2.2f}, {kBDepth, 100},
-             {kPulse, 60}, {kPulseShape, 6}, {kPulseDiv, mpc::dsp::kDivisionSixteenth}, {kPulseTgt, 1}, {kLowKeep, 150}, {kSpread, 60}});
+        // The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+#include "Bank.inc"
     }
 };
 

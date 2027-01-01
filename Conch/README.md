@@ -7,6 +7,12 @@ or the key. Put it on a drum loop and every hit comes out as pitched, in-key ton
 and it adds a singing, harmonic halo. It processes the track's own audio (nothing is played on top),
 so it works the same on drums, a sample, a submix or the master.
 
+## New in 1.3
+
+- **49 programs** (there were 24), in groups. The 24 from before sound exactly the same, but their numbers have moved and
+  their names now start with their group, so a MIDI program change or a note of a number needs checking. Saved songs keep
+  their own settings.
+
 ## New in 1.2.1
 
 **Spread** and **My Chords** are knobs now: as dropdowns they did nothing in grovr. The sound and saved songs are unchanged.
@@ -182,23 +188,62 @@ cut from `art/plate-src.webp` by `art/make_art.py`; run it before `tools/build.p
 
 ## Programs
 
-| Program | Idea |
+49 programs, grouped by the word in front of the name: STRG, BELL, PIPE, BODY, ARP, SONG, HALO and HAND (hold Sing). The first has no group: it is what a new Conch starts with.
+They are written in `bank.txt`.
+
+<!-- bank -->
+| Program | What it does |
 |---|---|
 | Drum Strings | String, Key A minor (set your key), Hits 60%: the basic "drums become a sitar" sound. |
-| Glass Kit | Bell, 9ths from C3 over 3 octaves, bright and wide: hits turn into glassy chords. |
-| Hollow Shell | Pipe, two octaves from C2, a little Shimmer: the shell-to-your-ear sound. |
-| Mix Halo | String, Listen, 7ths, Hits 20%, low Mix, wide: a soft harmonic halo on a mix or a submix. |
-| Dub Pipes | Pipe, Prog 1-6-7-1 at 2 bars a chord, 5ths, Drive, heavy Duck. Press play. |
-| Frozen Chord | String, Chord Am9 by hand, 12 s Decay, Shimmer: play a few bars, then press **Freeze**. |
-| Gamelan Hits | Bell, root and fifth over 3 octaves from C3, bright, full width. |
-| Listening Strings | The defaults: String, Source Listen. |
-| Harp Roll, Slow Harp Down | Strum: a quick roll up, a slow one down. |
-| Beat Arpeggio, Kalimba Runs, Talking Loop | Pattern in sixteenths, in sixteenths that skip, and as a speaking voice in eighths. Press play. |
-| Beat Melody, Thumb Piano, Tuned Skins, Kick Low Hat High | Follow Hits on strings, kalimba, drum heads and bells. |
-| Singing Bowls | Bowls, strummed in a different order each time. |
-| Shell Choir | The Voice, sevenths, with Shimmer. |
-| Four Chord Song, Borrowed Chords | My Chords in C major: 1 5 6 4, and eight with 3 maj and 4 min in them. |
-| Hold to Drone, Bend and Dive, Lifting Choir | Made for the Sing and Bend buttons. |
+| STRG Harp Roll | Every hit rolls a ninth chord upwards, like a harp |
+| STRG Slow Harp Down | A long, slow roll down the chord |
+| STRG Sitar Loop | Bright, buzzing open fifths |
+| STRG Soft Dulcimer | Short, woody strums on every hit |
+| STRG Dark Cello Box | Low strings humming under the beat |
+| BELL Glass Kit | Bell, 9ths from C3 over 3 octaves, bright and wide: hits turn into glassy chords. |
+| BELL Gamelan Hits | Bell, root and fifth over 3 octaves from C3, bright, full width. |
+| BELL Kick Low Hat High | Kicks ring low bells, hats high ones |
+| BELL Music Box | Small high bells scattered off the hits |
+| BELL Temple | Big low bells that ring on for bars |
+| BELL Frosted Hats | Only the hats ring: a thin icy chord |
+| PIPE Hollow Shell | Pipe, two octaves from C2, a little Shimmer: the shell-to-your-ear sound. |
+| PIPE Dub Pipes | Pipe, Prog 1-6-7-1 at 2 bars a chord, 5ths, Drive, heavy Duck. Press play. |
+| PIPE Bamboo | Short hollow knocks with a note in them |
+| PIPE Organ Drains | Long low pipes that breathe between the hits |
+| PIPE Dorian Flutes | Airy and a little folky |
+| BODY Thumb Piano | Kalimba notes that follow the hits |
+| BODY Singing Bowls | Bowls, strummed in a different order each time. |
+| BODY Tuned Skins | Drums become tuned hand drums |
+| BODY Shell Choir | The Voice, sevenths, with Shimmer. |
+| BODY Kalimba Chords | Tight thumb-piano chords |
+| BODY Bowl Drone | A bowl that never quite stops |
+| BODY Talking Drums | Hits become tuned hand drums |
+| BODY Ooh Choir | Dark, closed vowels behind the beat |
+| ARP Beat Arpeggio | Sixteenth notes climbing a chord, driven by the beat |
+| ARP Beat Melody | The brightness of each hit picks its note |
+| ARP Kalimba Runs | Quick skipping kalimba patterns |
+| ARP Talking Loop | A voice-like pattern in eighth notes |
+| ARP Falling Glass | Bells stepping down in triplets |
+| ARP Random Strings | A new note every sixteenth |
+| ARP Slow Pipes | Two notes a beat, up and back |
+| ARP Bass Steps | A plucked bass line out of the beat |
+| SONG Four Chord Song | Four chords of your own in C major: 1, 5, 6, 4 |
+| SONG Borrowed Chords | A longer run in C major with chords from outside the key |
+| SONG Minor Ballad | Two bars a chord, slowly strummed |
+| SONG Pop Bells | Four bright chords round and round |
+| SONG House Stabs | Short ninth chords, two a bar |
+| HALO Mix Halo | String, Listen, 7ths, Hits 20%, low Mix, wide: a soft harmonic halo on a mix or a submix. |
+| HALO Listening Strings | The defaults: String, Source Listen. |
+| HALO Frozen Chord | String, Chord Am9 by hand, 12 s Decay, Shimmer: play a few bars, then press **Freeze**. |
+| HALO Key Finder | Hears what is playing but stays in the key |
+| HALO Suspended | One open chord hanging over everything |
+| HALO Ghost Pipes | Only heard in the gaps |
+| HAND Hold to Drone | Hold Sing: the notes swell into a bowl drone |
+| HAND Bend and Dive | Hold Sing to ring on, tap Bend to drop an octave |
+| HAND Lifting Choir | Hold Sing: a choir grows over two bars; Bend lifts it a fourth |
+| HAND Sing The Gong | Hold Sing: a gong that swells for two bars |
+| HAND Octave Bend | Hold Sing to ring on; tap Bend to jump up an octave |
+<!-- /bank -->
 
 Programs that use Key or Prog are set to A minor, except the two My Chords ones, which are in C major; change Key and Scale to your track's.
 

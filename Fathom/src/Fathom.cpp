@@ -431,71 +431,8 @@ public:
         // 1.7
         addParam(mpc::floatParam ("warble", "Warble", 0.0f, 100.0f, 0.0f, "%", 0));
 
-        // Every program sets every parameter (a program that left the 1.1 ones out would inherit the previous
-        // program's pans and LFO B). The tail: pans, LFO B mode / shape / sync / rate, Env Swell,
-        // then (1.3) Fol>Reso, Pedal, Pedal>A, Pedal>B. Meters are written live.
-        auto prog = [this](const char* name, std::vector<float> v, std::vector<float> tail, int wahVoice = 0, float warble = 0.0f)
-        {
-            v.push_back(0.4f); v.push_back(0.6f);                   // 27, 28 meters (overwritten at once)
-            v.insert(v.end(), tail.begin(), tail.end());
-            v.push_back(0.0f);                                      // 40 Push: up
-            v.push_back((float)wahVoice);                           // 41
-            v.push_back(warble);                                    // 42
-            addProgram(name, v);
-        };
-        const std::vector<float> centred = {0, 0, 0, kSine, 1, syncPos(3), 1.5f, 0, 0, 2.5f, 2.5f};   // no pan, LFO B linked, snappy envelope, pedal at heel
-        const float hz01 = 0.233f, hz015 = 0.292f, hz013 = 0.271f, hz021 = 0.340f;   // free rates: 0.10, 0.15, 0.13, 0.21 Hz
-        // Output trims match the programs in level. The second list: pans, LFO B mode / shape / sync / rate, Env Swell,
-        // Fol>Reso, Pedal, Pedal>A, Pedal>B.
-        //                     Out  Mix Drv Brth  AType  AFreq ARes Rt BType BFreq BRes  FAtt FRel  FGain FLfo  Shape     Sync Rate         Sprd ESens EDec  FA    LA    EA   FB    LB    EB
-        // Wahs
-        prog("Breathing Wah",   {3,  100, 15, 40,  kWah,  380,  60,  0, 0,    1500, 40,   150, 1500, 12,   60,   kSine,    1,   syncPos(2),  20,  50,   300,  2.5f, 0.6f, 0,   0,    0,    0}, centred);
-        prog("Classic Quack",   {2,  100, 10, 0,   kWah,  350,  70,  0, 0,    1500, 40,   3,   120,  12,   0,    kSine,    1,   syncPos(3),  0,   60,   180,  0.6f, 0,    2.8f,0,    0,    0}, centred);
-        prog("Cry", {4, 100, 20, 0, kWah, 460, 60, 0, 0, 1500, 40, 150, 1500, 12, 0, kSine, 1, syncPos(3), 0, 55, 450, 0, 0, 2.2f, 0, 0, 0},
-             {0, 0, 0, kSine, 1, syncPos(3), 110, 0, 0, 2.5f, 2.5f}, 1);
-        prog("Yow", {4, 100, 20, 0, kWah, 460, 65, 0, 0, 1500, 40, 150, 1500, 12, 0, kSine, 1, syncPos(3), 0, 55, 1100, 0, 0, 2.3f, 0, 0, 0},
-             {0, 0, 0, kSine, 1, syncPos(3), 1.5f, 0, 0, 2.5f, 2.5f}, 1);
-        prog("Foot Rock",       {1.5f,100, 15, 20,  kWah,  400,  65,  0, 0,    1500, 40,   150, 1500, 12,   0,    kSine,    1,   syncPos(3),  0,   55,   900,  0.8f, 0,    2.2f,0,    0,    0},  {0, 0, 0, kSine, 1, syncPos(3), 350, 0, 0, 2.5f, 2.5f});
-        prog("Smoky Room",      {1.5f,100, 35, 55,  kWah,  320,  45,  0, 2,    2500, 20,   250, 2500, 12,   80,   kDrift,   1,   syncPos(1),  45,  50,   300,  1.8f, 0.8f, 0,   0.5f, 0,    0}, centred);
-        prog("Howl",            {4,  100, 30, 25,  kWah,  450,  35,  0, 0,    1500, 40,   100, 1200, 12,   30,   kSine,    1,   syncPos(2),  20,  50,   300,  1.5f, 0.4f, 0,   0,    0,    0},  {0, 0, 0, kSine, 1, syncPos(3), 1.5f, 70, 0, 2.5f, 2.5f});
-        prog("Parked Wah",      {4,  100, 20, 15,  kWah,  750,  85,  0, 0,    1500, 40,   150, 1500, 12,   0,    kDrift,   0,   hz01,        30,  50,   300,  0.3f, 0.25f,0,   0,    0,    0}, centred);
-        // Under your hand: Pedal and Push
-        prog("Hand Wah",        {3,  100, 15, 5,   kWah,  350,  65,  0, 0,    1500, 40,   150, 1500, 12,   0,    kSine,    1,   syncPos(3),  0,   50,   300,  0,    0,    0,   0,    0,    0},  {0, 0, 0, kSine, 1, syncPos(3), 1.5f, 0, 40, 2.5f, 2.5f});
-        prog("Lead Lift", {4, 100, 25, 14, kWah, 900, 65, 0, 0, 1500, 40, 150, 1500, 12, 0, kSine, 1, syncPos(3), 0, 55, 300, 0.3f, 0, 0, 0, 0, 0},
-             {0, 0, 0, kSine, 1, syncPos(3), 1.5f, 0, 0, 1.2f, 2.5f}, 1);
-        prog("Push to Open",    {2,  100, 15, 12,  kLowpass, 320, 50, 0, 0,   1500, 40,   150, 1500, 12,   0,    kSine,    1,   syncPos(3),  0,   50,   300,  0,    0,    0,   0,    0,    0},  {0, 0, 0, kSine, 1, syncPos(3), 1.5f, 0, 0, 4.0f, 2.5f});
-        // Slow
-        prog("Slow Tide",       {-0.5f,100, 20, 70,  kLowpass, 300, 45, 0, 0,   1500, 40,   300, 3000, 12,   0,    kSine,    1,   syncPos(0),  90,  50,   300,  1.0f, 2.0f, 0,   0,    0,    0}, centred);
-        prog("Night Warble", {2.5f, 75, 12, 8, kWah, 760, 38, 0, 2, 2600, 10, 150, 1500, 12, 30, kSine, 0, 0.784f, 25, 55, 300, 0.4f, 0.35f, 0, 0, 0, 0},
-             {0, 0, 0, kSine, 1, syncPos(3), 1.5f, 0, 0, 2.5f, 2.5f}, 2, 35);
-        prog("Smoke Rings", {2.5f, 70, 18, 30, kWah, 620, 40, 0, 2, 2200, 15, 200, 2000, 12, 25, kFoot, 1, syncPos(3), 30, 55, 300, 0.5f, 0.55f, 0, 0, 0, 0},
-             {0, 0, 0, kSine, 1, syncPos(3), 1.5f, 0, 0, 2.5f, 2.5f}, 1, 50);
-        prog("Long Climb", {3, 100, 20, 12, kWah, 955, 60, 0, 0, 1500, 40, 150, 1500, 12, 0, kRampUp, 1, syncPos(1), 0, 55, 300, 0, 1.45f, 0, 0, 0, 0},
-             {0, 0, 0, kSine, 1, syncPos(3), 1.5f, 0, 0, 2.5f, 2.5f}, 2);
-        prog("Duck & Glow",     {1,  100, 10, 40,  kLowpass, 1800, 40, 0, 0,  1500, 40,   60,  2500, 12,   0,    kSine,    1,   syncPos(2),  30,  50,   300, -2.0f, 0.3f, 0,   0,    0,    0}, centred);
-        prog("Bloom",           {0,  100, 10, 10,  kLowpass, 2500, 35, 0, 0,  1500, 40,   150, 1500, 12,   0,    kSine,    1,   syncPos(3),  0,   55,   1200, 0,    0,   -2.5f,0,    0,    0}, centred);
-        prog("Deep Water",      {1,  100, 10, 100, kLowpass, 280, 55, 0, 2,   700,  10,   300, 3000, 12,   0,    kDrift,   0,   hz015,       120, 50,   300,  0.8f, 1.2f, 0,   0.4f, 0.6f, 0}, centred);
-        // In time
-        prog("Tempo Wobble",    {-1, 100, 25, 10,  kLowpass, 500, 65, 0, 0,   1500, 40,   150, 1500, 12,   0,    kSine,    1,   syncPos(10), 0,   50,   300,  0,    2.5f, 0,   0,    0,    0}, centred);
-        prog("Wacka", {4, 100, 20, 0, kWah, 995, 60, 0, 0, 1500, 40, 150, 1500, 12, 0, kFoot, 1, syncPos(7), 0, 55, 300, 0, 1.15f, 0, 0, 0, 0},
-             {0, 0, 0, kSine, 1, syncPos(3), 1.5f, 0, 0, 2.5f, 2.5f}, 1);
-        prog("Half-Time Rock", {3, 100, 15, 8, kWah, 955, 50, 0, 0, 1500, 40, 150, 1500, 12, 0, kFoot, 1, syncPos(5), 0, 55, 300, 0.3f, 1.1f, 0, 0, 0, 0},
-             {0, 0, 0, kSine, 1, syncPos(3), 1.5f, 0, 0, 2.5f, 2.5f}, 2);
-        prog("Strut", {-1.5f, 100, 20, 0, kWah, 520, 60, 0, 0, 1500, 40, 150, 1500, 12, 0, kToeToe, 1, syncPos(3), 0, 55, 300, 0, 1.5f, 0, 0, 0, 0},
-             {0, 0, 0, kSine, 1, syncPos(3), 1.5f, 0, 0, 2.5f, 2.5f}, 3);
-        prog("Filter Pump",     {-0.5f,100, 20, 0,   kLowpass, 1200, 30, 0, 0,  1500, 40,   150, 1500, 12,   0,    kRampUp,  1,   syncPos(7),  0,   50,   300,  0,    2.0f, 0,   0,    0,    0}, centred);
-        prog("Chop",            {2,  100, 0,  0,   kLowpass, 400, 40, 0, 0,   1500, 40,   150, 1500, 12,   0,    kSquare,  1,   syncPos(12), 0,   50,   300,  0,    2.5f, 0,   0,    0,    0}, centred);
-        prog("Random Steps",    {2.5f,100, 15, 5,   kBandpass, 900, 60, 0, 0,  1500, 40,   150, 1500, 12,   0,    kSteps,   1,   syncPos(12), 60,  50,   300,  0,    1.5f, 0,   0,    0,    0}, centred);
-        prog("Funk Bass",       {-1, 100, 20, 0,   kLowpass, 180, 70, 0, 0,   1500, 40,   20,  300,  12,   0,    kSine,    1,   syncPos(3),  0,   55,   220,  0.5f, 0,    2.6f,0,    0,    0}, centred);
-        // Wide
-        prog("Notch Sweep",     {-1, 100, 0,  25,  kNotch, 800,  30,  0, 0,   1500, 40,   150, 1500, 12,   0,    kTriangle,1,   syncPos(3),  90,  50,   300,  0,    2.0f, 0,   0,    0,    0}, centred);
-        prog("Wide Phase",      {2,  100, 0,  20,  kNotch, 600,  30,  1, 5,   1400, 30,   150, 1500, 12,   0,    kTriangle,0,   hz013,       0,   50,   300,  0,    2.0f, 0,   0,    2.0f, 0},  {-70, 70, 1, kTriangle, 0, hz021, 1.5f, 0, 0, 2.5f, 2.5f});
-        prog("Twin Tides",      {4,  100, 15, 35,  kWah,  420,  60,  1, 1,    700,  55,   150, 1500, 12,   50,   kSine,    1,   syncPos(3),  0,   50,   300,  2.0f, 0.8f, 0,   1.6f, 0.8f, 0},  {-80, 80, 1, kSine, 1, syncPos(4), 1.5f, 0, 0, 2.5f, 2.5f});
-        prog("Ping-Pong Talk",  {4,  100, 15, 10,  kBandpass, 600, 70, 1, 3,  1500, 70,   100, 1000, 12,   20,   kTriangle,1,   syncPos(7),  0,   50,   300,  0.8f, 1.5f, 0,   0.6f, -1.5f,0},  {-100, 100, 1, kTriangle, 1, syncPos(8), 1.5f, 0, 0, 2.5f, 2.5f});
-        // Voices
-        prog("Vowel Talk",      {4,  100, 15, 30,  kBandpass, 600, 70, 1, 3,  1700, 70,   80,  900,  12,   30,   kDrift,   1,   syncPos(3),  30,  50,   300,  1.2f, 0.3f, 0,   0.7f, -0.6f,0}, centred);
-        prog("Talk Box",        {6,  100, 20, 15,  kVowel, 200, 55,  0, 0,    1500, 40,   80,  800,  12,   0,    kDrift,   0,   hz01,        20,  55,   600,  2.0f, 0.2f, 0.8f,0,    0,    0},  {0, 0, 0, kSine, 1, syncPos(3), 120, 30, 0, 2.5f, 2.5f});
-        prog("Babble",          {4,  100, 15, 10,  kVowel, 500, 60,  0, 0,    1500, 40,   150, 1500, 12,   0,    kSteps,   1,   syncPos(10), 0,   50,   300,  0,    2.0f, 0,   0,    0,    0}, centred);
+        // The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+#include "Bank.inc"
     }
 
     void prepare(double sampleRate, int) override
@@ -680,7 +617,7 @@ private:
         info.name         = "Fathom";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1700;           // 1.7.0.0
+        info.version      = 1800;           // 1.8.0.0
         info.isInstrument = false;
         info.numInputs    = 2;
         info.numOutputs   = 2;

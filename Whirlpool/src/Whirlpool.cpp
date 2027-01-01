@@ -816,7 +816,7 @@ private:
         i.name = "Whirlpool";
         i.vendor = "Groundswell";                    // == plugin.json "manufacturer"
         i.uniqueId = MPC_FOURCC('G', 'B', '7', 'F');  // == "uid" in plugin.json. Never change.
-        i.version = 1100;
+        i.version = 1200;
         i.isInstrument = false;
         i.numInputs = 2; i.numOutputs = 2;
         i.tailSamples = 4410;                        // ~0.1 s: delay lines and the little room
@@ -1122,44 +1122,8 @@ private:
 
     void addPrograms()
     {
-        auto P = [this](const char* name, std::initializer_list<std::pair<int, float>> v)
-        {
-            std::vector<float> vals((size_t)kNumParams);
-            for (int i = 0; i < kNumParams; ++i) vals[(size_t)i] = param(i).def;
-            for (auto& kv : v) vals[(size_t)kv.first] = kv.second;
-            addProgram(name, vals);
-        };
-        // Organs and keys
-        P("Classic Chorale", {});
-        P("Classic Tremolo", {{kSpeed, 1}});
-        P("Gospel Swell", {{kSurge, 85}, {kResponse, 450}, {kDrive, 18}, {kHornAccel, 0.7f}, {kDrumAccel, 3.5f}});
-        P("Wooden Box", {{kCabinet, 1}, {kDrive, 22}, {kDriveType, 1}});
-        P("Tube Growl", {{kCabinet, 1}, {kDrive, 65}, {kDriveType, 1}, {kSpeed, 1}, {kDistance, 12}, {kOutput, -4.5f}});
-        P("Growl Cabinet", {{kDrive, 62}, {kSpeed, 1}, {kBalance, 15}, {kDistance, 10}, {kMicAngle, 100}, {kOutput, -4}});
-        P("Electric Keys", {{kStereoIn, 1}, {kMix, 65}, {kAmDepth, 70}, {kMicAngle, 150}, {kSurge, 40}, {kResponse, 600}, {kOutput, 1}});
-        // Guitars
-        P("Little Combo", {{kCabinet, 2}, {kDrive, 35}, {kDriveType, 1}, {kDistance, 15}, {kOutput, -4}});
-        P("Broken Speaker", {{kCabinet, 3}, {kDrive, 28}, {kDriveType, 1}, {kHornSlow, 1.1f}, {kDistance, 10}, {kOutput, -4}});
-        P("Brake Stop", {{kBrake, 1}, {kPark, 150}, {kDistance, 15}, {kOutput, 2}});
-        // Pads, loops and mixes
-        P("Synced Spin", {{kSync, 1}, {kSlowDiv, 2}, {kFastDiv, 7}, {kQuantise, 2}, {kDistance, 20}});
-        P("Spiral Pad", {{kMode, kModeSpiral}, {kSpiral, 5}, {kSync, 1}, {kSlowDiv, 1}, {kMicAngle, 170}, {kDistance, 45},
-                         {kAmDepth, 80}, {kOrbit, 25}, {kOrbitDiv, 1}, {kOutput, 2}});
-        P("Wide Pad", {{kStereoIn, 1}, {kMicAngle, 160}, {kDistance, 35}, {kHornSlow, 0.45f}, {kDrumSlow, 0.38f}, {kOutput, 1}});
-        P("Whole Mix", {{kStereoIn, 1}, {kMix, 45}, {kAmDepth, 60}, {kDoppler, 50}, {kDistance, 20}});
-        P("Worn Loop", {{kCabinet, 3}, {kStereoIn, 1}, {kSync, 1}, {kSlowDiv, 1}, {kMix, 80}, {kAmDepth, 70}});
-        P("Orbiting Loop", {{kSync, 1}, {kOrbit, 85}, {kOrbitDiv, 3}, {kSlowDiv, 1}, {kAmDepth, 45}, {kDoppler, 50}, {kMix, 85}, {kOutput, 2.5f}});
-        P("Wandering Rotor", {{kAuto, 1}, {kSync, 1}, {kQuantise, 1}, {kDrive, 10}});
-        // Made for the Plunge and Brake buttons
-        P("Down The Drain", {{kStereoIn, 1}, {kPlungeTime, 4}, {kPlungeTo, 92}, {kDistance, 20}});
-        P("Tape Stop", {{kStereoIn, 1}, {kBrakeType, 1}, {kTapeTime, 0.8f}, {kMix, 55}, {kAmDepth, 70}, {kOutput, 1.5f}});
-        P("Power Cut", {{kCabinet, 1}, {kDrive, 30}, {kDriveType, 1}, {kSpeed, 1}, {kBrakeType, 1}, {kTapeTime, 2.0f}, {kPlungeTime, 3}, {kOutput, -2.5f}});
-        // Strange water
-        P("Vortex Shimmer", {{kMode, kModeVortex}, {kSpin, 88}, {kMix, 70}, {kHornAccel, 0.5f}, {kHornDecel, 0.8f},
-                             {kDrumAccel, 1.0f}, {kDrumDecel, 1.5f}, {kDoppler, 140}, {kMicAngle, 150}, {kOutput, 2}});
-        P("Seasick", {{kMode, kModeVortex}, {kSpin, 12}, {kDoppler, 200}, {kAmDepth, 60}, {kSubmerge, 25}, {kBubbles, 0}, {kOutput, 1.5f}});
-        P("Submerged Organ", {{kSubmerge, 70}, {kBubbles, 45}, {kDistance, 40}, {kSpeed, 0}, {kOutput, 4}});
-        P("Shipwreck", {{kCabinet, 3}, {kStereoIn, 1}, {kSubmerge, 45}, {kBubbles, 60}, {kMode, kModeSpiral}, {kSpiral, 7}, {kOutput, 2}});
+        // The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+#include "Bank.inc"
     }
 
     // ---- constants derived from the sample rate (set in prepare via setters below) ----

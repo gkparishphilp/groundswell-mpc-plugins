@@ -211,40 +211,8 @@ public:
         addParam(dive);
         addParam(mpc::choiceParam("divetime", "Dive Time", {"Instant", "1/2", "1 Bar", "2 Bars", "4 Bars"}, 0));
 
-        // Every program starts from the defaults (Bus, Depth 40, Tape, Growl 35, all Auto) and changes what it needs.
-        const float r14 = syncPos(8), r18 = syncPos(5), r12 = syncPos(11), r116 = syncPos(2);
-        auto ms = [](float v) { return freeReleasePos(v); };
-        // Glue. Program 0 is also what the MPC Sample loads.
-        prog("Gentle Glue",     {{kDepth, 38}, {kColour, kIron}, {kGrowl, 20}, {kScHpf, 90}});
-        prog("Master Warmth",   {{kDepth, 28}, {kHull, kValve}, {kGrowl, 28}, {kScHpf, 80}});
-        prog("Console Punch",   {{kDepth, 52}, {kColour, kTube}, {kGrowl, 25}, {kAttack, attackPos(25.0f)}, {kTide, kTideFree}, {kRelease, ms(180.0f)}, {kScHpf, 80}});
-        // Drums
-        prog("Drum Smash",      {{kDepth, 75}, {kHull, kBite}, {kImplode, 1}, {kColour, kTube}, {kGrowl, 55}, {kTide, kTideFree}, {kRelease, ms(90.0f)},
-                                 {kBloom, 30}, {kBlend, 50}, {kBreath, 10}});
-        prog("Loop Crush",      {{kDepth, 85}, {kHull, kBite}, {kImplode, 1}, {kGrowl, 70}, {kAttack, attackPos(5.0f)}, {kTide, kTideSync}, {kRelease, r18},
-                                 {kBloom, 40}, {kBlend, 80}, {kBreath, 25}});
-        prog("Snap Back",       {{kDepth, 60}, {kHull, kBite}, {kColour, kIron}, {kGrowl, 30}, {kAttack, attackPos(18.0f)}, {kTide, kTideFree}, {kRelease, ms(110.0f)}});
-        prog("Exploding Room",  {{kDepth, 100}, {kHull, kBite}, {kImplode, 1}, {kColour, kTape}, {kGrowl, 45}, {kBloom, 70}, {kBlend, 40}, {kBreath, 20}});
-        prog("Dirt Underneath", {{kDepth, 90}, {kHull, kBite}, {kColour, kIron}, {kGrowl, 95}, {kTide, kTideFree}, {kRelease, ms(70.0f)}, {kBlend, 38}});
-        prog("Dusty Break",     {{kDepth, 72}, {kHull, kValve}, {kGrowl, 75}, {kBreath, 45}, {kBloom, 15}});
-        // Pumping with the song
-        prog("Pumping Bus",     {{kDepth, 65}, {kGrowl, 30}, {kAttack, attackPos(8.0f)}, {kTide, kTideSync}, {kRelease, r14}, {kBloom, 45}});
-        prog("Eighth Breather", {{kDepth, 82}, {kGrowl, 40}, {kAttack, attackPos(2.0f)}, {kTide, kTideSync}, {kRelease, r18}, {kBloom, 80}});
-        prog("Nervous Sixteens",{{kDepth, 80}, {kHull, kBite}, {kColour, kTube}, {kGrowl, 50}, {kTide, kTideSync}, {kRelease, r116}, {kBloom, 60}, {kBlend, 75}});
-        prog("Half Note Swell", {{kDepth, 75}, {kGrowl, 25}, {kAttack, attackPos(1.0f)}, {kTide, kTideSync}, {kRelease, r12}, {kBloom, 80}});
-        // Voices and instruments
-        prog("Vocal Glass",     {{kDepth, 50}, {kHull, kGlass}, {kColour, kTube}, {kGrowl, 25}, {kScHpf, 120}});
-        prog("Vocal Up Front",  {{kDepth, 72}, {kHull, kBite}, {kColour, kTube}, {kGrowl, 35}, {kAttack, attackPos(2.0f)}, {kTide, kTideFree}, {kRelease, ms(160.0f)},
-                                 {kBlend, 60}, {kScHpf, 130}});
-        prog("Bass Grip",       {{kDepth, 55}, {kHull, kBite}, {kColour, kIron}, {kGrowl, 45}, {kAttack, attackPos(3.0f)}, {kTide, kTideFree}, {kRelease, ms(140.0f)}});
-        prog("Rusty Bass",      {{kDepth, 70}, {kHull, kValve}, {kColour, kIron}, {kGrowl, 85}});
-        prog("Warm Valve Tape", {{kDepth, 45}, {kHull, kValve}, {kGrowl, 50}, {kBloom, 10}, {kScHpf, 70}, {kBreath, 20}});
-        // Extreme
-        prog("Deep Trench",     {{kDepth, 100}, {kHull, kGlass}, {kColour, kTube}, {kGrowl, 85}, {kTide, kTideSync}, {kRelease, r12}, {kBloom, 60},
-                                 {kScHpf, 60}, {kLink, 70}, {kStereo, 1}, {kBreath, 35}});
-        // Made for the Dive button
-        prog("Two Bar Plunge",  {{kDepth, 30}, {kColour, kIron}, {kGrowl, 20}, {kScHpf, 80}, {kDiveTime, 3}});
-        prog("Crush Depth",     {{kDepth, 45}, {kHull, kBite}, {kColour, kTube}, {kGrowl, 40}, {kTide, kTideSync}, {kRelease, r18}, {kBloom, 35}, {kBlend, 70}, {kBreath, 15}});
+        // The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+#include "Bank.inc"
     }
 
     void prepare(double sampleRate, int maxBlockSize) override
@@ -521,7 +489,7 @@ private:
         info.name           = "Pressure";
         info.vendor         = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId       = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version        = 1200;            // 1.2.0.0
+        info.version        = 1300;            // 1.3.0.0
         info.isInstrument   = false;
         info.numInputs      = 2;
         info.numOutputs     = 2;
@@ -536,15 +504,6 @@ private:
         if (over <= -0.5f) return 0.0f;
         const float o = over + 0.5f;
         return slope * o + 0.55f * std::max(0.0f, over - 6.0f);
-    }
-
-    struct PV { int i; float v; };
-    void prog(const char* name, std::initializer_list<PV> changes)
-    {
-        std::vector<float> v((size_t)kNumParams);
-        for (int i = 0; i < kNumParams; ++i) v[(size_t)i] = param(i).def;
-        for (const PV& c : changes) v[(size_t)c.i] = c.v;
-        addProgram(name, v);
     }
 
     // ---- Dive: where between the knobs (0) and the bottom (1) we are ----

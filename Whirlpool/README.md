@@ -17,6 +17,12 @@ sound exactly the same. The old programs do too, apart from the level of seven o
 
 Pairs with Driftwood's organ voice (Driftwood has no rotary speaker of its own) and Breakwater's clean amp.
 
+## New in 1.2
+
+- **52 programs** (there were 24), in groups. The 24 from before sound exactly the same, but their numbers have moved and
+  their names now start with their group, so a MIDI program change or a note of a number needs checking. Saved songs keep
+  their own settings.
+
 ## How it works
 
 ```
@@ -232,32 +238,65 @@ card on the computer, then leave SD Card Access. Whirlpool appears at the bottom
 
 ## Programs
 
-| Program | Sound |
+52 programs, grouped by the word in front of the name: ORGN, VORT, AMP, KEYS, SYNC, LOOP, DEEP (under water), DIVE (hold Plunge) and STOP (hold Brake). The first has no group: it is what a new Whirlpool starts with.
+They are written in `bank.txt`.
+
+<!-- bank -->
+| Program | What it does |
 |---|---|
-| Wooden Box | Wood cabinet, a little Tube: warm chorale |
-| Tube Growl | Wood, Tube 65 %, tremolo |
-| Electric Keys | Stereo, 65 % wet, playing harder spins it up a little |
-| Little Combo | Small cabinet, Tube: guitars and leads |
-| Broken Speaker | Torn cabinet, Tube |
-| Wide Pad | Stereo, very slow, wide mics |
-| Whole Mix | Stereo, under half wet, gentle: for a whole beat |
-| Worn Loop | Torn, Stereo, one turn a bar |
-| Down The Drain | Hold Plunge: two bars down to 43 rev/s |
-| Tape Stop | Hold the Brake: a 0.8 s tape-stop, and back in time |
-| Power Cut | Tremolo in a Wood box; the Brake takes two seconds to die |
-| Shipwreck | Torn, half underwater, bands turning against each other |
 | Classic Chorale | The defaults: slow, 120° mics, a little room |
-| Classic Tremolo | The same at Fast |
-| Gospel Swell | Surge 85 % with a little drive: swells spin it up, soft passages coast down |
-| Synced Spin | Sync, half note / 1/16, Quantise to the bar |
-| Spiral Pad | Spiral 3:5:7 locked to the bar, wide mics, more room, a quarter of Orbit over 4 bars |
-| Vortex Shimmer | Vortex at about 33 rev/s with extra Doppler, 70 % wet: metallic shimmer |
-| Seasick | Vortex at 0.12 rev/s, Doppler 200 %, a touch of Submerge: a slow, queasy lurch |
-| Submerged Organ | Submerge 70 % with bubbles |
-| Orbiting Loop | One circle per bar round the listener, gentle synced rotor underneath |
-| Brake Stop | Loads with the Brake on, parked at 150°: a static, filtered cabinet tone |
-| Growl Cabinet | Drive 62 %, tremolo, a little more horn, close mics |
-| Wandering Rotor | Auto Wander on the beat grid, a little drive |
+| ORGN Classic Tremolo | The same at Fast |
+| ORGN Gospel Swell | Surge 85 % with a little drive: swells spin it up, soft passages coast down |
+| ORGN Wooden Box | Wood cabinet, a little Tube: warm chorale |
+| ORGN Submerged Organ | Submerge 70 % with bubbles |
+| ORGN Ballad Slow | Slower than standard, mics well back |
+| ORGN Percussive Jazz | Close, woody and quick to spin up |
+| ORGN Full Scream | Fast and overdriven, horn up front |
+| ORGN Heavy Drum | The bass rotor does most of the work |
+| ORGN Church Distance | Heard from the far end of the room |
+| VORT Vortex Shimmer | Vortex at about 33 rev/s with extra Doppler, 70 % wet: metallic shimmer |
+| VORT Seasick | Vortex at 0.12 rev/s, Doppler 200 %, a touch of Submerge: a slow, queasy lurch |
+| VORT Rising Whirl | A sound that seems to climb for ever |
+| VORT Falling Whirl | The same, sinking |
+| VORT Counter Spiral | Three rotors, one of them the wrong way round |
+| AMP Tube Growl | Wood, Tube 65 %, tremolo |
+| AMP Growl Cabinet | Drive 62 %, tremolo, a little more horn, close mics |
+| AMP Little Combo | Small cabinet, Tube: guitars and leads |
+| AMP Broken Speaker | Torn cabinet, Tube |
+| AMP Guitar Swirl | A small cabinet, turning a bit faster than an organ's |
+| AMP Bluesy Throb | A slow tremolo with tube grit |
+| AMP Shredded Horn | Mostly horn, pushed until it tears |
+| KEYS Electric Keys | Stereo, 65 % wet, playing harder spins it up a little |
+| KEYS Wide Pad | Stereo, very slow, wide mics |
+| KEYS Soft Suitcase | A light turn for electric piano |
+| KEYS Touch Spin | Play harder and it speeds up at once |
+| KEYS Glass Bells | A quick, bright shimmer for bells |
+| SYNC Synced Spin | Sync, half note / 1/16, Quantise to the bar |
+| SYNC Spiral Pad | Spiral 3:5:7 locked to the bar, wide mics, more room, a quarter of Orbit over 4 bars |
+| SYNC Wandering Rotor | Auto Wander on the beat grid, a little drive |
+| SYNC Quarter Turns | One turn a beat |
+| SYNC Two Bar Drift | One slow turn every two bars |
+| SYNC Auto Two Bars | Slow and fast by turns, two bars of each |
+| SYNC Spiral Steps | Three rotors at one, two and four turns a bar |
+| LOOP Whole Mix | Stereo, under half wet, gentle: for a whole beat |
+| LOOP Worn Loop | Torn, Stereo, one turn a bar |
+| LOOP Orbiting Loop | One circle per bar round the listener, gentle synced rotor underneath |
+| LOOP Gentle Lift | Barely there: a little air round a whole loop |
+| LOOP Eighth Chop | Deep tremolo on the eighth notes |
+| LOOP Round The Room | The whole loop walks round you every two bars |
+| DEEP Shipwreck | Torn, half underwater, bands turning against each other |
+| DEEP Under The Pier | Half under: dulled and swaying |
+| DEEP Sea Floor | As deep as it goes |
+| DEEP Bubble Bath | More bubbles than water |
+| DIVE Down The Drain | Hold Plunge: two bars down to 43 rev/s |
+| DIVE Quick Plunge | Hold Plunge: under in half a bar |
+| DIVE Four Bar Sink | Hold Plunge: four bars to the very bottom |
+| STOP Brake Stop | Loads with the Brake on, parked at 150°: a static, filtered cabinet tone |
+| STOP Tape Stop | Hold the Brake: a 0.8 s tape-stop, and back in time |
+| STOP Power Cut | Tremolo in a Wood box; the Brake takes two seconds to die |
+| STOP Slow Reel | Hold Brake: a three-second tape stop |
+| STOP Front Parked | Hold Brake: both rotors stop facing you |
+<!-- /bank -->
 
 ## Demo
 

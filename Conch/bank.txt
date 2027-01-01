@@ -1,0 +1,64 @@
+# Conch's presets. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
+tags STRG BELL PIPE BODY ARP = drums
+tags SONG = drums
+tags HALO = mix
+tags HAND = drums press sing
+
+# The first one is what a new Conch loads with, and what the MPC Sample plays.
+Drum Strings | output=0!, source=Key -- String, Key A minor (set your key), Hits 60%: the basic "drums become a sitar" sound.
+
+STRG Harp Roll | output=0!, mix=48, decay=3.5, bright=65, tones=9th, width=85, hits=85, hpf=180, source=Key, strum=Up, strumtime=380 -- Every hit rolls a ninth chord upwards, like a harp
+STRG Slow Harp Down | output=0!, mix=45, decay=5, bright=50, tones=7th, width=90, hits=90, hpf=200, source=Key, shimmer=25, strum=Down, strumtime=900 -- A long, slow roll down the chord
+STRG Sitar Loop | output=-3.3, source=Key, decay=4.5, bright=85, spread=3, tones=5ths, hits=75, drive=25, width=50 -- Bright, buzzing open fifths
+STRG Soft Dulcimer | output=2.0, source=Key, decay=1.6, bright=45, spread=2, lownote=C3, tones=Triad, hits=85, hpf=180, mix=45, strum=Up, strumtime=60 -- Short, woody strums on every hit
+STRG Dark Cello Box | output=-1.3, source=Key, decay=5, bright=20, spread=2, lownote=C1, tones=5ths, hits=45, duck=10, mix=45, width=40 -- Low strings humming under the beat
+
+BELL Glass Kit | output=0!, mix=50, material=Bell, decay=3, bright=75, lownote=C3, tones=9th, width=85, hits=75, hpf=150, source=Key, shimmer=15 -- Bell, 9ths from C3 over 3 octaves, bright and wide: hits turn into glassy chords.
+BELL Gamelan Hits | output=0!, mix=50, material=Bell, decay=2.2, bright=80, lownote=C3, tones=5ths, width=100, hits=80, source=Key, shimmer=15 -- Bell, root and fifth over 3 octaves from C3, bright, full width.
+BELL Kick Low Hat High | output=-2!, mix=50, material=Bell, decay=1.8, bright=60, spread=4, tones=5ths, width=90, hits=80, hpf=40, source=Key, follow=100 -- Kicks ring low bells, hats high ones
+BELL Music Box | output=3.3, material=Bell, source=Key, decay=1.4, bright=90, spread=2, lownote=C4, tones=Triad, hits=90, hpf=400, mix=40, width=80, strum=Random, strumtime=120 -- Small high bells scattered off the hits
+BELL Temple | output=0.9, material=Bell, source=Key, decay=12, bright=35, spread=2, lownote=C1, tones=5ths, hits=80, mix=42, shimmer=10, duck=30 -- Big low bells that ring on for bars
+BELL Frosted Hats | output=3.4, material=Bell, source=Key, decay=2.5, bright=70, spread=1, lownote=C4, tones=9th, hits=60, hpf=2000, mix=40, width=100 -- Only the hats ring: a thin icy chord
+
+PIPE Hollow Shell | output=0!, mix=50, material=Pipe, decay=1.8, bright=40, spread=2, width=70, source=Key, shimmer=25 -- Pipe, two octaves from C2, a little Shimmer: the shell-to-your-ear sound.
+PIPE Dub Pipes | output=0!, mix=45, material=Pipe, decay=3, bright=35, spread=2, tones=5ths, hits=80, drive=30, duck=60, source=Prog, chordlen=2 Bars -- Pipe, Prog 1-6-7-1 at 2 bars a chord, 5ths, Drive, heavy Duck. Press play.
+PIPE Bamboo | output=1.6, material=Pipe, source=Key, decay=0.6, bright=65, spread=2, lownote=C3, tones=Triad, hits=90, mix=55, width=70 -- Short hollow knocks with a note in them
+PIPE Organ Drains | output=-3.1, material=Pipe, source=Key, decay=8, bright=25, spread=3, lownote=C1, tones=7th, hits=25, mix=45, duck=45, shimmer=15 -- Long low pipes that breathe between the hits
+PIPE Dorian Flutes | output=1.2, material=Pipe, source=Key, scale=Dorian, decay=2.5, bright=55, spread=2, lownote=C3, tones=9th, hits=50, hpf=250, mix=45, shimmer=30, width=90 -- Airy and a little folky
+
+BODY Thumb Piano | output=0!, mix=52, decay=1.5, bright=60, spread=2, lownote=C3, tones=7th, hits=85, source=Key, body=Kalimba, follow=60 -- Kalimba notes that follow the hits
+BODY Singing Bowls | output=0!, mix=45, decay=10, bright=45, tones=5ths, width=95, hits=90, source=Key, body=Bowl, strum=Random, strumtime=600 -- Bowls, strummed in a different order each time.
+BODY Tuned Skins | output=-2!, mix=50, decay=0.7, tones=5ths, width=50, hits=80, hpf=40, duck=0, source=Key, body=Skin, follow=85 -- Drums become tuned hand drums
+BODY Shell Choir | output=-3!, mix=48, decay=3.5, bright=65, tones=7th, width=90, hits=40, source=Key, shimmer=45, body=Voice -- The Voice, sevenths, with Shimmer.
+BODY Kalimba Chords | output=0.9, body=Kalimba, source=Key, decay=2, bright=45, spread=2, lownote=C3, tones=Triad, hits=90, mix=48, strum=Up, strumtime=45, width=75 -- Tight thumb-piano chords
+BODY Bowl Drone | output=2.0, body=Bowl, source=Key, decay=20, bright=25, spread=2, lownote=C2, tones=5ths, hits=35, mix=40, width=100, duck=25 -- A bowl that never quite stops
+BODY Talking Drums | output=0.1, body=Skin, source=Key, decay=0.4, bright=70, spread=2, lownote=C2, tones=Triad, hits=90, follow=100, hpf=40, duck=0, mix=55 -- Hits become tuned hand drums
+BODY Ooh Choir | output=-2.6, body=Voice, vowel=10, source=Key, decay=5, bright=40, spread=2, lownote=C3, tones=Triad, hits=35, mix=42, shimmer=25, width=95 -- Dark, closed vowels behind the beat
+
+ARP Beat Arpeggio | output=-2!, mix=50, decay=1.2, bright=70, spread=2, tones=7th, hits=25, hpf=200, source=Key, pattern=Up -- Sixteenth notes climbing a chord, driven by the beat
+ARP Beat Melody | output=-2.5!, mix=50, decay=1.6, bright=60, width=70, hits=70, hpf=60, source=Key, follow=100 -- The brightness of each hit picks its note
+ARP Kalimba Runs | output=-2!, mix=52, decay=1, bright=70, spread=2, lownote=C3, tones=9th, width=80, hits=20, source=Key, body=Kalimba, pattern=Skip -- Quick skipping kalimba patterns
+ARP Talking Loop | output=-3!, mix=55, decay=0.8, bright=80, hits=15, drive=35, source=Key, body=Voice, vowel=78, pattern=Up Down, step=1/8, stepnotes=2 -- A voice-like pattern in eighth notes
+ARP Falling Glass | output=3.0, material=Bell, source=Key, pattern=Down, step=1/8T, decay=2, bright=75, spread=2, lownote=C3, tones=7th, hits=30, hpf=250, mix=45, width=85 -- Bells stepping down in triplets
+ARP Random Strings | output=0.2, source=Key, pattern=Random, step=1/16, decay=0.8, bright=80, spread=3, tones=9th, hits=20, hpf=200, mix=48, width=90 -- A new note every sixteenth
+ARP Slow Pipes | output=0.2, material=Pipe, source=Key, pattern=Up Down, step=1/4, stepnotes=2, decay=2.5, bright=45, spread=2, tones=Triad, hits=40, mix=48 -- Two notes a beat, up and back
+ARP Bass Steps | output=2.0, source=Key, pattern=Skip, step=1/8, decay=0.7, bright=50, spread=1, lownote=C1, tones=5ths, hits=35, hpf=40, mix=50, width=20 -- A plucked bass line out of the beat
+
+SONG Four Chord Song | output=0!, mix=46, hits=70, source=Prog, key=C, scale=Major, strum=Up, strumtime=90, mychords=4, chord2=5, chord3=6, chord4=4 -- Four chords of your own in C major: 1, 5, 6, 4
+SONG Borrowed Chords | output=-1.5!, mix=45, decay=3, bright=50, tones=7th, source=Prog, key=C, scale=Major, shimmer=20, mychords=8, chord2=3 maj, chord3=6, chord4=-, chord5=4, chord6=4 min, chord7=1 -- A longer run in C major with chords from outside the key
+SONG Minor Ballad | output=-1.1, source=Prog, key=A, scale=Minor, prog=1-6-4-5, chordlen=2 Bars, decay=5, bright=45, tones=7th, hits=60, mix=42, strum=Up, strumtime=200, shimmer=15 -- Two bars a chord, slowly strummed
+SONG Pop Bells | output=2.6, material=Bell, source=Prog, key=C, scale=Major, prog=1-5-6-4, chordlen=1 Bar, decay=2, bright=70, lownote=C3, tones=Triad, hits=80, hpf=200, mix=42, width=85 -- Four bright chords round and round
+SONG House Stabs | output=-3.3, body=Voice, vowel=70, source=Prog, key=A, scale=Minor, prog=1-7-6-7, chordlen=1/2 Bar, decay=0.5, bright=75, spread=2, lownote=C3, tones=9th, hits=90, hpf=200, mix=50 -- Short ninth chords, two a bar
+
+HALO Mix Halo | output=0!, mix=22, decay=4, bright=45, lownote=C3, tones=7th, width=85, hits=20, hpf=200, duck=0, shimmer=30 -- String, Listen, 7ths, Hits 20%, low Mix, wide: a soft harmonic halo on a mix or a submix.
+HALO Listening Strings | output=0! -- The defaults: String, Source Listen.
+HALO Frozen Chord | output=0!, decay=12, bright=40, width=90, hits=30, duck=0, source=Chord, quality=Min9, shimmer=35 -- String, Chord Am9 by hand, 12 s Decay, Shimmer: play a few bars, then press **Freeze**.
+HALO Key Finder | output=-3.7, source=Listen Key, decay=5, bright=40, spread=3, lownote=C3, tones=Triad, hits=10, hpf=250, duck=0, mix=28, shimmer=25, width=95 -- Hears what is playing but stays in the key
+HALO Suspended | output=-4.3, source=Chord, quality=Sus2, decay=9, bright=45, hits=15, hpf=200, duck=15, mix=35, shimmer=40, width=100 -- One open chord hanging over everything
+HALO Ghost Pipes | output=-0.9, material=Pipe, source=Listen, decay=7, bright=30, spread=2, lownote=C3, tones=5ths, hits=5, hpf=300, duck=50, mix=32, shimmer=35, width=90 -- Only heard in the gaps
+
+HAND Hold to Drone | output=0!, mix=35, decay=2, tones=5ths, width=90, hits=70, source=Key, shimmer=30, body=Bowl, singtime=1 Bar, bendamount=12, bendtime=1200 -- Hold Sing: the notes swell into a bowl drone
+HAND Bend and Dive | output=0!, mix=45, material=Bell, decay=5, bright=60, hits=70, source=Key, singtime=Fast, bendtime=350 -- Hold Sing to ring on, tap Bend to drop an octave
+HAND Lifting Choir | output=-2!, decay=4, bright=60, width=100, hits=50, source=Key, shimmer=50, body=Voice, vowel=35, singtime=2 Bars, bendamount=5, bendtime=2000 -- Hold Sing: a choir grows over two bars; Bend lifts it a fourth
+HAND Sing The Gong | output=0.4, material=Bell, source=Key, decay=8, bright=45, lownote=C1, tones=5ths, hits=70, mix=40, singtime=2 Bars, shimmer=20 -- Hold Sing: a gong that swells for two bars
+HAND Octave Bend | output=-0.9, body=Skin, source=Key, decay=1.5, bright=60, tones=Triad, hits=80, mix=48, bendamount=12, bendtime=300, singtime=1/4 -- Hold Sing to ring on; tap Bend to jump up an octave

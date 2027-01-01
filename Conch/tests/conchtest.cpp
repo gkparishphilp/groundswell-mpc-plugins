@@ -2,6 +2,7 @@
 //
 //   mkdir -p tests/build && clang++ -std=c++17 -O2 -I../../framework -o tests/build/conchtest tests/conchtest.cpp
 //   tests/build/conchtest build/conch-demo.wav
+#include <cstdlib>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -15,6 +16,18 @@
 #include "../src/Conch.cpp"
 #undef private
 #undef protected
+
+// A program's number, by its name with or without the group in front: the order of bank.txt may change.
+template <class P> static int programNamed(const P& p, const std::string& n)
+{
+    for (size_t i = 0; i < p.programs_.size(); ++i)
+    {
+        const std::string s = p.programs_[i].name;
+        if (s == n || (s.size() > n.size() && s.compare(s.size() - n.size() - 1, std::string::npos, " " + n) == 0)) return (int)i;
+    }
+    std::printf("FAIL  no program called %s\n", n.c_str());
+    std::exit(1);
+}
 
 static const double SR = 44100.0;
 static const double kPiD = 3.14159265358979;
@@ -774,20 +787,20 @@ int main(int argc, char** argv)
         auto sec = [&](double s) { return (double)demo.l.size() / SR + s * 0; };
         std::printf("-- demo --\n");
         { Render dry; dry.l = d8; dry.r = d8; std::printf("  %5.1f s  the drum loop, dry\n", sec(0)); append(dry, 1.0f); }
-        const int progs[3] = {0, 1, 2};   // Drum Strings, Glass Kit, Hollow Shell
+        const char* const progs[3] = {"Drum Strings", "Glass Kit", "Hollow Shell"};
         for (int k = 0; k < 3; ++k)
         {
-            Conch p; p.prepare(SR, 512); p.setProgram(progs[k]); p.reset();
-            std::printf("  %5.1f s  drums through %s (%s, Key A minor)\n", sec(0), p.programName(progs[k]), matNames[k]);
+            Conch p; p.prepare(SR, 512); p.setProgram(programNamed(p, progs[k])); p.reset();
+            std::printf("  %5.1f s  drums through %s (%s, Key A minor)\n", sec(0), progs[k], matNames[k]);
             append(render(p, d8, 128, bpm, true, nullptr, (size_t)(1.5 * SR)), 1.0f);
         }
         {
-            Conch p; p.prepare(SR, 512); p.setProgram(6); p.reset();
+            Conch p; p.prepare(SR, 512); p.setProgram(programNamed(p, "Gamelan Hits")); p.reset();
             std::printf("  %5.1f s  drums through Gamelan Hits\n", sec(0));
             append(render(p, d8, 128, bpm, true, nullptr, (size_t)(1.5 * SR)), 1.0f);
         }
         {
-            Conch p; p.prepare(SR, 512); p.setProgram(4); p.reset();
+            Conch p; p.prepare(SR, 512); p.setProgram(programNamed(p, "Dub Pipes")); p.reset();
             std::printf("  %5.1f s  drums through Dub Pipes (Prog 1-6-7-1, 2 bars a chord)\n", sec(0));
             append(render(p, drums(bpm, 16), 128, bpm, true, nullptr, (size_t)(2.0 * SR)), 1.0f);
         }
@@ -795,12 +808,12 @@ int main(int argc, char** argv)
             Render dry; dry.l = mixLoop; dry.r = mixLoop;
             std::printf("  %5.1f s  drums + pad (Am F G Am), dry\n", sec(0));
             append(dry, 1.0f);
-            Conch p; p.prepare(SR, 512); p.setProgram(3); p.reset();
+            Conch p; p.prepare(SR, 512); p.setProgram(programNamed(p, "Mix Halo")); p.reset();
             std::printf("  %5.1f s  the same through Mix Halo (Listen: unsure at first, then hears A minor and follows)\n", sec(0));
             append(render(p, mixLoop, 128, bpm, true, nullptr, (size_t)(2.0 * SR)), 1.0f);
         }
         {
-            Conch p; p.prepare(SR, 512); p.setProgram(5); p.reset();
+            Conch p; p.prepare(SR, 512); p.setProgram(programNamed(p, "Frozen Chord")); p.reset();
             const Buf d4 = drums(bpm, 4);
             std::printf("  %5.1f s  Frozen Chord: drums, Freeze at bar 3, drums stop, the chord holds for 8 s\n", sec(0));
             append(render(p, d4, 128, bpm, true, [&](Conch& c, long long pos) {

@@ -7,6 +7,12 @@ it also covers tempo-synced wobbles, vowel sounds, random steps and slow sweeps.
 
 Insert effect, stereo in / stereo out. Groundswell, MIT licence.
 
+## New in 1.8
+
+- **51 programs** (there were 33), in groups. The 33 from before sound exactly the same, but their numbers have moved and
+  their names now start with their group, so a MIDI program change or a note of a number needs checking. Saved songs keep
+  their own settings.
+
 ## New in 1.7
 
 - **Warble**: the slow, uneven pitch waver of worn tape, on the whole sound. Off by default, and used in Night Warble and
@@ -184,41 +190,64 @@ rebuild, quit FL completely before trying the new version; a running host keeps 
 
 ## Presets
 
-| Preset | What it is |
+51 programs, grouped by the word in front of the name: WAH, VOWEL, BASS, BEAT, SWEEP and PHASE. The first has no group: it is what a new Fathom starts with.
+They are written in `bank.txt`.
+
+<!-- bank -->
+| Program | What it does |
 |---|---|
-| **Breathing Wah** | The original idea. A slow follower (150 ms up, 1.5 s down) opens a wah as you dig in. A 2-bar LFO sways underneath, and it moves more the harder you play |
-| **Classic Quack** | A fast transient envelope: the usual funk auto-wah, for comparison |
-| **Cry** | Each note opens a Vintage wah and closes it again: "wah" |
-| **Yow** | Each note starts bright and closes slowly: "yow" |
-| **Foot Rock** | Each note swells the wah open over about 350 ms, and it rocks back over about a second: the pedal, without the foot |
-| **Smoky Room** | A driven wah into a gentle lowpass, slow drifting LFO, lots of Breathe |
-| **Howl** | A driven wah whose resonance climbs with your playing (Fol>Reso +70%): it sings when you dig in |
-| **Parked Wah** | The wah left half-open with high resonance: a honky, nasal lead tone. Only a little slow drift moves it |
-| **Hand Wah** | A plain wah that moves only with the Pedal (set to 40%). Put Pedal on a Q-Link and play it by hand |
-| **Lead Lift** | A Vintage wah parked in the middle. Hold Push to lean into the big notes |
-| **Push to Open** | A dark lowpass that opens four octaves while you hold Push. Tap it in time, or hold it into a chorus |
-| **Slow Tide** | Lowpass, an 8-bar sine, heavy Breathe, wide stereo spread |
-| **Night Warble** | A shallow, quick (about 4.5 Hz) waver on a dark tone with some dry left in and a little tape Warble. Play softly for less |
-| **Smoke Rings** | The slow one: a Vintage wah rocked gently once a bar, dark and hazy, on a more worn tape |
-| **Long Climb** | Heel to toe over 4 bars, then back to the heel: for builds |
-| **Duck & Glow** | Playing hard turns the tone darker, and easing off lets it brighten again. Lovely on arpeggios left to ring |
-| **Bloom** | A reverse wah: each pick snaps a lowpass shut, and it opens again as the note rings |
-| **Deep Water** | Two dark lowpasses in series, drifting slowly with Breathe at maximum and wide stereo: the amp is underwater |
-| **Tempo Wobble** | Resonant lowpass on a 1/8-note sine, with some drive |
-| **Wacka** | Heel on the beat, toe on the "and": muted funk strumming |
-| **Half-Time Rock** | One slow rock every half bar, a little deeper as you play harder |
-| **Strut** | The Bass voice on the Toe-Toe rhythm |
-| **Filter Pump** | A lowpass that snaps shut on every beat and opens through it, like sidechain pumping. Made for drum loops |
-| **Chop** | A lowpass jumping open and shut every 1/16: stuttering pads and chords |
-| **Random Steps** | A band-pass jumping to a new random spot every 1/16 note |
-| **Funk Bass** | A quick, low lowpass envelope for bass |
-| **Notch Sweep** | A 1-bar triangle sweeping a notch; phaser-like |
-| **Wide Phase** | Two notches panned apart, each on its own slow, unsynced LFO, so the stereo phasing never repeats |
-| **Twin Tides** | Two wahs in parallel, panned left and right. LFO A runs at 1 bar and LFO B at a dotted half, so the two sides breathe out of step |
-| **Ping-Pong Talk** | Two band-passes panned hard left and right, moving against each other at 1/4 and dotted 1/8 |
-| **Vowel Talk** | Two band-passes in parallel at vowel frequencies, moving in opposite directions on a drifting LFO |
-| **Talk Box** | The Vowel filter on the follower: soft playing says "oo", digging in opens it to "ah" and "ee", with a short swell on each note and a little more resonance when you play hard |
-| **Babble** | The Vowel filter jumping to a random vowel every 1/8 note |
+| Breathing Wah | The original idea. A slow follower (150 ms up, 1.5 s down) opens a wah as you dig in. A 2-bar LFO sways underneath, and it moves more the harder you play |
+| WAH Classic Quack | A fast transient envelope: the usual funk auto-wah, for comparison |
+| WAH Cry | Each note opens a Vintage wah and closes it again: "wah" |
+| WAH Yow | Each note starts bright and closes slowly: "yow" |
+| WAH Foot Rock | Each note swells the wah open over about 350 ms, and it rocks back over about a second: the pedal, without the foot |
+| WAH Howl | A driven wah whose resonance climbs with your playing (Fol>Reso +70%): it sings when you dig in |
+| WAH Parked Wah | The wah left half-open with high resonance: a honky, nasal lead tone. Only a little slow drift moves it |
+| WAH Hand Wah | A plain wah that moves only with the Pedal (set to 40%). Put Pedal on a Q-Link and play it by hand |
+| WAH Lead Lift | A Vintage wah parked in the middle. Hold Push to lean into the big notes |
+| WAH Wacka | Heel on the beat, toe on the "and": muted funk strumming |
+| WAH Half-Time Rock | One slow rock every half bar, a little deeper as you play harder |
+| WAH Smoky Room | A driven wah into a gentle lowpass, slow drifting LFO, lots of Breathe |
+| WAH Night Warble | A shallow, quick (about 4.5 Hz) waver on a dark tone with some dry left in and a little tape Warble. Play softly for less |
+| WAH Smoke Rings | The slow one: a Vintage wah rocked gently once a bar, dark and hazy, on a more worn tape |
+| WAH Clav Snap | Very short and sharp: clavs and muted guitar |
+| WAH Backwards Quack | Each note dips the wah and lets it back up |
+| WAH Lazy Foot | One slow rock of the pedal per bar |
+| WAH Off-Beat Chank | The pedal opens between the beats: for chords and skanks |
+| VOWEL Ping-Pong Talk | Two band-passes panned hard left and right, moving against each other at 1/4 and dotted 1/8 |
+| VOWEL Vowel Talk | Two band-passes in parallel at vowel frequencies, moving in opposite directions on a drifting LFO |
+| VOWEL Talk Box | The Vowel filter on the follower: soft playing says "oo", digging in opens it to "ah" and "ee", with a short swell on each note and a little more resonance when you play hard |
+| VOWEL Babble | The Vowel filter jumping to a random vowel every 1/8 note |
+| VOWEL Oh To Ee | One slow vowel change a bar |
+| VOWEL Robot Choir | Two vowels by turns, opposite on each side |
+| VOWEL Startled | Every note says "wow" |
+| BASS Strut | The Bass voice on the Toe-Toe rhythm |
+| BASS Funk Bass | A quick, low lowpass envelope for bass |
+| BASS Deep Squelch | A resonant low-pass snapping open on every note |
+| BASS Slow Growl | A bass wah turning over once a bar, lows kept |
+| BASS Half Wobble | Triplet wobble |
+| BEAT Tempo Wobble | Resonant lowpass on a 1/8-note sine, with some drive |
+| BEAT Filter Pump | A lowpass that snaps shut on every beat and opens through it, like sidechain pumping. Made for drum loops |
+| BEAT Chop | A lowpass jumping open and shut every 1/16: stuttering pads and chords |
+| BEAT Random Steps | A band-pass jumping to a new random spot every 1/16 note |
+| BEAT Push to Open | A dark lowpass that opens four octaves while you hold Push. Tap it in time, or hold it into a chorus |
+| BEAT Ramp Chop | Opens with a snap on every eighth note and closes |
+| BEAT Thin Stutter | The lows drop out on every other eighth |
+| BEAT Two Speed Steps | Two random filters, one each side, at different speeds |
+| SWEEP Slow Tide | Lowpass, an 8-bar sine, heavy Breathe, wide stereo spread |
+| SWEEP Long Climb | Heel to toe over 4 bars, then back to the heel: for builds |
+| SWEEP Duck & Glow | Playing hard turns the tone darker, and easing off lets it brighten again. Lovely on arpeggios left to ring |
+| SWEEP Bloom | A reverse wah: each pick snaps a lowpass shut, and it opens again as the note rings |
+| SWEEP Deep Water | Two dark lowpasses in series, drifting slowly with Breathe at maximum and wide stereo: the amp is underwater |
+| SWEEP Four Bar Opening | Opens over four bars, then starts again: builds |
+| SWEEP Low Tide Out | The bottom drains away over four bars |
+| SWEEP Crossing Currents | A low-pass and a high-pass swing opposite ways, left and right |
+| PHASE Notch Sweep | A 1-bar triangle sweeping a notch; phaser-like |
+| PHASE Wide Phase | Two notches panned apart, each on its own slow, unsynced LFO, so the stereo phasing never repeats |
+| PHASE Twin Tides | Two wahs in parallel, panned left and right. LFO A runs at 1 bar and LFO B at a dotted half, so the two sides breathe out of step |
+| PHASE Slow Comb | Two notches in a row over four bars: a gentle phaser |
+| PHASE Touch Notch | Notches that climb as you play harder |
+<!-- /bank -->
 
 ## Tips
 
