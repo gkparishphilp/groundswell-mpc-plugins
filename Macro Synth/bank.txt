@@ -1,0 +1,139 @@
+# Macro Synth's programs. tools/bank.py turns this into src/Bank.inc; docs/bank.md has the format.
+#
+# m = engine, harmonics, timbre, morph, decay, LPG colour
+# The 6-op FM engines hold 32 voices each: voice n is at harmonics (n + 0.5) / 32.
+# Chords, Str Machine and Chiptune read harmonics as a chord: 4.5 octave, 13.6 fifth, 22.7 sus4, 31.8 minor, 40.9 m7, 50 m9,
+# 59 m11, 68 6/9, 77 maj9, 86 maj7, 95.5 major. 2-op FM is in tune at 24, 49, 64, 76 and 100.
+def m = engine harm timbre morph decay colour
+def v = voices glide
+
+Init | level=-10.4, m=virtanalog 50 50 50 50 20
+
+# ---- basses
+BASS Plain Saw | level=4.1, m=va+vcf 30 42 80 25 20, v=1 30, velocity>timbre=25
+BASS Round Square | level=5.3, m=va+vcf 20 38 25 22 20, v=1 20
+BASS Rubber Filter | level=2.5, m=va+vcf 72 32 75 25 30, v=1 50, menv=1 220 0 100, modenv>timbre=55, velocity>timbre=25
+BASS Solid Sub | level=1.1, m=6-opfma 4.7 40 50 30 20, v=1 0
+BASS Struck FM | level=4.1, m=6-opfma 1.6 58 50 30 20, v=1 0, velocity>timbre=40
+BASS Wooden FM | level=5.1, m=6-opfma 14.1 55 52 30 20, v=1 0, velocity>timbre=35
+BASS Slab FM | level=0.5, m=6-opfma 60.9 48 50 25 20, v=1 0, velocity>timbre=30
+BASS Snap FM | level=-2.7, m=6-opfma 26.6 55 46 25 20, v=1 0, velocity>timbre=45
+BASS Folded Growl | level=-4.0, m=wavefold 75 60 40 28 20, v=1 40, modwheel>timbre=60
+BASS Fold Pulse | level=-3.2, m=wavefold 20 35 35 25 20, v=1 0, menv=1 300 10 120, modenv>timbre=60
+BASS Wobble Fold | level=-3.6, m=wavefold 35 40 50 25 20, v=1 40, lfo1=sine 1/8, lfo1>timbre=65, lfo2=tri 2bars, lfo2>harmonics=25
+BASS Phase Bite | level=-6.2, m=phasedist 35 20 40 25 20, v=1 30, menv=1 180 0 100, modenv>timbre=85, velocity>timbre=30
+BASS Two-Op Thump | level=-3.8, m=2-opfm 49 25 50 25 20, v=1 0, menv=1 160 0 100, modenv>timbre=60, velocity>timbre=30
+BASS Plucked Upright | level=5.9, m=string 42 75 62 45 20, v=1 0, hold=off, velocity>timbre=35
+BASS Hollow Terrain | level=-4.4, m=terrain 40 35 60 25 20, v=1 30, lfo1=sine 0.3hz, lfo1>morph=20
+
+# ---- leads
+LEAD Bright Saw | level=-4.1, m=va+vcf 30 72 85 30 20, v=1 60, lfo1=sine 5.2hz f500, lfo1>pitch=0.15st, modwheel>timbre=50, dly=22 1/8d 35, rev=12
+LEAD Scanned Waves | level=-0.9, m=wavetable 62 50 65 35 20, v=1 200, lfo1=tri 0.4hz, lfo1>timbre=40, lfo2=sine 5hz f600, lfo2>pitch=0.15st, rev=16, dly=18 1/8d 35
+LEAD Square Flute | level=-1.6, m=va+vcf 15 45 12 30 20, v=1 80, lfo1=sine 5hz f600, lfo1>pitch=0.2st, rev=25
+LEAD Fifth Stack | level=-6.5, m=virtanalog 61 40 75 30 20, v=1 40, lfo1=sine 5hz f700, lfo1>pitch=0.12st, dly=25 1/8 35, rev=12
+LEAD Octave Blade | level=-7.2, m=virtanalog 75 60 80 30 20, v=1 50, modwheel>timbre=50, cho=25, dly=20 1/8d 35
+LEAD Fold Screamer | level=-6.6, m=wavefold 62 50 60 30 20, v=1 70, lfo1=sine 5.5hz f400, lfo1>pitch=0.25st, aftertouch>timbre=50, modwheel>timbre=50, dly=25 1/8d 40
+LEAD Glass Whistle | level=-7.3, m=2-opfm 100 12 50 35 20, v=1 120, lfo1=sine 5hz f500, lfo1>pitch=0.2st, rev=30 60
+LEAD Phase Siren | level=-10.0, m=phasedist 62 50 50 30 20, v=1 90, lfo1=tri 0.25hz, lfo1>timbre=50, lfo2=sine 5hz f500, lfo2>pitch=0.15st, dly=22 1/8d 40
+LEAD Formant Solo | level=-2.8, m=granular 62 62 55 30 20, v=1 80, lfo1=sine 0.6hz, lfo1>timbre=45, lfo2=sine 5hz f500, lfo2>pitch=0.18st, rev=20
+LEAD Harmonic Peak | level=-9.8, m=additive 10 12 62 35 20, v=1 100, modwheel>timbre=70, lfo1=sine 4.8hz f600, lfo1>pitch=0.15st, rev=22, dly=18 1/4 30
+LEAD Terrain Rider | level=-9.6, m=terrain 12 50 40 30 20, v=1 60, lfo1=sine 0.35hz, lfo1>morph=45, modwheel>timbre=50, dly=20 1/8d 35
+LEAD Six-Op Brass | level=-11.0, m=6-opfmc 92.2 55 50 30 20, v=1 50, lfo1=sine 5hz f700, lfo1>pitch=0.1st, velocity>timbre=35, rev=18
+LEAD Pixel Octaves | level=-8.6, m=chiptune 4.5 5 30 92 20, v=1 30, lfo1=sine 6hz f350, lfo1>pitch=0.25st, dly=22 1/8 35
+
+# ---- keys
+KEYS Electric Tines | level=-7.6, m=6-opfmb 26.6 45 50 50 20, velocity>timbre=35, cho=30, rev=15
+KEYS Bright Electric | level=-11.3, m=6-opfmb 1.6 50 50 50 20, velocity>timbre=30, cho=25, rev=15
+KEYS Warm Electric | level=-12.2, m=6-opfmb 10.9 35 50 50 20, velocity>timbre=25, lfo1=sine 4.5hz, lfo1>pan=35, rev=14
+KEYS Road Case | level=-10.4, m=6-opfmb 29.7 48 50 50 20, velocity>timbre=40, lfo1=sine 5.5hz, lfo1>level=20, rev=12
+KEYS Clav Bite | level=-6.8, m=6-opfmb 17.2 62 44 35 20, velocity>timbre=40
+KEYS Soft Organ | level=-9.5, m=6-opfmb 14.1 40 50 40 20, cho=40 1 60 ensemble, rev=15
+KEYS Church Organ | level=-9.5, m=6-opfmc 10.9 50 50 40 20, rev=45 80
+KEYS Full Drawbars | level=-13.2, m=6-opfmc 14.1 42 50 30 20, cho=45 5.5 40, rev=14
+KEYS Toy Piano | level=-8.8, m=modal 45 45 55 40 20, hold=off, rev=20
+KEYS Gated Poly | level=-6.0, m=va+vcf 45 48 70 42 40, menv=1 400 15 250, modenv>timbre=45, velocity>timbre=25, cho=35, rev=15
+KEYS Phase Piano | level=-13.1, m=phasedist 30 15 40 50 30, menv=1 700 0 300, modenv>timbre=65, velocity>timbre=35, cho=25, rev=15
+KEYS Dusty Harpsichord | level=-7.8, m=6-opfmb 20.3 62 48 40 20, velocity>timbre=25, rev=22
+
+# ---- plucks
+PLUCK Inharmonic String | level=4.7, m=string 30 70 50 60 20, hold=off, rev=15
+PLUCK Nylon Model | level=6.0, m=string 40 42 40 50 20, hold=off, velocity>timbre=35, rev=18
+PLUCK Steel Model | level=-2.1, m=string 50 88 62 60 20, hold=off, velocity>timbre=25, cho=20, rev=18
+PLUCK Bent Wire | level=3.8, m=string 72 65 55 55 20, hold=off, velocity>timbre=30, dly=25 1/8d 40, rev=18
+PLUCK Gate Saw | level=0.1, m=va+vcf 40 58 80 32 60, hold=off, velocity>timbre=35, dly=25 1/8d 40, rev=18
+PLUCK Gate Square | level=-3.2, m=virtanalog 50 62 15 30 65, hold=off, velocity>decay=25, dly=22 1/8 35, rev=15
+PLUCK Folded Drop | level=-2.6, m=wavefold 45 45 40 38 60, hold=off, velocity>timbre=45, rev=22
+PLUCK Additive Koto | level=-5.1, m=additive 22 16 50 42 50, hold=off, velocity>timbre=35, rev=20, dly=15 1/8d 30
+PLUCK Random Waves | level=-2.3, m=wavetable 62 50 50 36 50, hold=off, random>timbre=60, random>morph=40, dly=28 1/8d 45, rev=22
+PLUCK FM Koto | level=-2.3, m=6-opfmb 42.2 52 50 40 20, velocity>timbre=35, rev=24
+PLUCK Muted Comb | level=6.0, m=string 42 38 28 30 20, hold=off, velocity>timbre=40, dly=30 1/16d 35
+
+# ---- bells and mallets
+BELL Two-Op Bells | level=-9.4, m=2-opfm 60 35 60 68 20, voices=5, hold=off, rev=32 65
+BELL Modal Chime | level=-8.8, m=modal 55 50 62 40 20, hold=off, rev=30 65
+BELL Wooden Bars | level=-9.1, m=modal 32 35 38 40 20, hold=off, velocity>timbre=35, rev=15
+BELL Struck Glass | level=-8.4, m=modal 78 62 60 40 20, hold=off, velocity>timbre=30, rev=35 70
+BELL Six-Op Vibes | level=-6.8, m=6-opfmb 60.9 45 55 50 20, velocity>timbre=30, lfo1=sine 5hz, lfo1>level=25, rev=22
+BELL Tubular FM | level=-10.4, m=6-opfmb 73.4 48 55 60 20, velocity>timbre=25, rev=40 75
+BELL Frozen Music Box | level=-3.8, m=6-opfmb 35.9 50 52 50 20, velocity>timbre=25, dly=25 1/8d 45, rev=30 65
+BELL Deep Gong | level=-9.0, m=modal 90 30 80 60 20, voices=4, hold=off, rev=45 85
+
+# ---- one-finger chords
+CHORD Minor Nine Organ | level=-4.0, m=chords 50 45 45 45 20, voices=2, cho=30, rev=18
+CHORD House Minor Seven | level=5.1, m=chords 40.9 45 25 30 45, hold=off, voices=3, velocity>decay=20, rev=18, dly=15 1/8d 30
+CHORD Major Seven Keys | level=0.3, m=chords 86.4 40 35 45 35, voices=3, cho=35, rev=18
+CHORD Garage Stab | level=4.5, m=chords 50 55 62 28 50, hold=off, voices=3, dly=22 1/8d 35, rev=16
+CHORD Sus Wash | level=-4.7, m=chords 22.7 50 30 75 20, voices=3, lfo1=tri 0.2hz, lfo1>timbre=35, cho=45, rev=45 80
+CHORD Major Nine Strings | level=-4.1, m=strmachine 77.3 45 40 65 20, voices=3, lfo1=tri 0.15hz, lfo1>morph=30, rev=35 70
+CHORD Minor Strings | level=-4.4, m=strmachine 31.8 50 55 65 20, voices=3, lfo1=tri 0.12hz, lfo1>timbre=25, rev=35 70
+CHORD Dub Minor | level=5.4, m=chords 31.8 35 15 28 55, hold=off, voices=3, dly=45 1/8d 62 35, rev=25 65
+CHORD Wavetable Six Nine | level=-1.7, m=chords 68.2 50 78 50 25, voices=3, lfo1=tri 0.3hz, lfo1>morph=20, cho=25, rev=25
+CHORD Shuffled Voicings | level=2.8, m=chords 40.9 50 55 32 45, hold=off, voices=3, random>timbre=80, dly=28 1/8d 42, rev=18
+
+# ---- pads
+PAD Warm Swarm | level=-11.5, m=swarm 18 55 70 72 20, lfo1=tri 0.3hz, lfo1>timbre=25, menv=900 1000 100 600, modenv>level=40, rev=35 75
+PAD Wide Analogue | level=-11.1, m=virtanalog 53 45 70 70 20, lfo1=tri 0.2hz, lfo1>timbre=30, menv=800 1000 100 600, modenv>level=35, cho=50, rev=35 75
+PAD Slow Filter | level=-5.0, m=va+vcf 30 30 75 70 20, menv=2500 4000 60 1500, modenv>timbre=45, lfo1=tri 0.1hz, lfo1>morph=25, cho=45, rev=35 75
+PAD Drifting Terrain | level=-15.7, m=terrain 30 35 50 70 20, lfo1=smooth 0.3hz, lfo1>morph=60, lfo2=tri 0.11hz, lfo2>timbre=35, cho=35, rev=45 80
+PAD Glass Additive | level=-14.3, m=additive 25 22 40 72 20, lfo1=tri 0.13hz, lfo1>timbre=45, lfo2=tri 0.21hz, lfo2>harmonics=30, rev=50 85
+PAD Wave Scanner | level=-10.0, m=wavetable 75 45 50 70 20, lfo1=tri 0.09hz, lfo1>timbre=70, lfo2=tri 0.14hz, lfo2>morph=70, cho=35, rev=40 80
+PAD Six-Op Silk | level=-10.3, m=6-opfmc 26.6 42 50 60 20, lfo1=tri 0.2hz, lfo1>timbre=20, cho=40, rev=40 80
+PAD Six-Op Dawn | level=-10.3, m=6-opfmc 39.1 45 50 60 20, lfo1=sine 0.15hz, lfo1>timbre=25, cho=30, rev=45 85
+PAD Six-Op Glow | level=-10.7, m=6-opfmc 64.1 45 50 60 20, lfo1=tri 0.17hz, lfo1>timbre=25, lfo2=sine 0.3hz, lfo2>pan=30, rev=40 80
+PAD Long Horizon | level=-10.7, m=6-opfmc 48.4 45 42 60 20, cho=30, rev=50 90
+PAD Folded Mist | level=-12.6, m=wavefold 12 22 30 72 20, lfo1=tri 0.12hz, lfo1>timbre=35, lfo2=tri 0.19hz, lfo2>morph=40, cho=45, rev=50 85
+PAD Soft Formants | level=-6.1, m=granular 30 35 45 70 20, lfo1=smooth 0.25hz, lfo1>timbre=55, lfo2=tri 0.1hz, lfo2>harmonics=40, cho=30, rev=42 80
+
+# ---- strings and voices
+STRG Solina Octaves | level=-5.9, m=strmachine 4.5 55 45 58 20, cho=45 0.6 60 ensemble, rev=25
+STRG Dark Ensemble | level=-4.4, m=strmachine 4.5 32 60 62 20, lfo1=tri 0.1hz, lfo1>timbre=15, rev=30 70
+STRG Six-Op Section | level=-8.4, m=6-opfmc 51.6 50 50 50 20, lfo1=sine 5hz f900, lfo1>pitch=0.06st, cho=40 0.6 50 ensemble, rev=30 70
+STRG Fifths Machine | level=-5.7, m=strmachine 13.6 60 30 58 20, lfo1=tri 0.2hz, lfo1>morph=35, rev=28
+VOX Talking | level=3.2, m=speech 18 60 45 40 20, v=1 30, lfo1=tri 1/2, lfo1>morph=70, rev=12
+VOX Vowel Choir | level=0.6, m=speech 6 50 40 65 20, lfo1=smooth 0.5hz, lfo1>morph=50, cho=60 0.5 65 ensemble, rev=45 80
+VOX Robot Phrases | level=-7.1, m=speech 30 42 50 45 20, v=1 0, lfo1=sh 1/8, lfo1>morph=100, dly=15 1/8d 30
+VOX Grain Singer | level=-3.7, m=granular 48 45 62 45 20, v=1 120, lfo1=sine 5hz f500, lfo1>pitch=0.25st, lfo2=tri 1/2, lfo2>timbre=50, rev=25
+
+# ---- moving parts, in time with the song
+# the chip engine plays the next note of its chord each time a key goes down
+SEQ Chip Minor Climb | level=-9.9, m=chiptune 31.8 25 30 88 20, v=1 0, dly=20 1/8d 35
+SEQ Chip Major Climb | level=-10.0, m=chiptune 95.5 60 55 88 20, v=1 0, dly=18 1/8 35
+SEQ Stepped Waves | level=-9.2, m=wavetable 30 50 50 40 20, lfo1=sh 1/16, lfo1>timbre=75, lfo2=sh 1/8, lfo2>morph=60, dly=22 1/8d 40
+SEQ Gated Saws | level=-10.9, m=virtanalog 53 50 80 40 20, lfo1=square 1/16, lfo1>level=100, lfo2=tri 2bars, lfo2>timbre=40, cho=30, rev=20
+SEQ Bar Sweep | level=-15.5, m=phasedist 45 35 50 45 20, lfo1=down 1/4, lfo1>timbre=70, lfo2=tri 4bars, lfo2>harmonics=45, dly=20 1/8d 35
+SEQ Engine Roulette | level=-4.5, m=virtanalog 50 50 50 32 50, hold=off, random>engine=55, random>timbre=35, dly=25 1/8d 40, rev=15
+
+# ---- drums
+DRUM Round Kick | level=3.0, m=bassdrum 30 35 55 25 20, v=1 0, hold=off
+DRUM Hard Kick | level=-5.0, m=bassdrum 80 60 45 25 20, v=1 0, hold=off
+DRUM Long Boom | level=-2.5, m=bassdrum 45 20 90 45 20, v=1 0, hold=off
+DRUM Tight Snare | level=3.0, m=snare 50 50 30 25 20, v=1 0, hold=off
+DRUM Noisy Snare | level=-2.5, m=snare 85 60 55 25 20, v=1 0, hold=off, rev=14
+DRUM Closed Hat | level=6.0, m=hi-hat 40 60 20 20 20, v=1 0, hold=off
+DRUM Open Hat | level=3.6, m=hi-hat 55 70 72 35 20, v=1 0, hold=off
+
+# ---- effects and atmospheres
+FX Wind | level=-5.6, m=noise 30 65 62 80 20, v=1 0, lfo1=smooth 0.5hz, lfo1>timbre=40, lfo2=tri 0.13hz, lfo2>morph=35, rev=35 80
+FX Dust Cloud | level=-7.5, m=particle 55 70 60 80 20, voices=3, lfo1=smooth 0.4hz, lfo1>timbre=40, dly=35 1/8d 55, rev=60 90
+FX Broken Radio | level=0.9, m=speech 62 55 50 55 20, v=1 0, random>harmonics=60, random>morph=80, dly=25 1/8d 45, rev=20
+FX Insect Field | level=-2.5, m=swarm 78 40 20 60 20, voices=3, lfo1=smooth 0.8hz, lfo1>harmonics=40, lfo2=sine 0.4hz, lfo2>pan=60, rev=40 80

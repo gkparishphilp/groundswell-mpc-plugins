@@ -98,6 +98,7 @@ static const int kChunk = (int)plaits::kMaxBlockSize;
 // is why `voices` is a parameter rather than a constant (DESIGN-mpc-reef.md §5).
 static const int kMaxVoices = 8;
 static const size_t kArenaBytes = 32768;
+static const int kQuietFrames = 2400;      // a released voice this long below -80 dB is done
 
 enum ParamIndex {
     kLevel = 0, kEngine, kHarmonics, kTimbre, kMorph, kDecay,
@@ -177,6 +178,8 @@ struct Slot
     // See DESIGN-mpc-reef.md, R4.
     bool  lowPending = false;
     uint32_t age = 0;        // voice stealing: lowest age is oldest
+    int   quiet = kQuietFrames;   // frames since a released voice was last heard
+    float release = 1.0f;    // the fade after key-up, for engines that ignore the level
 
     // Per-voice modulators. The two retriggering LFO modes need one LFO per
     // voice or every voice shares a phase, which is the thing "Retrig" exists
@@ -245,6 +248,7 @@ struct Slot
         // the path a sequencer actually takes: the step ends, and only then
         // does the transport stop.
         lowPending = lowPending || mods.trigger > 0.0f;
+        quiet = kQuietFrames;
         mods.trigger = 0.0f;
         mods.level = 0.0f;
         gateFrames = 0;
@@ -254,12 +258,30 @@ struct Slot
         mod.reset();     // a panic leaves no contour mid-flight either
     }
 
-    // Nothing held, nothing counting down, no level and no gate: the LPG has
-    // nothing left to ring, so the voice can be skipped entirely.
+    // Released, and the sound has died away: the voice can be skipped entirely.
+    // Until 1.3 a voice was skipped the moment its key came up, which cut every
+    // held sound dead, and a pluck's voice was never skipped at all.
     bool idle() const
     {
-        return note < 0 && !held && gateFrames == 0
-            && mods.level <= 0.0f && mods.trigger <= 0.0f;
+        return note < 0 && !held && gateFrames == 0 && quiet >= kQuietFrames;
+    }
+};
+
+// Takes out a constant offset (8 Hz high-pass): some of the models put their pulse or filter a long way off centre.
+struct OffsetBlocker
+{
+    float k = 0.9989f, xL = 0, xR = 0, yL = 0, yR = 0;
+    void prepare(float sr) { k = std::exp(-6.2831853f * 8.0f / sr); reset(); }
+    void reset() { xL = xR = yL = yR = 0.0f; }
+    void process(float* l, float* r, int n)
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            yL = l[i] - xL + k * yL; xL = l[i]; l[i] = yL;
+            yR = r[i] - xR + k * yR; xR = r[i]; r[i] = yR;
+        }
+        if (std::fabs(yL) < 1.0e-12f) yL = 0.0f;
+        if (std::fabs(yR) < 1.0e-12f) yR = 0.0f;
     }
 };
 
@@ -328,6 +350,7 @@ public:
         sampleRate_ = (float)(sampleRate > 0.0 ? sampleRate : 48000.0);
         noteOffset_ = rateCompensation(sampleRate_);
         for (int i = 0; i < kMaxVoices; ++i) slots_[i].init();
+        chunkLeft_ = 0;
         clock_ = 0;
         wheel_ = 0.0f;
         after_ = 0.0f;
@@ -335,12 +358,15 @@ public:
         // blocks (modLeft_). Counting Plaits' render calls instead ran them
         // fast: a 128-frame block is five whole chunks and a short one.
         mods_.prepare((double)sampleRate_, kChunk);
+        offset_.prepare(sampleRate_);
         modLeft_ = 0;
     }
 
     void reset() override
     {
         for (int i = 0; i < kMaxVoices; ++i) slots_[i].silence();
+        chunkLeft_ = 0;
+        offset_.reset();
         mods_.reset();
         modLeft_ = 0;
     }
@@ -396,16 +422,29 @@ public:
             }
         };
 
+        // ⚠️ PLAITS IS ALWAYS ASKED FOR kChunk FRAMES, never for what happens to
+        // be left of the block. Its six-operator engines render their two
+        // voices in turn, each two calls ahead, so a short call (128 = 5 x 24 +
+        // 8) gave every other note 112 frames of pitch for 128 of time: 231
+        // cents flat, and the notes between them sharp. What a block does not
+        // use waits in chunkL_/R_ for the next one.
         int frame = 0;
         int ev = 0;
         while (frame < ctx.numFrames)
         {
+            if (chunkLeft_ > 0)
+            {
+                const int k = std::min(chunkLeft_, ctx.numFrames - frame), from = kChunk - chunkLeft_;
+                for (int i = 0; i < k; ++i) { outL[frame + i] = chunkL_[from + i]; outR[frame + i] = chunkR_[from + i]; }
+                chunkLeft_ -= k; frame += k;
+                continue;
+            }
             // MIDI arrives sorted by sampleOffset: apply everything due at or
             // before this chunk's first frame, then render the chunk.
             while (ev < ctx.numMidiEvents && ctx.midi[ev].sampleOffset <= frame)
                 handleMidi(ctx.midi[ev++], hold, decay);
 
-            const int n = std::min(kChunk, ctx.numFrames - frame);
+            const int n = kChunk;
             std::memset(mixL_, 0, sizeof(float) * (size_t)n);
             std::memset(mixR_, 0, sizeof(float) * (size_t)n);
 
@@ -488,7 +527,19 @@ public:
                 // envelope into level means what it says on a chord. The
                 // block's own pan law still applies after this, as the
                 // instrument's position; this is the offset from it.
-                const float vg = vLevel < 0.0f ? 0.0f : (vLevel > 2.0f ? 2.0f : vLevel);
+                float vg = vLevel < 0.0f ? 0.0f : (vLevel > 2.0f ? 2.0f : vLevel);
+                // Key up. Most engines fade through Plaits' own low-pass gate,
+                // and the six-operator ones through their own envelopes. The
+                // chip, string and modal engines hear neither, so a held note
+                // of theirs is faded here, over the time Decay asks for.
+                float peak = 0.0f, fade = 0.0f;
+                const bool released = s.note < 0 && s.gateFrames == 0;
+                if (released && s.mods.level_patched && (vEng == kChiptuneEngine || vEng == 19 || vEng == 20))
+                {
+                    const float d = clamp01(vDecay);
+                    const float to = s.release * std::exp(-6.9f * (float)n / ((0.05f + 4.0f * d * d) * sampleRate_));
+                    fade = (to - s.release) / (float)n;
+                }
                 // ⚠️ CENTRE IS EXACTLY 1.0, BY BRANCH AND NOT BY ARITHMETIC. The
                 // tidy version of this had no special case -- equal-power at
                 // vPan 0 is 0.707 each and x1.414 is unity -- but cos(pi/4) *
@@ -507,21 +558,25 @@ public:
                 }
                 for (int i = 0; i < n; ++i)
                 {
-                    const float x = (float)frames_[i].out * (1.0f / 32768.0f) * vg;
+                    s.release += fade;
+                    const float x = (float)frames_[i].out * (1.0f / 32768.0f) * vg * s.release;
+                    peak = std::max(peak, std::fabs(x));
                     mixL_[i] += x * vl;
                     mixR_[i] += x * vr;
                 }
 
+                s.quiet = !released || peak > 0.0001f ? 0 : s.quiet + n;
                 advanceGate(s, n);
             }
 
             for (int i = 0; i < n; ++i)
             {
-                outL[frame + i] = mixL_[i] * gain * panL;
-                outR[frame + i] = mixR_[i] * gain * panR;
+                chunkL_[i] = mixL_[i] * gain * panL;
+                chunkR_[i] = mixR_[i] * gain * panR;
             }
-            if (ctx.numOutputs > 1) mods_.effects(outL + frame, outR + frame, n);
-            frame += n;
+            offset_.process(chunkL_, chunkR_, n);
+            if (ctx.numOutputs > 1) mods_.effects(chunkL_, chunkR_, n);
+            chunkLeft_ = n;
         }
 
         // events past the last frame still land, rather than being dropped
@@ -544,7 +599,7 @@ private:
         i.name = "Macro Synth";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'm', 'Z', 'D');
-        i.version = 1210;
+        i.version = 1300;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -592,7 +647,8 @@ private:
         // retrigger rather than a second voice fighting the first
         for (int i = 0; i < nv; ++i) if (slots_[i].note == note) { s = &slots_[i]; break; }
         if (!s) for (int i = 0; i < nv; ++i) if (slots_[i].idle()) { s = &slots_[i]; break; }
-        if (!s) for (int i = 0; i < nv; ++i) if (slots_[i].note < 0) { s = &slots_[i]; break; }
+        if (!s) for (int i = 0; i < nv; ++i)                            // the one released longest ago
+            if (slots_[i].note < 0 && (!s || slots_[i].age < s->age)) s = &slots_[i];
         if (!s)
         {
             uint32_t oldest = 0xFFFFFFFFu;
@@ -605,6 +661,8 @@ private:
         // silent starts at pitch, or the first note of a patch would swoop up
         // from wherever the pool happened to be left.
         const bool wasSounding = !s->idle();
+        s->quiet = 0;
+        s->release = 1.0f;
         s->note = note;
         s->held = true;
         s->age = ++clock_;
@@ -686,6 +744,9 @@ private:
     // identical to the old mono path whenever nothing modulates Pan.
     float mixL_[kChunk];
     float mixR_[kChunk];
+    float chunkL_[kChunk] = {}, chunkR_[kChunk] = {};   // the last chunk rendered, and how much of it is still to play
+    int chunkLeft_ = 0;
+    OffsetBlocker offset_;
     float noteOffset_ = 0.0f;
     float sampleRate_ = 48000.0f;
     uint32_t clock_ = 0;
@@ -702,128 +763,12 @@ private:
 // ---------------------------------------------------------------------------
 // Programs
 // ---------------------------------------------------------------------------
-// DEFAULTS FIRST, THEN NAMED OVERRIDES -- Wavetable Synth's pattern (Programs.h),
-// adopted here in R4 because the first version of this function was eight bare
-// vectors of eleven floats and both of its problems were silent.
-//
-//   1. A SHORT VECTOR DOES NOT MEAN "DEFAULTS FOR THE REST". `setProgram`
-//      walks `k < numParams() && k < plainValues.size()`, so eleven values
-//      left R3b's twenty-four modulation parameters AT WHATEVER THE HOST HAD.
-//      In a real host that is the bug: dial an LFO onto Pitch, load "Bass
-//      Drum", and the drum warbles. grovr never saw it, because
-//      `mpcPickProgram` applies the program to a FRESH oracle and reads every
-//      saved parameter back -- so there the unlisted ones were defaults and
-//      the sound was complete by accident of the client.
-//   2. ELEVEN POSITIONAL FLOATS ARE UNREADABLE and the only thing mapping them
-//      to parameters was a comment line nothing checked. Named overrides
-//      cannot drift out of alignment.
-//
-// A full-length vector also means a program is a COMPLETE sound: loading one
-// is "here is the whole instrument", not "here are some of the knobs".
-//
-// The list is a superset of grovr's FACTORY_MACRO (v5y_patches.js), which §8
-// plans to delete -- so everything that only existed there is here, including
-// the two patches that MOVED. A deletion that quietly dropped Wind and Talking
-// would be a deletion with a cost nobody wrote down.
-//
-// Two measured findings carried across, both of them about Plaits rather than
-// about this plugin:
-//
-//   - The six-operator banks (engines 2, 3, 4) are full of dead spots. The
-//     first "FM Bells" sat on one and measured -108 dB, and the setting that
-//     seemed to work read -41 dB in one sweep and -108 dB in the next at
-//     identical knob positions. A factory program that is sometimes silent is
-//     worse than none, so the two-operator engine (10) stands in: -29 dB, and
-//     it rings every time.
-//   - "Plucked String"'s obvious corner (harmonics 45, timbre 55) is both 6 dB
-//     quieter and the least repeatable setting the string model has -- -48,
-//     -53, -46 dB across three identical runs. Harmonics 30 / timbre 70 reads
-//     -41 twice. ⚠️ R1's port of this program used the corner the grovr
-//     comment exists to warn against, which is how a measured finding gets
-//     thrown away: by being written down somewhere the port did not read.
+// Written as text in bank.txt, one line per sound; tools/bank.py turns them into
+// Bank.inc. Every program sets every parameter, listed or not: loading one is a
+// complete sound, never some knobs left where the last one had them.
 void MacroSynth::addPrograms()
 {
-    // ⚠️ `voices` IS OVERRIDDEN ONLY WHERE THE PATCH IS MONOPHONIC BY DESIGN
-    // -- Chord Organ makes the chord itself, Wind is a bed, a glide needs
-    // there to be one voice to glide. R1's vectors set 6 on every poly patch,
-    // which is a program quietly lowering the polyphony for no reason it
-    // states: the default IS the ceiling, deliberately (see `voices` above),
-    // because an idle slot is a `continue` and all eight arenas exist anyway.
-    // Plain values: dB, percent, milliseconds, Hz, or a choice's index.
-    auto program = [this](const char* name, std::initializer_list<std::pair<int, float>> o)
-    {
-        std::vector<float> v((size_t)numParams());
-        for (int i = 0; i < numParams(); ++i) v[(size_t)i] = param(i).def;
-        for (const auto& x : o) v[(size_t)x.first] = x.second;
-        addProgram(name, std::move(v));
-    };
-
-    // The classic saw/square through Plaits' own filter: the starting point,
-    // and first so that "the default program" and "a sensible sound" agree.
-    program("Virtual Analog", {{kEngine, 8}, {kDecay, 50}});
-
-    // Eight detuned saws, slow and wide. The LFO is the point of the patch --
-    // grovr's Swarm Pad carried `lfo -> timbre` at 25% and R1's port dropped
-    // it, because the plugin had no matrix to put it in until R3b.
-    // The mod envelope also earns its keep here rather than on a drum: Hold is
-    // on, so Plaits' LPG follows the sustained level and its own decay shape is
-    // bypassed -- which is exactly the case §4's answer 3 kept Level as a
-    // destination for. Env -> Level is additive (`lvl += v * 0.4`), so this is
-    // a swell on top of a note that is already sounding, never a fade from
-    // silence.
-    program("Swarm Pad", {{kEngine, 16}, {kHarmonics, 40}, {kTimbre, 55}, {kMorph, 60},
-        {kDecay, 80},
-        {kL1Rate, mpc::dsp::lfoKnobForHz(0.3f)},
-        {kSrc1, kSrcLfo1}, {kDst1, kDstTimbre}, {kAmt1, 25},
-        {kMAttack, 900}, {kMSustain, 100},
-        {kSrc2, kSrcModEnv}, {kDst2, kDstLevel}, {kAmt2, 40}});
-
-    // Two-operator FM -- struck, metallic, rings on. Hold off, so the note
-    // closes on its own gate and the ring is Decay's.
-    program("FM Bells", {{kEngine, 10}, {kHarmonics, 60}, {kTimbre, 35}, {kMorph, 60},
-        {kDecay, 75}, {kHold, 0}});
-
-    // Whole chords from one note, so one internal voice is the right number.
-    program("Chord Organ", {{kEngine, 14}, {kHarmonics, 50}, {kTimbre, 45}, {kMorph, 50},
-        {kDecay, 60}, {kVoices, 1}});
-
-    // West-coast wavefolder; HARMONICS is the drive.
-    program("Folded Growl", {{kEngine, 9}, {kHarmonics, 75}, {kTimbre, 60}, {kMorph, 40},
-        {kDecay, 30}, {kVoices, 1}, {kGlide, 40}});
-
-    // Inharmonic string, struck and ringing. See the measurement above for why
-    // these two knobs are where they are and not where they look like they
-    // should be.
-    program("Plucked String", {{kEngine, 19}, {kHarmonics, 30}, {kTimbre, 70}, {kMorph, 50},
-        {kDecay, 60}, {kHold, 0}});
-
-    // Vowels -- move MORPH while it plays.
-    program("Talking", {{kEngine, 15}, {kHarmonics, 50}, {kTimbre, 60}, {kMorph, 45},
-        {kDecay, 40}, {kVoices, 1}});
-
-    // Filtered noise: a bed, not a note. grovr's Wind drifted TIMBRE with its
-    // own "drift" shape, which this LFO has not got -- the nearest honest
-    // translation is a slow S&H, so the gusts step rather than glide. Not
-    // parity, and saying so beats a comment claiming it.
-    program("Wind", {{kEngine, 17}, {kHarmonics, 30}, {kTimbre, 70}, {kMorph, 50},
-        {kDecay, 85}, {kVoices, 1},
-        {kL1Shape, mpc::dsp::kLfoSteps}, {kL1Rate, mpc::dsp::lfoKnobForHz(0.5f)},
-        {kSrc1, kSrcLfo1}, {kDst1, kDstTimbre}, {kAmt1, 40}});
-
-    // Scanning waves, with a glide -- which is why it is one voice. Glide
-    // between two notes needs there to be one voice to glide.
-    program("Wavetable Lead", {{kEngine, 13}, {kHarmonics, 55}, {kTimbre, 50}, {kMorph, 65},
-        {kDecay, 35}, {kVoices, 1}, {kGlide, 200}});
-
-    // Physical modelling, struck: Macro Synth's own, not a grovr port.
-    program("Modal Bell", {{kEngine, 20}, {kHarmonics, 55}, {kTimbre, 50}, {kMorph, 45},
-        {kDecay, 40}, {kHold, 0}});
-
-    // Plaits' own drum, left alone. Hold off, so the body is the engine's and
-    // the gate is Decay's -- a mod envelope on top would be a second
-    // amplitude law over a sound that already has one.
-    program("Bass Drum", {{kEngine, 21}, {kHarmonics, 50}, {kTimbre, 40}, {kMorph, 50},
-        {kDecay, 25}, {kVoices, 1}, {kHold, 0}});
+#include "Bank.inc"
 }
 
 }  // namespace macrosynth

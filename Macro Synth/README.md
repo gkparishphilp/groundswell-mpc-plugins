@@ -19,6 +19,21 @@ Every vendored file keeps its original copyright and MIT notice. See
 
 This project is not affiliated with or endorsed by Mutable Instruments.
 
+## New in 1.3
+
+**107 programs instead of 11**, grouped by kind and all set to about the same loudness. The old eleven are still here under new names. The
+programs have moved and been renamed, so a project that picked one of the old ones by number now finds another sound there.
+They are written in `bank.txt`; `tools/bank.py` turns that into code, measures every program and can record them all in one
+WAV (`docs/bank.md` in the SDK).
+
+Three faults in the plugin itself are fixed:
+
+- **The three 6-op FM engines were out of tune**, more than two semitones flat with every other note sharp, because they were
+  handed audio in uneven pieces. They are in tune at every sample rate now.
+- **A held note stopped dead when the key came up.** It now rings out for as long as **Decay** says. Turn Decay down for a
+  tight stop.
+- **Some engines pushed the waveform off centre**, which used up headroom. That offset is filtered out.
+
 ## New in 1.2.1
 
 MODS, MATRIX and FX, the tabs every Groundswell synth shares, are now a group of their own on the MPC's second function
@@ -60,7 +75,7 @@ Sounds mode tile and Track Edit icon come from the side picture:
 | 2 | Harmonics | 0…100% | 50% | Plaits' HARMONICS. Means something different in every engine — that is the instrument. |
 | 3 | Timbre | 0…100% | 50% | Plaits' TIMBRE. |
 | 4 | Morph | 0…100% | 50% | Plaits' MORPH. |
-| 5 | Decay | 0…100% | 50% | How long the internal low-pass gate rings, and how long a plucked note lasts. |
+| 5 | Decay | 0…100% | 50% | How long a note rings after the key comes up, and how long a plucked note lasts. |
 | 6 | LPG Colour | 0…100% | 20% | How much of that decay is filter rather than amplitude. Plaits exposes it; grovr never reached it. |
 | 7 | Voices | 1…8 | 8 | Polyphony inside the instance. See below. |
 | 8 | Glide | 0…1000 ms | 0 ms | Portamento, as a pitch ramp per voice. |
@@ -92,6 +107,28 @@ says** (342 KB measured: 10.7 KB per `plaits::Voice` plus the arena).
 It is a parameter for hardware's sake, not grovr's. Eight Plaits voices is real
 work, and an MPC's Cortex-A53 will want 2–4 where a desktop will not care. One
 binary, two sensible settings.
+
+## Programs
+
+107 programs: a starting point, then the rest in groups. Each name starts with its group, so the flat list on the MPC stays in order.
+
+| Group | Programs |
+|---|---|
+| BASS: Basses | Plain Saw, Round Square, Rubber Filter, Solid Sub, Struck FM, Wooden FM, Slab FM, Snap FM, Folded Growl, Fold Pulse, Wobble Fold, Phase Bite, Two-Op Thump, Plucked Upright, Hollow Terrain |
+| LEAD: Leads | Bright Saw, Scanned Waves, Square Flute, Fifth Stack, Octave Blade, Fold Screamer, Glass Whistle, Phase Siren, Formant Solo, Harmonic Peak, Terrain Rider, Six-Op Brass, Pixel Octaves |
+| KEYS: Keys | Electric Tines, Bright Electric, Warm Electric, Road Case, Clav Bite, Soft Organ, Church Organ, Full Drawbars, Toy Piano, Gated Poly, Phase Piano, Dusty Harpsichord |
+| PLUCK: Plucks | Inharmonic String, Nylon Model, Steel Model, Bent Wire, Gate Saw, Gate Square, Folded Drop, Additive Koto, Random Waves, FM Koto, Muted Comb |
+| BELL: Bells and mallets | Two-Op Bells, Modal Chime, Wooden Bars, Struck Glass, Six-Op Vibes, Tubular FM, Frozen Music Box, Deep Gong |
+| CHORD: Chords and stabs | Minor Nine Organ, House Minor Seven, Major Seven Keys, Garage Stab, Sus Wash, Major Nine Strings, Minor Strings, Dub Minor, Wavetable Six Nine, Shuffled Voicings |
+| PAD: Pads | Warm Swarm, Wide Analogue, Slow Filter, Drifting Terrain, Glass Additive, Wave Scanner, Six-Op Silk, Six-Op Dawn, Six-Op Glow, Long Horizon, Folded Mist, Soft Formants |
+| STRG: Strings and brass | Solina Octaves, Dark Ensemble, Six-Op Section, Fifths Machine |
+| VOX: Voices | Talking, Vowel Choir, Robot Phrases, Grain Singer |
+| SEQ: In time with the song | Chip Minor Climb, Chip Major Climb, Stepped Waves, Gated Saws, Bar Sweep, Engine Roulette |
+| DRUM: Drums | Round Kick, Hard Kick, Long Boom, Tight Snare, Noisy Snare, Closed Hat, Open Hat |
+| FX: Effects and atmospheres | Wind, Dust Cloud, Broken Radio, Insect Field |
+
+`bank.txt` holds them as text. After changing it: `python3 tools/bank.py build "plugins/Macro Synth"`, then `tools/build.py`. They were
+written and levelled by measurement, so some will want adjusting by ear.
 
 ## Modulation and effects
 
@@ -128,7 +165,7 @@ error) and `<cstdio>`, which `plaits/user_data.h` needs and does not include.
 ## Project layout
 
 - `plugin.json` — manifest (name, manufacturer, uid). The `uid` must match the C++ `uniqueId`.
-- `src/MacroSynth.cpp` — the wrapper: parameters, voice pool, MIDI, programs.
+- `src/MacroSynth.cpp` — the wrapper: parameters, voice pool, MIDI. `bank.txt` holds the programs, `src/Bank.inc` is made from it.
 - `src/plaits/`, `src/stmlib/` — vendored upstream DSP, unmodified. See `src/VENDORED.md`.
 - `src/vendor_*.cpp` — generated shims, one per upstream source. Do not edit.
 - `ui.json` — which parameters appear on the MPC screen, in which order.
