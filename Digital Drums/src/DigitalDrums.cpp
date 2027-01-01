@@ -437,7 +437,7 @@ private:
         info.name         = "Digital Drums";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1100;
+        info.version      = 1200;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -564,49 +564,10 @@ private:
     }
 
     // ----- programs --------------------------------------------------------------------------
+    // Written in bank.txt; tools/bank.py makes Bank.inc from it.
     void addPrograms()
     {
-        std::vector<float> base((size_t)numParams());
-        for (int i = 0; i < numParams(); ++i) base[(size_t)i] = param(i).def;
-        auto S = [](std::vector<float>& x, int v, int slot, float val) { x[(size_t)vp(v, slot)] = val; };
-
-        std::vector<float> x = base;
-        addProgram("Init Kit", x);
-
-        x = base;   // long driven kick, flammed snare, tight hats
-        S(x, kD1, dDecay, 700); S(x, kD1, dDrive, 45); S(x, kD1, dPitch, 50); S(x, kD1, dTune, -2);
-        S(x, kD2, dTune, 3); S(x, kD2, dDecay, 380);
-        S(x, kSnare, sRepeat, 1); S(x, kSnare, sNoise, 70); S(x, kSnare, sDecay, 260);
-        S(x, kHat, mDecay, 40); S(x, kHat, mSlope, 300); x[kKitDrive] = 20;
-        addProgram("Techno", x);
-
-        x = base;   // pitch-swept zaps and blips
-        S(x, kD1, dWave, 1); S(x, kD1, dPitch, 75); S(x, kD1, dDecay, 520); S(x, kD1, dClick, 10);
-        S(x, kD2, dWave, 2); S(x, kD2, dFmAmt, 45); S(x, kD2, dFmRatio, 3.5f); S(x, kD2, dPitch, 70); S(x, kD2, dTune, 17);
-        S(x, kD3, dFmAmt, 65); S(x, kD3, dFmRatio, 3.5f); S(x, kD3, dPitch, 85); S(x, kD3, dDecay, 90);
-        S(x, kClap, mRepeat, 4);
-        addProgram("Electro Zap", x);
-
-        x = base;   // everything through the crusher
-        for (int v = kD1; v <= kSnare; ++v) S(x, v, dCrush, 45);
-        S(x, kClap, mCrush, 50); S(x, kHat, mCrush, 55); x[kKitDrive] = 35;
-        S(x, kD1, dDrive, 40);
-        addProgram("Crushed", x);
-
-        x = base;   // metal, noise and distortion
-        S(x, kD1, dWave, 3); S(x, kD1, dDrive, 80); S(x, kD1, dFilter, 2500); S(x, kD1, dFmAmt, 25);
-        S(x, kD2, dWave, 5); S(x, kD2, dDecay, 180); S(x, kD2, dFilter, 3000);
-        S(x, kSnare, sNoise, 85); S(x, kSnare, sRepeat, 2); S(x, kSnare, sDrive, 70);
-        S(x, kClap, mM1Depth, 100); S(x, kClap, mM2Depth, 100); S(x, kClap, mDecay, 600); S(x, kClap, mRepeat, 0);
-        x[kKitDrive] = 50; x[kMaster] = -4;
-        addProgram("Industrial", x);
-
-        x = base;   // short, dry, clicky
-        S(x, kD1, dDecay, 220); S(x, kD1, dClick, 60); S(x, kD1, dDrive, 0);
-        S(x, kD2, dDecay, 120); S(x, kD3, dDecay, 60); S(x, kD3, dCrush, 0);
-        S(x, kSnare, sDecay, 120); S(x, kSnare, sDrive, 0);
-        S(x, kClap, mDecay, 150); S(x, kHat, mDecay, 25); S(x, kHat, mSlope, 180);
-        addProgram("Minimal", x);
+#include "Bank.inc"
     }
 
     // Per-voice loudness trims so the defaults sit together; Level stays 0..100 % for the user.

@@ -7,6 +7,12 @@ The digital half of the Groundswell drum family: Analog Drums is the analogue 80
 voices; Digital Drums has 6 deep ones. It grew out of the LXR-style engine in grovr's built-in drum machine (Triggerfish),
 rebuilt here as an instrument of its own so the two characters stop sharing one face.
 
+## New in 1.2
+
+**33 kits instead of 6**, grouped by kind and set to about the same loudness. The 6 old ones sound as they did apart from
+their level, with a group in front of the name. They have moved, so a project that picked one by number now finds another kit
+there. The parameters are unchanged.
+
 ## The pads
 
 The 16 standard drum pads every Groundswell kit shares (`docs/drum-pads.md`). Seven are the voices; the others, in
@@ -60,8 +66,21 @@ HATS, PAN. Each voice is one page of three Q-Link banks.
 
 ## Programs
 
-Init Kit, Techno (long driven kick, flammed snare), Electro Zap (pitch-swept FM), Crushed, Industrial (rect
-kick, heavy drive, a long metal clap), Minimal (short, dry and clicky).
+33 kits, Init Kit and then these groups. Each name starts with its group, so the flat list on the MPC stays in order.
+
+| Group | Kits |
+|---|---|
+| BASIC: Everyday | Clean Digital, Round Kit, Punchy |
+| CLUB: House, techno, garage | Techno, Minimal, Peak Time, Dub Chamber, Broken Garage, Acid Floor |
+| HIP: Hip-hop and trap | Long Sub, Dusty Twelve Bit, Snap Kit, Hard Trap |
+| ELEC: Electro and eighties | Electro Zap, Arcade, Robot Pop, Laser Tag, New Wave |
+| DIRT: Driven and broken | Crushed, Industrial, Broken Radio, Steel Press, Glass Grinder |
+| SOFT: Quiet and round | Paper Kit, Deep Pillow, Glass Garden |
+| PERC: Percussion | Tuned Skins, Gamelan Lite, Clicks And Blips |
+| ODD: Strange | Backwards Room, Insect Swarm, Melted |
+
+`bank.txt` holds them as text. After changing it: `python3 tools/bank.py build "plugins/Digital Drums"`, then `tools/build.py`. They
+were written and levelled by measurement, so some will want adjusting by ear.
 
 ## Where it comes from
 
