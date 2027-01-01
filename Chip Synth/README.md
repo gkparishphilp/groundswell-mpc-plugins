@@ -1,11 +1,16 @@
-# SID Synth
+# Chip Synth
 
 A synth in the spirit of the Commodore 64's sound chip, for Akai MPC standalone hardware and the MPC software, by
 Groundswell. Three linked oscillators, pulse widths that never sit still, a resonant filter with grit, and the
 fifty-times-a-second tricks C64 composers used to make one voice do the work of three.
 
 It is written from published descriptions of the chip and aims at its character. It is **not an emulator**: it doesn't
-play SID files, and it won't match a real chip sample for sample.
+play C64 music files, and it won't match a real chip sample for sample.
+
+## New in 1.2.1
+
+**Renamed: this was SID Synth.** SID is the name of the real chip, so the plugin no longer uses it. The sound, the programs, the
+parameters and the plugin's id are unchanged. Remove the old `Groundswell - VST - SID Synth` folder when you install this one.
 
 ## New in 1.2
 
@@ -91,14 +96,14 @@ about 3 bits.
 | DRUM: Drums | Table Kick, Table Snare, Table Hat, Table Tom, Game Kick, Noise Clap, Open Hiss |
 | FX: Effects and atmospheres | Laser, Broken Transmission, Engine Room, Power Up, Police Chip, Explosion, Random Computer |
 
-`bank.txt` holds them as text. After changing it: `python3 tools/bank.py build "plugins/SID Synth"`, then `tools/build.py`. They were
+`bank.txt` holds them as text. After changing it: `python3 tools/bank.py build "plugins/Chip Synth"`, then `tools/build.py`. They were
 written and levelled by measurement, so some will want adjusting by ear.
 
 Play DRUM Table Kick around C1, Table Snare and Table Hat around C3. On many leads and basses the mod wheel opens the filter.
 
 ## Install
 
-1. Copy `build/Groundswell - VST - SID Synth` into a folder named `VST2 Plugins` on a drive the MPC can see. The internal
+1. Copy `build/Groundswell - VST - Chip Synth` into a folder named `VST2 Plugins` on a drive the MPC can see. The internal
    drive is the safest choice.
 2. The MPC needs **MPC OS 3.10.1 or later**, with **Preferences → Enhancements (Beta) → Enable Enhancements** and
    **External Plugin Support** on.
@@ -112,7 +117,7 @@ noticeable there. **It has not been measured on an MPC yet.** Mono, One Chip and
 
 ## What it does not do
 
-- No SID file playback, and no digitised samples through the volume register.
+- No C64 music file playback, and no digitised samples through the volume register.
 - The envelopes are smooth, with free times, not the chip's 16 fixed rates. Its envelope bugs aren't imitated.
 - No MPE. Pitch bend, mod wheel, aftertouch and the sustain pedal work.
 - Notes start on a grid of 8 samples, so up to 0.2 ms late.
@@ -120,15 +125,15 @@ noticeable there. **It has not been measured on an MPC yet.** Mono, One Chip and
 ## Building and testing
 
 ```
-/usr/bin/python3 "plugins/SID Synth/art/make_art.py"      # the pictures
-python3 tools/build.py "plugins/SID Synth" --desktop
-cd "plugins/SID Synth" && mkdir -p tests/build
-clang++ -std=c++17 -O2 -I../../framework tests/sidtest.cpp -o tests/build/sidtest && tests/build/sidtest
+/usr/bin/python3 "plugins/Chip Synth/art/make_art.py"      # the pictures
+python3 tools/build.py "plugins/Chip Synth" --desktop
+cd "plugins/Chip Synth" && mkdir -p tests/build
+clang++ -std=c++17 -O2 -I../../framework tests/chiptest.cpp -o tests/build/chiptest && tests/build/chiptest
 ```
 
-`tests/build/sidtest levels` prints each program's loudness, and `tests/build/sidtest demo tour.wav` records them all.
+`tests/build/chiptest levels` prints each program's loudness, and `tests/build/chiptest demo tour.wav` records them all.
 
-- `src/Chip.h`: oscillators, combined waves, filter, step tables. `src/SIDSynth.cpp`: parameters, voices, the frame clock.
+- `src/Chip.h`: oscillators, combined waves, filter, step tables. `src/ChipSynth.cpp`: parameters, voices, the frame clock.
   `bank.txt`: the programs; `src/Bank.inc` is made from it.
 - `art/make_art.py` reads the tables from `src/Chip.h`, so run it again after changing one.
 

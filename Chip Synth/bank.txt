@@ -1,4 +1,4 @@
-# SID Synth's programs. tools/bank.py turns this into src/Bank.inc; docs/bank.md has the format.
+# Chip Synth's programs. tools/bank.py turns this into src/Bank.inc; docs/bank.md has the format.
 # ARP programs play their chord from one held note, from the table.
 tags ARP = CHORD
 def w1 = o1wave o1width o1level o1mod o1semi o1fine o1pwm

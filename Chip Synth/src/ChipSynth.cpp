@@ -1,4 +1,4 @@
-// SID Synth - a synth in the spirit of the Commodore 64's sound chip, for the MPC, by Groundswell.
+// Chip Synth - a synth in the spirit of the Commodore 64's sound chip, for the MPC, by Groundswell.
 //
 // SPDX-License-Identifier: MIT
 //
@@ -45,7 +45,7 @@
 namespace {
 
 using mpc::dsp::clamp;
-using namespace sid;
+using namespace chipsound;
 
 // The order and the ids are permanent. New parameters go at the end.
 enum OscParam { oWave = 0, oWidth, oLevel, oMod, oSemi, oFine, oFilter, oPwm, kOscParams };
@@ -165,10 +165,10 @@ struct Voice
 
 } // namespace
 
-class SIDSynth : public mpc::Plugin
+class ChipSynth : public mpc::Plugin
 {
 public:
-    SIDSynth() : mpc::Plugin(makeInfo())
+    ChipSynth() : mpc::Plugin(makeInfo())
     {
         using namespace mpc;
         combined();
@@ -647,9 +647,9 @@ private:
     static mpc::PluginInfo makeInfo()
     {
         mpc::PluginInfo i;
-        i.name = "SID Synth"; i.vendor = "Groundswell";
+        i.name = "Chip Synth"; i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'A', 'P', 'z');        // the same as "uid" in plugin.json
-        i.version = 1200; i.isInstrument = true; i.numInputs = 0; i.numOutputs = 2;
+        i.version = 1210; i.isInstrument = true; i.numInputs = 0; i.numOutputs = 2;
         return i;
     }
 
@@ -681,9 +681,9 @@ private:
 };
 
 // The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
-void SIDSynth::addPrograms()
+void ChipSynth::addPrograms()
 {
 #include "Bank.inc"
 }
 
-MPC_PLUGIN_ENTRY(SIDSynth)
+MPC_PLUGIN_ENTRY(ChipSynth)

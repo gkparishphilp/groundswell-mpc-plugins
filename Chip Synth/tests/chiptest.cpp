@@ -1,12 +1,12 @@
-// Tests for SID Synth: pitch, waves, aliasing, sync, ring, filter, tables, play modes, state and loudness.
+// Tests for Chip Synth: pitch, waves, aliasing, sync, ring, filter, tables, play modes, state and loudness.
 //
-//   cd "plugins/SID Synth" && mkdir -p tests/build
-//   clang++ -std=c++17 -O2 -I../../framework tests/sidtest.cpp -o tests/build/sidtest && tests/build/sidtest
+//   cd "plugins/Chip Synth" && mkdir -p tests/build
+//   clang++ -std=c++17 -O2 -I../../framework tests/chiptest.cpp -o tests/build/chiptest && tests/build/chiptest
 //
-// tests/build/sidtest levels      prints each program's loudness
-// tests/build/sidtest demo FILE   writes a tour of the programs as a WAV
+// tests/build/chiptest levels      prints each program's loudness
+// tests/build/chiptest demo FILE   writes a tour of the programs as a WAV
 
-#include "../src/SIDSynth.cpp"
+#include "../src/ChipSynth.cpp"
 
 #include <algorithm>
 #include <chrono>
@@ -25,7 +25,7 @@ static void check(bool ok, const char* what, double a = 0, double b = 0)
 
 struct Rig
 {
-    SIDSynth s;
+    ChipSynth s;
     std::vector<float> L, R;
     double ppq = 0, bpm = 120; bool playing = false; int block = 128;
     Rig() { s.prepare(kSr, 512); }
@@ -170,9 +170,9 @@ static int noteAt(const std::vector<float>& x, size_t a, size_t n)
 static void testTempo()
 {
     const int sixteenth = kFrameSpeeds + 4;
-    check(std::string(SIDSynth().param(kTableSpeed).choices[(size_t)sixteenth]) == "1/16", "speed names line up");
+    check(std::string(ChipSynth().param(kTableSpeed).choices[(size_t)sixteenth]) == "1/16", "speed names line up");
     // Every control drawn as a menu must be a list, or a host has nothing to show (1.0's Table Speed did nothing in grovr).
-    { SIDSynth s; for (int i = 0; i < s.numParams(); ++i) { std::string t; if (s.param(i).kind == mpc::Param::Kind::Int) check(!s.formatValue(i, s.get(i), t), s.param(i).name.c_str()); } }
+    { ChipSynth s; for (int i = 0; i < s.numParams(); ++i) { std::string t; if (s.param(i).kind == mpc::Param::Kind::Int) check(!s.formatValue(i, s.get(i), t), s.param(i).name.c_str()); } }
     for (double bpm : {90.0, 150.0}) for (int playing = 0; playing < 2; ++playing)
     {
         Rig r; open(r); r.set(kOsc1 + oWave, kTri); r.set(kTable, 4); r.set(kTableSpeed, (float)sixteenth); r.bpm = bpm; r.playing = playing != 0; r.ppq = 8.0;

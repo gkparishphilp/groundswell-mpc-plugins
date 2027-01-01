@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draw SID Synth's pictures in code: an 8-bit home computer's screen, with raster bars.
+"""Draw Chip Synth's pictures in code: an 8-bit home computer's screen, with raster bars.
 
     assets/bg.png        1280 x 628   page backdrop
     assets/side.png       240 x 544   the side panel, and the picture behind the Sounds mode tile
@@ -9,7 +9,7 @@
     assets/tables.png     24 frames on Table: its steps, pitch upwards, coloured by wave (read from src/Chip.h)
 
 Needs Pillow (on macOS /usr/bin/python3 has it). Run it, then build:
-    /usr/bin/python3 "plugins/SID Synth/art/make_art.py" && python3 tools/build.py "plugins/SID Synth"
+    /usr/bin/python3 "plugins/Chip Synth/art/make_art.py" && python3 tools/build.py "plugins/Chip Synth"
 """
 import math
 import os

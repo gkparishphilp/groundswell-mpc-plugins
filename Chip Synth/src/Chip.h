@@ -1,19 +1,19 @@
-// Chip.h - the sound-making parts of SID Synth: three linked oscillators, the filter, and the step tables.
+// Chip.h - the sound-making parts of Chip Synth: three linked oscillators, the filter, and the step tables.
 //
 // SPDX-License-Identifier: MIT
 //
 // Written from published descriptions of how the C64's sound chip behaves, not from any emulator's code. It aims at the
 // character, not at a cycle-exact copy. Everything runs at twice the output rate; HalfBand brings it back down.
 
-#ifndef SID_CHIP_H
-#define SID_CHIP_H
+#ifndef CHIP_SYNTH_CHIP_H
+#define CHIP_SYNTH_CHIP_H
 
 #include <cmath>
 #include <cstdint>
 
 #include "dsp/math.h"
 
-namespace sid {
+namespace chipsound {
 
 using mpc::dsp::clamp;
 
@@ -335,6 +335,6 @@ static const Table kTables[] = {
 };
 constexpr int kNumTables = (int)(sizeof(kTables) / sizeof(kTables[0]));
 
-} // namespace sid
+} // namespace chipsound
 
-#endif // SID_CHIP_H
+#endif // CHIP_SYNTH_CHIP_H
