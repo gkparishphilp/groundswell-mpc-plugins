@@ -6,6 +6,11 @@ version of grovr's Abalone.
 Give it one recording and it plays it at any pitch. Give it several, each named with its note, and every key plays the
 nearest one. Sixteen voices, with loops, a filter, three envelopes, two LFOs, four mod slots and effects.
 
+## New in 1.2.1
+
+- **No more click at the loudest point of a recording.** Rounding could push that one sample over the limit, and it was then
+  played as silence. The brass sounds had it, and your own recordings could too.
+
 ## New in 1.2
 
 **100 programs instead of 24**, grouped by kind and all set to about the same loudness. The 24 old ones are all still here, with a category in front of the name. The

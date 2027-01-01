@@ -207,7 +207,8 @@ inline std::shared_ptr<Zone> makeZone(const float* const* ch, int channels, size
         for (size_t i = 0; i < z->frames; ++i)
         {
             const float v = ch[c][i] * g;
-            d[i + kPad] = v >= -32000.0f && v <= 32000.0f ? (int16_t)std::lround(v) : (int16_t)0;
+            // The loudest sample lands on 32000 give or take the rounding: leave room for it, or it turns into a click.
+            d[i + kPad] = v > -32001.0f && v < 32001.0f ? (int16_t)std::lround(v) : (int16_t)0;     // 0: not a number, or absurd
         }
         for (int l = 1; l < kLevels; ++l) z->data[c][l] = halve(z->data[c][l - 1]);
     }
