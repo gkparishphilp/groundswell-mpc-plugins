@@ -10,6 +10,15 @@ song), a small mod matrix and **Drift** keep it moving. One **Colour** knob move
 together, so a single Q-Link sweeps the whole sound. It is meant to be an everyday synth: leads,
 pads, plucks, basses, keys and evolving textures.
 
+## New in 1.7
+
+**101 programs instead of 53**, grouped by kind and all set to about the same loudness. The 53 old ones are all still here, with a category in front of the name. The
+programs have moved and been renamed, so a project that picked one of the old ones by number now finds another sound there.
+They are written in `bank.txt`; `tools/bank.py` turns that into code, measures every program and can record them all in one
+WAV (`docs/bank.md` in the SDK).
+
+A warped table could push the waveform off centre, which used up headroom. That offset is filtered out now.
+
 ## New in 1.6.1
 
 MODS, MATRIX and FX, the tabs every Groundswell synth shares, are now a group of their own on the MPC's second function
@@ -241,43 +250,35 @@ change them anyway, because they only hold the synth's own settings.
 
 With MPE off (the default), Wavetable Synth plays ordinary MIDI exactly as 1.1 did, on any channel.
 
-## Programs (53)
+## Programs
 
-- **1.0:** Init (a plain saw), Ink Cloud Pad, Chromatophore Lead, Reef Pluck, Deep Ink Bass, Tidal Keys, Colour
-  Shift (the evolving one: song-locked LFOs walk both morphs), Siren Vowels, Glass Bells, Sunken Organ, Kelp
-  Brass, PWM Strings, Pixel Pluck, Wobble Deep (song-locked 1/8 wobble), Phaser Haze, Inkjet Funk
-  (phase-distortion clav).
-- **1.1:** the 25 listed under New in 1.1.
-- **1.5:** the 8 listed under New in 1.5.
-- **1.6:** the 4 listed under New in 1.6.
+101 programs: a starting point, then the rest in groups. Each name starts with its group, so the flat list on the MPC stays in order.
+
+| Group | Programs |
+|---|---|
+| BASS: Basses | Deep Ink, Wobble Deep, Reese Abyss, Sync Snap, FM Thump, Acid Morph, Benthic Sub, Vowel Growl, Digital Crush, Comb Slap, Organ Bump, Warp Talker, Hollow Fifth |
+| LEAD: Leads | Chromatophore, Sepia Sync, Squid Ink Square, Mantle Talk, Glass Whistle, Fold Screamer, Brass Runner, Comb Flute, Digital Hero, Spectral Wire, Organ Solo |
+| KEYS: Keys | Tidal Keys, Sunken Organ, Inkjet Funk, Tine FM Piano, Soft Hollow, Glass Electric, Vowel Clav, Full Organ, Digital Ballad, Toy Digital |
+| PLUCK: Plucks | Reef Pluck, Pixel Pluck, Harp Strand, Coral Koto, Chime Drops, Vowel Drops, Comb String, Trance Stack, Muted Fold, Formant Guitar |
+| BELL: Bells and mallets | Glass Bells, Cuttlebone Mallets, Sonar Ping, Metal Garden, Wooden Tine, FM Carillon, Frosted Box |
+| CHORD: Chords and stabs | Siphon Brass Stab, Ripple Chords, Fifth Pulse Stab, Dub Fourth |
+| PAD: Pads | Ink Cloud, Colour Shift, Phaser Haze, Warm Current, Spectral Tide, Frozen Organ, Nautilus Sweep, Slow Dawn, Sinking Light, Deep Drone, Glint Field, Eight Bar Tide, Cold Breath, Bowed Bowls, Slow Dawn Free, Sinking Light Free, Deep Drone Free, Bowed Bowls Free, Folded Silk, Resonant Cave |
+| STRG: Strings and brass | PWM Strings, Kelp Brass, Bowed Comb, Octave Machine, Synth Horns, Low Bows |
+| VOX: Voices | Siren Vowels, Abyssal Choir, Endless Choir, Talking Chords, Formant Robot, Breathy Ooh |
+| SEQ: In time with the song | Bioluminescence, Ink Storm, Table Steps, Gated Brass, Ramp Morph, Glass Random, Warp Pump |
+| DRUM: Drums | Warp Kick, Static Snare, Digital Tick |
+| FX: Effects and atmospheres | Deep Signal, Falling Glass, Warp Riser |
+
+`bank.txt` holds them as text. After changing it: `python3 tools/bank.py build "plugins/Wavetable Synth"`, then `tools/build.py`. They were
+written and levelled by measurement, so some will want adjusting by ear.
 
 Turn **Colour** on any of them.
 
-## Demo
+## Demos
 
-`build/wavetable-synth-free-demo.wav` (206 s) plays a pattern of short chords on each of the programs added in 1.6, 51.5 s apart.
-
-`build/wavetable-synth-ambient-demo.wav` (288 s) holds one chord for 30 s on each of the programs added in 1.5, in
-the order above, 36 s apart (Deep Drone plays a single note).
-
-`build/wavetable-synth-mpe-demo.wav` (30 s at 90 BPM) is rendered by the test with MPE on, every note on its own
-channel: Ink Cloud Pad from 0.2 s (a four-note chord, each note's Slide sweeping its own Morph at its own
-pace), Init from 12.4 s (a held low note stays put while a second note scoops up, gets vibrato from its own
-bend, then bends up a fourth), Fold Screamer from 20.1 s (Press swells on three held notes, one after the
-other).
-
-`build/wavetable-synth-demo-1.1.wav` (204 s at 100 BPM) plays the 25 programs added in 1.1. Each starts at:
-Sepia Sync Lead 0.2 s, Squid Ink Square 5.9, Mantle Talk Lead 11.6, Glass Whistle 17.3, Fold Screamer 23.0,
-Abyssal Choir 28.7, Warm Current Pad 41.6, Spectral Tide 53.0, Frozen Organ Pad 65.4, Nautilus Sweep 77.8,
-Cuttlebone Mallets 90.2, Harp Strand 98.1, Tine FM Piano 106.7, Coral Koto 114.6, Chime Drops 122.7, Siphon
-Brass Stab 131.1, Reese Abyss 138.7, Sync Snap Bass 144.4, FM Thump Bass 150.1, Acid Morph 155.8, Benthic Sub
-161.5, Bioluminescence 167.2, Sonar Ping 180.1, Ripple Chords 189.0, Ink Storm 196.7.
-
-`build/wavetable-synth-demo.wav` (168 s at 100 BPM) is rendered by the test (below). It plays every program in turn,
-then holds a chord on Colour Shift while Colour goes 0 → 100 → 0 over 24 s (from 139.8 s). Each program
-starts at: Init 0.2 s, Ink Cloud Pad 7.8, Chromatophore Lead 20.2, Reef Pluck 25.9, Deep Ink Bass 33.7, Tidal
-Keys 39.4, Colour Shift 47.4, Siren Vowels 60.3, Glass Bells 71.1, Sunken Organ 81.0, Kelp Brass 88.5, PWM
-Strings 96.2, Pixel Pluck 107.3, Wobble Deep 114.9, Phaser Haze 120.6, Inkjet Funk 132.3.
+`tests/rendertest` writes them, and prints what starts when: the bank in two halves (the first ends with a slow Colour sweep),
+MPE playing, the eight ambient pads with one held chord each, and the four free-running ones under short chords. For a quick
+tour of every program use `python3 tools/bank.py demo "plugins/Wavetable Synth"`.
 
 ## CPU
 
@@ -300,7 +301,7 @@ Unison. The effects cost about as much as one voice.
 
 ## Tests
 
-`tests/rendertest.cpp` drives the plugin directly and checks (115 checks, all passing):
+`tests/rendertest.cpp` drives the plugin directly and checks (337 checks, all passing):
 
 - **Tables**: finite, loudness-matched, no DC, each level holds only its harmonics.
 - **Morph**:
@@ -318,10 +319,10 @@ Unison. The effects cost about as much as one voice.
 - **Glide**: legato and mono timing (200 ms), no glide on detached legato notes, return to the held note,
   poly glide.
 - **Motion**: Colour, Drift, velocity → morph, the morph envelope, mod wheel → pitch, pitch bend.
-- **Safety**: no NaN/Inf or denormals on any of the 41 programs, under random knob moves on every block, or in 40 s
+- **Safety**: no NaN/Inf or denormals on any program, under random knob moves on every block, or in 40 s
   feedback tails.
-- **Levels**: every program's single-note peak is between −17 and −7 dBFS; a velocity-127 four-note chord
-  peaks at −0.5 dBFS or less.
+- **Levels**: every program's single-note peak is between −32 and −0.5 dBFS (`tools/bank.py` sets the levels); a velocity-127 four-note chord
+  pushes the soft limiter by at most 4 dB past full scale.
 - **CPU**, as in the table above.
 - **MPE**:
   - the MPE parameters come after the 88 old ones, and loading a program leaves them alone;
@@ -362,7 +363,7 @@ blocks).
 - `plugin.json`: manifest (uid GqJ3; must match the code).
 - `src/WavetableSynth.cpp`: parameters, voices, modulation, filter, rendering.
 - `src/Wavetables.h`: table generation (FFT, band-limited mip levels).
-- `src/Programs.h`: the built-in programs.
+- `bank.txt`: the built-in programs. `src/Bank.inc` is made from it.
 - The LFOs, mod envelope, matrix and effects are the SDK's `framework/mpc_modfx.h`.
 - `art/make_art.py`: draws `assets/` (the page backdrop and the side picture).
 - `browser_images/`: the Sounds mode tile (270 × 110) and Track Edit icon (64 × 64).

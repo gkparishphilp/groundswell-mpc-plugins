@@ -1,0 +1,136 @@
+# Wavetable Synth's programs. tools/bank.py turns this into src/Bank.inc; docs/bank.md has the format.
+def t1 = tab1 morph1 level1 oct1 semi1 fine1
+def t2 = tab2 morph2 level2 oct2 semi2 fine2
+def w1 = warpmode1 warp1
+def w2 = warpmode2 warp2
+def f = filtmode cutoff reso drive envamt keytrack
+def fe = fattack fdecay fsustain frelease
+def a = attack decay sustain release
+def u = unison detune width drift
+def pm = playmode glide voices
+
+Init | out=-3.0
+
+# ---- BASS
+BASS Deep Ink | out=4.8, morph2=75, oct2=-1, level2=50, sub=60, drift=5, phase=Reset, playmode=Legato, glide=60, voices=1, colmorph1=40, colmorph2=20, colfilter=50, cutoff=280, reso=25, drive=30, envamt=45, keytrack=40, fdecay=250, fsustain=15, attack=1, decay=800, release=120
+BASS Wobble Deep | out=-0.6, tab1=Fold, morph1=15, fine2=6, level2=45, sub=50, phase=Reset, playmode=Legato, glide=30, voices=1, colmorph1=40, colmorph2=0, colfilter=40, cutoff=300, reso=40, drive=25, keytrack=30, attack=1, sustain=100, release=100, lfo1_rate=61.11, lfo1_mode=Sync, lfo1>cutoff=45, lfo1>morph1=40
+BASS Reese Abyss | out=2.1, fine2=-16, level2=75, sub=40, unison=2, detune=20, width=50, drift=15, playmode=Legato, glide=50, voices=1, colmorph1=0, colmorph2=0, colfilter=50, cutoff=700, drive=35, keytrack=30, sustain=100, release=150
+BASS Sync Snap | out=6.0, tab1=Sync, morph1=0, sub=30, subtype=Sqr -1, phase=Reset, playmode=Legato, glide=25, voices=1, colmorph1=40, envmorph=60, cutoff=900, envamt=40, fdecay=200, fsustain=20, attack=1, sustain=85, release=100, menv_d=180
+BASS FM Thump | out=6.0, morph1=0, warpmode1=FM, warp1=15, morph2=0, fine2=0, sub=40, phase=Reset, playmode=Mono, voices=1, colmorph1=30, colfilter=0, filtmode=LP12, fdecay=150, fsustain=0, sustain=70, release=100, filtenv>warp1=50
+BASS Acid Morph | out=-0.0, phase=Reset, playmode=Legato, glide=70, voices=1, colmorph1=25, colfilter=50, cutoff=400, reso=70, drive=45, envamt=55, keytrack=30, velfilter=40, fdecay=220, fsustain=10, attack=1, sustain=100, release=80, fx_delay=18.75, fx_dlytime=1/4T
+BASS Benthic Sub | out=6.0, tab1=Hollow, morph1=0, sub=55, subtype=Sine -2, phase=Reset, playmode=Mono, voices=1, colfilter=40, filtmode=LP12, cutoff=600, keytrack=40, decay=400, sustain=60, release=120
+BASS Vowel Growl | out=2.9, t1=vowel 40 85 -1, sub=45, pm=legato 40 1, f=lp24 1400 30 45 0 30, a=2 800 90 100, lfo1=tri 1/4, lfo1>morph1=70, lfo1>cutoff=25
+BASS Digital Crush | out=4.8, t1=digital 55 85 -1, t2=basic 75 40, sub=35, phase=reset, pm=mono 0 1, f=lp12 2600 20 50 30 30, fe=1 220 20 100, a=1 600 70 80, menv=1 300 0 100, modenv>morph1=50
+BASS Comb Slap | out=5.8, t1=comb 20 85 -1, sub=40, phase=reset, pm=mono 0 1, f=lp24 2200 15 40 45 40, fe=1 130 5 80, a=1 800 30 90, velfilter=45, menv=1 120 0 80, modenv>morph1=70
+BASS Organ Bump | out=6.0, t1=organ 20 85 -1, sub=40, phase=reset, pm=mono 0 1, f=lp24 900 5 10 25 30, fe=1 120 0 80, a=1 500 60 70
+BASS Warp Talker | out=2.3, t1=reso 40 85 -1, w1=squash 20, sub=45, pm=legato 50 1, f=lp24 1800 20 35 0 30, a=2 800 95 90, lfo1=sine 1/8d, lfo1>warp1=70, lfo2=tri 2bars, lfo2>morph1=50
+BASS Hollow Fifth | out=5.1, t1=hollow 30 75 -1, t2=hollow 50 45 0 -5 0, sub=50, pm=mono 20 1, f=lp24 800 12 25 30 30, fe=1 300 15 100, a=2 900 75 110
+
+# ---- LEAD
+LEAD Chromatophore | out=-1.3, warpmode1=Sync, warp1=25, morph2=70, fine2=10, level2=45, unison=2, detune=20, width=40, playmode=Legato, glide=90, voices=1, colmorph1=30, colmorph2=20, colfilter=40, cutoff=2500, reso=30, envamt=35, fdecay=600, fsustain=30, release=300, lfo1_rate=76.8, lfo1_mode=Retrig, lfo1_fade=400, menv_d=500, fx_delay=31.25, fx_reverb=15, modenv>warp1=40
+LEAD Sepia Sync | out=-0.3, tab1=Sync, morph1=15, oct2=-1, fine2=4, level2=40, unison=2, detune=15, width=40, playmode=Legato, glide=60, voices=1, colmorph1=40, colfilter=20, envmorph=55, cutoff=6000, reso=15, lfo1_rate=76.8, lfo1_mode=Retrig, lfo1_fade=500, menv_d=350, menv_s=20, fx_delay=25, fx_reverb=15, lfo1xmw>pitch=18
+LEAD Squid Ink Square | out=-1.6, morph1=75, tab2=PWM, morph2=30, fine2=-6, level2=50, playmode=Mono, glide=40, voices=1, colmorph1=-40, colmorph2=40, colfilter=20, filtmode=LP12, cutoff=5000, envamt=20, fdecay=400, lfo2_shape=Sine, lfo2_rate=72.45, fx_delay=31.25, fx_dlytime=1/4T, fx_reverb=15, lfo2>morph1+2=12
+LEAD Mantle Talk | out=0.8, tab1=Formant, morph1=25, unison=2, detune=12, width=30, playmode=Legato, glide=80, voices=1, colmorph1=60, colfilter=0, envmorph=35, filtmode=LP12, cutoff=9000, lfo1_rate=76.04, lfo1_mode=Retrig, lfo1_fade=350, menv_a=80, menv_d=400, menv_s=40, fx_delay=25, fx_reverb=20, lfo1>pitch=12, modwheel>morph1=50
+LEAD Glass Whistle | out=-0.4, tab1=Glass, morph1=35, noise=6, noisetone=85, playmode=Legato, glide=130, voices=1, colmorph1=60, colfilter=0, attack=40, release=400, lfo1_rate=74.94, lfo1_mode=Retrig, lfo1_fade=700, fx_delay=37.5, fx_dlyfb=40, fx_reverb=35, fx_revsize=70, lfo1>pitch=14
+LEAD Fold Screamer | out=-4.9, tab1=Fold, morph1=35, warp1=35, unison=2, detune=12, width=40, playmode=Mono, glide=30, voices=1, cutoff=3500, reso=35, drive=40, envamt=30, fsustain=30, fx_delay=18.75, fx_dlytime=1/8, fx_reverb=15, aftertouch>morph1=40
+LEAD Brass Runner | out=-3.2, t1=brass 55 80, t2=brass 70 45 0 0 9, pm=legato 50 1, f=lp24 4200 10 15 25 40, fe=30 500 50 200, a=12 600 90 160, lfo1=sine 5hz f600, lfo1>pitch=0.15st, dly=20 1/8d 35, rev=15
+LEAD Comb Flute | out=2.3, t1=comb 65 70, noise=5, pm=legato 80 1, f=lp12 3500 5 0 0 60, a=35 600 90 220, lfo1=sine 4.8hz f500, lfo1>pitch=0.18st, lfo2=tri 0.5hz, lfo2>morph1=35, rev=28
+LEAD Digital Hero | out=-3.4, t1=digital 20 80, t2=digital 45 50 1, u=2 16 60, pm=mono 30 1, f=lp12 7000 10 20 0, a=2 600 90 120, menv=1 300 15 120, modenv>morph1+2=60, dly=26 1/8d 40
+LEAD Spectral Wire | out=-2.4, t1=spectra 75 80, t2=basic 75 30 -1, pm=legato 60 1, f=lp12 6000 18 20 0, a=4 600 90 180, modwheel>morph1=60, lfo1=sine 5hz f500, lfo1>pitch=0.15st, dly=24 1/8 38, rev=14
+LEAD Organ Solo | out=-4.1, t1=organ 75 80, pm=legato 35 1, f=lp12 9000 5 45 0, a=2 300 100 80, lfo1=sine 5.8hz f400, lfo1>pitch=0.15st, cho=35 5.5 35, rev=16
+
+# ---- KEYS
+KEYS Tidal Keys | out=0.4, tab1=Tine, morph1=25, morph2=0, level2=35, drift=15, colfilter=25, filtmode=LP12, cutoff=6000, velfilter=30, vellevel=75, decay=1800, sustain=20, release=600, fx_chorus=35, fx_chorate=0.4, fx_reverb=20, velocity>morph1=45
+KEYS Sunken Organ | out=-8.0, tab1=Organ, morph1=55, drift=15, colmorph1=45, colmorph2=0, colfilter=0, filtmode=LP12, vellevel=0, attack=3, decay=100, sustain=100, release=60, fx_chorus=55, fx_chorate=5, fx_chodepth=30, fx_chotype=Ensemble, fx_reverb=20
+KEYS Inkjet Funk | out=1.5, morph1=0, warpmode1=Squash, warp1=15, semi2=12, level2=20, phase=Reset, colmorph1=40, colfilter=0, filtmode=LP12, vellevel=60, fdecay=250, fsustain=0, decay=400, sustain=40, release=150, fx_delay=12.5, fx_dlytime=1/8, filtenv>warp1=65
+KEYS Tine FM Piano | out=-1.0, morph1=0, warpmode1=FM, warp1=22, morph2=0, oct2=1, fine2=0, phase=Reset, colmorph1=0, colmorph2=0, colfilter=0, filtmode=LP12, vellevel=75, fdecay=400, fsustain=0, decay=2500, sustain=10, release=500, fx_chorus=30, fx_chorate=0.5, fx_reverb=20, filtenv>warp1=30, velocity>warp1=35
+KEYS Soft Hollow | out=0.1, t1=hollow 20 80, t2=tine 20 35 1, phase=reset, f=lp12 3000 5 0 25 50, fe=1 500 10 300, a=2 1600 20 320, velfilter=35, cho=35, rev=18
+KEYS Glass Electric | out=-1.3, t1=tine 45 80, t2=glass 20 25 1, phase=reset, f=lp12 7000 5 5 0, a=1 2200 10 400, menv=1 350 0 200, modenv>morph1=45, lfo2=sine 4.5hz, lfo2>pan=35, cho=25, rev=18
+KEYS Vowel Clav | out=-1.7, t1=vowel 70 85, phase=reset, f=lp24 2400 28 20 50 40, fe=1 160 10 80, a=1 600 10 70, velfilter=45, menv=1 140 0 80, modenv>morph1=-50
+KEYS Full Organ | out=-11.1, t1=organ 90 75, t2=organ 40 50 1 0 0, f=lp12 12000 0 15 0, a=3 200 100 60, vellevel=0, cho=55 5.8 45, rev=20
+KEYS Digital Ballad | out=-0.5, t1=fm 15 80, t2=tine 30 50 0 0 5, phase=reset, f=lp12 8000 0 0 0, a=1 2600 15 500, menv=1 700 0 400, modenv>morph1=40, velocity>morph1=25, cho=45, rev=26 65
+KEYS Toy Digital | out=3.7, t1=digital 8 80, phase=reset, f=lp12 6000 8 0 20 50, fe=1 200 0 100, a=1 900 0 180, velfilter=25, rev=16
+
+# ---- PLUCK
+PLUCK Reef Pluck | out=3.4, tab1=Glass, morph1=30, morph2=0, oct2=1, level2=30, phase=Reset, colmorph1=60, colfilter=40, envmorph=60, filtmode=LP12, cutoff=1200, envamt=45, velfilter=40, vellevel=60, fdecay=300, fsustain=0, attack=1, decay=450, sustain=0, release=400, menv_d=250, fx_delay=37.5, fx_reverb=25
+PLUCK Pixel Pluck | out=3.8, tab1=Digital, morph1=30, tab2=Digital, morph2=70, oct2=1, level2=35, phase=Reset, colmorph1=60, envmorph=45, filtmode=LP12, cutoff=7000, vellevel=50, decay=300, sustain=0, release=200, menv_d=200, fx_delay=43.75, fx_dlytime=1/16, fx_dlyfb=40, fx_dlytone=70, fx_reverb=15
+PLUCK Harp Strand | out=2.9, morph1=30, phase=Reset, colmorph1=30, colfilter=40, filtmode=LP12, cutoff=900, envamt=55, keytrack=70, fdecay=450, fsustain=0, decay=1500, sustain=0, release=1200, fx_chorus=15, fx_delay=18.75, fx_reverb=40
+PLUCK Coral Koto | out=3.3, tab1=Metal, morph1=20, phase=Reset, colfilter=20, envmorph=40, filtmode=LP12, cutoff=7000, velfilter=30, decay=900, sustain=0, release=700, menv_d=150, fx_delay=37.5, fx_reverb=30
+PLUCK Chime Drops | out=2.2, tab1=Glass, morph1=85, warp1=30, oct1=1, phase=Reset, colmorph1=-50, colfilter=0, decay=1200, sustain=0, release=1000, fx_delay=43.75, fx_dlytime=1/16D, fx_dlyfb=45, fx_reverb=40, fx_revsize=70
+PLUCK Vowel Drops | out=0.8, t1=vowel 20 85, phase=reset, f=lp12 3500 10 0 30 60, fe=1 200 0 150, a=1 420 0 300, random>morph1=80, random>pan=50, dly=30 1/8d 45, rev=24
+PLUCK Comb String | out=2.4, t1=comb 35 85, phase=reset, f=lp12 2500 5 0 50 70, fe=1 350 0 300, a=1 1000 0 500, menv=1 250 0 200, modenv>morph1=50, rev=26
+PLUCK Trance Stack | out=-1.0, t1=basic 50 75, t2=sync 30 50 1 0 8, u=3 30 90, f=lp24 900 22 10 60 50, fe=1 170 0 130, a=1 320 0 250, dly=36 1/8d 48, rev=24
+PLUCK Muted Fold | out=1.8, t1=fold 30 85, phase=reset, f=lp24 1200 15 15 40 50, fe=1 80 0 60, a=1 180 0 80, velfilter=40, menv=1 90 0 60, modenv>morph1=60, dly=22 1/16d 38
+PLUCK Formant Guitar | out=-2.4, t1=formant 30 85, t2=basic 40 30 0 0 5, phase=reset, f=lp12 3200 8 15 35 60, fe=1 300 0 200, a=1 900 0 300, velocity>morph1=40, cho=25, rev=18
+
+# ---- BELL
+BELL Glass Bells | out=-2.3, tab1=Glass, morph1=20, warpmode1=FM, warp1=20, morph2=0, oct2=2, level2=25, phase=Reset, colmorph1=40, colfilter=0, envmorph=60, vellevel=80, attack=1, decay=3000, sustain=0, release=2500, menv_d=1200, fx_delay=25, fx_dlytime=1/4, fx_reverb=45, fx_revsize=75
+BELL Cuttlebone Mallets | out=3.6, tab1=Tine, morph1=10, tab2=Glass, morph2=0, oct2=2, fine2=0, level2=15, phase=Reset, colfilter=20, envmorph=50, filtmode=LP12, cutoff=5000, velfilter=40, sustain=0, release=500, menv_d=120, fx_reverb=20
+BELL Sonar Ping | out=-0.1, morph1=0, phase=Reset, colmorph1=40, colfilter=0, filtmode=LP12, vellevel=60, decay=2000, sustain=0, release=1500, menv_d=80, fx_delay=62.5, fx_dlytime=1/4, fx_dlyfb=60, fx_dlytone=30, fx_reverb=60, fx_revsize=80, modenv>pitch=30
+BELL Metal Garden | out=-1.3, t1=metal 55 75, t2=metal 20 40 1 7 0, phase=reset, a=1 2600 0 2200, f=lp12 9000 0 0 0, random>morph1=40, random>pan=55, dly=22 1/4 42, rev=45 80
+BELL Wooden Tine | out=3.9, t1=tine 5 90, phase=reset, f=lp12 2600 0 0 40 50, fe=1 90 0 80, a=1 420 0 300, menv=1 50 0 40, modenv>morph1=60, rev=18
+BELL FM Carillon | out=-2.7, t1=fm 45 75, t2=glass 60 30 1, phase=reset, a=1 3200 0 2600, menv=1 1400 0 1200, modenv>morph1=45, f=lp12 11000 0 0 0, rev=50 86
+BELL Frosted Box | out=0.7, t1=glass 10 80 1, t2=tine 30 35 1 7 0, phase=reset, a=1 800 0 800, f=lp12 8000 0 0 0, u=1 25 60 30, dly=28 1/8 45, rev=34
+
+# ---- CHORD
+CHORD Siphon Brass Stab | out=2.7, tab1=Brass, morph1=30, tab2=Brass, morph2=40, fine2=10, level2=60, unison=2, detune=15, colmorph1=40, envmorph=50, cutoff=7000, velfilter=30, vellevel=60, attack=8, decay=400, sustain=30, release=200, menv_a=20, menv_d=300, menv_s=20, fx_reverb=20
+CHORD Ripple Chords | out=1.1, morph2=60, level2=50, unison=2, detune=20, width=70, voices=10, colmorph1=30, colfilter=40, cutoff=900, reso=30, vellevel=50, attack=5, sustain=100, release=300, lfo1_rate=55.56, lfo1_mode=Sync, fx_chorus=20, fx_reverb=25, lfo1>cutoff=35
+CHORD Fifth Pulse Stab | out=1.2, t1=basic 75 75, t2=basic 50 70 0 7 5, u=2 24 80, f=lp24 1100 20 20 50 30, fe=1 200 0 120, a=1 300 0 180, dly=26 1/8d 42, rev=20
+CHORD Dub Fourth | out=5.1, t1=hollow 60 75, t2=reso 30 60 0 5 4, f=lp24 800 30 15 45 30, fe=1 180 0 120, a=1 260 0 160, dly=50 1/8d 64 35, rev=30 72
+
+# ---- PAD
+PAD Ink Cloud | out=-7.1, tab1=Vowel, morph1=20, level1=70, tab2=Spectra, morph2=30, level2=55, unison=3, detune=35, width=80, drift=35, voices=10, colmorph1=60, colmorph2=-40, colfilter=35, cutoff=3500, reso=15, envamt=10, keytrack=30, vellevel=40, fattack=1500, fsustain=60, attack=900, decay=2000, release=2500, lfo2_shape=Smooth Rnd, lfo2_rate=24.5, fx_chorus=40, fx_chotype=Ensemble, fx_delay=18.75, fx_reverb=45, fx_revsize=70, lfo2>morph1+2=30
+PAD Colour Shift | out=-2.1, tab1=Metal, morph1=20, level1=60, tab2=Formant, morph2=40, warpmode2=FM, warp2=15, level2=55, unison=2, width=90, drift=60, voices=10, filtmode=LP12, cutoff=4000, reso=20, vellevel=40, attack=1200, sustain=90, release=3000, lfo1_shape=Smooth Rnd, lfo1_rate=11.11, lfo1_mode=Sync, lfo2_rate=5.556, lfo2_mode=Sync, fx_chorus=20, fx_delay=37.5, fx_dlytime=1/4D, fx_dlyfb=50, fx_reverb=50, fx_revsize=80, lfo1>morph1=35, lfo2>morph2=40, lfo2>pan=30, random>warp2=30
+PAD Phaser Haze | out=-5.0, tab1=Comb, morph1=30, tab2=Hollow, oct2=-1, level2=45, unison=3, detune=30, width=90, drift=30, voices=10, colmorph1=60, colmorph2=-30, colfilter=20, filtmode=LP12, cutoff=7000, vellevel=40, attack=600, sustain=85, release=1800, lfo2_rate=18.96, fx_chorus=30, fx_delay=25, fx_dlytime=1/4, fx_reverb=40, lfo2>morph1+2=40
+PAD Warm Current | out=-6.6, fine2=9, level2=70, unison=3, detune=30, width=80, drift=25, voices=10, colmorph1=30, colmorph2=30, colfilter=45, cutoff=1800, reso=12, envamt=25, vellevel=40, fattack=900, fdecay=2000, fsustain=50, attack=600, sustain=90, release=1500, fx_chorus=40, fx_reverb=35
+PAD Spectral Tide | out=-7.6, tab1=Spectra, morph1=20, level1=70, tab2=Spectra, morph2=70, level2=60, unison=2, width=90, drift=30, voices=10, colmorph2=-50, colfilter=20, filtmode=LP12, cutoff=7000, vellevel=40, attack=800, sustain=90, release=2500, lfo2_rate=5.556, lfo2_mode=Sync, fx_delay=25, fx_dlytime=1/4D, fx_reverb=50, fx_revsize=75, lfo2>morph1+2=45
+PAD Frozen Organ | out=-9.1, tab1=Organ, morph1=30, tab2=Organ, morph2=80, oct2=1, level2=40, drift=20, voices=10, colmorph2=20, colfilter=0, filtmode=LP12, cutoff=6000, vellevel=20, attack=1200, sustain=100, release=2500, lfo2_shape=Smooth Rnd, lfo2_rate=20.57, fx_chorus=50, fx_chotype=Ensemble, fx_reverb=60, fx_revsize=85, lfo2>morph2=25
+PAD Nautilus Sweep | out=-7.7, tab1=Reso, morph1=5, fine2=8, level2=40, unison=2, width=80, voices=10, colmorph1=40, colfilter=20, envmorph=70, vellevel=40, attack=400, sustain=90, release=2500, menv_a=4000, menv_s=100, menv_r=3000, fx_delay=31.25, fx_dlytime=1/4D, fx_reverb=45
+PAD Slow Dawn | out=-2.4, morph1=22, level1=70, tab2=Spectra, morph2=35, level2=35, sub=25, unison=3, width=85, drift=45, voices=8, colmorph1=30, colmorph2=40, colfilter=35, filtmode=LP12, cutoff=1400, reso=8, keytrack=40, vellevel=35, attack=1500, sustain=100, release=5000, lfo1_shape=Triangle, lfo1_rate=0, lfo1_mode=Retrig, lfo2_shape=Smooth Rnd, lfo2_rate=20.57, fx_chorus=25, fx_chorate=0.2, fx_reverb=55, fx_revsize=85, lfo1>morph1=22, lfo1>cutoff=35, lfo2>morph2=35
+PAD Sinking Light | out=-5.8, tab1=Glass, morph1=40, level1=55, tab2=Brass, morph2=38, level2=40, sub=30, unison=2, detune=30, width=90, drift=50, voices=8, colmorph2=40, colfilter=40, cutoff=1300, reso=12, vellevel=35, attack=400, sustain=100, release=6000, lfo1_shape=Triangle, lfo1_rate=0, lfo1_mode=Retrig, lfo2_shape=Smooth Rnd, lfo2_rate=17.13, fx_reverb=60, fx_revsize=90, fx_revtone=40, lfo1>cutoff=-36, lfo1>morph1+2=-35, lfo2>pan=25
+PAD Deep Drone | out=-4.5, tab1=Hollow, morph1=35, oct1=-1, level1=75, tab2=Comb, morph2=45, semi2=7, fine2=2, level2=40, sub=35, unison=2, detune=18, width=80, drift=60, voices=6, colmorph1=40, colmorph2=40, colfilter=40, cutoff=900, reso=18, drive=15, keytrack=30, vellevel=30, attack=1200, sustain=100, release=6000, lfo1_shape=Triangle, lfo1_rate=0, lfo1_mode=Retrig, lfo2_shape=Smooth Rnd, lfo2_rate=15.02, fx_reverb=45, fx_revsize=85, fx_revtone=40, lfo1>oscmix=60, lfo2>morph1+2=40, lfo1>cutoff=20
+PAD Glint Field | out=-4.7, morph1=15, level1=60, tab2=Glass, morph2=55, oct2=1, semi2=7, level2=40, unison=2, width=80, drift=55, voices=8, colmorph1=30, colmorph2=40, colfilter=20, filtmode=LP12, cutoff=5000, keytrack=30, vellevel=35, attack=1200, sustain=100, release=5000, lfo1_shape=Smooth Rnd, lfo1_rate=37.03, lfo1_mode=Retrig, lfo2_shape=Smooth Rnd, lfo2_rate=18.96, lfo2_mode=Retrig, fx_delay=40, fx_dlyfb=55, fx_dlytone=45, fx_reverb=60, fx_revsize=88, lfo1>oscmix=85, lfo2>pan=60, lfo2>morph2=55
+PAD Eight Bar Tide | out=-5.6, tab1=PWM, morph1=40, level1=65, tab2=Formant, morph2=35, level2=45, sub=20, unison=2, detune=30, width=85, drift=35, voices=8, colmorph1=40, colmorph2=40, colfilter=35, cutoff=1300, reso=22, keytrack=35, vellevel=35, attack=900, sustain=100, release=3500, lfo1_rate=5.556, lfo1_mode=Sync, lfo2_rate=0, lfo2_mode=Sync, fx_chorus=20, fx_delay=25, fx_dlytime=1/4D, fx_dlyfb=45, fx_reverb=45, fx_revsize=80, lfo1>cutoff=28, lfo2>morph1+2=35, lfo2>pan=20
+PAD Cold Breath | out=-2.7, tab1=Organ, morph1=15, level1=55, morph2=0, oct2=1, level2=20, noise=35, noisetone=40, unison=2, width=90, drift=70, voices=8, colmorph1=40, colmorph2=30, colfilter=40, cutoff=1100, reso=30, keytrack=60, vellevel=30, attack=1400, sustain=100, release=5000, lfo1_shape=Smooth Rnd, lfo1_rate=30.04, lfo1_mode=Retrig, lfo2_shape=Smooth Rnd, lfo2_rate=18.96, fx_reverb=65, fx_revsize=92, fx_revtone=45, lfo1>noise=30, lfo1>cutoff=25, lfo2>morph1=20
+PAD Bowed Bowls | out=-2.3, tab1=Metal, morph1=25, level1=50, tab2=Glass, morph2=35, fine2=6, level2=55, width=80, drift=80, voices=8, colmorph1=40, colmorph2=40, filtmode=LP12, cutoff=2800, keytrack=30, vellevel=35, attack=2000, sustain=100, release=7000, lfo1_shape=Triangle, lfo1_rate=7.652, lfo1_mode=Retrig, lfo2_shape=Smooth Rnd, lfo2_rate=22.01, lfo2_mode=Retrig, fx_reverb=60, fx_revsize=90, lfo1>oscmix=70, lfo2>morph1+2=30, lfo2>pan=45
+PAD Slow Dawn Free | out=-5.8, morph1=22, level1=70, tab2=Spectra, morph2=35, level2=35, sub=25, unison=3, width=85, drift=45, voices=8, colmorph1=30, colmorph2=40, colfilter=35, filtmode=LP12, cutoff=1400, reso=8, keytrack=40, vellevel=35, attack=120, sustain=100, release=2200, lfo1_shape=Triangle, lfo1_rate=0, lfo2_shape=Smooth Rnd, lfo2_rate=20.57, fx_chorus=25, fx_chorate=0.2, fx_reverb=55, fx_revsize=85, lfo1>morph1=22, lfo1>cutoff=35, lfo2>morph2=35
+PAD Sinking Light Free | out=-6.0, tab1=Glass, morph1=40, level1=55, tab2=Brass, morph2=38, level2=40, sub=30, unison=2, detune=30, width=90, drift=50, voices=8, colmorph2=40, colfilter=40, cutoff=1300, reso=12, vellevel=35, attack=80, sustain=100, release=2500, lfo1_shape=Triangle, lfo1_rate=0, lfo2_shape=Smooth Rnd, lfo2_rate=17.13, fx_reverb=60, fx_revsize=90, fx_revtone=40, lfo1>cutoff=-36, lfo1>morph1+2=-35, lfo2>pan=25
+PAD Deep Drone Free | out=-4.7, tab1=Hollow, morph1=35, oct1=-1, level1=75, tab2=Comb, morph2=45, semi2=7, fine2=2, level2=40, sub=35, unison=2, detune=18, width=80, drift=60, voices=6, colmorph1=40, colmorph2=40, colfilter=40, cutoff=900, reso=18, drive=15, keytrack=30, vellevel=30, attack=150, sustain=100, release=2500, lfo1_shape=Triangle, lfo1_rate=0, lfo2_shape=Smooth Rnd, lfo2_rate=15.02, fx_reverb=45, fx_revsize=85, fx_revtone=40, lfo1>oscmix=60, lfo2>morph1+2=40, lfo1>cutoff=20
+PAD Bowed Bowls Free | out=-4.8, tab1=Metal, morph1=25, level1=50, tab2=Glass, morph2=35, fine2=6, level2=55, width=80, drift=80, voices=8, colmorph1=40, colmorph2=40, filtmode=LP12, cutoff=2800, keytrack=30, vellevel=35, attack=250, sustain=100, release=3000, lfo1_shape=Triangle, lfo1_rate=7.652, lfo2_shape=Smooth Rnd, lfo2_rate=22.01, lfo2_mode=Retrig, fx_reverb=60, fx_revsize=90, lfo1>oscmix=70, lfo2>morph1+2=30, lfo2>pan=45
+PAD Folded Silk | out=-5.8, t1=fold 8 65, t2=pwm 40 50 0 0 8, u=2 26 90 30, f=lp12 2200 8 0 15 40, fe=1500 3000 50 1800, a=800 2000 90 2000, lfo1=tri 0.13hz, lfo1>morph1=35, cho=40, rev=42 80
+PAD Resonant Cave | out=-5.2, t1=reso 25 65, t2=hollow 50 50 -1, u=2 22 100 40, f=lp24 1600 25 10 0 30, a=1100 2000 90 2600, lfo1=smooth 0.3hz, lfo1>morph1=60, lfo2=sine 0.11hz, lfo2>cutoff=20, rev=55 90
+
+# ---- STRG
+STRG PWM Strings | out=-7.5, tab1=PWM, morph1=20, tab2=PWM, morph2=40, fine2=-9, level2=70, unison=2, width=80, drift=25, colfilter=25, cutoff=4500, reso=5, vellevel=40, attack=400, sustain=90, release=1200, lfo1_shape=Triangle, lfo1_rate=46.51, fx_chorus=45, fx_chotype=Ensemble, fx_reverb=35, lfo1>morph1+2=25
+STRG Kelp Brass | out=-4.9, tab1=Brass, morph1=15, tab2=Brass, morph2=25, fine2=8, level2=60, unison=2, detune=15, width=50, colmorph1=40, envmorph=70, cutoff=5000, velfilter=35, attack=40, decay=500, sustain=85, menv_a=120, menv_d=700, menv_s=50, fx_chorus=15, fx_reverb=25, velocity>morph1=25
+STRG Bowed Comb | out=-3.6, t1=comb 50 65, t2=basic 50 45 0 0 9, u=2 20 80 35, f=lp12 4000 5 0 0 50, a=220 1000 92 600, lfo1=sine 5hz f900, lfo1>pitch=0.08st, rev=34 72
+STRG Octave Machine | out=-3.3, t1=pwm 30 60, t2=pwm 60 50 1 0 7, u=3 28 100 25, f=hp 260 5 0 0 30, a=160 1000 95 800, cho=50 0.6 60 ensemble, rev=30 70
+STRG Synth Horns | out=-5.7, t1=brass 35 75, t2=basic 50 45 0 0 -8, u=2 18 70 15, f=lp24 1800 10 10 45 40, fe=40 500 50 250, a=18 800 88 240, velfilter=35, cho=25, rev=22
+STRG Low Bows | out=-3.0, t1=basic 40 70 -1, t2=formant 20 45 0 0 6, u=2 22 80 40, f=lp24 1500 6 10 0 40, a=260 1000 92 700, lfo1=sine 4.6hz f900, lfo1>pitch=0.06st, rev=34 74
+
+# ---- VOX
+VOX Siren Vowels | out=-5.3, tab1=Vowel, tab2=Vowel, morph2=25, fine2=-8, level2=40, unison=3, detune=18, width=70, voices=10, colfilter=0, filtmode=LP12, cutoff=8000, attack=250, release=900, lfo1_mode=Retrig, lfo1_fade=600, lfo2_rate=34.54, fx_chorus=30, fx_chotype=Ensemble, fx_reverb=35, lfo1xmw>pitch=20, lfo2>morph1+2=45
+VOX Abyssal Choir | out=-9.3, tab1=Vowel, morph1=10, level1=70, tab2=Vowel, morph2=60, fine2=-9, level2=60, unison=3, detune=22, width=90, drift=30, voices=10, colmorph1=60, colmorph2=30, colfilter=20, filtmode=LP12, cutoff=5000, vellevel=30, attack=1500, sustain=90, release=3000, lfo1_shape=Smooth Rnd, lfo1_rate=17.13, lfo2_shape=Smooth Rnd, lfo2_rate=23.31, fx_chorus=45, fx_chotype=Ensemble, fx_reverb=55, fx_revsize=80, lfo1>morph1=40, lfo2>morph2=40
+VOX Endless Choir | out=-9.9, tab1=Vowel, morph1=45, level1=60, tab2=Vowel, morph2=60, fine2=9, level2=55, noise=5, noisetone=45, unison=3, detune=38, width=95, drift=65, voices=8, colmorph1=40, colmorph2=-40, filtmode=LP12, cutoff=2600, reso=8, keytrack=30, vellevel=30, attack=1600, sustain=100, release=5000, lfo1_shape=Smooth Rnd, lfo1_rate=23.31, lfo1_mode=Retrig, lfo2_shape=Smooth Rnd, lfo2_rate=17.13, fx_chorus=40, fx_chotype=Ensemble, fx_reverb=65, fx_revsize=90, fx_revtone=45, lfo1>morph1=45, lfo2>morph2=40, lfo2>cutoff=15
+VOX Talking Chords | out=-7.3, t1=vowel 30 80, u=2 16 70, f=lp12 7000 5 10 0, a=10 800 95 250, lfo1=tri 1/2, lfo1>morph1=85, cho=30, rev=18
+VOX Formant Robot | out=-4.1, t1=formant 50 85, pm=mono 0 1, phase=reset, f=lp12 6000 10 35 0, a=2 600 95 100, lfo1=sh 1/8, lfo1>morph1=90, dly=16 1/8d 30
+VOX Breathy Ooh | out=-4.8, t1=vowel 5 80, noise=12, noisetone=40, u=2 14 80 40, f=lp12 2600 10 0 0 50, a=160 900 90 700, lfo1=sine 4.8hz f700, lfo1>pitch=0.1st, rev=42 80
+
+# ---- SEQ
+SEQ Bioluminescence | out=-8.6, tab1=Glass, morph1=40, tab2=Metal, morph2=30, oct2=1, level2=45, voices=10, colfilter=0, vellevel=40, attack=300, sustain=90, release=3000, lfo1_shape=S&H, lfo1_rate=77.78, lfo1_mode=Sync, lfo2_shape=Smooth Rnd, lfo2_rate=22.01, fx_delay=50, fx_dlyfb=55, fx_reverb=60, fx_revsize=85, lfo1>morph2=50, lfo2>pan=40
+SEQ Ink Storm | out=-4.5, tab1=Digital, noise=25, noisetone=50, voices=10, colmorph1=40, filtmode=LP12, cutoff=3000, reso=40, attack=10, sustain=100, release=400, lfo1_shape=S&H, lfo1_rate=77.78, lfo1_mode=Sync, lfo2_shape=Saw Down, lfo2_rate=61.11, lfo2_mode=Sync, fx_delay=37.5, fx_dlytime=1/8, fx_reverb=20, lfo1>morph1=60, lfo2>cutoff=30
+SEQ Table Steps | out=-4.9, t1=digital 50 80, f=lp12 6000 15 10 0, a=2 800 95 160, lfo1=sh 1/16, lfo1>morph1=100, lfo2=tri 2bars, lfo2>pan=45, dly=26 1/8d 42, rev=14
+SEQ Gated Brass | out=-8.2, t1=brass 60 70, t2=basic 50 50 0 0 8, u=2 26 90, f=lp24 3500 10 10 0, a=2 800 100 160, lfo1=down 1/16, lfo1>level=100, lfo2=tri 4bars, lfo2>cutoff=35, dly=18 1/8d 35, rev=18
+SEQ Ramp Morph | out=-7.8, t1=sync 20 80, f=lp12 7000 10 10 0, a=2 800 95 160, lfo1=up 1/4, lfo1>morph1=80, lfo2=down 1/8, lfo2>level=60, dly=24 1/8d 40
+SEQ Glass Random | out=2.4, t1=glass 30 80, t2=metal 50 35 1, phase=reset, a=1 260 0 220, random>morph1+2=70, random>pan=60, lfo1=sh 1/8, lfo1>cutoff=30, dly=40 1/16d 52, rev=28
+SEQ Warp Pump | out=-8.8, t1=basic 50 75, t2=basic 50 55 0 0 11, w1=bend 20, u=2 28 90, f=lp24 5000 8 10 0, a=10 800 100 300, lfo1=down 1/4, lfo1>level=-90, lfo1>warp1=60, rev=26
+
+# ---- DRUM
+DRUM Warp Kick | out=6.0, t1=basic 0 95 -2, phase=reset, pm=mono 0 1, f=lp12 9000 0 30 0, a=1 340 0 80, menv=1 50 0 40, modenv>pitch=12st, modenv>pitch=12st, vellevel=40
+DRUM Static Snare | out=4.2, t1=metal 30 50, noise=80, noisetone=75, phase=reset, pm=mono 0 1, a=1 180 0 110, f=hp 180 5 15 0, menv=1 45 0 40, modenv>pitch=10st
+DRUM Digital Tick | out=6.0, t1=digital 90 60 2, noise=40, noisetone=95, phase=reset, pm=mono 0 1, a=1 60 0 50, f=hp 1800 10 20 0
+
+# ---- FX
+FX Deep Signal | out=-4.0, t1=fm 60 70 -1, t2=metal 70 45, u=2 30 100 60, f=bp 900 35 20 0 20, a=600 2000 90 2500, lfo1=smooth 0.4hz, lfo1>morph1+2=80, lfo2=sh 1/4, lfo2>cutoff=30, dly=35 1/8d 58, rev=55 90
+FX Falling Glass | out=-2.9, t1=glass 80 75, t2=metal 60 45 1, a=1 2400 0 2000, menv=1 2000 0 800, modenv>pitch=12st, dly=42 1/8d 60, rev=55 90
+FX Warp Riser | out=-1.1, t1=sync 10 65, noise=25, u=3 40 100 20, f=lp24 500 25 10 0, a=300 1000 100 800, menv=6000 1000 100 800, modenv>cutoff=70, modenv>pitch=12st, modenv>morph1=80, rev=40 82

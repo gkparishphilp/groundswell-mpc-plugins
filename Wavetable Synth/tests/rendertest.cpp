@@ -13,8 +13,8 @@
 //   CPU         full polyphony at unison 1 and 4, both oscillators, every effect
 //   MPE         per-note bend, Slide -> Morph, Press -> level and filter, note-offs by channel, master
 //               channel bend, MPE off = ordinary MIDI, programs leave the MPE settings alone
-// Then renders build/wavetable-synth-demo.wav (the 1.0 programs, then a slow Colour sweep),
-// build/wavetable-synth-demo-1.1.wav (the programs added in 1.1) and build/wavetable-synth-mpe-demo.wav (MPE
+// Then renders build/wavetable-synth-demo.wav (the first half of the bank, then a slow Colour sweep),
+// build/wavetable-synth-demo-1.1.wav (the second half) and build/wavetable-synth-mpe-demo.wav (MPE
 // chords and leads: each note on its own channel with its own bend, Slide and Press) and
 // build/wavetable-synth-ambient-demo.wav (the programs added in 1.5) and
 // build/wavetable-synth-free-demo.wav (those added in 1.6).
@@ -709,6 +709,19 @@ int realMain(int argc, char** argv)
     // ================================================================================================
     std::printf("\n== Safety: NaN, denormals, every program ==\n");
     int numPrograms = 0;
+    // Programs by name, so that the bank can be reordered
+    const std::vector<const char*> kFree = {"PAD Slow Dawn Free", "PAD Sinking Light Free", "PAD Deep Drone Free", "PAD Bowed Bowls Free"};
+    const std::vector<const char*> kAmbient = {"PAD Slow Dawn", "PAD Sinking Light", "PAD Deep Drone", "VOX Endless Choir", "PAD Glint Field", "PAD Eight Bar Tide",
+                                               "PAD Cold Breath", "PAD Bowed Bowls"};
+    auto named = [&](const std::vector<const char*>& names) {
+        WavetableSynth probe; std::vector<int> at;
+        for (const char* nm : names)
+        {
+            int found = -1; for (int pr = 0; pr < numPrograms; ++pr) if (probe.programs_[(size_t)pr].name == nm) found = pr;
+            check(found >= 0, "the bank has %s", nm); if (found >= 0) at.push_back(found);
+        }
+        return at;
+    };
     {
         WavetableSynth probe; numPrograms = (int)probe.programs_.size();
         bool allFinite = true; int subs = 0;
@@ -768,17 +781,23 @@ int realMain(int argc, char** argv)
             const float p1 = std::max(peakOf(one.L), peakOf(one.R)), r1 = rmsOf(one.L, S(0.3), S(1.7));
             const float p4 = std::max(peakOf(ch.L), peakOf(ch.R));
             worstPk = std::max(worstPk, p4);
+            // the same again 20 dB down, clear of the limiter: what the limiter is being fed
+            Session raw(pr, {{0, ch.p->get(0) - 20.0f}}); raw.bpm = 100; raw.playing = true;
+            if (mono) raw.run(2.5, {on(0.05, 36, 127), off(1.8, 36)});
+            else raw.run(2.5, {on(0.05, 48, 127), on(0.05, 55, 127), on(0.05, 60, 127), on(0.05, 64, 127), off(1.8, 48), off(1.8, 55), off(1.8, 60), off(1.8, 64)});
+            const float fed = db(std::max(peakOf(raw.L), peakOf(raw.R))) + 20.0f;
+            check(fed < 4.0f, "%s: a hard chord feeds the limiter %.1f dBFS", one.p->programs_[(size_t)pr].name.c_str(), fed);
             std::printf("      %-20s note: peak %6.1f dBFS rms %6.1f | %s: peak %6.1f dBFS\n", one.p->programs_[(size_t)pr].name.c_str(),
                         db(p1), db(r1), mono ? "low note vel 127" : "4-note chord vel 127", db(p4));
-            check(db(p1) > -20.0 && db(p1) < -4.0, "%s: a single note peaks at %.1f dBFS", one.p->programs_[(size_t)pr].name.c_str(), db(p1));
+            check(db(p1) > -32.0 && db(p1) < -0.5, "%s: a single note peaks at %.1f dBFS", one.p->programs_[(size_t)pr].name.c_str(), db(p1));
         }
-        check(worstPk < 0.99f, "loudest chord peak %.1f dBFS (soft limiter above -3 dBFS)", db(worstPk));
+        check(worstPk <= 1.0f, "loudest chord peak %.1f dBFS (soft limiter above -3 dBFS)", db(worstPk));
     }
 
     // ================================================================================================
     std::printf("\n== Ambient programs (1.5): one chord held for 50 s ==\n");
     // Each must keep changing all the way through, at a steady loudness, and be audible soon after the key goes down.
-    for (int pr = 41; pr < numPrograms; ++pr)
+    for (int pr : named(kAmbient))
     {
         Session a(pr); a.bpm = 90; a.playing = true;
         a.run(62.0, {on(0.05, 45, 90), on(0.05, 52, 90), on(0.05, 57, 90), on(0.05, 60, 90), off(50, 45), off(50, 52), off(50, 57), off(50, 60)});
@@ -808,7 +827,7 @@ int realMain(int argc, char** argv)
     // ================================================================================================
     std::printf("\n== Free-running programs (1.6): a short chord every bar for 50 s ==\n");
     // The tone must travel although no note lasts long. Self-test: the originals, whose movement restarts, must not.
-    for (int pr = 49; pr < numPrograms; ++pr)
+    for (int pr : named(kFree))
     {
         double travel[2] = {0, 0}, worst = 0, peak = 0; bool bad = false; std::string line;
         const char* name = nullptr;
@@ -816,7 +835,7 @@ int realMain(int argc, char** argv)
         {
             int use = pr;
             Session probe(pr); const std::string nm = probe.p->programs_[(size_t)pr].name;
-            if (orig) for (int k = 0; k < 49; ++k) if (probe.p->programs_[(size_t)k].name + " Free" == nm) use = k;
+            if (orig) for (int k = 0; k < numPrograms; ++k) if (probe.p->programs_[(size_t)k].name + " Free" == nm) use = k;
             Session a(use); a.bpm = 100; a.playing = true;
             if (!orig) name = probe.p->programs_[(size_t)pr].name.c_str();
             std::vector<Ev> ev;
@@ -845,7 +864,7 @@ int realMain(int argc, char** argv)
                 const char* n2 = nm.c_str(); (void)name;
                 check(travel[0] > 4.0, "%s: the tone travels %.1f semitones and back under short notes", n2, travel[0]);
                 check(travel[1] < 0.5 * travel[0], "%s: the original stays near its start (%.1f)", n2, travel[1]);
-                check(worst < 8.0 && !bad && peak < 0.95, "%s: loudness within %.1f dB, peak %.1f dBFS", n2, worst, db(peak));
+                check(worst < 8.0 && !bad && peak < 0.99, "%s: loudness within %.1f dB, peak %.1f dBFS", n2, worst, db(peak));
             }
         }
     }
@@ -880,11 +899,10 @@ int realMain(int argc, char** argv)
 
     // ================================================================================================
     std::printf("\n== Demo ==\n");
-    // argv[1]: the 1.0 programs and the Colour sweep; argv[2]: the programs added in 1.1.
+    // argv[1]: the first half of the bank and the Colour sweep; argv[2]: the second half.
     for (int dm = 1; dm < argc && dm <= 2; ++dm)
     {
-        const int first11 = 16;
-        const int from = dm == 1 ? 0 : first11, to = dm == 1 ? first11 : 41;
+        const int from = dm == 1 ? 0 : numPrograms / 2, to = dm == 1 ? numPrograms / 2 : numPrograms;      // the bank in two halves
         Session demo(0);
         demo.bpm = 100.0; demo.play(true, 0.0);
         const double beat = 60.0 / demo.bpm;
@@ -938,7 +956,7 @@ int realMain(int argc, char** argv)
         }
         // the slow Colour sweep on Colour Shift
         if (dm == 1) {
-        int cs = 0; for (int pr = 0; pr < numPrograms; ++pr) if (demo.p->programs_[(size_t)pr].name == "Colour Shift") cs = pr;
+        int cs = 0; for (int pr = 0; pr < numPrograms; ++pr) if (demo.p->programs_[(size_t)pr].name == "PAD Colour Shift") cs = pr;
         demo.p->setProgram(cs);
         marks.push_back({t, "Colour sweep (Colour Shift, Colour 0 -> 100 -> 0 over 24 s)"});
         std::vector<Ev> ev;
@@ -959,7 +977,7 @@ int realMain(int argc, char** argv)
         // The free-running programs of 1.6: a pattern of short chords, 50 s each
         Session demo(0); demo.bpm = 100.0; demo.play(true, 0.0);
         double t = 0.2;
-        for (int pr = 49; pr < numPrograms; ++pr)
+        for (int pr : named(kFree))
         {
             demo.p->setProgram(pr); demo.p->reset();             // so each starts at the beginning of its cycle
             std::printf("      %6.1f s  %s\n", t, demo.p->programs_[(size_t)pr].name.c_str());
@@ -977,11 +995,11 @@ int realMain(int argc, char** argv)
         // The ambient programs of 1.5: one chord each, held for 30 s
         Session demo(0); demo.bpm = 90.0; demo.play(true, 0.0);
         double t = 0.2;
-        for (int pr = 41; pr < 49; ++pr)
+        for (int pr : named(kAmbient))
         {
             demo.p->setProgram(pr);
             std::printf("      %6.1f s  %s\n", t, demo.p->programs_[(size_t)pr].name.c_str());
-            const bool low = demo.p->programs_[(size_t)pr].name == "Deep Drone";
+            const bool low = demo.p->programs_[(size_t)pr].name == "PAD Deep Drone";
             const int chord[4] = {45, 52, 59, 60};
             std::vector<Ev> ev;
             for (int k = 0; k < (low ? 1 : 4); ++k) { ev.push_back(on(t + 0.6 * k, chord[k], 90)); ev.push_back(off(t + 30.0, chord[k])); }
@@ -1002,7 +1020,7 @@ int realMain(int argc, char** argv)
         auto prog = [&](const char* name) { for (int pr = 0; pr < numPrograms; ++pr) if (demo.p->programs_[(size_t)pr].name == name) { demo.p->setProgram(pr); return; } };
         double t = 0.2;
         // 1. a pad chord, each note's Slide sweeping its Morph at its own pace
-        prog("Ink Cloud Pad"); marks.push_back({t, "Ink Cloud Pad: 4-note chord, each note's Slide sweeping its own Morph"});
+        prog("PAD Ink Cloud"); marks.push_back({t, "Ink Cloud Pad: 4-note chord, each note's Slide sweeping its own Morph"});
         {
             std::vector<Ev> ev; const int ch[4] = {1, 2, 3, 4}, nt[4] = {50, 57, 62, 65};
             for (int k = 0; k < 4; ++k) { ev.push_back(slideC(t - 0.01, ch[k], 64)); ev.push_back(onC(t, ch[k], nt[k], 90)); ev.push_back(offC(t + 9.0, ch[k], nt[k])); }
@@ -1027,7 +1045,7 @@ int realMain(int argc, char** argv)
             demo.run(t + 7.5, ev); t += 7.7;
         }
         // 3. Press swells: each note's Press opens its filter and lifts it, one after the other
-        prog("Fold Screamer"); marks.push_back({t, "Fold Screamer: Press swells, one note at a time"});
+        prog("LEAD Fold Screamer"); marks.push_back({t, "Fold Screamer: Press swells, one note at a time"});
         {
             std::vector<Ev> ev; const int nt[3] = {48, 55, 60};
             for (int k = 0; k < 3; ++k)

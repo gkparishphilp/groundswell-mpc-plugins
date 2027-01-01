@@ -213,6 +213,24 @@ struct Voice
     float mpeBend = 0.0f, press = 0.0f, slide = 0.0f;
 };
 
+// Takes out a constant offset (8 Hz high-pass): a warped table is no longer centred.
+struct OffsetBlocker
+{
+    float k = 0.9989f, xL = 0, xR = 0, yL = 0, yR = 0;
+    void prepare(float sr) { k = std::exp(-6.2831853f * 8.0f / sr); reset(); }
+    void reset() { xL = xR = yL = yR = 0.0f; }
+    void process(float* l, float* r, int n)
+    {
+        for (int i = 0; i < n; ++i)
+        {
+            yL = l[i] - xL + k * yL; xL = l[i]; l[i] = yL;
+            yR = r[i] - xR + k * yR; xR = r[i]; r[i] = yR;
+        }
+        if (std::fabs(yL) < 1.0e-12f) yL = 0.0f;
+        if (std::fabs(yR) < 1.0e-12f) yR = 0.0f;
+    }
+};
+
 class WavetableSynth : public mpc::Plugin
 {
 public:
@@ -239,7 +257,7 @@ public:
         i.name = "Wavetable Synth";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'q', 'J', '3');   // == "uid" in plugin.json. Never change.
-        i.version = 1610;
+        i.version = 1700;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -348,6 +366,7 @@ public:
     {
         sr_ = (float)sampleRate;
         mods_.prepare(sampleRate, kCtrl);
+        offset_.prepare(sr_);
         mipLimit_ = mpc::dsp::clamp((sr_ - 19000.0f) / sr_, 0.45f, 0.85f);
         mpeBendC_ = 1.0f - std::exp(-(float)kCtrl / (0.004f * sr_));     // per-note bend: ~4 ms
         mpeExprC_ = 1.0f - std::exp(-(float)kCtrl / (0.010f * sr_));     // Press / Slide: ~10 ms
@@ -363,6 +382,7 @@ public:
         ctrlLeft_ = 0; orderCounter_ = 0;
         rng_.s = 0x9E3779B9u;
         mods_.reset();
+        offset_.reset();
         readSettings();
         snapGlobals();
         outGain_ = targetOut_;
@@ -440,6 +460,8 @@ public:
             mods_.effects(L + pos, rTmp + pos, len);
             pos += len; ctrlLeft_ -= len;
         }
+
+        offset_.process(L, rTmp, n);
 
         // output gain + soft limiter
         const float g0 = outGain_, dg = (targetOut_ - outGain_) / (float)n;
@@ -1043,6 +1065,7 @@ private:
     mpc::ModFx mods_;                     // LFOs, mod envelope, matrix, chorus, delay, reverb
     Rng rng_;
     float outGain_ = 1.0f, targetOut_ = 1.0f;
+    OffsetBlocker offset_;
     float monoScratch_[4096];
     // MPE
     mpc::dsp::MpeInput mpeIn_;
@@ -1050,7 +1073,11 @@ private:
     float mpeBendC_ = 0.5f, mpeExprC_ = 0.5f;
 };
 
-#include "Programs.h"
+// The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+inline void WavetableSynth::addPrograms()
+{
+#include "Bank.inc"
+}
 
 } // namespace wtsynth
 
