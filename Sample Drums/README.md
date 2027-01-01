@@ -4,6 +4,12 @@ A 16-pad sample player for Akai MPC standalone hardware and the MPC desktop soft
 Instrument, 0 in / 2 out, MIDI in. The sample member of the Groundswell drum family (Analog Drums, Digital
 Drums, FM Drums, Sample Drums).
 
+## New in 1.3
+
+**29 kits instead of 5**, grouped by kind and set to about the same loudness. The 5 old ones sound as they did apart from
+their level, with a group in front of the name. They have moved, so a project that picked one by number now finds another kit
+there. The parameters are unchanged.
+
 ## Two ways to get sounds in
 
 **From the host (grovr).** A host that runs the plugin as WebAssembly hands each pad its audio through
@@ -39,6 +45,26 @@ Groundswell - VST - Sample Drums/Content/Kits/
 **Starter kits**, rendered from our own drum plugins by `tools/make_kits.py` (nothing borrowed, 2.5 MB):
 1 Analog 808 and 2 Analog 909 (Analog Drums, all 16 voices), 3 Digital (Digital Drums), 4 FM (FM Drums, with some of its Metal and Wood sounds),
 5 Break (one bar of Analog Drums at 96 BPM, for slicing). Kits 6-16 are empty, for yours.
+
+## Programs
+
+29 kits, in groups. Each name starts with its group, so the flat list on the MPC stays in order.
+
+| Group | Kits |
+|---|---|
+| KIT: The starter kits as they are | Analog 808, Analog 909, Digital, FM |
+| TIGHT: Cut short | Gated 808, Clipped 909, Short Digital, Dry FM |
+| TUNED: Moved up or down | Low 808, High 909, Half-Speed 909, Small Digital, Deep FM |
+| DIRT: Driven and broken | Driven 808, Smashed 909, Burnt Digital, FM Scrapyard |
+| WIDE: Spread across the stereo picture | 808 Room, 909 Stage, FM Orbit |
+| ODD: Strange | Reverse 808, Reverse FM, Giant Digital, Toy 909 |
+| LOOP: The sliced break | Break Slices, Break Slow Dirt, Break Chopped, Break Reversed, Break Eighths |
+
+Each is a starter kit and what is done to it. In a host that hands over its own sounds (grovr) the kit number is ignored and
+the treatment (tuning, length, drive, panning, reverse) works on those sounds.
+
+`bank.txt` holds them as text. After changing it: `python3 tools/bank.py build "plugins/Sample Drums"`, then `tools/build.py`. They
+were written and levelled by measurement, so some will want adjusting by ear.
 
 ## Controls
 

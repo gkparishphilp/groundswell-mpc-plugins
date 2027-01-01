@@ -1,0 +1,50 @@
+# Sample Drums' programs: a starter kit and what is done to it. tools/bank.py turns this into src/Bank.inc; docs/bank.md
+# explains the format. In a host that hands over its own sounds (grovr) the kit number is ignored and the treatment stays.
+# Pads: 1 kick, 2 snare, 3 clap, 4 rim, 5 closed hat, 6 open hat, 7 crash, 8 bell, 9-11 toms, 12-14 percussion, 15 shaker, 16 kick 2
+tags KIT TIGHT TUNED DIRT WIDE ODD = KIT
+tags LOOP = LOOP
+same hats = p5_choke p6_choke
+same len = p1_length p2_length p3_length p4_length p5_length p6_length p7_length p8_length p9_length p10_length p11_length p12_length p13_length p14_length p15_length p16_length
+same toms = p9_tune p10_tune p11_tune
+same perc = p12_tune p13_tune p14_tune
+same tops = p5_tune p6_tune p7_tune p15_tune
+same kicks = p1_tune p16_tune
+same backbeat = p2_tune p3_tune p4_tune
+def drums.level = p1_level p2_level p3_level p4_level p5_level p6_level p7_level p8_level p9_level p10_level p11_level p12_level p13_level p14_level p15_level p16_level
+def pans = p1_pan p2_pan p3_pan p4_pan p5_pan p6_pan p7_pan p8_pan p9_pan p10_pan p11_pan p12_pan p13_pan p14_pan p15_pan p16_pan
+
+KIT Analog 808 | master=-1.5, kit=1, hats=1
+KIT Analog 909 | master=-3.7, kit=2, hats=1
+KIT Digital | master=-8.6, kit=3, hats=1
+KIT FM | master=-5.6, kit=4, hats=1
+
+TIGHT Gated 808 | master=-1.5, kit=1, hats=1, len=22, p1_length=30, p16_length=34, p5_length=45
+TIGHT Clipped 909 | master=-4.4, kit=2, hats=1, len=30, p1_length=42, p6_length=24, p7_length=20, drive=12
+TIGHT Short Digital | master=-7.7, kit=3, hats=1, len=32, p1_length=45, p7_length=18, accent=75
+TIGHT Dry FM | master=-5.1, kit=4, hats=1, len=26, p1_length=40, p7_length=16, p8_length=18
+
+TUNED Low 808 | master=-1.5, kit=1, hats=1, kicks=-4, backbeat=-4, toms=-5, perc=-5, tops=-3, p16_tune=-5
+TUNED High 909 | master=-3.4, kit=2, hats=1, kicks=3, backbeat=4, toms=5, perc=5, tops=3
+TUNED Half-Speed 909 | master=-6.2, kit=2, hats=1, kit_tune=-7, drive=18
+TUNED Small Digital | master=-7.5, kit=3, hats=1, kit_tune=6, p1_tune=-3, p16_tune=-3
+TUNED Deep FM | master=-6.1, kit=4, hats=1, kit_tune=-8, p5_tune=5, p6_tune=5, p15_tune=6
+
+DIRT Driven 808 | master=-7.9, kit=1, hats=1, drive=58, drums.level=84 76 70 70 60 56 52 62
+DIRT Smashed 909 | master=-10.0, kit=2, hats=1, drive=85, drums.level=88 74 66 66 52 48 44 58, len=70
+DIRT Burnt Digital | master=-13.0, kit=3, hats=1, drive=70, kit_tune=-3, drums.level=86 74 66 66 54 50 46 58
+DIRT FM Scrapyard | master=-12.0, kit=4, hats=1, drive=76, kit_tune=-5, drums.level=86 74 66 66 54 50 50 56
+
+WIDE 808 Room | master=-2.6, kit=1, hats=1, pans=0 6 -14 30 34 42 -46 48 -50 0 50 -36 -58 58 62 0
+WIDE 909 Stage | master=-4.4, kit=2, hats=1, pans=0 -5 16 -32 -36 -42 50 -50 55 5 -52 40 62 -62 -66 0, p7_level=88
+WIDE FM Orbit | master=-6.4, kit=4, hats=1, pans=0 10 -24 60 -64 70 -76 50 -58 20 64 -82 86 -48 90 0
+
+ODD Reverse 808 | master=2.5, kit=1, hats=1, reverse=on, len=45
+ODD Reverse FM | master=-2.4, kit=4, hats=1, reverse=on, kit_tune=-5, len=40
+ODD Giant Digital | master=-10.8, kit=3, hats=1, kit_tune=-15, drive=10
+ODD Toy 909 | master=-2.7, kit=2, hats=1, kit_tune=14, len=75
+
+LOOP Break Slices | master=1.0, kit=5
+LOOP Break Slow Dirt | master=-4.2, kit=5, kit_tune=-5, drive=42
+LOOP Break Chopped | master=1.1, kit=5, len=42, kit_tune=2
+LOOP Break Reversed | master=1.4, kit=5, reverse=on
+LOOP Break Eighths | master=-4.7, kit=5, slices=8, drive=14

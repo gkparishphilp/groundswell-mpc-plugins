@@ -9,7 +9,7 @@ Then, from the SDK root:
 Writes Content/Kits/01 Analog 808 ... 05 Break. One-shots are mono, trimmed and peak-normalised to
 -3 dBFS; the break is one stereo bar at 96 BPM (16 sixteenths, so 16 slices land on the steps).
 """
-import array, os, shutil, subprocess, sys, tempfile, wave
+import array, json, os, shutil, subprocess, sys, tempfile, wave
 
 SDK = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 OUT = os.path.join(SDK, "plugins", "Sample Drums", "Content", "Kits")
@@ -21,10 +21,21 @@ LIB = {
     "fm": os.path.join(SDK, "plugins", "FM Drums", "build", "native", "fm-drums" + EXT),
 }
 TMP = tempfile.mkdtemp()
+# The programs used below, by number here and by name in the plugins, whose banks can be reordered
+PROGRAMS = {"analog": {0: "808 Classic", 1: "909 Classic", 4: "Hybrid"}, "digital": {0: "Init Kit", 1: "Techno", 2: "Electro Zap"},
+            "fm": {0: "Init Kit", 2: "Metal", 3: "Wood"}}
+_names = {}
+
+def program_index(lib, number):
+    if lib not in _names:
+        t = subprocess.run([HOST, LIB[lib], "describe"], check=True, capture_output=True, text=True).stdout
+        _names[lib] = [p["name"] for p in json.loads(t[t.index("{"):])["programs"]]
+    want = PROGRAMS[lib][number]
+    return next(i for i, n in enumerate(_names[lib]) if n == want or n.split(" ", 1)[-1] == want)
 
 def render(lib, program, notes, seconds):
     path = os.path.join(TMP, "r.wav")
-    subprocess.run([HOST, LIB[lib], "render", "--program", str(program), "--notes", notes,
+    subprocess.run([HOST, LIB[lib], "render", "--program", str(program_index(lib, program)), "--notes", notes,
                     "--seconds", str(seconds), "--out", path], check=True, capture_output=True)
     w = wave.open(path)
     assert w.getsampwidth() == 2 and w.getnchannels() == 2

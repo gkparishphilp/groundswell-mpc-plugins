@@ -426,7 +426,7 @@ private:
         info.name         = "Sample Drums";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1200;
+        info.version      = 1300;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -539,21 +539,10 @@ private:
             if (v.busy()) v.render(L, R, to - from);
     }
 
+    // Written in bank.txt; tools/bank.py makes Bank.inc from it.
     void addPrograms()
     {
-        std::vector<float> base((size_t)numParams());
-        for (int i = 0; i < numParams(); ++i) base[(size_t)i] = param(i).def;
-        // One program per starter kit; the closed and open hat choke each other on the four drum kits.
-        struct P { const char* name; int kit; int closed, open; };
-        const P progs[] = {{"Analog 808", 1, 4, 5}, {"Analog 909", 2, 4, 5}, {"Digital", 3, 4, 5},
-                           {"FM", 4, 4, 5}, {"Break Slices", 5, -1, -1}};
-        for (const P& p : progs)
-        {
-            std::vector<float> x = base;
-            x[kKit] = (float)p.kit;
-            if (p.closed >= 0) { x[(size_t)pp(p.closed, pChoke)] = 1; x[(size_t)pp(p.open, pChoke)] = 1; }
-            addProgram(p.name, x);
-        }
+#include "Bank.inc"
     }
 
     float sr_ = 44100.0f;
