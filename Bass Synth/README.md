@@ -6,6 +6,11 @@ It plays one note at a time on two layers. The **top** squelches: a saw or pulse
 effects. The **sub** is a plain, solid wave with its own envelope. It never goes through the filter, the drive or the
 effects, and it is always mono, so the low end holds still however wild the top gets.
 
+## New in 1.3.1
+
+- **No more clicks when a note ends.** With a short release, Silver Box above all, the low-cut behind the filter was stopped
+  while it still held something. It now runs on until it is silent.
+
 ## New in 1.3
 
 **100 programs instead of 30**, grouped by kind and all set to about the same loudness. The 30 old ones are all still here, with a category in front of the name. The

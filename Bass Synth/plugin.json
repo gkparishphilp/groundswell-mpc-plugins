@@ -1,7 +1,7 @@
 {
   "name": "Bass Synth",
   "manufacturer": "Groundswell",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "sdk-version": "1.2",
   "format": "vst2",
   "kind": "instrument",

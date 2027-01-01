@@ -229,7 +229,7 @@ private:
         info.name         = "Bass Synth";
         info.vendor       = "Groundswell";                      // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC('G', 'Y', 'a', 'S');     // must match plugin.json "uid"
-        info.version      = 1300;
+        info.version      = 1310;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -430,7 +430,10 @@ private:
     {
         float x = oscillator(0);
         if (fat_ > 0.001f) x = (x + fat_ * (oscillator(1) + oscillator(2))) * (1.0f / (1.0f + 0.9f * fat_));
-        x = dirt_.process(filter_.process(0.5f * x) * gain);
+        return tail(dirt_.process(filter_.process(0.5f * x) * gain));
+    }
+    float tail(float x)                             // what follows the envelope: Tone and the low-cut
+    {
         tone_ += toneC_ * (x - tone_);
         const float high = hpA_ * (tone_ - (hpG_ + kSqrt2) * hp1_ - hp2_);      // Split: a 12 dB high-pass; also removes the drive's DC
         const float band = hpG_ * high + hp1_, low = hpG_ * band + hp2_;
@@ -461,12 +464,17 @@ private:
             const int len = std::min(to - from, tickLeft_);
             tickLeft_ -= len;
             float L[kTick], R[kTick], S[kTick];
-            const bool topOn = amp_.stage != Env::Idle || topG_.v > 1.0e-5f, subOn = sub_.stage != Env::Idle || subG_.v > 1.0e-5f;
+            // The low-cut and Tone still hold something when the envelope reaches zero: they run on until that has died
+            // away. Stopping them at once is a click after every short release.
+            const bool topOn = amp_.stage != Env::Idle || topG_.v > 1.0e-5f;
+            const bool tailOn = !topOn && std::fabs(hp1_) + std::fabs(hp2_) + std::fabs(tone_) > 1.0e-5f;
+            const bool subOn = sub_.stage != Env::Idle || subG_.v > 1.0e-5f;
             for (int i = 0; i < len; ++i)
             {
                 const float g = topG_.next(), sg = subG_.next();
                 float y = 0.0f; const float tl = topOut_.next();
                 if (topOn) { const float a = topSample(g), b = topSample(g); y = half_.process(a, b) * tl * kTopGain; }
+                else if (tailOn) { const float a = tail(0.0f), b = tail(0.0f); y = half_.process(a, b) * tl * kTopGain; }
                 L[i] = R[i] = y;
                 S[i] = subOn ? subSample() * sg : 0.0f;
             }
