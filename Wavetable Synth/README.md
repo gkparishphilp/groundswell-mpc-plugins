@@ -10,6 +10,10 @@ song), a small mod matrix and **Drift** keep it moving. One **Colour** knob move
 together, so a single Q-Link sweeps the whole sound. It is meant to be an everyday synth: leads,
 pads, plucks, basses, keys and evolving textures.
 
+## New in 1.7.1
+
+- **Warp glides** between control steps, so a fast envelope or a square LFO on Warp no longer clicks (FM Thump).
+
 ## New in 1.7
 
 **101 programs instead of 53**, grouped by kind and all set to about the same loudness. The 53 old ones are all still here, with a category in front of the name. The

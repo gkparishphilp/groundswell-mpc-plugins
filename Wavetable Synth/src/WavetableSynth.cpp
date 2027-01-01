@@ -129,6 +129,29 @@ struct WarpK
     float d = 0.0f;                       // fm depth (cycles)
     float factor = 1.0f;                  // highest local speed-up (for choosing the mip level)
     bool active = false;
+    float amount = 0.0f;
+    float da = 0.0f, dk = 0.0f, dw = 0.0f, dd = 0.0f;              // steps per sample of a, k, win and d
+
+    // Sets the warp and moves there in a line over the next n samples: a fast envelope or a square LFO on Warp would
+    // otherwise make the wave jump. `jump`: a new note starts there.
+    void glide(int m, float w, int n, bool jump)
+    {
+        const float a0 = a, k0 = k, w0 = win, d0 = d, oldFactor = factor;
+        const bool same = m == mode && !jump;
+        if (m != mode) { a = d = win = 0.0f; k = 1.0f; }
+        w = mpc::dsp::clamp(w, 0.0f, 1.0f);
+        // Squash has corners that can't be moved sample by sample: it gets there in a few short steps.
+        amount = same && m == kWSquash && std::fabs(w - amount) > 1.0e-4f ? amount + 0.35f * (w - amount) : w;
+        set(m, amount);
+        da = dk = dw = dd = 0.0f;
+        if (!same || n < 1) return;
+        if (std::fabs(a - a0) + std::fabs(k - k0) + std::fabs(win - w0) + std::fabs(d - d0) < 1.0e-5f) return;     // standing still
+        const float s = 1.0f / (float)n;
+        da = (a - a0) * s; dk = (k - k0) * s; dw = (win - w0) * s; dd = (d - d0) * s;
+        a = a0; k = k0; win = w0; d = d0;
+        active = true; factor = std::max(factor, oldFactor);
+    }
+    void step() { a += da; k += dk; win += dw; d += dd; }
 
     void set(int m, float w)
     {
@@ -257,7 +280,7 @@ public:
         i.name = "Wavetable Synth";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'q', 'J', '3');   // == "uid" in plugin.json. Never change.
-        i.version = 1700;
+        i.version = 1710;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -647,8 +670,8 @@ private:
         v.incSub = std::min(0.49f, k440 * fastExp2((base + s.semi1 - subSt - 69.0f) * (1.0f / 12.0f)));
 
         // warp, mip level
-        v.w1.set(s.warpMode1, g_.warp1 + d[kDstWarp1]);
-        v.w2.set(s.warpMode2, g_.warp2 + d[kDstWarp2]);
+        v.w1.glide(s.warpMode1, g_.warp1 + d[kDstWarp1], n, !v.started);
+        v.w2.glide(s.warpMode2, g_.warp2 + d[kDstWarp2], n, !v.started);
         v.lvl1 = mipLevel(max1 * (v.w1.active ? v.w1.factor : 1.0f));
         v.lvl2 = mipLevel(max2 * (v.w2.active ? v.w2.factor : 1.0f));
         v.lvlSub = mipLevel(v.incSub);
@@ -767,6 +790,7 @@ private:
         {
             // morph position -> frame pair
             v.m1 += v.dm1; v.m2 += v.dm2;
+            v.w1.step(); v.w2.step();
             float mm1 = mpc::dsp::clamp(v.m1, 0.0f, lastF), mm2 = mpc::dsp::clamp(v.m2, 0.0f, lastF);
             int f1 = (int)mm1; if (f1 > kNumFrames - 2) f1 = kNumFrames - 2;
             int f2 = (int)mm2; if (f2 > kNumFrames - 2) f2 = kNumFrames - 2;
