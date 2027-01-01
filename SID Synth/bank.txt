@@ -1,0 +1,136 @@
+# SID Synth's programs. tools/bank.py turns this into src/Bank.inc; docs/bank.md has the format.
+# ARP programs play their chord from one held note, from the table.
+tags ARP = CHORD
+def w1 = o1wave o1width o1level o1mod o1semi o1fine o1pwm
+def w2 = o2wave o2width o2level o2mod o2semi o2fine o2pwm
+def w3 = o3wave o3width o3level o3mod o3semi o3fine o3pwm
+def f = cutoff reso fmode chip fenv keytrk drive
+def fe = fa fd fs fr
+def a = aa ad as ar
+def t = table tspeed tosc
+def pm = play glide
+
+Init | volume=-9.7
+
+# ---- BASS
+BASS Filter Bass | volume=1.6, o1width=45, o1pwm=45, o2wave=Saw, o2level=60, o2fine=7, cutoff=260, reso=60, fenv=52, keytrk=40, drive=50, fd=190, as=70, ar=80, play=Mono, pwmrate=0.35, velocity>cutoff=18, modwheel>cutoff=40
+BASS Kick Bass | volume=-1.2, o1width=40, o1pwm=50, cutoff=1400, reso=35, fenv=30, drive=40, fd=120, ar=60, play=Mono, table=Kick Bass, pwmrate=0.4
+BASS Growler | volume=3.9, o1wave=Saw, o2wave=Pulse, o2width=30, o2level=70, o2fine=-12, o3wave=Triangle, o3level=70, o3semi=-12, o3filt=0, cutoff=420, reso=70, keytrk=40, drive=85, as=95, ar=100, play=Mono, glide=40, legato=1, lfo1_shape=Triangle, lfo1_rate=44.44, lfo1_mode=Sync, lfo1>cutoff=26, modwheel>cutoff=45
+BASS Octave Runner | volume=-1.8, o1width=30, o1pwm=35, cutoff=900, reso=45, fenv=35, drive=35, fd=260, as=80, ar=70, play=Mono, table=Octave, tspeed=5 frames
+BASS Triangle Sub | volume=6.0, o1wave=Triangle, o1level=100, o1filt=0, o2wave=Pulse, o2level=22, cutoff=380, reso=15, fenv=25, fd=150, as=90, ar=90, play=Mono, glide=35, legato=1, modwheel>osc2level=70
+BASS Metal Bass | volume=0.1, o1wave=Saw, o1mod=Sync, o1semi=12, o2wave=Triangle, o2level=60, o2filt=0, cutoff=1200, reso=50, fenv=30, drive=55, fd=220, as=60, ar=80, play=Mono, menv_d=260, modenv>pitchosc1=85
+BASS Eighth Bounce | volume=-1.6, o1width=35, o1pwm=45, o2wave=Saw, o2level=45, o2fine=-7, cutoff=700, reso=50, fenv=30, drive=45, as=85, ar=70, play=Mono, table=Octave, tspeed=1/8, tosc=1+2, modwheel>cutoff=40
+BASS Thin Pulse | volume=1.5, w1=pulse 15 85 off 0 0 20, f=900 40 lp old 35 30 35, fe=1 200 0 80, a=1 500 60 60, pm=mono 0
+BASS Saw Square Stack | volume=-1.6, w1=saw 50 80, w2=pulse 50 65 off -12 5 25, w3=saw 50 45 off 0 -9, f=520 45 lp new 42 30 40, fe=1 260 10 100, a=1 600 75 80, pm=mono 25
+BASS Ring Mod Bottom | volume=2.6, w1=triangle 50 85 ring 0, w3=triangle 50 0 off 7 0, w2=pulse 35 50 off -12 0 30, f=1400 35 lp old 20 30 50, a=1 500 60 80, pm=mono 0
+BASS Sync Chewer | volume=2.1, w1=saw 50 85 sync 5, w2=triangle 50 55 off -12, f=1100 55 lp old 30 40 60, fe=1 300 15 100, a=1 600 80 80, pm=mono 30, lfo1=tri 1/2, lfo1>pitchosc1=6st
+BASS Acid Chip | volume=-0.1, w1=saw 50 90, f=300 88 lp new 55 30 60, fe=1 220 5 80, a=1 500 50 60, pm=mono 60, velocity>cutoff=22
+BASS Wobble Chip | volume=1.8, w1=saw 50 80, w2=pulse 40 70 off 0 9 40, f=480 68 lp old 0 30 70, a=1 600 100 80, pm=mono 40, lfo1=sine 1/8, lfo1>cutoff=42
+BASS Half And Half | volume=4.5, w1=saw+pulse 45 90 off 0 0 40, f=1200 30 lp new 25 30 45, fe=1 200 0 80, a=1 450 50 60, pm=mono 0
+
+# ---- LEAD
+LEAD Swirl | volume=-7.8, o1width=42, o1pwm=75, o2wave=Pulse, o2width=55, o2level=65, o2fine=9, o2pwm=75, cutoff=4200, reso=25, fenv=15, fd=500, as=85, ar=220, play=Mono, glide=45, legato=1, pwmrate=0.45, lfo1_rate=77.53, lfo1_mode=Retrig, lfo1_fade=500, fx_delay=18, fx_dlyfb=35, lfo1>pitch=14.43, modwheel>cutoff=40
+LEAD Sync Scream | volume=-4.8, o1wave=Saw, o1mod=Sync, o1semi=7, o2wave=Pulse, o2level=35, o2semi=-12, o2pwm=50, cutoff=7000, reso=30, drive=45, as=90, ar=180, play=Mono, glide=60, legato=1, lfo1_rate=77.99, lfo1_mode=Retrig, lfo1_fade=600, menv_d=900, menv_s=25, modenv>pitchosc1=100, modwheel>pitchosc1=90, lfo1>pitch=14.43
+LEAD Ring | volume=-3.6, o1wave=Triangle, o1mod=Ring, o1semi=12, o2wave=Pulse, o2width=25, o2level=40, o3semi=7, cutoff=9000, as=80, ar=200, play=Mono, glide=30, lfo1_rate=76.8, lfo1_fade=400, fx_delay=15, lfo1>pitch=14.43, modwheel>pitchosc3=70
+LEAD Hollow Whistle | volume=-2.9, o1wave=Tri+Pulse, o1width=40, o1pwm=40, o2wave=Triangle, o2level=45, o2semi=12, cutoff=5000, aa=25, as=90, ar=260, play=Mono, glide=70, legato=1, lfo1_rate=76.04, lfo1_mode=Retrig, lfo1_fade=300, fx_reverb=22, lfo1>pitch=17.08
+LEAD Clean Eighty-Five | volume=-2.0, o1wave=Saw+Pulse, o1width=48, o1pwm=45, o2wave=Saw, o2level=45, o2fine=-8, cutoff=2600, reso=55, chip=New, fenv=30, fd=420, fs=25, as=85, play=Mono, glide=35, fx_chorus=25, modwheel>cutoff=40
+LEAD Frame Stepper | volume=-5.9, o1pwm=90, o2wave=Saw, o2level=50, o2semi=-12, cutoff=700, reso=70, fenv=48, drive=50, stepped=1, fd=450, as=85, play=Mono, glide=160, pwmrate=1.4, fx_delay=15
+LEAD Title Screen | volume=-7.6, w1=pulse 30 80 off 0 0 65, w2=pulse 50 55 off 12 6 40, f=6500 20 lp old 0 30 25, a=2 600 80 180, pm=mono 35, legato=on, lfo1=sine 5.5hz f350, lfo1>pitch=0.3st, dly=24 1/8d 40
+LEAD Saw Hero | volume=-5.2, w1=saw 50 85, w2=saw 50 60 off 0 11, f=5200 25 lp new 15 30 35, a=2 600 85 180, pm=mono 50, legato=on, lfo1=sine 5hz f500, lfo1>pitch=0.25st, dly=22 1/8 36, rev=10
+LEAD Fifth Organ Lead | volume=-7.5, w1=pulse 50 75, w2=pulse 50 60 off 7 3, f=3800 25 lp old 10 30 30, a=2 500 90 120, pm=mono 20, dly=20 1/8d 35
+LEAD Octave Flicker | volume=-7.1, w1=pulse 25 85 off 0 0 50, f=5000 25 lp old 0 30 25, t=octave 2_frames, a=2 600 80 160, pm=mono 0, dly=22 1/8d 38
+LEAD Nasal Reed | volume=-4.2, w1=pulse 10 90 off 0 0 12, f=2400 45 bp old 0 60 40, a=12 600 85 160, pm=mono 40, legato=on, lfo1=sine 5hz f450, lfo1>pitch=0.2st, rev=15
+LEAD Metal Bite | volume=-2.6, w1=triangle 50 85 both 0, w3=saw 50 0 off -5 0, w2=saw 50 40, f=7000 30 lp new 0 30 50, a=2 600 80 150, pm=mono 30, modwheel>pitchosc3=6st, dly=18 1/8 35
+LEAD Soft Triangle | volume=-1.5, w1=triangle 50 95, w2=triangle 50 45 off 12 4, f=6000 5 lp new 0 30 5, a=8 600 85 220, pm=mono 70, legato=on, lfo1=sine 5hz f400, lfo1>pitch=0.25st, dly=24 1/8d 38, rev=20
+
+# ---- KEYS
+KEYS Pulse Keys | volume=-5.3, o1width=35, o1pwm=30, o2wave=Triangle, o2level=40, o2semi=12, cutoff=1800, reso=25, fenv=32, fd=350, ad=1100, as=35, ar=260, spread=40, fx_chorus=25, velocity>cutoff=18
+KEYS Tape Harpsichord | volume=-0.0, o1width=14, o1filt=0, o2wave=Saw, o2level=45, o2semi=12, cutoff=9000, fmode=HP, keytrk=100, ad=700, as=0, ar=180, spread=35, table=Noise Tick, fx_reverb=15
+KEYS Chip Organ | volume=-11.1, w1=pulse 50 65, w2=pulse 50 50 off 12, w3=triangle 50 55 off 19, f=5000 10 lp new 0 30 10, a=2 200 100 50, cho=35 5.5 35, rev=10
+KEYS Soft Chip Piano | volume=-1.3, w1=triangle 50 90, w2=pulse 20 35 off 12 0 15, f=2600 15 lp new 28 40 10, fe=1 300 0 200, a=1 1300 10 260, spread=35, rev=16, velocity>cutoff=20
+KEYS Eight Bit Clav | volume=-4.2, w1=pulse 12 90, f=1500 50 lp old 42 40 35, fe=1 140 0 80, a=1 500 5 60, velocity>cutoff=25
+KEYS Saw Electric | volume=-1.1, w1=tri+saw 50 90, w2=triangle 50 45 off 12, f=3200 15 lp new 20 40 15, fe=1 400 10 200, a=1 1400 15 260, lfo1=sine 4.5hz, lfo1>pan=40, cho=25, rev=14
+KEYS Cheap Reed | volume=-4.9, w1=pulse 30 75, w2=saw 50 35 off 0 6, f=2800 20 bp old 0 40 20, a=6 300 95 80, lfo1=sine 6hz, lfo1>pitch=0.08st, cho=20
+KEYS Dual Chip Grand | volume=-3.2, w1=saw+pulse 50 75, w2=pulse 35 50 off 12 5 20, f=2200 15 lp new 35 40 15, fe=1 500 5 250, a=1 1600 10 320, spread=60, rev=20, velocity>cutoff=22
+KEYS Ring Piano | volume=-2.2, w1=triangle 50 90 ring 12, w3=triangle 50 0 off 0 6, w2=triangle 50 55, f=6000 5 lp new 15 40 5, fe=1 300 0 200, a=1 1500 8 300, spread=40, rev=20
+
+# ---- PLUCK
+PLUCK Glass Pluck | volume=-0.9, o1wave=Saw+Pulse, o1width=60, o2wave=Tri+Pulse, o2width=35, o2level=55, o2semi=12, cutoff=700, reso=55, chip=New, fenv=60, fd=160, ad=600, as=0, ar=400, spread=60, fx_delay=28, fx_reverb=20, velocity>cutoff=20, random>cutoff=6
+PLUCK Pulse Harp | volume=-2.0, w1=pulse 30 85 off 0 0 25, f=2000 25 lp new 40 50 10, fe=1 260 0 200, a=1 900 0 600, spread=60, dly=22 1/8d 42, rev=28
+PLUCK Tick Tock | volume=-0.1, w1=pulse 50 85, t=noise_tick, f=3500 30 lp old 20 40 25, fe=1 120 0 80, a=1 220 0 120, spread=40, dly=32 1/8 45, rev=14
+PLUCK Sync Ping | volume=1.6, w1=saw 50 85 sync 19, f=5000 25 lp new 0 40 20, a=1 340 0 260, menv=1 120 0 100, modenv>pitchosc1=9st, spread=55, dly=32 1/16d 48, rev=20
+PLUCK Triangle Drop | volume=2.6, w1=triangle 50 95, f=6000 5 lp new 0 40 5, a=1 420 0 320, menv=1 35 0 30, modenv>pitch=7st, random>pan=60, dly=32 1/8d 48, rev=24
+PLUCK Muted Chip | volume=-3.9, w1=saw 50 85, w2=pulse 40 50 off 0 7, f=600 40 lp old 48 50 30, fe=1 80 0 60, a=1 160 0 70, velocity>cutoff=25, dly=20 1/16d 36
+PLUCK Resonant Coin | volume=-2.0, w1=pulse 50 70, f=1400 88 lp old 40 80 15, fe=1 90 0 80, a=1 300 0 240, random>cutoff=12, spread=60, dly=28 1/8d 45, rev=20
+PLUCK Wide Chip Stab | volume=-4.4, w1=saw 50 70, w2=pulse 35 60 off 12 9 30, w3=saw 50 50 off 0 -9, f=1100 30 lp new 48 40 25, fe=1 170 0 130, a=1 340 0 240, spread=85, dly=30 1/8d 44, rev=20
+
+# ---- BELL
+BELL Ring Bells | volume=-5.3, o1wave=Triangle, o1mod=Ring, o1semi=24, o2wave=Triangle, o2level=45, o3semi=17, o3fine=20, cutoff=1.2e+04, keytrk=0, ad=2600, as=0, ar=1500, spread=70, fx_delay=15, fx_reverb=35
+BELL Chip Chime | volume=0.4, w1=triangle 50 80 ring 12, w3=triangle 50 0 off 19 15, f=12000 0 lp new 0 30 0, a=1 1300 0 1100, spread=70, dly=24 1/8 42, rev=32
+BELL Game Coin | volume=-2.7, w1=pulse 50 75 off 12, t=my_table 1/32, mysteps=2, myloop=hold, snote2=5, f=9000 5 lp new 0 30 5, a=1 700 0 500, dly=18 1/8d 35, rev=18
+BELL Gong Ring | volume=-5.0, w1=triangle 50 85 ring -12, w3=triangle 50 0 off -6 30, w2=triangle 50 45 ring 7, f=5000 10 lp old 0 30 15, a=1 3000 0 2600, spread=70, rev=48 84
+BELL Toy Triangle | volume=0.2, w1=triangle 50 90 off 12, w2=triangle 50 40 off 24 5, f=12000 0 lp new 0 30 0, a=1 600 0 600, spread=60, rev=28
+BELL Metal Mallet | volume=0.8, w1=triangle 50 90 ring 0, w3=triangle 50 0 off 24 8, f=4000 10 lp new 25 50 10, fe=1 120 0 100, a=1 450 0 350, rev=20
+
+# ---- ARP
+ARP Major Trill | volume=-1.6, o1width=35, o1pwm=60, cutoff=7000, ad=900, as=45, ar=250, table=Major, pwmrate=0.7, fx_delay=20
+ARP Minor Trill | volume=-1.6, o1width=25, o1pwm=40, cutoff=3200, reso=40, fenv=22, fd=700, ad=900, as=50, ar=250, table=Minor Oct, tspeed=2 frames, fx_delay=25
+ARP Seventh Heaven | volume=0.9, o1wave=Tri+Saw, o2wave=Pulse, o2width=30, o2level=35, o2pwm=50, cutoff=4500, chip=New, aa=8, ad=1500, as=40, ar=500, spread=60, table=Minor 7, tspeed=2 frames, tosc=All, fx_delay=18, fx_reverb=28
+ARP Sus Shimmer | volume=1.7, w1=tri+pulse 40 90 off 0 0 55, t=sus4 3_frames, f=5500 20 lp old 0 30 20, a=2 1200 60 350, dly=26 1/8d 42, rev=18
+ARP Diminished Alarm | volume=-1.2, w1=saw 50 85, t=dim 2_frames, f=3800 35 lp old 0 30 35, a=2 900 70 200, dly=20 1/8 38
+ARP Major Seven Glass | volume=1.1, w1=triangle 50 90, w2=pulse 20 30 off 12 0 20, t=major_7 2_frames all, f=8000 5 lp new 0 30 5, a=4 1500 50 600, spread=40, rev=34, dly=18 1/8d 36
+ARP Slow Minor Steps | volume=-5.3, w1=pulse 30 85 off 0 0 45, t=minor_oct 1/16, f=2200 50 lp old 22 30 35, fe=1 400 10 150, a=1 900 80 160, pm=mono 0, dly=28 1/8d 45
+ARP Slow Major Steps | volume=-0.2, w1=saw+pulse 50 85, t=major_oct 1/16, f=3600 30 lp new 15 30 25, fe=1 400 10 150, a=1 900 80 160, pm=mono 0, dly=26 1/8d 42, rev=12
+ARP Fifth Engine | volume=-4.7, w1=pulse 50 80 off 0 0 30, w2=saw 50 50 off -12 5, t=fifth 1_frame, f=3000 35 lp old 15 30 45, a=1 900 75 150, lfo1=tri 2bars, lfo1>cutoff=28
+ARP Dub Minor Chord | volume=-3.0, w1=pulse 40 85 off 0 0 40, t=minor 1_frame, f=900 45 lp old 42 30 30, fe=1 180 0 120, a=1 260 0 160, dly=46 1/8d 62 35, rev=26 70
+ARP Seventh Pad | volume=-5.1, w1=pulse 45 70 off 0 0 70, w2=saw 50 45 off 0 8, t=minor_7 1_frame all, f=2000 20 lp new 0 30 10, a=300 1500 90 1200, spread=70, lfo2=sine 0.3hz, lfo2>cutoff=18, rev=36 76
+
+# ---- SEQ
+SEQ Hold A Chord | volume=-6.2, o1width=40, o1pwm=70, o2wave=Saw, o2level=40, o2fine=6, cutoff=5200, reso=30, as=80, ar=200, play=Key Trill, troct=2, fx_delay=22, fx_reverb=12, modwheel>cutoff=-40
+SEQ Bar Sweep Stab | volume=-4.8, o1wave=Saw, o2wave=Pulse, o2level=60, o2fine=7, o2pwm=40, cutoff=900, reso=60, drive=40, ad=260, as=25, ar=120, spread=50, lfo1_shape=Saw Up, lfo1_rate=11.11, lfo1_mode=Sync, fx_delay=28, lfo1>cutoff=45
+SEQ My Table Riff | volume=-6.3, o1width=35, o1pwm=40, cutoff=2400, reso=45, fenv=15, as=80, play=Mono, table=My Table, tspeed=1/16, mysteps=8, swave2=Saw, swave6=Saw, snote2=12, snote3=7, snote4=10, snote6=15, snote7=12, snote8=7, fx_delay=25
+SEQ Sixteenth Trill | volume=-7.8, o1width=40, o1pwm=65, o2wave=Saw, o2level=40, o2fine=7, cutoff=2600, reso=50, drive=35, as=85, ar=200, play=Key Trill, trspeed=1/16, troct=2, lfo1_rate=5.556, lfo1_mode=Sync, fx_delay=25, fx_dlyfb=45, lfo1>cutoff=35, modwheel>cutoff=30
+SEQ Wave Flipper | volume=-10.2, w1=pulse 35 85 off 0 0 40, t=wave_flip 1/16, f=4500 35 lp old 0 30 35, a=1 900 85 140, dly=24 1/8d 42
+SEQ Buzz Gate | volume=-10.8, w1=saw 50 80, w2=pulse 40 55 off 0 8, t=buzz_flip 1/16, f=3200 40 lp old 0 30 50, a=1 900 90 140, lfo1=tri 2bars, lfo1>cutoff=32, dly=20 1/8 38
+SEQ Chopped Chords | volume=-11.9, w1=pulse 40 75 off 0 0 50, w2=saw 50 45 off 0 7, f=3500 25 lp old 0 30 25, a=1 900 100 140, spread=60, lfo1=down 1/16, lfo1>level=100, lfo2=tri 4bars, lfo2>cutoff=32, dly=20 1/8d 38, rev=14
+SEQ Random Filter Steps | volume=-8.3, w1=saw+pulse 45 85, f=1600 65 lp old 0 30 45, a=1 900 95 140, spread=50, lfo1=sh 1/16, lfo1>cutoff=45, dly=26 1/8d 44
+SEQ Walking Bass Line | volume=-7.0, w1=pulse 30 85 off 0 0 30, w2=saw 50 45 off -12 6, t=my_table 1/8, mysteps=8, snote2=0, snote3=12, snote4=7, snote5=10, snote6=12, snote7=7, snote8=3, f=900 50 lp old 30 30 40, a=1 900 85 80, pm=mono 0
+SEQ Stutter Lead | volume=-6.6, w1=pulse 35 85 off 0 0 45, t=stutter 1/32, f=5000 25 lp old 0 30 30, a=1 900 85 140, pm=mono 20, dly=24 1/8d 42
+
+# ---- PAD
+PAD Slow Swirl | volume=-11.3, o1width=45, o1level=60, o1pwm=80, o2wave=Pulse, o2width=55, o2level=60, o2fine=8, o2pwm=80, o3wave=Pulse, o3level=60, o3fine=-8, o3pwm=80, cutoff=1600, reso=25, aa=600, as=90, ar=1600, spread=80, pwmrate=0.16, lfo2_rate=22.01, fx_reverb=30, lfo2>cutoff=16, modwheel>cutoff=40
+PAD Saw Curtain | volume=-6.4, w1=saw 50 60, w2=saw 50 55 off 0 11, w3=saw 50 50 off 12 -8, f=1800 15 lp new 0 30 10, a=700 1500 90 1700, spread=85, lfo2=tri 0.14hz, lfo2>cutoff=24, cho=35, rev=40 80
+PAD Triangle Glass | volume=-5.2, w1=triangle 50 70, w2=triangle 50 55 off 7 5, w3=triangle 50 45 off 12 -6, f=9000 5 lp new 0 30 0, a=900 1500 90 2200, spread=80, cho=40, rev=50 86
+PAD Ring Fog | volume=-10.2, w1=triangle 50 75 ring 0, w3=triangle 50 0 off 12 6, w2=pulse 50 35 off 0 -7 70, f=2600 20 lp old 0 30 10, a=1000 1500 90 2200, spread=80, pwmrate=0.13, lfo2=sine 0.09hz, lfo2>pitchosc3=1st, rev=50 86
+PAD Notch Drift | volume=-7.6, w1=saw 50 65, w2=pulse 45 55 off 12 8 60, f=1400 55 ntch new 0 30 10, a=700 1500 90 1700, spread=80, pwmrate=0.2, lfo2=tri 0.11hz, lfo2>cutoff=40, cho=30, rev=42 80
+PAD Distant Chip | volume=-9.8, w1=pulse 40 65 off 0 0 75, w2=pulse 55 50 off -12 7 75, f=800 25 lp old 20 30 25, fe=2000 4000 60 1800, a=1000 1500 90 2400, spread=75, pwmrate=0.1, crunch=12, rev=52 88
+
+# ---- STRG
+STRG Cold Strings | volume=-8.6, o1wave=Saw, o2wave=Saw, o2level=70, o2fine=12, o3wave=Tri+Saw, o3level=35, o3semi=12, cutoff=3800, reso=10, chip=New, aa=220, as=90, ar=800, spread=90, lfo1_fade=900, fx_chorus=45, fx_chotype=Ensemble, fx_reverb=22, lfo1>pitch=8.165
+STRG Chip Ensemble | volume=-5.1, w1=saw 50 60, w2=saw 50 55 off 12 9, f=4200 8 lp new 0 40 8, a=150 1000 95 700, spread=80, cho=55 0.6 60 ensemble, rev=26
+STRG Pulse Section | volume=-11.3, w1=pulse 45 65 off 0 0 70, w2=pulse 52 55 off 0 9 70, w3=pulse 48 45 off 12 -7 60, f=3000 12 lp new 0 40 8, a=220 1000 92 900, spread=85, pwmrate=0.7, rev=34 74
+STRG Chip Brass | volume=-9.9, w1=saw 50 80, w2=pulse 42 60 off 0 9 20, f=900 25 lp new 46 30 25, fe=40 450 45 200, a=15 800 88 220, spread=40, cho=20, rev=18, velocity>cutoff=20
+
+# ---- VOX
+VOX One-Chip Choir | volume=-8.8, o1wave=Saw, o2wave=Pulse, o2level=60, o2fine=10, o2pwm=60, cutoff=900, reso=55, fmode=BP, keytrk=20, aa=250, as=90, ar=700, play=One Chip, lfo2_shape=Sine, lfo2_rate=31.49, fx_chorus=40, fx_reverb=30, lfo2>cutoff=22, modwheel>cutoff=45
+VOX Chip Talk | volume=-7.1, w1=pulse 25 90, f=900 78 bp old 0 20 50, a=2 800 95 120, pm=mono 20, lfo1=tri 1/4, lfo1>cutoff=45, modwheel>resonance=20
+VOX Filter Ahh | volume=-8.3, w1=saw 50 75, w2=pulse 30 55 off 0 9 30, f=1100 62 bp new 0 20 15, a=180 900 90 600, spread=75, lfo1=sine 4.8hz f700, lfo1>pitch=0.12st, cho=45 0.5 60 ensemble, rev=38 78
+VOX Chip Robot | volume=-6.5, w1=pulse 30 80 ring 0, w3=triangle 50 0 off 12 0, f=1600 60 bp old 0 20 60, a=2 800 95 100, pm=mono 0, lfo1=sh 1/8, lfo1>cutoff=45, dly=15 1/8d 30
+
+# ---- DRUM
+DRUM Table Kick | volume=3.0, o1wave=Triangle, o1level=100, o1filt=0, aa=1, ad=260, as=0, ar=200, vellevel=60, table=Kick
+DRUM Table Snare | volume=2.5, o1level=100, cutoff=9000, keytrk=0, aa=1, ad=240, as=0, ar=200, vellevel=60, table=Snare
+DRUM Table Hat | volume=6.0, o1wave=Noise, o1level=100, cutoff=5000, fmode=HP, chip=New, keytrk=0, aa=1, ad=70, as=0, ar=60, vellevel=70, table=Hat
+DRUM Table Tom | volume=3.2, w1=triangle 50 100, t=tom, f=9000 5 lp old 0 0 20, a=1 340 0 160, vellevel=60
+DRUM Game Kick | volume=6.0, w1=pulse 50 90, t=kick, f=2400 20 lp old 0 0 45, a=1 180 0 70, vellevel=60
+DRUM Noise Clap | volume=4.8, w1=noise 50 100, f=2600 35 bp old 0 0 40, t=stutter 1_frame, a=1 200 0 120, vellevel=60, rev=10
+DRUM Open Hiss | volume=6.0, w1=noise 50 95 off 24, f=7000 20 hp new 0 0 10, a=1 420 0 240, vellevel=70
+
+# ---- FX
+FX Laser | volume=-5.2, o1width=30, cutoff=9000, aa=1, ad=320, as=0, ar=250, table=Zap Down, fx_delay=25
+FX Broken Transmission | volume=-1.8, o1wave=All Three, o1width=30, o1mod=Ring, o1pwm=60, o2wave=Noise, o2level=16, o2semi=24, o3semi=-5, cutoff=1500, reso=70, fmode=BP, drive=60, aa=900, as=90, ar=2000, spread=80, pwmrate=0.09, lfo2_shape=S&H, lfo2_rate=68.51, fx_delay=25, fx_reverb=40, lfo2>cutoff=24, random>pitchosc3=45
+FX Engine Room | volume=2.2, o1wave=Noise, o1level=70, o1semi=-24, o2wave=Saw+Pulse, o2semi=-24, o2pwm=90, o3wave=Triangle, o3level=60, o3semi=-36, cutoff=500, reso=60, drive=80, aa=200, as=100, ar=900, play=Mono, glide=400, pwmrate=7, lfo1_shape=Smooth Rnd, lfo1_rate=37.03, lfo1>cutoff=25, modwheel>pitch=100
+FX Power Up | volume=-2.5, w1=pulse 35 85, t=zap_up 2_frames, f=7000 20 lp old 0 30 25, a=1 700 0 400, dly=32 1/8d 50, rev=18
+FX Police Chip | volume=-7.3, w1=pulse 50 80 off 0 0 20, t=siren 3_frames, f=5000 20 lp old 0 30 25, a=2 900 100 300, pm=mono 0, dly=25 1/8 45, rev=16
+FX Explosion | volume=-3.8, w1=noise 50 100 off -12, f=3500 20 lp old 20 0 60, fe=1 900 0 600, a=1 1500 0 900, menv=1 1200 0 800, modenv>pitch=12st, rev=32 78
+FX Random Computer | volume=-6.7, w1=pulse 30 80, lfo1=sh 1/16, lfo1>pitch=12st, lfo2=sh 1/8, lfo2>width=70, f=5000 30 lp old 0 30 30, a=1 900 90 200, pm=mono 0, dly=30 1/16d 48, rev=18

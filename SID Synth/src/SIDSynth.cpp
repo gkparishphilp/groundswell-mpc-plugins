@@ -649,7 +649,7 @@ private:
         mpc::PluginInfo i;
         i.name = "SID Synth"; i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'A', 'P', 'z');        // the same as "uid" in plugin.json
-        i.version = 1100; i.isInstrument = true; i.numInputs = 0; i.numOutputs = 2;
+        i.version = 1200; i.isInstrument = true; i.numInputs = 0; i.numOutputs = 2;
         return i;
     }
 
@@ -680,6 +680,10 @@ private:
     bool  stepped_ = false, legato_ = false, pwmRetrig_ = false, pedal_ = false, locked_ = false;
 };
 
-#include "Programs.h"
+// The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+void SIDSynth::addPrograms()
+{
+#include "Bank.inc"
+}
 
 MPC_PLUGIN_ENTRY(SIDSynth)

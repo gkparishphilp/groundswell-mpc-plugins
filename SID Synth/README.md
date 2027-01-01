@@ -7,11 +7,18 @@ fifty-times-a-second tricks C64 composers used to make one voice do the work of 
 It is written from published descriptions of the chip and aims at its character. It is **not an emulator**: it doesn't
 play SID files, and it won't match a real chip sample for sample.
 
+## New in 1.2
+
+**100 programs instead of 34**, grouped by kind and all set to about the same loudness. The 34 old ones are all still here, with a category in front of the name. The
+programs have moved and been renamed, so a project that picked one of the old ones by number now finds another sound there.
+They are written in `bank.txt`; `tools/bank.py` turns that into code, measures every program and can record them all in one
+WAV (`docs/bank.md` in the SDK).
+
 ## Start here
 
-1. Load **Swirl Lead** or **Filter Bass** and turn **Cutoff** and **Reso** (FILTER).
+1. Load **LEAD Swirl** or **BASS Filter Bass** and turn **Cutoff** and **Reso** (FILTER).
 2. Turn **Chip** from Old to New on the same sound. Old is dark and growls when **Drive** is up. New is clean and bright.
-3. Load **Hold A Chord** and hold three keys: one voice races through them.
+3. Load **SEQ Hold A Chord** and hold three keys: one voice races through them.
 4. On any sound, go to TABLE and step through **Table**. The picture shows what each one does to a note.
 
 ## The pages
@@ -67,16 +74,27 @@ about 3 bits.
 
 ## Programs
 
-- **Leads:** Swirl Lead, Sync Scream, Ring Lead, Hollow Whistle, Clean Eighty-Five
-- **Basses:** Filter Bass, Kick Bass, Growler, Octave Runner, Triangle Sub, Metal Bass
-- **Trills:** Major Trill, Minor Trill, Hold A Chord, Seventh Heaven
-- **Keys and plucks:** Pulse Keys, Tape Harpsichord, Ring Bells, Glass Pluck
-- **Pads:** Slow Swirl Pad, One-Chip Choir, Cold Strings, Broken Transmission
-- **In time with the song:** Sixteenth Trill, Eighth Bounce Bass (and My Table: Riff)
-- **Stepped:** Frame Stepper, Bar Sweep Stab, My Table: Riff
-- **Drums and effects:** Table Kick (play it around C1), Table Snare and Table Hat (around C3), Laser, Engine Room
+100 programs: a starting point, then the rest in groups. Each name starts with its group, so the flat list on the MPC stays in order.
 
-On many leads and basses the mod wheel opens the filter.
+| Group | Programs |
+|---|---|
+| BASS: Basses | Filter Bass, Kick Bass, Growler, Octave Runner, Triangle Sub, Metal Bass, Eighth Bounce, Thin Pulse, Saw Square Stack, Ring Mod Bottom, Sync Chewer, Acid Chip, Wobble Chip, Half And Half |
+| LEAD: Leads | Swirl, Sync Scream, Ring, Hollow Whistle, Clean Eighty-Five, Frame Stepper, Title Screen, Saw Hero, Fifth Organ Lead, Octave Flicker, Nasal Reed, Metal Bite, Soft Triangle |
+| KEYS: Keys | Pulse Keys, Tape Harpsichord, Chip Organ, Soft Chip Piano, Eight Bit Clav, Saw Electric, Cheap Reed, Dual Chip Grand, Ring Piano |
+| PLUCK: Plucks | Glass Pluck, Pulse Harp, Tick Tock, Sync Ping, Triangle Drop, Muted Chip, Resonant Coin, Wide Chip Stab |
+| BELL: Bells and mallets | Ring Bells, Chip Chime, Game Coin, Gong Ring, Toy Triangle, Metal Mallet |
+| ARP: Chords from one key | Major Trill, Minor Trill, Seventh Heaven, Sus Shimmer, Diminished Alarm, Major Seven Glass, Slow Minor Steps, Slow Major Steps, Fifth Engine, Dub Minor Chord, Seventh Pad |
+| SEQ: In time with the song | Hold A Chord, Bar Sweep Stab, My Table Riff, Sixteenth Trill, Wave Flipper, Buzz Gate, Chopped Chords, Random Filter Steps, Walking Bass Line, Stutter Lead |
+| PAD: Pads | Slow Swirl, Saw Curtain, Triangle Glass, Ring Fog, Notch Drift, Distant Chip |
+| STRG: Strings and brass | Cold Strings, Chip Ensemble, Pulse Section, Chip Brass |
+| VOX: Voices | One-Chip Choir, Chip Talk, Filter Ahh, Chip Robot |
+| DRUM: Drums | Table Kick, Table Snare, Table Hat, Table Tom, Game Kick, Noise Clap, Open Hiss |
+| FX: Effects and atmospheres | Laser, Broken Transmission, Engine Room, Power Up, Police Chip, Explosion, Random Computer |
+
+`bank.txt` holds them as text. After changing it: `python3 tools/bank.py build "plugins/SID Synth"`, then `tools/build.py`. They were
+written and levelled by measurement, so some will want adjusting by ear.
+
+Play DRUM Table Kick around C1, Table Snare and Table Hat around C3. On many leads and basses the mod wheel opens the filter.
 
 ## Install
 
@@ -111,7 +129,7 @@ clang++ -std=c++17 -O2 -I../../framework tests/sidtest.cpp -o tests/build/sidtes
 `tests/build/sidtest levels` prints each program's loudness, and `tests/build/sidtest demo tour.wav` records them all.
 
 - `src/Chip.h`: oscillators, combined waves, filter, step tables. `src/SIDSynth.cpp`: parameters, voices, the frame clock.
-  `src/Programs.h`: the programs.
+  `bank.txt`: the programs; `src/Bank.inc` is made from it.
 - `art/make_art.py` reads the tables from `src/Chip.h`, so run it again after changing one.
 
 ## Licence

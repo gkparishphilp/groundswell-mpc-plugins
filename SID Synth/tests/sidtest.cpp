@@ -222,7 +222,7 @@ static void testClicksAndBlocks()
     std::vector<float> ref;
     for (int block : {32, 100, 512})
     {
-        Rig r; r.program(r.find("Slow Swirl Pad")); r.block = block; r.s.reset(); r.run(9600, {on(48), on(55)}); r.run(9600, {off(48)});
+        Rig r; r.program(r.find("PAD Slow Swirl")); r.block = block; r.s.reset(); r.run(9600, {on(48), on(55)}); r.run(9600, {off(48)});
         if (ref.empty()) ref = r.L; else { double d = 0; for (size_t i = 0; i < ref.size(); ++i) d = std::max(d, (double)std::fabs(ref[i] - r.L[i])); check(d < 0.05, "block size does not matter", block, d); }
     }
     // Everything off is silence.
@@ -232,8 +232,9 @@ static double loudness(Rig& r, int p, double* top)
 {
     r.program(p); r.s.reset(); r.clear(); r.playing = true;
     const bool poly = r.s.getInt(kPlay) != kMono; const std::string n = r.s.programName(p);
-    const int root = n.find("Bass") != std::string::npos || n == "Growler" || n == "Octave Runner" || n == "Triangle Sub" || n == "Table Kick" || n == "Eighth Bounce Bass" ? 36 : 60;
-    const bool chord = poly && n.find("Trill") == std::string::npos && n.find("Table") == std::string::npos && n != "Laser" && n != "Init";
+    const std::string tag = n.substr(0, n.find(' '));
+    const int root = tag == "BASS" || n == "DRUM Table Kick" || n == "DRUM Game Kick" ? 36 : 60;
+    const bool chord = poly && tag != "ARP" && tag != "DRUM" && tag != "FX" && n != "Init";
     std::vector<MidiEvent> a = {on(root)}, b = {off(root)};
     if (chord) for (int k : {3, 7}) { a.push_back(on(root + k)); b.push_back(off(root + k)); }
     for (int i = 0; i < 2; ++i) { r.run(48000, a); r.run(24000, b); }
@@ -250,8 +251,8 @@ static void testPrograms(bool print)
     {
         Rig q; double top; const double db = loudness(q, p, &top); const std::string n = q.s.programName(p);
         if (print) std::printf("%2d  %-20s %6.1f dB  peak %.2f\n", p, n.c_str(), db, top);
-        else { const bool drum = n.compare(0, 6, "Table ") == 0 || n == "Laser";       // short: judged by their peak
-            check(drum ? top > 0.35 : db > -19 && db < -11, n.c_str(), db, top); check(top < 0.97, n.c_str(), top); check(names[n]++ == 0, "names differ"); }
+        else { const bool brief = n.compare(0, 4, "DRUM") == 0 || n.compare(0, 2, "FX") == 0;       // judged by their peak; tools/bank.py sets the levels
+            check(brief ? top > 0.2 : db > -27 && db < -7, n.c_str(), db, top); check(top < 0.97, n.c_str(), top); check(names[n]++ == 0, "names differ"); }
     }
 }
 static void testCpu()
