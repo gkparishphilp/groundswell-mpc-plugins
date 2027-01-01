@@ -17,6 +17,11 @@ This file says what the code in front of you actually does today.
 * **Parameter 0 is Level**, because the MPC nudges parameter 0 from 0 to 1 and
   back on every load. Anything with a side effect there fires on load.
 
+## New in 1.5.1
+
+- **No more clicks when a new note takes over an old one's voice**, which with Voices at 1 was every new note. The old note
+  now fades out over 5 ms.
+
 ## New in 1.5
 
 **105 programs instead of 48**, grouped by kind and all set to about the same loudness. The 48 old ones are all still here, with a category in front of the name. The

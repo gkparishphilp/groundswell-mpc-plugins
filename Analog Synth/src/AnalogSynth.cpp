@@ -118,6 +118,7 @@ enum ParamIndex
 };
 
 constexpr int kMaxVoices = 8;
+constexpr int kGhosts = 4;       // notes cut short by a newer one, fading out
 constexpr int kTick      = 8;   // samples per step of the modulation
 constexpr int kMaxUnison = 4;
 
@@ -436,6 +437,7 @@ struct AnalogVoice
     float glideHz = 440.0f;     // where the glide has got to
     float glideStep = 1.0f;     // per-sample RATIO (see startGlide)
     int   note = 60;
+    float fade = 1.0f, fadeStep = 0.0f;     // a stolen note's way out (fadeStep > 0)
 
     // GLIDE IS LOG-LINEAR IN PITCH, NOT LINEAR IN HERTZ. A one-pole on the
     // frequency was the first version and it swoops: the approach is a fixed
@@ -488,6 +490,7 @@ struct AnalogVoice
         mod.reset(); clearMod();
         rnd = 0.0f;
         velocity = 0.0f;
+        fade = 1.0f; fadeStep = 0.0f;
     }
     void clearMod()
     {
@@ -757,7 +760,7 @@ public:
               bool sounding = false;
               const int newest = newestActive();
 
-              for (int vi = 0; vi < kMaxVoices; ++vi)
+              for (int vi = 0; vi < kMaxVoices + kGhosts; ++vi)
               {
                 AnalogVoice& v = voices_[vi];
                 if (!v.amp.isActive()) continue;
@@ -896,7 +899,13 @@ public:
                     setFilter(v, fkind, openCutoffHz(fkind, drift_ > 0.0f ? c + v.driftCut : c, open01), r);
                     const float y  = runFilter(v, v.left, fkind, fmode, raw, r, drive01);
                     const float yr = wide ? runFilter(v, v.right, fkind, fmode, raw - stackL + stackR, r, drive01) : y;
-                    const float env = v.amp.process();
+                    float env = v.amp.process();
+                    if (v.fadeStep > 0.0f)
+                    {
+                        v.fade -= v.fadeStep;
+                        if (v.fade <= 0.0f) { v.fade = 0.0f; v.amp.reset(); }       // gone: the loop ends here
+                        env *= v.fade * v.fade * (3.0f - 2.0f * v.fade);
+                    }
                     const float amp  = y * env * velGain * lvlOf(1.0f, mLvl);
                     const float ampR = wide ? yr * env * velGain * lvlOf(1.0f, mLvl) : amp;
 
@@ -1112,7 +1121,7 @@ private:
         // PINNED BY DESIGN-mpc-synth.md and by plugin.json's "uid". The host
         // identifies a plugin by this; it must not change for Analog Synth's life.
         i.uniqueId = MPC_FOURCC('G', 'V', '3', 'd');
-        i.version = 1500;
+        i.version = 1510;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -1154,7 +1163,7 @@ private:
                 if (victim < 0) victim = oldestActive(true);
                 if (victim < 0) break;
                 alloc_.voiceFinished(victim);
-                voices_[victim].reset();
+                fadeOut(voices_[victim]);
             }
 
             const int vi = alloc_.noteOn(e.note(), e.velocity());
@@ -1240,6 +1249,25 @@ private:
         }
     }
 
+    // A note that has to make way goes on in a spare voice for 5 ms. Cutting it
+    // dead is a click, on every new note when Voices is 1.
+    void fadeOut(AnalogVoice& v)
+    {
+        if (v.amp.isActive())
+        {
+            int to = kMaxVoices;
+            for (int i = kMaxVoices; i < kMaxVoices + kGhosts; ++i)
+            {
+                if (!voices_[i].amp.isActive()) { to = i; break; }
+                if (voices_[i].fade < voices_[to].fade) to = i;         // all busy: the one nearest to silence
+            }
+            voices_[to] = v;
+            voices_[to].fade = 1.0f;
+            voices_[to].fadeStep = 1.0f / (0.005f * sampleRate_);
+        }
+        v.reset();
+    }
+
     // The keys that are down, oldest first, for Legato.
     void unhold(int note)
     {
@@ -1287,7 +1315,7 @@ private:
         return best;
     }
 
-    AnalogVoice voices_[kMaxVoices];
+    AnalogVoice voices_[kMaxVoices + kGhosts];      // the spare ones only fade (see fadeOut)
     mpc::dsp::VoiceAllocator<kMaxVoices> alloc_;
     float sampleRate_ = 44100.0f;
     float gain_ = 0.5f;
