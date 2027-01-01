@@ -180,6 +180,13 @@ struct Slot
     uint32_t age = 0;        // voice stealing: lowest age is oldest
     int   quiet = kQuietFrames;   // frames since a released voice was last heard
     float release = 1.0f;    // the fade after key-up, for engines that ignore the level
+    float gL = 1.0f, gR = 1.0f;   // level x pan, moving to where the matrix wants them
+    bool  gFresh = true;     // a new note starts there
+    // A note struck while this voice still sounds makes the engine jump. What is
+    // left of the old level at that moment dies away over the new note instead.
+    // Plaits strikes a few chunks after it is told to, and only ever at the start of one.
+    int   join = 0;          // chunks in which the jump may still come
+    float lastL = 0.0f, lastR = 0.0f, slopeL = 0.0f, slopeR = 0.0f, resL = 0.0f, resR = 0.0f;
 
     // Per-voice modulators. The two retriggering LFO modes need one LFO per
     // voice or every voice shares a phase, which is the thing "Retrig" exists
@@ -349,6 +356,7 @@ public:
         (void)maxBlockSize;
         sampleRate_ = (float)(sampleRate > 0.0 ? sampleRate : 48000.0);
         noteOffset_ = rateCompensation(sampleRate_);
+        joinK_ = std::exp(-1.0f / (0.0015f * sampleRate_));
         for (int i = 0; i < kMaxVoices; ++i) slots_[i].init();
         chunkLeft_ = 0;
         clock_ = 0;
@@ -556,14 +564,39 @@ public:
                     vl = std::cos((vp + 1.0f) * 0.25f * 3.14159265f) * 1.41421356f;
                     vr = std::sin((vp + 1.0f) * 0.25f * 3.14159265f) * 1.41421356f;
                 }
+                // Both move in a line across the chunk, over about a millisecond,
+                // so a square LFO or a fast envelope on Level has no steps in it.
+                const float toL = vg * vl, toR = vg * vr;
+                if (s.gFresh) { s.gL = toL; s.gR = toR; s.gFresh = false; }
+                const float endL = std::fabs(toL - s.gL) < 1.0e-5f ? toL : s.gL + 0.4f * (toL - s.gL);
+                const float endR = std::fabs(toR - s.gR) < 1.0e-5f ? toR : s.gR + 0.4f * (toR - s.gR);
+                const float stepL = (endL - s.gL) / (float)n, stepR = (endR - s.gR) / (float)n;
+                if (vEng >= 21) s.join = 0;          // the three drum engines: the step is their attack
                 for (int i = 0; i < n; ++i)
                 {
-                    s.release += fade;
-                    const float x = (float)frames_[i].out * (1.0f / 32768.0f) * vg * s.release;
-                    peak = std::max(peak, std::fabs(x));
-                    mixL_[i] += x * vl;
-                    mixR_[i] += x * vr;
+                    s.release += fade; s.gL += stepL; s.gR += stepR;
+                    const float x = (float)frames_[i].out * (1.0f / 32768.0f) * s.release;
+                    float l = x * s.gL, r = x * s.gR;
+                    if (i == 0 && s.join > 0)
+                    {
+                        --s.join;
+                        // A jump: far from where the wave was heading, compared with how fast it was moving.
+                        const float offL = l + s.resL - s.lastL - s.slopeL, offR = r + s.resR - s.lastR - s.slopeR;
+                        if (std::fabs(offL) + std::fabs(offR) > 0.002f + 2.0f * (std::fabs(s.slopeL) + std::fabs(s.slopeR)))
+                        {
+                            s.resL = s.lastL + s.slopeL - l; s.resR = s.lastR + s.slopeR - r;
+                        }
+                    }
+                    l += s.resL; r += s.resR;
+                    s.slopeL = l - s.lastL; s.slopeR = r - s.lastR;
+                    s.resL *= joinK_; s.resR *= joinK_;
+                    s.lastL = l; s.lastR = r;
+                    peak = std::max(peak, std::max(std::fabs(l), std::fabs(r)));
+                    mixL_[i] += l;
+                    mixR_[i] += r;
                 }
+                s.gL = endL; s.gR = endR;
+                if (std::fabs(s.resL) + std::fabs(s.resR) < 1.0e-6f) s.resL = s.resR = 0.0f;
 
                 s.quiet = !released || peak > 0.0001f ? 0 : s.quiet + n;
                 advanceGate(s, n);
@@ -599,7 +632,7 @@ private:
         i.name = "Macro Synth";
         i.vendor = "Groundswell";
         i.uniqueId = MPC_FOURCC('G', 'm', 'Z', 'D');
-        i.version = 1300;
+        i.version = 1310;
         i.isInstrument = true;
         i.numInputs = 0;
         i.numOutputs = 2;
@@ -674,6 +707,8 @@ private:
         // allocate or lock, and note handling runs on that thread too.
         rndState_ = rndState_ * 1664525u + 1013904223u;
         s->rnd = (float)((rndState_ >> 8) & 0xFFFFu) / 32767.5f - 1.0f;
+        if (wasSounding) s->join = 12;
+        else { s->gFresh = true; s->join = 0; s->lastL = s->lastR = s->slopeL = s->slopeR = s->resL = s->resR = 0.0f; }
         s->engLatch = true;              // this note picks its engine once
         // The mod envelope, the fades and the retriggering LFOs start with the
         // note. A voice that was sounding keeps its envelope level: no click.
@@ -749,6 +784,7 @@ private:
     OffsetBlocker offset_;
     float noteOffset_ = 0.0f;
     float sampleRate_ = 48000.0f;
+    float joinK_ = 0.99f;    // how fast the old level dies away when a sounding voice is struck again
     uint32_t clock_ = 0;
     uint32_t rndState_ = 0x9E3779B9u;   // the per-note Random source
 

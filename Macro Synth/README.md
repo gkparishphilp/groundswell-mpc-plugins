@@ -19,6 +19,12 @@ Every vendored file keeps its original copyright and MIT notice. See
 
 This project is not affiliated with or endorsed by Mutable Instruments.
 
+## New in 1.3.1
+
+- **No more clicks when a sounding voice is struck again** (fast lines with one voice, full chords): the old level dies away
+  under the new note.
+- **Level and Pan routes glide** instead of moving in steps, so a square LFO chops without clicking.
+
 ## New in 1.3
 
 **107 programs instead of 11**, grouped by kind and all set to about the same loudness. The old eleven are still here under new names. The
