@@ -1,0 +1,68 @@
+# Analog Drums' kits. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
+tags BASIC CLUB HIP ELEC DIRT SOFT PERC ODD = KIT
+# 808 or 909, for kick, snare, clap, hats; then each drum's tune, decay, tone, level
+def mod = kick_model snare_model clap_model hat_model
+def sweep = kick_sweep kick_bend
+def kick = kick_tune kick_decay kick_tone kick_level
+def snare = snare_tune snare_decay snare_tone snare_level
+def clap = clap_tune clap_decay clap_tone clap_level
+def rim = rim_tune rim_decay rim_tone rim_level
+def chat = chat_tune chat_decay chat_tone chat_level
+def ohat = ohat_tune ohat_decay ohat_tone ohat_level
+def cym = cymbal_tune cymbal_decay cymbal_tone cymbal_level
+def bell = cowbell_tune cowbell_decay cowbell_tone cowbell_level
+def clave = clave_tune clave_decay clave_tone clave_level
+def mar = maracas_tune maracas_decay maracas_tone maracas_level
+def boom = boom_tune boom_decay boom_tone boom_level
+same toms.tune = ltom_tune mtom_tune htom_tune
+same toms.decay = ltom_decay mtom_decay htom_decay
+same toms.tone = ltom_tone mtom_tone htom_tone
+same congas.tune = lconga_tune hconga_tune
+same congas.decay = lconga_decay hconga_decay
+same congas.tone = lconga_tone hconga_tone
+same hats.tune = chat_tune ohat_tune cymbal_tune
+same all.decay = kick_decay snare_decay clap_decay rim_decay chat_decay ohat_decay cymbal_decay cowbell_decay ltom_decay mtom_decay htom_decay clave_decay lconga_decay hconga_decay maracas_decay boom_decay
+same all.tone = kick_tone snare_tone clap_tone rim_tone chat_tone ohat_tone cymbal_tone cowbell_tone ltom_tone mtom_tone htom_tone clave_tone lconga_tone hconga_tone maracas_tone
+
+BASIC 808 Classic | master=1.3
+BASIC 909 Classic | master=-2.7, mod=909 909 909 909, sweep=60 25, kick=0 40 65, snare=0 50 60, chat=0 35, ohat=0 40
+BASIC Hybrid | master=-0.7, mod=909 808 909 808, kick=0 55, snare=0 50 55, chat=0 30
+BASIC 808 Tight | master=2.1, all.decay=28, kick=0 32 60, sweep=45 30, boom=0 35 40, cym=0 30, toms.decay=35
+BASIC Dry Studio | master=-2.2, mod=909 808 808 909, width=30, all.decay=26, all.tone=36, kick=3 30 42, sweep=35 18, snare=-3 34 42, rim=-2 34 40, chat=-3 30 36 90, ohat=-3 32 36, cym=-3 42 30, toms.tune=-3, toms.decay=40
+
+CLUB 909 House | master=-2.4, drive=15, mod=909 808 909 909, sweep=55 30, kick=0 50 60, clap=0 50 55, rim=0 50 65, ohat=0 45
+CLUB Deep House | master=-1.1, mod=909 808 808 909, width=65, sweep=32 26, kick=-2 54 22, snare=-3 38 30 72, clap=-4 66 20 90, rim=-2 50 28, chat=-4 38 18 80, ohat=-4 64 18 80, cym=-4 66 20, mar=-2 48 22 80, congas.tune=-3, congas.decay=62, toms.tune=-3, toms.tone=25, boom=-2 58 22
+CLUB Warehouse | master=-5.3, drive=40, width=35, mod=909 909 909 909, sweep=72 24, kick=-2 62 70 90, snare=-3 38 55 75, clap=-3 62 50 80, chat=-1 28 60, ohat=-1 44 62, boom=-3 55 70 75, toms.tune=-4
+CLUB Minimal Tech | master=0.1, width=65, mod=909 808 909 808, all.decay=22, kick=-1 36 55 85, sweep=50 18, snare=4 20 45 65, rim=3 30 70, chat=3 12 70 70, ohat=3 28 65 70, clave=2 35 20 65
+CLUB Two-Step Garage | master=-2.9, width=75, mod=909 909 808 909, sweep=58 16, kick=3 28 72, snare=6 18 74, clap=5 24 78 75, rim=6 28 84 92, chat=5 26 80 88, ohat=4 30 78, cym=4 36 72, toms.tune=5, toms.decay=30, toms.tone=70, boom=1 66 55
+CLUB Trance Ride | master=-2.7, drive=12, mod=909 909 909 909, sweep=68 20, kick=1 42 75, snare=2 52 66, clap=2 60 66 85, chat=2 30 72, ohat=1 55 75 85, cym=2 62 70 85
+CLUB Detroit Steel | master=-3.7, drive=22, mod=909 909 808 909, sweep=62 32, kick=-1 52 50, snare=1 46 66, clap=-1 44 46, chat=-3 34 50, ohat=-3 50 52, bell=-2 36 40 65, toms.tune=-3, toms.decay=58
+
+HIP 808 Trap | master=0.2, kick=-2 88 35, snare=0 50 70, clap=0 40 50 85, chat=0 26 72 98, boom=0 80 35 85
+HIP Long Slide Sub | master=-1.6, drive=10, sweep=32 90, kick=-4 82 20 85, snare=3 34 74, clap=2 38 62 88, chat=3 24 76 100, ohat=4 40 80 70, boom=-3 92 55 88, rim=5 32 78
+HIP Boom Bap | master=-3.2, drive=32, width=25, mod=909 909 808 808, sweep=35 20, kick=-1 30 40 90, snare=-3 36 62 88, clap=-4 34 36 65, chat=-5 32 30 96, ohat=-5 38 34 70, boom=-2 40 60 75, toms.tune=-3
+HIP Drill | master=-2.4, drive=18, mod=808 909 909 808, sweep=40 70, kick=-3 70 48, snare=5 26 70, clap=4 30 68 80, rim=6 26 80 88, chat=5 24 76 100, ohat=5 36 82 68, boom=-2 88 72 90, clave=3 30 62
+HIP Crunk Clap | master=-4.3, drive=25, kick=-2 74 45, clap=-1 66 48 95, snare=1 44 74, chat=1 26 66 98, ohat=0 44 68, bell=1 50 58 85, boom=-4 84 50, toms.decay=68
+HIP Pocket Beat | master=1.8, width=30, kick=3 34 62, sweep=34 20, snare=-2 26 34 85, clap=-3 30 30 72, rim=-2 46 36, chat=-4 30 26 92, ohat=-4 32 26 75, cym=-4 46 26, toms.tune=-3, toms.decay=38, congas.tune=-2, congas.decay=38, boom=2 50 20 78
+
+ELEC Electro | master=0.2, sweep=55 40, kick=0 70 70, toms.tune=3, bell=0 50 50 90, clave=0 50 60
+ELEC Planet Cowbell | master=-2.3, drive=8, sweep=50 50, kick=-1 66 62, snare=1 40 78, clap=0 52 60 85, chat=1 28 66 98, ohat=1 48 68, bell=2 62 64 90, toms.tune=5, toms.decay=60, clave=-2 60 70
+ELEC Synthpop 84 | master=-1.1, mod=909 909 909 808, sweep=44 26, kick=3 34 58, snare=-2 64 52 88, clap=1 68 58 82, chat=2 32 54 98, ohat=2 42 56, toms.tune=4, toms.decay=72, toms.tone=70, ltom_level=88, mtom_level=88, htom_level=88
+ELEC Miami Bass | master=-3.0, drive=14, sweep=38 80, kick=-3 92 50 90, snare=3 30 80, clap=3 44 66, chat=3 26 70 100, ohat=3 46 74, bell=4 40 70 82, boom=-5 95 40 90, congas.tune=3
+ELEC Freestyle | master=-2.5, mod=909 909 808 909, sweep=52 30, kick=1 46 68, snare=3 58 74, clap=2 56 64 88, chat=1 24 66, ohat=1 46 66, bell=3 44 60 85, congas.tune=4, clave=1 46 50, toms.tune=6
+
+DIRT Crunch | master=-6.8, drive=60, width=20, mod=909 808 808 808, kick=0 50 75, snare=0 50 70, chat=0 50 80
+DIRT Red Line | master=-8.2, drive=88, width=30, mod=909 909 909 909, sweep=80 26, kick=-2 54 70 90, snare=-2 42 70 72, clap=-2 40 55 65, chat=-2 20 50 50, ohat=-2 30 50 50, cym=-3 36 40 50, mar=0 30 40 55, boom=-3 60 90 70
+DIRT Gabber | master=-9.9, drive=100, width=15, mod=909 909 909 909, sweep=95 55, kick=3 70 90 100, snare=5 30 80 55, clap=4 32 70 50, chat=3 16 75 42, ohat=3 32 75 42, cym=2 30 60 42, mar=0 25 60 45, boom=5 62 100 70
+DIRT Blown Speaker | master=-5.6, drive=75, width=10, sweep=30 60, kick=-5 72 30 95, snare=-6 48 50 75, clap=-7 50 25 70, chat=-9 30 15 65, ohat=-9 42 15 62, cym=-8 46 20 60, bell=-7 50 20 60, toms.tune=-6, boom=-6 76 100 75
+
+SOFT Felt Kit | master=2.0, width=40, all.tone=18, kick=-1 42 8, sweep=22 24, snare=-4 34 22 75, clap=-5 44 12 65, rim=-5 40 15 70, chat=-6 32 8 82, ohat=-6 40 8 65, cym=-5 62 8 70, mar=-4 40 10 70
+SOFT Night Bus | master=1.5, width=75, sweep=28 60, all.tone=32, kick=-3 64 15, snare=-5 56 34 72, clap=-4 74 22 72, chat=-4 34 30 82, ohat=-4 58 28 62, cym=-6 80 18 68, toms.tune=-5, toms.decay=72, boom=-4 78 15 75
+SOFT Bossa Box | master=1.9, width=55, kick=5 26 18 72, sweep=20 18, snare=6 22 34 62, rim=2 52 42 88, chat=3 30 36 88, ohat=3 32 34 62, mar=3 46 50 82, clave=-3 54 15 78, congas.tone=35, congas.decay=58, toms.tone=20
+
+PERC Conga Room | master=1.7, width=80, congas.decay=68, congas.tone=62, lconga_level=92, hconga_level=92, kick=2 34 30 72, snare=5 24 44 62, clave=-1 56 30 82, mar=1 50 58 85, bell=-3 38 42 72, rim=2 46 50, toms.tune=5, toms.decay=36, chat=3 28 50 88
+PERC Rolling Toms | master=0.4, width=90, toms.tune=-2, toms.decay=78, toms.tone=68, ltom_level=92, mtom_level=92, htom_level=92, kick=-1 48 40, congas.tune=-5, congas.decay=70, snare=-4 44 40 70, chat=-2 30 44 90, mar=-2 42 44
+PERC Wood And Bone | master=1.2, width=70, mod=808 808 808 808, all.decay=18, kick=7 20 55 78, sweep=30 12, snare=9 14 20 70, rim=-4 40 30 88, clave=-7 46 8 82, bell=-9 22 25 70, toms.tune=8, toms.tone=75, congas.tune=5, congas.tone=80, boom=7 28 25 72, chat=0 26 60 95
+
+ODD Tiny Robots | master=1.2, width=85, all.decay=12, all.tone=75, kick=12 18 60, sweep=90 12, snare=12 12 50 75, clap=10 14 80 58, rim=10 20 80, hats.tune=10, chat_decay=16, chat_level=100, ohat_decay=22, bell=12 18 75, toms.tune=12, congas.tune=12, clave=8 24 60, boom=12 22 50 62
+ODD Slow Giants | master=0.3, width=60, all.decay=85, sweep=40 160, kick=-9 82 20, snare=-10 80 42, clap=-10 88 20, rim=-12 90 35, hats.tune=-10, chat_decay=62, bell=-12 84 25, toms.tune=-9, congas.tune=-12, clave=-12 88 25, boom=-7 85 30

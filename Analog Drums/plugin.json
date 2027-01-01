@@ -1,7 +1,7 @@
 {
   "name": "Analog Drums",
   "manufacturer": "Groundswell",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "sdk-version": "1.2",
   "format": "vst2",
   "kind": "instrument",

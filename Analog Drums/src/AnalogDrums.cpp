@@ -562,7 +562,7 @@ private:
         info.name         = "Analog Drums";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1020;           // 1.0.2.0
+        info.version      = 1100;           // 1.0.2.0
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -621,52 +621,10 @@ private:
     }
 
     // Built-in programs: kits made by moving a few knobs away from the defaults.
+    // Written in bank.txt; tools/bank.py makes Bank.inc from it.
     void addPrograms()
     {
-        std::vector<float> base((size_t)numParams());
-        for (int i = 0; i < numParams(); ++i) base[(size_t)i] = param(i).def;
-        auto set = [](std::vector<float>& v, int d, int which, float x) { v[(size_t)vp(d, which)] = x; };
-
-        std::vector<float> v = base;
-        addProgram("808 Classic", v);
-
-        v = base;
-        v[kKickModel] = v[kSnareModel] = v[kClapModel] = v[kHatModel] = 1;
-        v[kKickSweep] = 60; v[kKickBend] = 25;
-        set(v, kKick, kDecay, 40); set(v, kKick, kTone, 65);
-        set(v, kSnare, kTone, 60); set(v, kCHat, kDecay, 35); set(v, kOHat, kDecay, 40);
-        addProgram("909 Classic", v);
-
-        v = base;
-        set(v, kKick, kDecay, 88); set(v, kKick, kTune, -2); set(v, kKick, kTone, 35);
-        set(v, kBoom, kDecay, 80); set(v, kBoom, kTone, 35); set(v, kBoom, kLevel, 85);
-        set(v, kCHat, kDecay, 20); set(v, kCHat, kTone, 75);
-        set(v, kSnare, kTone, 70); set(v, kClap, kLevel, 85); set(v, kClap, kDecay, 40);
-        addProgram("808 Trap", v);
-
-        v = base;
-        v[kKickModel] = v[kClapModel] = v[kHatModel] = 1;
-        v[kDrive] = 15; v[kKickSweep] = 55; v[kKickBend] = 30;
-        set(v, kKick, kDecay, 50); set(v, kKick, kTone, 60);
-        set(v, kOHat, kDecay, 45); set(v, kClap, kTone, 55); set(v, kRim, kTone, 65);
-        addProgram("909 House", v);
-
-        v = base;
-        v[kKickModel] = 1; v[kClapModel] = 1;
-        set(v, kKick, kDecay, 55); set(v, kSnare, kTone, 55); set(v, kCHat, kDecay, 30);
-        addProgram("Hybrid", v);
-
-        v = base;
-        v[kKickModel] = 1; v[kDrive] = 60; v[kWidth] = 20; v[kMaster] = -1;
-        set(v, kKick, kTone, 75); set(v, kSnare, kTone, 70); set(v, kCHat, kTone, 80);
-        addProgram("Crunch", v);
-
-        v = base;
-        v[kKickSweep] = 55;
-        set(v, kKick, kDecay, 70); set(v, kKick, kTone, 70);
-        set(v, kLTom, kTune, 3); set(v, kMTom, kTune, 3); set(v, kHTom, kTune, 3);
-        set(v, kCowbell, kLevel, 90); set(v, kClave, kTone, 60);
-        addProgram("Electro", v);
+#include "Bank.inc"
     }
 
     // Per-drum loudness trims so the defaults sit together; Level stays 0..100 % for the user.

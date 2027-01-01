@@ -7,6 +7,12 @@ It started as Triggerfish, grovr's built-in drum machine. This is a fresh plugin
 (analogue here; an LXR-style digital one, an FM one and a sample player to follow), so that each engine gets its
 own controls instead of one engine switching between characters.
 
+## New in 1.1
+
+**35 kits instead of 7**, grouped by kind and set to about the same loudness. The 7 old ones sound as they did apart from
+their level (and 808 Trap's closed hat, which was hard to hear and is louder now), with a group in front of the name. They have moved, so a project that picked one by number now finds another kit
+there. The parameters are unchanged.
+
 ## The pads
 
 | Note | Drum | Note | Drum | Note | Drum | Note | Drum |
@@ -60,9 +66,21 @@ which is one Q-Link bank. Seven pages, so the tab strip scrolls.
 
 ## Programs
 
-808 Classic, 909 Classic, 808 Trap (long kick and boom, tight hats), 909 House (909 kick, clap and hats, a little
-drive), Hybrid (909 kick and clap over 808 snare and hats), Crunch (heavy drive, narrow), Electro (long 808 kick,
-tuned-up toms, cowbell).
+35 kits, in groups. Each name starts with its group, so the flat list on the MPC stays in order.
+
+| Group | Kits |
+|---|---|
+| BASIC: Everyday | 808 Classic, 909 Classic, Hybrid, 808 Tight, Dry Studio |
+| CLUB: House, techno, garage | 909 House, Deep House, Warehouse, Minimal Tech, Two-Step Garage, Trance Ride, Detroit Steel |
+| HIP: Hip-hop and trap | 808 Trap, Long Slide Sub, Boom Bap, Drill, Crunk Clap, Pocket Beat |
+| ELEC: Electro and eighties | Electro, Planet Cowbell, Synthpop 84, Miami Bass, Freestyle |
+| DIRT: Driven and broken | Crunch, Red Line, Gabber, Blown Speaker |
+| SOFT: Quiet and round | Felt Kit, Night Bus, Bossa Box |
+| PERC: Percussion | Conga Room, Rolling Toms, Wood And Bone |
+| ODD: Strange | Tiny Robots, Slow Giants |
+
+`bank.txt` holds them as text. After changing it: `python3 tools/bank.py build "plugins/Analog Drums"`, then `tools/build.py`. They
+were written and levelled by measurement, so some will want adjusting by ear.
 
 ## Files
 
