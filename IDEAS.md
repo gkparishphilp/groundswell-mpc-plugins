@@ -16,7 +16,7 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   stepped pulse, 4-bit triangle and LFSR noise, ring mod and sync, bit and sample-rate crunch, a
   lo-fi talking voice, the frame-rate chord arpeggio plus tempo arps, 16 pitch-sweep drums on the
   pads, and tracker-style vibrato and glide. Still to come: duty sweeps and drawable tracker tables.
-- **SID Synth**: a second go at a chip instrument, because Krill never satisfied: it has no resonant filter and its
+- **Chip Synth**: a second go at a chip instrument, because Krill never satisfied: it has no resonant filter and its
   pulse widths stand still, the two things that make the C64 sound like a synth. Three linked oscillators, combined waves,
   PWM, an Old and a New filter, step tables and key trills. In-house, so a plain name. Still to come: MPC CPU figures.
 - **Abyss**: hold one note and it slowly evolves into a drone or pad. Additive: 24 drifting sine
@@ -148,6 +148,9 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   slices. Per pad Tune, Length, Level, Pan, Choke; Reverse, Drive. Kits load on a background
   thread, and on project load from the UI thread. Starter kits rendered from our own drum plugins
   (tools/make_kits.py). Still to come: art, transient slicing, a way for grovr to hand it samples.
+- **Chip Drums**: the chip member of the drum family, because Chip Synth's percussion presets were too good to be stuck on a
+  keyboard. Seven drums on Chip Synth's oscillators and filter, each stepping through a drum table at frame rate. In-house, so a
+  plain name. Still to come: MPC CPU figures.
 - **FM Synth**: the melodic FM synth, made for grovr. Four operators with their own waveform, ratio,
   level and envelope, eight algorithms with a live diagram, feedback, FM Amount and Env Time macros,
   a filter, LFO, pitch envelope, unison, and chorus, delay and reverb. MPE with fixed targets. 9 pages

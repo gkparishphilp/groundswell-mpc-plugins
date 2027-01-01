@@ -1,0 +1,18 @@
+{
+  "name": "Chip Drums",
+  "manufacturer": "Groundswell",
+  "version": "1.0.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "instrument",
+  "uid": "GY7P",
+  "numInputs": 0,
+  "numOutputs": 2,
+  "category": "Drums",
+  "file32": "VST/chip-drums-arm32.so",
+  "file64": "VST/chip-drums-arm64.so",
+  "description": "Chip Drums: a drum kit in the spirit of the Commodore 64's sound chip. Seven drums on the 16 standard pads, each one oscillator whose wave and pitch change every video frame, with ring modulation, sync, a resonant Old or New filter, 28 drum tables and one of your own.",
+  "author": "Groundswell",
+  "url": "",
+  "license": "MIT"
+}

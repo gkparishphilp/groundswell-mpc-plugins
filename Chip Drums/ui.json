@@ -1,0 +1,545 @@
+{
+  "layout": "banks",
+  "kit": {
+    "theme": "violet",
+    "accent": "ff94e089"
+  },
+  "header": {
+    "title": "Chip Drums"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "pages": [
+    {
+      "name": "KIT",
+      "banks": [
+        {
+          "name": "Kit",
+          "controls": [
+            "Master",
+            "Drive",
+            "Accent",
+            "Kit Tune"
+          ]
+        },
+        {
+          "name": "Chip",
+          "controls": [
+            "Chip",
+            "Grit",
+            "Crunch",
+            "Voices"
+          ]
+        },
+        {
+          "name": "Cymbals and space",
+          "controls": [
+            "Open Decay",
+            "Crash Decay",
+            "Vel>Cutoff",
+            "Width"
+          ]
+        }
+      ],
+      "side": "side_bars.png"
+    },
+    {
+      "name": "KICK",
+      "art": [
+        {
+          "image": "tables.png",
+          "x": 1024,
+          "y": 80,
+          "w": 240,
+          "h": 320,
+          "param": "Kick Table",
+          "frames": 30
+        },
+        {
+          "image": "waves.png",
+          "x": 1024,
+          "y": 424,
+          "w": 240,
+          "h": 176,
+          "param": "Kick Wave",
+          "frames": 8
+        }
+      ],
+      "banks": [
+        {
+          "name": "Table",
+          "controls": [
+            "Kick Table",
+            "Kick Tune",
+            "Kick Bend",
+            "Kick Speed"
+          ]
+        },
+        {
+          "name": "Oscillator",
+          "controls": [
+            "Kick Wave",
+            "Kick Pulse",
+            "Kick Mod",
+            "Kick Mod Tune"
+          ]
+        },
+        {
+          "name": "Decay and filter",
+          "controls": [
+            "Kick Decay",
+            "Kick Cutoff",
+            "Kick Reso",
+            "Kick Filter"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SNARE",
+      "art": [
+        {
+          "image": "tables.png",
+          "x": 1024,
+          "y": 80,
+          "w": 240,
+          "h": 320,
+          "param": "Snare Table",
+          "frames": 30
+        },
+        {
+          "image": "waves.png",
+          "x": 1024,
+          "y": 424,
+          "w": 240,
+          "h": 176,
+          "param": "Snare Wave",
+          "frames": 8
+        }
+      ],
+      "banks": [
+        {
+          "name": "Table",
+          "controls": [
+            "Snare Table",
+            "Snare Tune",
+            "Snare Bend",
+            "Snare Speed"
+          ]
+        },
+        {
+          "name": "Oscillator",
+          "controls": [
+            "Snare Wave",
+            "Snare Pulse",
+            "Snare Mod",
+            "Snare Mod Tune"
+          ]
+        },
+        {
+          "name": "Decay and filter",
+          "controls": [
+            "Snare Decay",
+            "Snare Cutoff",
+            "Snare Reso",
+            "Snare Filter"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "CLAP",
+      "art": [
+        {
+          "image": "tables.png",
+          "x": 1024,
+          "y": 80,
+          "w": 240,
+          "h": 320,
+          "param": "Clap Table",
+          "frames": 30
+        },
+        {
+          "image": "waves.png",
+          "x": 1024,
+          "y": 424,
+          "w": 240,
+          "h": 176,
+          "param": "Clap Wave",
+          "frames": 8
+        }
+      ],
+      "banks": [
+        {
+          "name": "Table",
+          "controls": [
+            "Clap Table",
+            "Clap Tune",
+            "Clap Bend",
+            "Clap Speed"
+          ]
+        },
+        {
+          "name": "Oscillator",
+          "controls": [
+            "Clap Wave",
+            "Clap Pulse",
+            "Clap Mod",
+            "Clap Mod Tune"
+          ]
+        },
+        {
+          "name": "Decay and filter",
+          "controls": [
+            "Clap Decay",
+            "Clap Cutoff",
+            "Clap Reso",
+            "Clap Filter"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "HAT",
+      "art": [
+        {
+          "image": "tables.png",
+          "x": 1024,
+          "y": 80,
+          "w": 240,
+          "h": 320,
+          "param": "Hat Table",
+          "frames": 30
+        },
+        {
+          "image": "waves.png",
+          "x": 1024,
+          "y": 424,
+          "w": 240,
+          "h": 176,
+          "param": "Hat Wave",
+          "frames": 8
+        }
+      ],
+      "banks": [
+        {
+          "name": "Table",
+          "controls": [
+            "Hat Table",
+            "Hat Tune",
+            "Hat Bend",
+            "Hat Speed"
+          ]
+        },
+        {
+          "name": "Oscillator",
+          "controls": [
+            "Hat Wave",
+            "Hat Pulse",
+            "Hat Mod",
+            "Hat Mod Tune"
+          ]
+        },
+        {
+          "name": "Decay and filter",
+          "controls": [
+            "Hat Decay",
+            "Hat Cutoff",
+            "Hat Reso",
+            "Hat Filter"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "TOM",
+      "art": [
+        {
+          "image": "tables.png",
+          "x": 1024,
+          "y": 80,
+          "w": 240,
+          "h": 320,
+          "param": "Tom Table",
+          "frames": 30
+        },
+        {
+          "image": "waves.png",
+          "x": 1024,
+          "y": 424,
+          "w": 240,
+          "h": 176,
+          "param": "Tom Wave",
+          "frames": 8
+        }
+      ],
+      "banks": [
+        {
+          "name": "Table",
+          "controls": [
+            "Tom Table",
+            "Tom Tune",
+            "Tom Bend",
+            "Tom Speed"
+          ]
+        },
+        {
+          "name": "Oscillator",
+          "controls": [
+            "Tom Wave",
+            "Tom Pulse",
+            "Tom Mod",
+            "Tom Mod Tune"
+          ]
+        },
+        {
+          "name": "Decay and filter",
+          "controls": [
+            "Tom Decay",
+            "Tom Cutoff",
+            "Tom Reso",
+            "Tom Filter"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BELL",
+      "art": [
+        {
+          "image": "tables.png",
+          "x": 1024,
+          "y": 80,
+          "w": 240,
+          "h": 320,
+          "param": "Bell Table",
+          "frames": 30
+        },
+        {
+          "image": "waves.png",
+          "x": 1024,
+          "y": 424,
+          "w": 240,
+          "h": 176,
+          "param": "Bell Wave",
+          "frames": 8
+        }
+      ],
+      "banks": [
+        {
+          "name": "Table",
+          "controls": [
+            "Bell Table",
+            "Bell Tune",
+            "Bell Bend",
+            "Bell Speed"
+          ]
+        },
+        {
+          "name": "Oscillator",
+          "controls": [
+            "Bell Wave",
+            "Bell Pulse",
+            "Bell Mod",
+            "Bell Mod Tune"
+          ]
+        },
+        {
+          "name": "Decay and filter",
+          "controls": [
+            "Bell Decay",
+            "Bell Cutoff",
+            "Bell Reso",
+            "Bell Filter"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ZAP",
+      "art": [
+        {
+          "image": "tables.png",
+          "x": 1024,
+          "y": 80,
+          "w": 240,
+          "h": 320,
+          "param": "Zap Table",
+          "frames": 30
+        },
+        {
+          "image": "waves.png",
+          "x": 1024,
+          "y": 424,
+          "w": 240,
+          "h": 176,
+          "param": "Zap Wave",
+          "frames": 8
+        }
+      ],
+      "banks": [
+        {
+          "name": "Table",
+          "controls": [
+            "Zap Table",
+            "Zap Tune",
+            "Zap Bend",
+            "Zap Speed"
+          ]
+        },
+        {
+          "name": "Oscillator",
+          "controls": [
+            "Zap Wave",
+            "Zap Pulse",
+            "Zap Mod",
+            "Zap Mod Tune"
+          ]
+        },
+        {
+          "name": "Decay and filter",
+          "controls": [
+            "Zap Decay",
+            "Zap Cutoff",
+            "Zap Reso",
+            "Zap Filter"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MIX",
+      "key": 2,
+      "side": "side_bars.png",
+      "banks": [
+        {
+          "name": "Levels",
+          "controls": [
+            "Kick Level",
+            "Snare Level",
+            "Clap Level",
+            "Hat Level"
+          ]
+        },
+        {
+          "name": "Levels",
+          "controls": [
+            "Tom Level",
+            "Bell Level",
+            "Zap Level",
+            "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "PAN",
+      "key": 2,
+      "side": "side_bars.png",
+      "banks": [
+        {
+          "name": "Pan",
+          "controls": [
+            "Kick Pan",
+            "Snare Pan",
+            "Clap Pan",
+            "Hat Pan"
+          ]
+        },
+        {
+          "name": "Pan",
+          "controls": [
+            "Tom Pan",
+            "Bell Pan",
+            "Zap Pan",
+            "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "MY TABLE",
+      "key": 2,
+      "side": "side_bars.png",
+      "banks": [
+        {
+          "name": "My Table",
+          "controls": [
+            "My Steps",
+            "Loop To",
+            "empty",
+            "empty"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "STEP 1-4",
+      "key": 2,
+      "side": "side_bars.png",
+      "banks": [
+        {
+          "name": "My Table, wave",
+          "controls": [
+            "Wave 1",
+            "Wave 2",
+            "Wave 3",
+            "Wave 4"
+          ]
+        },
+        {
+          "name": "My Table, note",
+          "controls": [
+            "Note 1",
+            "Note 2",
+            "Note 3",
+            "Note 4"
+          ]
+        },
+        {
+          "name": "My Table, length",
+          "controls": [
+            "Length 1",
+            "Length 2",
+            "Length 3",
+            "Length 4"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "STEP 5-8",
+      "key": 2,
+      "side": "side_bars.png",
+      "banks": [
+        {
+          "name": "My Table, wave",
+          "controls": [
+            "Wave 5",
+            "Wave 6",
+            "Wave 7",
+            "Wave 8"
+          ]
+        },
+        {
+          "name": "My Table, note",
+          "controls": [
+            "Note 5",
+            "Note 6",
+            "Note 7",
+            "Note 8"
+          ]
+        },
+        {
+          "name": "My Table, length",
+          "controls": [
+            "Length 5",
+            "Length 6",
+            "Length 7",
+            "Length 8"
+          ]
+        }
+      ]
+    }
+  ]
+}
