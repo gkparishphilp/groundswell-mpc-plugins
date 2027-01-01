@@ -1,0 +1,52 @@
+# FM Drums' kits. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
+# The voices: V1 kick, V2 snare (and clap), V3 toms and congas, V4 clave (and rim), V5 hats, crash and shaker, V6 bell.
+tags BASIC CLUB HIP ELEC DIRT SOFT PERC ODD = KIT
+# Hz, ms, sweep, noise | A: ratio level decay feedback | B: ratio level decay | algorithm
+def v1 = v1_tune v1_decay v1_sweep v1_noise v1_a_ratio v1_a_level v1_a_decay v1_a_fb v1_b_ratio v1_b_level v1_b_decay v1_algo
+def v2 = v2_tune v2_decay v2_sweep v2_noise v2_a_ratio v2_a_level v2_a_decay v2_a_fb v2_b_ratio v2_b_level v2_b_decay v2_algo
+def v3 = v3_tune v3_decay v3_sweep v3_noise v3_a_ratio v3_a_level v3_a_decay v3_a_fb v3_b_ratio v3_b_level v3_b_decay v3_algo
+def v4 = v4_tune v4_decay v4_sweep v4_noise v4_a_ratio v4_a_level v4_a_decay v4_a_fb v4_b_ratio v4_b_level v4_b_decay v4_algo
+def v5 = v5_tune v5_decay v5_sweep v5_noise v5_a_ratio v5_a_level v5_a_decay v5_a_fb v5_b_ratio v5_b_level v5_b_decay v5_algo
+def v6 = v6_tune v6_decay v6_sweep v6_noise v6_a_ratio v6_a_level v6_a_decay v6_a_fb v6_b_ratio v6_b_level v6_b_decay v6_algo
+def lev = v1_level v2_level v3_level v4_level v5_level v6_level
+same feedback = v1_a_fb v2_a_fb v3_a_fb v4_a_fb v5_a_fb v6_a_fb
+
+Init Kit | master=-6.9
+BASIC Clean FM | master=-7.1, v1=52 380 42 0 1 28 40 0 2 8 20 stack, v2=195 150 14 58 1.5 38 50 5 3 18 30 twin, v3=118 320 20 0 1.5 22 90 0, v4=1250 50 0 0 2.76 24 24 0 5.4 10 16 stack, v5=960 60 0 30 1.41 80 70 34 2.73 66 60 twin, v6=560 700 0 0 3.5 32 300 0 1.4 45 900 split
+BASIC Warm FM | master=-8.0, v1=47 520 34 0 1 20 70 0 2 4 20 stack, v2=165 190 12 48 1.4 30 70 4 2.1 16 50 twin, v3=98 420 18 0 1 18 120 0, v4=820 60 0 0 2 24 30 0 3 10 20 stack, v5=760 75 0 30 1.34 74 70 26 2.5 58 60 twin, v6=430 900 0 0 2 28 350 0 1.5 42 1100 split
+BASIC Hard FM | master=-6.9, kit_drive=14, v1=54 340 60 0 1 50 30 15 3 22 14 stack, v2=205 160 24 62 1.6 58 44 22 3.2 34 30 twin, v3=124 280 36 0 1.5 46 70 10, v4=1400 48 0 0 2.76 44 26 0 5.4 24 16 stack, v5=1000 58 0 26 1.41 90 70 50 2.73 78 60 twin, v6=600 620 0 0 3.5 54 260 0 1.4 50 800 split
+
+CLUB House Sines | master=-7.7, v1=50 360 52 0 1 30 36 0 4 14 10 stack, v2=210 140 16 66 1.6 40 40 12 3.2 22 30 twin, v3=130 300 24 0 1.5 26 80 0, v4=1500 46 0 0 2.76 26 22 0 5.4 12 16 stack, v5=1050 52 0 38 1.41 82 60 42 2.73 70 54 twin, v6=640 420 0 0 2 30 200 0 1.5 50 420 split
+CLUB Techno Ratio | master=-7.9, kit_drive=22, v1=46 480 58 0 0.5 36 90 10 1.5 20 24 stack, v2=180 180 20 60 2.41 62 60 30 3.73 40 50 twin, v3=92 380 30 0 2.41 46 110 12, v4=980 80 0 0 3.73 52 60 0 5.1 30 40 stack, v5=880 46 0 24 1.73 90 60 54 2.91 80 50 twin, v6=480 700 0 0 2.41 58 340 10 1.73 52 800 split
+CLUB Minimal Ticks | master=-7.1, v1=55 200 44 0 1 26 18 0 3 16 8 stack, v2=260 70 12 50 2.1 42 24 8 4.2 26 14 twin, v3=170 120 14 0 1.5 28 30 0, v4=2100 24 0 0 2.76 34 12 0 5.4 20 8 stack, v5=1300 26 0 30 1.41 84 28 40 2.73 72 24 twin, v6=880 220 0 0 3.5 34 90 0 1.4 44 260 split
+CLUB Chord Stab Bell | master=-6.7, v1=49 420 48 0 1 32 46 0 2 10 20 stack, v2=190 160 16 62 1.6 44 50 12 3.2 22 36 twin, v3=110 340 24 0 1.5 30 100 0, v4=1100 60 0 0 2 36 40 0 3 20 24 stack, v5=940 54 0 32 1.41 84 64 40 2.73 70 56 twin, v6=262 620 0 0 1.19 30 420 0 1.5 78 620 split
+CLUB Rubber Floor | master=-6.7, v1=44 560 72 0 1.5 42 110 0 0.5 22 90 stack, v2=170 170 34 54 1.5 48 70 10 2.5 26 50 twin, v3=100 360 60 0 1.5 44 150 0 0.5 30 120 stack, v4=700 110 30 0 1.5 40 70 0 2.5 20 40 stack, v5=840 50 0 32 1.41 80 60 36 2.73 66 50 twin, v6=390 480 20 0 1.5 40 260 0 2.5 44 400 split
+
+HIP Deep | master=-7.1, v1=45 900 30 - - 15, v2=- - - 40 - 25, v3=80 600, v4=300 250 30 - 1
+HIP FM Sub | master=-8.1, v1=41 1500 26 0 1 24 60 0 3 14 12 stack, v2=230 150 14 68 1.8 42 40 14 3.6 26 30 twin, v3=88 420 26 0 1 24 90 0, v4=1700 40 0 0 2.76 30 20 0 5.4 14 14 stack, v5=1200 34 0 34 1.41 86 50 44 2.9 76 44 twin, v6=700 360 0 0 3.5 34 160 0 1.4 44 420 split
+HIP Knock | master=-5.9, kit_drive=16, v1=56 300 38 0 2 42 16 0 5 20 8 stack, v2=175 160 18 52 1.5 50 50 16 2.7 30 40 twin, v3=104 260 20 0 2 34 40 0, v4=640 70 0 0 2.4 36 34 0 4.1 20 20 stack, v5=820 44 0 40 1.34 76 50 30 2.5 62 44 twin, v6=500 380 0 0 2.76 38 160 0 1.6 42 400 split
+HIP Snap And Bell | master=-6.3, v1=43 1100 34 0 1 20 40 0 2 8 20 stack, v2=420 70 20 78 2.3 46 24 20 4.6 30 16 twin, v3=140 240 22 0 1.5 26 60 0, v4=2400 30 0 0 2.76 32 14 0 5.4 18 10 stack, v5=1400 28 0 34 1.5 88 40 46 3.1 78 36 twin, v6=880 900 0 0 2 24 500 0 3 34 700 split
+
+ELEC Robot Funk | master=-6.3, v1=52 340 66 0 1 40 50 0 2 20 30 stack, v2=240 150 40 60 2 52 50 14 4 32 36 twin, v3=180 260 70 0 2 46 110 0, v4=1000 90 50 0 3 46 60 0 2 24 40 stack, v5=1100 44 0 22 2 88 56 46 3 76 50 twin, v6=660 300 0 0 1.5 56 220 0 1 50 260 split
+ELEC Eighties FM | master=-6.1, v1=55 320 46 0 1 38 34 0 3.5 20 12 stack, v2=185 300 18 64 1.41 50 80 14 3.5 30 50 twin, v3=120 620 40 0 1 36 180 0 1.5 18 60 stack, v4=1300 70 0 0 3.5 40 40 0 7 18 20 stack, v5=920 56 0 28 1.41 84 70 42 3.5 74 60 twin, v6=523 1400 0 0 3.5 44 700 0 14 20 160 split
+ELEC Zap Gun | master=-6.7, v1=60 260 95 0 1 46 80 0 2 24 50 stack, v2=300 160 80 56 3 58 60 24 5 36 40 twin, v3=260 240 100 0 2 54 130 0 3 24 70 stack, v4=1800 160 100 0 3 50 90 0 5 26 50 stack, v5=1250 40 20 24 2.3 90 56 54 3.9 80 50 twin, v6=900 420 90 0 2 56 260 0 1.5 48 320 split
+ELEC Digital Cowbell | master=-6.0, v1=50 420 50 0 1 34 44 0 2 14 20 stack, v2=215 170 18 64 1.6 48 50 16 3.2 26 36 twin, v3=132 320 34 0 1.5 32 100 0, v4=1150 50 0 0 2.76 32 26 0 5.4 16 16 stack, v5=1000 48 0 30 1.41 84 60 42 2.73 72 54 twin, v6=545 260 0 0 2 62 200 14 1.48 78 240 split, v6_level=90
+
+DIRT Broken | master=-10.1, kit_drive=40, feedback=60, v1_sweep=80, v1_a_level=60, v2_noise=70, v3=- 200 90 - - 70
+DIRT Feedback Yard | master=-9.1, kit_drive=34, v1=45 420 50 10 0.5 64 300 80 1 30 100 stack, v2=150 220 20 60 1.3 76 180 86 2.1 50 120 twin, v3=84 380 30 0 0.7 70 260 84 1 20 80 stack, v4=520 160 10 0 1.7 72 120 88 2.9 40 80 stack, v5=700 70 0 20 1.2 94 90 92 2.2 84 80 twin, v6=300 700 0 0 1.3 74 500 86 1.9 50 600 split
+DIRT Overload | master=-10.8, kit_drive=78, v1=50 440 70 0 1 56 60 30 2 34 40 stack, v2=180 190 24 64 1.6 66 80 50 3.2 44 60 twin, v3=105 320 44 0 1.5 58 120 36, v4=900 90 0 0 2.76 58 60 40 5.4 36 40 stack, v5=860 46 0 20 1.41 90 60 64 2.73 80 54 twin, v6=420 460 0 0 2.3 62 300 40 1.4 54 420 split, lev=86 72 76 64 54 58
+DIRT Shredder | master=-11.0, kit_drive=46, vel_fm=90, v1=58 300 84 18 1.41 78 120 60 2.76 50 60 stack, v2=240 200 30 74 2.76 88 140 74 4.1 70 100 twin, v3=150 260 60 12 2.41 80 160 64 3.3 44 90 stack, v4=1300 120 20 10 3.73 84 90 70 6.1 60 70 stack, v5=1100 54 0 20 2.41 98 80 84 4.3 92 70 twin, v6=560 520 10 0 3.73 84 380 62 2.41 60 420 split
+
+SOFT Sine Lullaby | master=-6.4, accent=72, v1=52 420 14 0 1 8 40 0 1 0 10 stack, v2=230 130 6 34 2 14 40 0 3 8 30 twin, v3=132 420 8 0 1 8 100 0, v4=880 110 0 0 2 10 50 0 3 4 30 stack, v5=1500 50 0 46 1.5 52 50 10 2.5 40 44 twin, v6=660 1300 0 0 2 14 500 0 2 30 900 split
+SOFT Felt Mallets | master=-7.1, accent=70, v1=50 360 12 0 2 14 24 0 1 0 10 stack, v2=196 140 6 40 1.5 18 40 0 2.5 12 30 twin, v3=147 480 4 0 4 16 40 0, v4=587 220 0 0 4 20 40 0 1 0 10 stack, v5=900 50 0 54 1.34 56 50 12 2.4 44 44 twin, v6=392 1100 0 0 4 22 90 0 2 18 700 split
+SOFT Underwater | master=-6.4, accent=70, v1=40 700 20 0 1 16 160 0 0.5 10 120 stack, v2=130 260 10 26 1.2 26 130 6 1.7 18 100 twin, v3=78 620 22 0 1 20 220 0 0.5 10 160 stack, v4=420 200 14 0 1.5 22 120 0 0.5 12 80 stack, v5=520 90 0 20 1.3 68 90 16 2.2 54 80 twin, v6=294 1400 0 0 1.01 24 1000 0 1.5 36 1200 split
+
+PERC Wood | master=-5.8, v1=- 250 - - 4 40 15, v2=- - - 20 3 - 20, v3=220 - 5 - 4 45 25, v4=1700 40, v6=440 700 - - 4 - 60 - 10 15 40
+PERC Metal | master=-9.7, v1=- - - - 1.41 55 - 20, v3=- 500 - - 2.41 60, v4=700 400 - - 3.73 70, v5=- 350 - - - 100 - - - 90, v6=- 2000 - - 7.1 - - - 2.76 - 2500, v5_choke=1, v6_choke=1
+PERC Gamelan | master=-8.9, v1=62 620 8 0 1.41 30 260 0 2.7 14 90 stack, v2=310 240 6 16 2.41 40 110 0 3.9 26 70 twin, v3=196 800 2 0 2.76 34 300 0 1.01 10 200 stack, v4=784 620 0 0 2.76 36 240 0 5.4 16 90 stack, v5=900 80 0 10 2.76 82 90 20 5.4 66 80 twin, v6=588 2400 0 0 2.76 34 900 0 2.02 46 1800 split
+PERC Hand Drums | master=-6.3, v1=70 260 18 4 1.5 34 24 0 3 16 10 stack, v2=330 100 12 34 1.7 46 30 8 2.9 28 20 twin, v3=165 260 16 3 1.5 38 30 0 2.7 20 14 stack, v4=520 90 8 4 1.7 42 26 0 3.1 22 14 stack, v5=1500 40 0 60 1.5 66 40 20 2.7 54 34 twin, v6=740 300 0 0 2.76 40 90 0 1.5 40 260 split
+PERC Glass Marimba | master=-6.5, v1=65 340 10 0 4 32 40 0 10 10 14 stack, v2=294 150 6 24 4 40 40 0 9.2 22 20 twin, v3=262 460 0 0 4 34 60 0 10 10 20 stack, v4=1046 320 0 0 4 30 60 0 10 12 20 stack, v5=1700 50 0 36 3.9 74 46 16 6.3 60 40 twin, v6=784 1200 0 0 3.01 30 400 0 4 34 500 split
+
+ODD Talking Machine | master=-9.4, vel_fm=80, v1=70 420 46 0 3 60 200 0 1 40 300 stack, v2=220 240 40 36 5 64 160 20 1.5 46 200 twin, v3=150 420 50 0 4 60 260 0 1 44 320 stack, v4=440 260 40 0 3 62 180 0 2 42 200 stack, v5=640 80 30 14 3 86 90 30 5 76 80 twin, v6=330 700 30 0 5 58 460 0 1 50 600 split
+ODD Broken Clock | master=-6.6, v1=90 180 10 0 5.4 52 60 0 8.3 30 30 stack, v2=520 90 0 30 3.73 56 50 10 7.1 42 40 twin, v3=340 160 0 0 5.1 50 70 0 9.3 28 40 stack, v4=3100 50 0 0 1.7 48 40 0 2.9 30 24 stack, v5=2200 24 0 12 1.73 86 30 30 2.91 76 26 twin, v6=1244 900 0 0 2.76 42 300 0 1.01 52 900 split
+ODD Deep Space | master=-9.3, v1=32 1600 62 0 0.5 40 700 0 1.5 24 400 stack, v2=110 600 46 40 0.7 56 400 20 1.3 40 300 twin, v3=58 1200 56 0 0.5 46 700 0 1.7 26 400 stack, v4=240 700 60 0 0.7 52 420 0 1.9 30 260 stack, v5=430 130 20 20 1.3 86 140 36 2.3 74 120 twin, v6=147 2600 10 0 1.41 46 1800 0 2.02 48 2200 split

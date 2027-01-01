@@ -6,6 +6,12 @@ An FM drum synth for Akai MPC standalone hardware and the MPC desktop software, 
 The FM member of the Groundswell drum family: Analog Drums is analogue (808/909), Digital Drums digital (LXR
 style), FM Drums FM. Every voice is the same small FM machine, so any pad can be any sound.
 
+## New in 1.2
+
+**32 kits instead of 5**, grouped by kind and set to about the same loudness. The 5 old ones sound as they did apart from
+their level, with a group in front of the name. They have moved, so a project that picked one by number now finds another kit
+there. The parameters are unchanged.
+
 ## The voice
 
 A carrier and two sine modulators, A and B, **each with its own decay**. As the modulators fade at their own
@@ -49,8 +55,21 @@ borrows, unless you put that voice in a Choke group. Drums are one-shots; retrig
 
 ## Programs
 
-Init Kit, Deep (long sine kick, low toms), Metal (inharmonic ratios, ringing), Wood (knocks and marimba),
-Broken (feedback and drive).
+32 kits, Init Kit and then these groups. Each name starts with its group, so the flat list on the MPC stays in order.
+
+| Group | Kits |
+|---|---|
+| BASIC: Everyday | Clean FM, Warm FM, Hard FM |
+| CLUB: House, techno, garage | House Sines, Techno Ratio, Minimal Ticks, Chord Stab Bell, Rubber Floor |
+| HIP: Hip-hop and trap | Deep, FM Sub, Knock, Snap And Bell |
+| ELEC: Electro and eighties | Robot Funk, Eighties FM, Zap Gun, Digital Cowbell |
+| DIRT: Driven and broken | Broken, Feedback Yard, Overload, Shredder |
+| SOFT: Quiet and round | Sine Lullaby, Felt Mallets, Underwater |
+| PERC: Percussion | Wood, Metal, Gamelan, Hand Drums, Glass Marimba |
+| ODD: Strange | Talking Machine, Broken Clock, Deep Space |
+
+`bank.txt` holds them as text. After changing it: `python3 tools/bank.py build "plugins/FM Drums"`, then `tools/build.py`. They
+were written and levelled by measurement, so some will want adjusting by ear.
 
 ## Not here yet
 

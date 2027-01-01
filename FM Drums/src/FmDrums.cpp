@@ -253,7 +253,7 @@ private:
         info.name         = "FM Drums";
         info.vendor       = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 1100;
+        info.version      = 1200;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -328,45 +328,10 @@ private:
         }
     }
 
+    // Written in bank.txt; tools/bank.py makes Bank.inc from it.
     void addPrograms()
     {
-        std::vector<float> base((size_t)numParams());
-        for (int i = 0; i < numParams(); ++i) base[(size_t)i] = param(i).def;
-        auto S = [](std::vector<float>& x, int v, int slot, float val) { x[(size_t)vp(v, slot)] = val; };
-
-        std::vector<float> x = base;
-        addProgram("Init Kit", x);
-
-        x = base;   // long sine kick, dark snare, deep toms
-        S(x, 0, cDecay, 900); S(x, 0, cSweep, 30); S(x, 0, aLevel, 15); S(x, 0, cTune, 45);
-        S(x, 1, aLevel, 25); S(x, 1, cNoise, 40); S(x, 2, cTune, 80); S(x, 2, cDecay, 600);
-        S(x, 3, cTune, 300); S(x, 3, aRatio, 1.0f); S(x, 3, cDecay, 250); S(x, 3, cSweep, 30);   // low tom
-        addProgram("Deep", x);
-
-        x = base;   // inharmonic, ringing, bright
-        S(x, 0, aRatio, 1.41f); S(x, 0, aLevel, 55); S(x, 0, aFeedback, 20);
-        S(x, 2, aRatio, 2.41f); S(x, 2, aLevel, 60); S(x, 2, cDecay, 500);
-        S(x, 3, cTune, 700); S(x, 3, aRatio, 3.73f); S(x, 3, aLevel, 70); S(x, 3, cDecay, 400);
-        S(x, 4, cDecay, 350); S(x, 4, aLevel, 100); S(x, 4, bLevel, 90);
-        S(x, 5, aRatio, 7.1f); S(x, 5, bRatio, 2.76f); S(x, 5, cDecay, 2000); S(x, 5, bDecay, 2500);
-        x[kChoke0 + 4] = 1; x[kChoke0 + 5] = 1;   // the ringing voice 6 is cut by the hat
-        addProgram("Metal", x);
-
-        x = base;   // woody knocks and marimba
-        S(x, 0, cDecay, 250); S(x, 0, aRatio, 4.0f); S(x, 0, aLevel, 40); S(x, 0, aDecay, 15);
-        S(x, 1, cNoise, 20); S(x, 1, aRatio, 3.0f); S(x, 1, aDecay, 20);
-        S(x, 2, cTune, 220); S(x, 2, aRatio, 4.0f); S(x, 2, aLevel, 45); S(x, 2, aDecay, 25); S(x, 2, cSweep, 5);
-        S(x, 3, cTune, 1700); S(x, 3, cDecay, 40);
-        S(x, 5, cTune, 440); S(x, 5, aRatio, 4.0f); S(x, 5, aDecay, 60); S(x, 5, bRatio, 10.0f); S(x, 5, bLevel, 15);
-        S(x, 5, bDecay, 40); S(x, 5, cDecay, 700);
-        addProgram("Wood", x);
-
-        x = base;   // feedback grit and zaps
-        for (int v = 0; v < kNumVoices; ++v) S(x, v, aFeedback, 60);
-        S(x, 0, cSweep, 80); S(x, 0, aLevel, 60); S(x, 1, cNoise, 70);
-        S(x, 2, cSweep, 90); S(x, 2, cDecay, 200); S(x, 2, aLevel, 70);
-        x[kKitDrive] = 40; x[kMaster] = -5;
-        addProgram("Broken", x);
+#include "Bank.inc"
     }
 
     static constexpr float kTrim[kNumVoices] = {1.5f, 1.3f, 1.0f, 1.1f, 1.0f, 0.6f};
