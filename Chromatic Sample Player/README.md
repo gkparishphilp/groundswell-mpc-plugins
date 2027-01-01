@@ -6,6 +6,13 @@ version of grovr's Abalone.
 Give it one recording and it plays it at any pitch. Give it several, each named with its note, and every key plays the
 nearest one. Sixteen voices, with loops, a filter, three envelopes, two LFOs, four mod slots and effects.
 
+## New in 1.2
+
+**100 programs instead of 24**, grouped by kind and all set to about the same loudness. The 24 old ones are all still here, with a category in front of the name. The
+programs have moved and been renamed, so a project that picked one of the old ones by number now finds another sound there.
+They are written in `bank.txt`; `tools/bank.py` turns that into code, measures every program and can record them all in one
+WAV (`docs/bank.md` in the SDK).
+
 ## New in 1.1.1
 
 MODS, MATRIX and FX, the tabs every Groundswell synth shares, are now a group of their own on the MPC's second function
@@ -84,11 +91,24 @@ recording every 6 to 9 semitones sounds natural; a single one stretched further 
 
 ## Programs
 
-Init, Tine Keys, Harbour Vibes, Marimba, Kalimba, Nylon, Music Box, Drawbar Organ, String Machine, Breath Choir, Soft Brass,
-Solo Cello, Minor Stab.
+100 programs: a starting point, then the rest in groups. Each name starts with its group, so the flat list on the MPC stays in order.
 
-What a sampler does to them: Lo-Fi Keys, Reverse Vibes, Frozen Tines, Dark Choir Pad, Swell Strings, Acid Organ, Growl Cello,
-Pluck Bass, Stab Machine, Gated Choir, Scattered Box.
+| Group | Programs |
+|---|---|
+| BASS: Basses | Pluck Bass, Growl Cello, Acid Organ, Organ Floor, Marimba Sub, Dub Tine, Brass Low, Crunchy Nylon, Cello Deep, Stab Drop |
+| LEAD: Leads | Solo Cello, Vibes Glider, Driven Organ Solo, Brass Solo, Choir Voice, Lo-Fi Whistle, Kalimba Echo Lead, Filtered Strings |
+| KEYS: Keys | Tine Keys, Lo-Fi Keys, Drawbar Organ, Bright Tines, Tremolo Tines, Smoky Tines, Cassette Organ, Gospel Swirl, Music Box Piano, Chopped Record, Velvet Vibes, Crunchy Tines, Organ And Dust |
+| PLUCK: Plucks | Nylon, Kalimba, Nylon Echo, Muted Nylon, Tiny Kalimba, Filtered Tine, String Spike, Skipping Needle, Box Arpeggio, Marimba Ticks, Choir Drops |
+| BELL: Bells and mallets | Marimba, Harbour Vibes, Music Box, Scattered Box, Octave Vibes, Low Gong Box, Worn Vibes, Shimmer Bars, Deep Marimba, Kalimba Choir |
+| CHORD: Chords and stabs | Minor Stab, Stab Machine, Dub Stab, Deep House Stab, Backwards Stab, Crushed Rave, Tape Stab, Gated Stab Loop |
+| STRG: Strings and brass | Swell Strings, String Machine, Soft Brass, Cello Section, Octave Strings, Lo-Fi Strings, Swelling Horns, Solo Brass Swell, Dark Cellos |
+| VOX: Voices | Breath Choir, High Choir, Radio Choir, Formant Sweep, Choir Swell, Lo-Fi Ooh |
+| SEQ: In time with the song | Gated Choir, Sixteenth Strings, Stepped Organ, Pumping Choir, Start Scrambler, Random Mallets, Filter Bounce Brass, Choir Chopper |
+| PAD: Pads | Frozen Tines, Dark Choir Pad, Frozen Vibes, Cello Fog, Organ Clouds, Brass Horizon, Stretched Box, Night Tape, Tine Halo, Nylon Mist, Choir Undertow |
+| FX: Effects and atmospheres | Reverse Vibes, Backwards Cello, Radio Ghosts, Falling Box, Broken Tape |
+
+`bank.txt` holds them as text. After changing it: `python3 tools/bank.py build "plugins/Chromatic Sample Player"`, then `tools/build.py`. They were
+written and levelled by measurement, so some will want adjusting by ear.
 
 A program picks its Sound by number, so replacing folder 3 changes the programs that use it. Use 13 to 32 for your own.
 

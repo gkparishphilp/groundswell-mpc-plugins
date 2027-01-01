@@ -4,6 +4,8 @@
 //   clang++ $F -fsanitize=address,undefined -o tests/build/t && MPC_PLUGIN_FOLDER="$PWD" tests/build/t
 //   clang++ $F -fsanitize=thread -o tests/build/tt && MPC_PLUGIN_FOLDER="$PWD" tests/build/tt
 //
+// On macOS versions whose sanitizers crash in any program, build it plain: clang++ -std=c++17 -O2 ... -o tests/build/t
+//
 // Exits 0 when every check passes.
 #include <cmath>
 #include <cstdio>

@@ -456,7 +456,7 @@ private:
         info.name         = "Chromatic Sample Player";
         info.vendor       = "Groundswell";                      // must match plugin.json "manufacturer"
         info.uniqueId     = MPC_FOURCC('G', 'j', 'e', 'U');     // must match plugin.json "uid"
-        info.version      = 1110;
+        info.version      = 1200;
         info.isInstrument = true;
         info.numInputs    = 0;
         info.numOutputs   = 2;
@@ -774,7 +774,11 @@ private:
         mods_.effects(L, R, len);
     }
 
-#include "Programs.inc"
+// The built-in programs are written in bank.txt; tools/bank.py turns it into Bank.inc.
+void addPrograms()
+{
+#include "Bank.inc"
+}
 
     static constexpr int kMaxStack = 16;
     static constexpr float kVoiceGain = 0.6f, kOpen = 17500.0f;

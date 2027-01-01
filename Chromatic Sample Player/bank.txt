@@ -1,0 +1,130 @@
+# Chromatic Sample Player's programs. tools/bank.py turns this into src/Bank.inc; docs/bank.md has the format.
+# Sounds: 1 Tine Keys, 2 Vibes, 3 Marimba, 4 Kalimba, 5 Nylon Pluck, 6 Music Box, 7 Drawbar Organ, 8 String Machine, 9 Breath Choir,
+# 10 Soft Brass, 11 Cello, 12 Minor Stab
+def f = filter cutoff reso drive envamt
+def fe = fa fd fs fr
+def a = aa ad as ar
+def lp = loop loopstart loopend loopfade
+
+Init | master=-2.6
+
+# ---- BASS
+BASS Pluck Bass | master=6.0, sound=5, tune=-12, voices=Mono, filter=Ladder, cutoff=800, reso=20, drive=50, envamt=45, velcut=30, fd=260, ar=70
+BASS Growl Cello | master=6.0, sound=11, loop=Auto, tune=-12, voices=Mono, glide=60, filter=Growl, cutoff=380, reso=55, drive=40, envamt=35, fd=500, fs=40, ar=120, lfo1_rate=55.56, lfo1_mode=Sync, lfo1>cutoff=28
+BASS Acid Organ | master=6.0, sound=7, loop=Auto, tune=-12, voices=Mono, glide=45, filter=Acid, cutoff=260, reso=78, drive=35, envamt=60, velcut=40, fd=240, ar=60, fx_delay=14
+BASS Organ Floor | master=6.0, sound=7, tune=-12, loop=Auto, voices=Mono, f=ladder 1100 5 40 15, fe=0 200 0 100, a=2 1500 85 50
+BASS Marimba Sub | master=6.0, sound=3, tune=-12, voices=Mono, f=ladder 1500 10 45 25, fe=0 180 0 80, a=0 900 0 120
+BASS Dub Tine | master=6.0, sound=1, tune=-12, voices=Mono, f=ladder 620 12 45 20, fe=0 300 0 100, a=1 1600 30 100, lofi=20
+BASS Brass Low | master=6.0, sound=10, tune=-12, loop=Auto, voices=Legato, glide=50, f=ladder 420 18 35 45, fe=10 350 30 120, a=4 1500 90 90
+BASS Crunchy Nylon | master=6.0, sound=5, tune=-12, voices=Mono, f=growl 1600 30 80 30, fe=0 200 0 80, a=0 1100 20 80, lofi=35
+BASS Cello Deep | master=6.0, sound=11, tune=-12, loop=Auto, loopfade=70, voices=Legato, glide=70, f=ladder 1400 8 40 25, fe=30 500 30 150, a=12 1500 95 160
+BASS Stab Drop | master=6.0, sound=12, tune=-12, trigger=One-Shot, voices=Mono, f=ladder 700 20 35 30, fe=0 250 0 120, a=0 600 0 120
+
+# ---- LEAD
+LEAD Solo Cello | master=0.5, sound=11, loop=Auto, loopfade=60, voices=Legato, glide=90, aa=30, ar=280, fx_reverb=24
+LEAD Vibes Glider | master=-2.7, sound=2, voices=Legato, glide=120, loop=Auto, loopfade=80, a=4 1500 90 250, lfo1=sine 5hz f500, lfo1>pitch=0.15st, dly=22 1/8d 35, rev=18
+LEAD Driven Organ Solo | master=-1.0, sound=7, loop=Auto, voices=Legato, glide=40, f=growl 4000 25 60 0, a=2 1500 100 90, lfo1=sine 5.5hz f400, lfo1>pitch=0.15st, modwheel>drive=50, dly=20 1/8d 35
+LEAD Brass Solo | master=-2.1, sound=10, loop=Auto, voices=Legato, glide=60, f=ladder 2400 15 20 30, fe=40 500 50 200, a=15 1500 95 160, lfo1=sine 5hz f700, lfo1>pitch=0.12st, rev=20
+LEAD Choir Voice | master=1.2, sound=9, loop=Auto, loopfade=70, voices=Legato, glide=110, a=60 1500 100 350, lfo1=sine 4.8hz f600, lfo1>pitch=0.18st, rev=34 70
+LEAD Lo-Fi Whistle | master=-4.1, sound=9, tune=12, loop=Auto, loopfade=75, voices=Legato, glide=80, f=12_db 3000 10 15 0, a=20 1500 100 200, lofi=35, lfo1=sine 5hz f400, lfo1>pitch=0.2st, dly=22 1/8 35
+LEAD Kalimba Echo Lead | master=-4.3, sound=4, tune=12, voices=Mono, f=12_db 9000 0 15 0, a=0 1500 100 250, lofi=12, dly=35 1/8d 50, rev=18
+LEAD Filtered Strings | master=-0.7, sound=8, loop=Auto, loopfade=60, voices=Legato, glide=70, f=acid 1600 55 25 35, fe=5 500 30 200, a=10 1500 100 160, dly=22 1/8d 36
+
+# ---- KEYS
+KEYS Tine Keys | master=-0.9, cutoff=9000, velcut=35, ar=220, fx_chorus=25, fx_reverb=14
+KEYS Lo-Fi Keys | master=-4.1, drift=14, cutoff=3200, reso=8, drive=12, ar=200, lofi=52, lfo1_rate=31.49, lfo1>pitch=8.944
+KEYS Drawbar Organ | master=-9.8, sound=7, loop=Auto, velocity=0, drive=8, ar=40, fx_chorus=45, fx_reverb=12
+KEYS Bright Tines | master=-2.8, sound=1, f=12_db 18000 0 10 0, velcut=10, cho=40 0.5 50 dual, rev=20
+KEYS Tremolo Tines | master=-5.5, sound=1, f=12_db 3200 0 30 0, velcut=40, a=0 1500 100 260, lfo1=sine 5hz, lfo1>level=60, rev=14
+KEYS Smoky Tines | master=-2.4, sound=1, tune=-12, f=ladder 1600 8 28 15, fe=0 500 0 200, velcut=35, a=0 1500 100 240, lofi=14, rev=16
+KEYS Cassette Organ | master=-6.0, sound=7, loop=Auto, drift=18, f=ladder 2600 5 25 0, a=4 1500 100 80, lofi=45, lfo1=smooth 1hz, lfo1>pitch=0.15st
+KEYS Gospel Swirl | master=-10.2, sound=7, loop=Auto, velocity=0, f=growl 9000 5 55 0, a=2 1500 100 45, cho=60 6.2 45, rev=16
+KEYS Music Box Piano | master=-4.8, sound=6, tune=-12, f=12_db 6000 0 8 0, velcut=40, a=0 1500 60 350, rev=22
+KEYS Chopped Record | master=-2.4, sound=12, drift=10, f=12_db 2400 15 18 0, a=0 900 40 120, lofi=60, rev=10
+KEYS Velvet Vibes | master=-4.3, sound=2, f=ladder 1500 5 8 20, fe=0 400 0 200, velcut=35, a=0 1500 100 500, cho=35, rev=22
+KEYS Crunchy Tines | master=-3.6, sound=1, f=growl 3200 15 60 0, velcut=35, a=0 1500 100 220, lofi=25, rev=10
+KEYS Organ And Dust | master=-10.1, sound=7, tune=12, loop=Auto, f=12_db 3000 8 15 0, a=2 1500 100 60, lofi=30, lfo1=sine 6hz, lfo1>level=18, rev=14
+
+# ---- PLUCK
+PLUCK Nylon | master=5.4, sound=5, velstart=8, velcut=25, ar=180, fx_reverb=14
+PLUCK Kalimba | master=-3.9, sound=4, trigger=One-Shot, spread=30, fx_delay=14, fx_reverb=22
+PLUCK Nylon Echo | master=5.3, sound=5, spread=35, velcut=25, a=0 1500 100 200, dly=38 1/8d 52, rev=20
+PLUCK Muted Nylon | master=4.9, sound=5, f=ladder 2600 8 45 20, fe=0 160 0 60, velcut=40, a=0 320 0 90
+PLUCK Tiny Kalimba | master=-3.2, sound=4, tune=12, trigger=One-Shot, spread=45, dly=28 1/16d 45, rev=26
+PLUCK Filtered Tine | master=-0.6, sound=1, f=ladder 700 22 15 50, fe=0 180 0 120, velcut=30, a=0 420 0 200, dly=30 1/8d 42, rev=18
+PLUCK String Spike | master=4.5, sound=8, start=10, loop=Auto, f=ladder 900 18 12 55, fe=0 140 0 100, a=0 260 0 160, cho=35, dly=28 1/8d 42, rev=20
+PLUCK Skipping Needle | master=5.4, sound=5, drift=14, a=0 500 0 120, lofi=55, random>start=35, random>pan=60, dly=22 1/8 40, drive=40
+PLUCK Box Arpeggio | master=0.1, sound=6, tune=-12, a=0 240 0 160, spread=50, dly=38 1/8d 54, rev=22, f=ladder 1800 15 10 40, fe=0 160 0 120
+PLUCK Marimba Ticks | master=-0.1, sound=3, tune=12, a=0 120 0 80, random>pan=60, dly=30 1/16d 45, rev=16
+PLUCK Choir Drops | master=2.9, sound=9, start=12, loop=Auto, f=ladder 1200 12 5 45, fe=0 200 0 150, a=0 320 0 250, dly=34 1/8d 48, rev=28
+
+# ---- BELL
+BELL Marimba | master=-1.6, sound=3, trigger=One-Shot, spread=25, velcut=30, fx_reverb=14
+BELL Harbour Vibes | master=-5.7, sound=2, ar=900, fx_reverb=22, lfo1>level=22
+BELL Music Box | master=-4.1, sound=6, drift=6, trigger=One-Shot, fx_reverb=28, fx_revsize=60
+BELL Scattered Box | master=-3.8, sound=6, drift=12, trigger=One-Shot, fx_delay=15, fx_dlyfb=60, random>pan=80, random>delay=60, velocity>reverb=40, lofi=35
+BELL Octave Vibes | master=-5.0, sound=2, tune=12, a=0 1500 100 1200, spread=40, rev=38 72
+BELL Low Gong Box | master=-4.9, sound=6, tune=-24, a=0 1500 100 1800, f=12_db 5000 0 0 0, rev=48 85
+BELL Worn Vibes | master=-6.6, sound=2, drift=22, f=12_db 3000 8 14 0, a=0 1500 100 900, lofi=48, lfo1=smooth 0.9hz, lfo1>pitch=0.2st, rev=24
+BELL Shimmer Bars | master=-2.9, sound=3, tune=12, trigger=One-Shot, spread=55, dly=35 1/8d 55, rev=42 80
+BELL Deep Marimba | master=-3.5, sound=3, tune=-12, trigger=One-Shot, f=12_db 4000 0 10 0, rev=30 68
+BELL Kalimba Choir | master=-3.3, sound=4, drift=20, spread=70, trigger=One-Shot, cho=50 0.5 60 ensemble, rev=45 82
+
+# ---- CHORD
+CHORD Minor Stab | master=-2.2, sound=12, trigger=One-Shot, fx_delay=20, fx_reverb=14
+CHORD Stab Machine | master=-0.7, sound=12, trigger=One-Shot, filter=Ladder, cutoff=600, reso=30, envamt=55, fd=300, lofi=30, fx_delay=32, fx_dlyfb=50, fx_reverb=18
+CHORD Dub Stab | master=-3.4, sound=12, trigger=One-Shot, f=ladder 900 25 20 25, fe=0 220 0 120, dly=52 1/8d 66 35, rev=30 70
+CHORD Deep House Stab | master=-2.2, sound=12, trigger=One-Shot, f=ladder 1400 14 10 35, fe=0 260 0 150, velcut=30, cho=30, rev=24
+CHORD Backwards Stab | master=-0.1, sound=12, reverse=on, end=45, a=5 1500 100 200, rev=35 70, dly=18 1/8 35
+CHORD Crushed Rave | master=-3.7, sound=12, tune=12, trigger=One-Shot, f=growl 6000 20 60 0, lofi=40, dly=18 1/8d 35
+CHORD Tape Stab | master=-2.2, sound=12, tune=-12, trigger=One-Shot, drift=18, f=ladder 2000 12 25 15, fe=0 300 0 150, lofi=55, rev=18
+CHORD Gated Stab Loop | master=-4.2, sound=12, loop=Auto, loopfade=50, a=2 1500 100 150, f=ladder 2800 15 10 0, lfo1=down 1/16, lfo1>level=100, dly=20 1/8d 38, rev=16
+
+# ---- STRG
+STRG Swell Strings | master=-3.5, sound=8, loop=Auto, loopfade=60, filter=Ladder, cutoff=450, envamt=60, fa=900, fd=4000, fs=70, fr=1200, aa=250, ar=1200, fx_reverb=30
+STRG String Machine | master=-3.4, sound=8, loop=Auto, loopfade=60, cutoff=9000, aa=90, ar=700, fx_chorus=45, fx_reverb=24
+STRG Soft Brass | master=-5.3, sound=10, loop=Auto, cutoff=7000, velcut=40, ar=260, fx_reverb=18
+STRG Cello Section | master=-5.6, sound=11, loop=Auto, loopfade=70, drift=12, spread=50, a=90 1500 100 500, cho=45 0.5 60 ensemble, rev=32 70
+STRG Octave Strings | master=-4.1, sound=8, tune=12, loop=Auto, loopfade=70, f=12_db 6500 0 0 0, a=160 1500 100 900, cho=40, rev=34 72
+STRG Lo-Fi Strings | master=-5.0, sound=8, loop=Auto, loopfade=60, drift=20, f=ladder 2200 8 18 0, a=70 1500 100 500, lofi=45, lfo1=smooth 0.7hz, lfo1>pitch=0.18st, rev=20
+STRG Swelling Horns | master=-7.2, sound=10, loop=Auto, loopfade=60, f=ladder 500 8 10 50, fe=900 3000 70 800, a=250 1500 100 800, rev=34 72
+STRG Solo Brass Swell | master=-1.3, sound=10, loop=Auto, loopfade=60, voices=Legato, glide=90, a=180 1500 100 400, lfo1=sine 5hz f800, lfo1>pitch=0.12st, rev=30 72
+STRG Dark Cellos | master=-2.1, sound=11, tune=-12, loop=Auto, loopfade=70, spread=50, f=ladder 1100 6 5 0, a=180 1500 100 800, cho=35 0.5 50 ensemble, rev=36 76
+
+# ---- VOX
+VOX Breath Choir | master=-4.3, sound=9, loop=Auto, loopfade=60, aa=140, ar=900, fx_chorus=30, fx_reverb=38, fx_revsize=70
+VOX High Choir | master=-8.0, sound=9, tune=12, loop=Auto, loopfade=75, spread=50, a=220 1500 100 1100, rev=48 84
+VOX Radio Choir | master=-6.4, sound=9, loop=Auto, loopfade=60, f=growl 1600 30 45 0, a=80 1500 100 500, lofi=65, rev=25
+VOX Formant Sweep | master=-6.7, sound=9, loop=Auto, loopfade=70, f=acid 900 55 15 0, a=120 1500 100 700, lfo1=tri 1bar, lfo1>cutoff=45, rev=32 70
+VOX Choir Swell | master=-7.2, sound=9, loop=Auto, loopfade=75, f=ladder 600 8 5 45, fe=1200 3000 70 900, a=300 1500 100 1000, rev=45 84
+VOX Lo-Fi Ooh | master=-6.2, sound=9, loop=Auto, loopfade=60, drift=25, f=12_db 1500 8 20 0, a=60 1500 100 400, lofi=50, rev=18
+
+# ---- SEQ
+SEQ Gated Choir | master=-7.4, sound=9, loop=Auto, loopfade=60, cutoff=2500, ar=400, lfo1_shape=Square, lfo1_rate=77.78, lfo1_mode=Sync, lfo2_rate=16.67, lfo2_mode=Sync, fx_delay=18, fx_reverb=25, lfo1>level=100, lfo2>cutoff=35
+SEQ Sixteenth Strings | master=-5.6, sound=8, loop=Auto, loopfade=60, f=ladder 1800 20 15 0, a=4 1500 100 250, lfo1=down 1/16, lfo1>level=100, lfo2=tri 4bars, lfo2>cutoff=45, dly=18 1/8d 35, rev=18
+SEQ Stepped Organ | master=-6.2, sound=7, loop=Auto, f=acid 900 45 25 0, a=2 1500 100 90, lfo1=sh 1/16, lfo1>cutoff=55, dly=24 1/8d 42
+SEQ Pumping Choir | master=-5.1, sound=9, loop=Auto, loopfade=60, a=30 1500 100 500, lfo1=down 1/4, lfo1>level=-90, rev=28 70
+SEQ Start Scrambler | master=0.9, sound=1, a=0 260 0 120, lfo1=sh 1/16, lfo1>start=60, random>start=30, dly=28 1/8d 45, rev=14
+SEQ Random Mallets | master=2.6, sound=3, trigger=One-Shot, random>pan=80, random>start=12, random>cutoff=30, cutoff=5000, dly=40 1/16d 54, rev=24, lfo1=sh 1/16, lfo1>level=70
+SEQ Filter Bounce Brass | master=-6.7, sound=10, loop=Auto, f=acid 700 50 20 0, a=4 1500 100 150, lfo1=down 1/8, lfo1>cutoff=55, lfo2=tri 4bars, lfo2>resonance=25, dly=18 1/8d 36
+SEQ Choir Chopper | master=-7.3, sound=9, loop=Auto, loopfade=60, a=2 1500 100 140, lfo1=down 1/8t, lfo1>level=100, lfo2=tri 2bars, lfo2>pan=55, dly=24 1/4 40, rev=26 70
+
+# ---- PAD
+PAD Frozen Tines | master=2.3, loop=Set, loopstart=12, loopend=30, loopfade=100, spread=40, cutoff=5000, aa=500, ar=1800, fx_chorus=50, fx_reverb=45, fx_revsize=75
+PAD Dark Choir Pad | master=-2.2, sound=9, loop=Auto, loopfade=80, tune=-12, filter=Ladder, cutoff=700, reso=15, envamt=30, fa=1500, fd=3000, fs=60, fr=1500, aa=600, ar=2200, fx_chorus=40, fx_reverb=45, fx_revsize=75
+PAD Frozen Vibes | master=-2.7, sound=2, lp=set 20 45 100, spread=50, a=700 2000 100 2400, f=12_db 6000 0 0 0, cho=40, rev=50 85
+PAD Cello Fog | master=-5.3, sound=11, tune=-12, loop=Auto, loopfade=90, f=ladder 900 10 10 20, fe=2000 4000 60 1500, a=900 2000 100 2400, cho=45, rev=50 86
+PAD Organ Clouds | master=-5.1, sound=7, loop=Auto, loopfade=80, f=ladder 1100 14 10 0, a=800 2000 100 2000, lfo1=tri 0.12hz, lfo1>cutoff=35, cho=60 0.4 70 ensemble, rev=45 82
+PAD Brass Horizon | master=-5.1, sound=10, loop=Auto, loopfade=90, f=ladder 600 10 0 35, fe=3000 5000 60 2000, a=1100 2000 100 2200, lfo1=sine 0.2hz, lfo1>pan=35, rev=48 85
+PAD Stretched Box | master=-1.7, sound=6, tune=-12, lp=set 8 24 100, spread=60, a=600 2000 100 2600, f=12_db 4000 0 0 0, rev=58 90
+PAD Night Tape | master=-2.1, sound=8, tune=-12, loop=Auto, loopfade=80, drift=24, f=ladder 1000 12 20 0, a=700 2000 100 1800, lofi=40, lfo1=smooth 0.5hz, lfo1>pitch=0.2st, rev=40 80
+PAD Tine Halo | master=-0.6, sound=1, tune=12, lp=set 10 24 100, spread=70, a=900 2000 100 2600, f=12_db 3500 5 0 0, lfo1=sine 0.3hz, lfo1>pan=40, cho=45, rev=58 90
+PAD Nylon Mist | master=2.8, sound=5, lp=set 4 16 100, spread=60, a=700 2000 100 2200, f=ladder 2600 10 30 0, cho=50 0.3 60, rev=52 88
+PAD Choir Undertow | master=-5.3, sound=9, tune=-24, loop=Auto, loopfade=90, a=900 2000 100 2600, f=12_db 2200 8 10 0, lfo1=tri 0.12hz, lfo1>cutoff=25, rev=55 90
+
+# ---- FX
+FX Reverse Vibes | master=-4.5, sound=2, end=45, reverse=1, ar=300, fx_delay=20, fx_reverb=40, fx_revsize=70
+FX Backwards Cello | master=-7.1, sound=11, reverse=on, a=20 1500 100 400, spread=40, dly=28 1/4 50, rev=50 85
+FX Radio Ghosts | master=-8.2, sound=9, tune=-7, loop=Auto, drift=40, f=growl 1200 50 50 0, a=300 2000 100 1500, lofi=80, lfo1=sh 1/8, lfo1>cutoff=45, rev=45 85
+FX Falling Box | master=-6.1, sound=6, trigger=One-Shot, menv=1 1400 0 300, modenv>pitch=-12st, dly=45 1/8d 62, rev=45 85
+FX Broken Tape | master=-8.5, sound=12, loop=Auto, drift=50, f=12_db 2500 10 30 0, a=10 1500 100 600, lofi=75, lfo1=smooth 2hz, lfo1>pitch=1st, rev=30
