@@ -1,5 +1,5 @@
 # Breakwater's presets. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
-tags CLEAN EDGE CRUNCH LEAD FUNK SURF AMB = pluck
+tags CLEAN EDGE CRUNCH LEAD FUNK SURF AMB WIDE = pluck
 tags BASS = bass
 tags KEYS = pad
 names trem_rate = 2bars 1bar 1/2 1/4d 1/4 1/8d 1/4t 1/8 1/8t 1/16 1/16t 1/32
@@ -73,3 +73,11 @@ BASS Torn Cone | output=2.3, voice=Boutique, gain=7, bright=Off, comp=20, tone=5
 KEYS Suitcase Tremolo | output=0.5, voice=American, gain=3.5, bright=Off, comp=40, tone=5 5 5.5 3, sag=3, master=5, mic3=2x12 35 20, trem_depth=45, trem_rate=1/4, twoamps=On, second=American 3 2x12_alnico 100, spring=2 4 8 -- For electric piano: soft drive, wide and pulsing
 KEYS Dirty Organ | output=1.0, voice=Tweed, gain=5, comp=10, tone=4 6.5 5.5 4, sag=5, master=6, mic3=1x12 30 15, vibrato=30, vibrate=0.8, cone=30, room=20, spring=3 5 12 -- Overdriven, with a fast shimmer
 KEYS Synth Reamp | gain=4, comp=15, tone=5 5.5 5.5 5, sag=3, master=5, mic3=2x12 30 30, twoamps=On, second=Boutique 4 4x12 95, room=40, rev_mix=8 -- Puts a flat synth into a real room, in stereo
+
+# At the end, so that the numbers above stay what they were in 1.2. All but the last use one amp.
+WIDE Glass Double | output=-6.5, voice=American, gain=2.5, comp=30, tone=4.5 4.5 6.5 6, sag=2, master=4, mic3=2x12_alnico 25 18, width=100, spread=14, spring=3 6 12 -- A clean part played twice, one on each side
+WIDE Chime Sides | output=-3.5, gain=3.5, comp=25, tone=4 5 7 7.5, sag=3, master=5, mic3=2x12 20 15, width=90, spread=9, room=15, spring=3 6 10 -- Ringing chords that open out, tight enough for rhythm
+WIDE Edge Twice | output=-3.0, voice=Boutique, gain=4.5, comp=10, tone=5 6 6 5, sag=5, master=6, mic3=2x12 30 15, width=100, spread=18, rev_mix=8 -- Edge of breakup, doubled: play softly and it stays clean
+WIDE Double Track | output=-2.0, gain=7.5, comp=10, tone=5 6 6.5 5, sag=3, master=6, mic3=4x12 30 8, gate=30, width=100, spread=21, rev_mix=0 -- Crunch rhythm, like two takes panned hard
+WIDE Loose Solo | output=-1.0, voice=Lead, gain=6, comp=10, tone=5 6.5 5.5 4, sag=4, master=6, mic3=4x12 40 12, gate=35, width=70, spread=25, spring=3 5 14 -- A singing lead with a second player just behind
+WIDE Four Walls | output=-2.0, gain=7, comp=10, tone=5 6 6.5 5, sag=3, master=6, mic3=4x12 30 10, gate=30, twoamps=On, second=Boutique 6 2x12 100, spread=17, rev_mix=0 -- Two different amps and two takes: the widest one here

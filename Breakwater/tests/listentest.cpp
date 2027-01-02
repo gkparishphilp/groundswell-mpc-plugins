@@ -862,6 +862,22 @@ int main(int argc, char** argv)
                           correl(w), correl(c), dB(rms(w.l)) - one, dB(rms(w.r)) - one, dB(rms(mono)) - one);
             check(correl(w) < 0.4 && correl(c) > 0.999 && std::fabs(dB(rms(w.l)) - one) < 2 && std::fabs(dB(rms(w.r)) - one) < 3 && dB(rms(mono)) - one > -5, msg);
         }
+        // Spread: one amp made wide, and what is left of it in mono.
+        {
+            plain(); const double one = dB(rms(render(p, chords).l));
+            bool ok = true; double wid = -1, loss = 0;
+            for (float ms : {5.0f, 15.0f, 25.0f})
+            {
+                plain(); p.set(kSpread, ms); p.set(kWidth, 100); p.reset(); Render r = render(p, chords);
+                std::vector<float> mono(r.l.size()); for (size_t i = 0; i < mono.size(); ++i) mono[i] = 0.5f * (r.l[i] + r.r[i]);
+                wid = std::max(wid, correl(r)); loss = std::min(loss, dB(rms(mono)) - one);
+                ok = ok && std::fabs(dB(rms(r.l)) - one) < 1.0 && std::fabs(dB(rms(r.r)) - one) < 1.5;
+            }
+            std::snprintf(msg, sizeof(msg), "Spread on one amp: correlation at most %.2f, sides level, %.1f dB at worst in mono", wid, loss);
+            check(ok && wid < 0.4 && loss > -4.5, msg);
+            plain(); p.set(kWidth, 100); p.reset(); Render off = render(p, chords);
+            check(off.l == off.r, "Spread off: one amp stays exactly in the middle");
+        }
         // Room and Cone.
         {
             plain(); const double one = dB(rms(render(p, chords).l));
@@ -901,13 +917,14 @@ int main(int argc, char** argv)
             struct Sw { const char* name; int id; float from, to; int also; };
             const Sw sw[] = {{"Voice", kVoice, 1, 4, -1}, {"Cab", kCab, 1, 4, -1}, {"Boost", kBoost, 0, 1, -1}, {"Boost Type", kBoostType, 1, 2, kBoost}, {"Two Amps on", kTwoAmps, 0, 1, -1},
                              {"Two Amps off", kTwoAmps, 1, 0, -1}, {"Voice B", kVoiceB, 0, 3, kTwoAmps}, {"Room", kRoom, 0, 60, -1}, {"Trem Mode", kTremMode, 0, 2, -1}, {"Bright", kBright, 0, 1, -1},
-                             {"Gate", kGate, 0, 60, -1}, {"Vibrato", kVibrato, 0, 80, -1}, {"Cone", kCone, 0, 100, -1}, {"Swell", kSwell, 1, 0, -1}};
+                             {"Gate", kGate, 0, 60, -1}, {"Vibrato", kVibrato, 0, 80, -1}, {"Cone", kCone, 0, 100, -1}, {"Swell", kSwell, 1, 0, -1}, {"Spread on", kSpread, 0, 15, -1}, {"Spread off", kSpread, 15, 0, -1},
+                             {"Two Amps, Spread on", kTwoAmps, 0, 1, -2}, {"Two Amps off, Spread on", kTwoAmps, 1, 0, -2}};
             const auto in = sine(196.0, -18.0, 2.0);
             double worst = 0; const char* which = "";
             for (const Sw& w : sw)
                 for (int shift : {0, 64, 128, 192})
                 {
-                    plain(); p.set(kGain, 3); if (w.id == kTremMode) p.set(kTremDepth, 70); if (w.also >= 0) p.set(w.also, 1); p.set(w.id, w.from); p.reset();
+                    plain(); p.set(kGain, 3); if (w.id == kTremMode) p.set(kTremDepth, 70); if (w.also >= 0) p.set(w.also, 1); if (w.also == -2) p.set(kSpread, 15); p.set(w.id, w.from); p.reset();
                     const size_t cut = (size_t)(44032 + shift);
                     const std::vector<float> x(in.begin(), in.begin() + (long)cut), y(in.begin() + (long)cut, in.end());
                     Render a = render(p, x, nullptr, 96.0, true, 0.0, 64); p.set(w.id, w.to); Render b = render(p, y, nullptr, 96.0, true, cut / SR * 1.6, 64);
@@ -927,7 +944,7 @@ int main(int argc, char** argv)
         }
         // Everything new at its top, on full-scale noise.
         {
-            plain(); for (int i = 1; i < kGlow; ++i) p.set(i, p.param(i).max); p.set(kCab, k2x12); p.reset();
+            plain(); for (int i = 1; i < p.numParams(); ++i) if (i != kGlow) p.set(i, p.param(i).max); p.set(kCab, k2x12); p.reset();
             std::vector<float> n((size_t)(2.0 * SR)); for (float& v : n) v = rnd();
             Render r = render(p, n, nullptr, 120, true, 0, 0);
             bool ok = true; for (float v : r.l) ok = ok && std::isfinite(v) && std::fabs(v) < 8.0f;
@@ -993,7 +1010,8 @@ int main(int argc, char** argv)
             {"Edge of Breakup", 0}, {"CLEAN Morning Glass", 5}, {"CLEAN Studio Stereo", 5}, {"CLEAN Vibrato King", 1}, {"CLEAN Jazz Warm", 4},
             {"EDGE Tweed Whisper", 0}, {"EDGE Two Small Amps", 0}, {"EDGE Harmonic Swirl", 6}, {"CRUNCH Top Boost", 0}, {"CRUNCH Tweed Cranked", 7},
             {"CRUNCH Power Chords", 7}, {"CRUNCH Wall Of Two", 7}, {"CRUNCH Garage Radio", 7}, {"LEAD Singing Sustain", 3}, {"LEAD Arena Twins", 3},
-            {"FUNK Stereo Chank", 2}, {"SURF Big Wave", 3}, {"AMB Slow Tide", 1}, {"AMB Empty Hall", 5}};
+            {"FUNK Stereo Chank", 2}, {"SURF Big Wave", 3}, {"AMB Slow Tide", 1}, {"AMB Empty Hall", 5},
+            {"WIDE Glass Double", 5}, {"WIDE Edge Twice", 0}, {"WIDE Double Track", 7}, {"WIDE Loose Solo", 3}};
         for (const auto& t : tour)
         {
             g_seed = 11 + (unsigned)t.style;

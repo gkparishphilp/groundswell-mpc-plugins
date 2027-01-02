@@ -11,7 +11,7 @@
 //                 -> Chime (presence peak + a little even-harmonic "shimmer" on the upper mids)
 //                 -> Master -> power stage (soft push-pull clip on a sagging supply rail) ]
 //               -> Tremolo -> Cone (speaker breakup) -> Cabinet (Mic, Distance)
-//          -> Width and Balance place the two amps -> + Room (stereo) -> + Spring reverb (stereo) -> Output -> L, R
+//          -> Width, Balance and Spread place the two amps (or one amp and its late copy) -> + Room (stereo) -> + Spring reverb (stereo) -> Output -> L, R
 //
 // Voice picks the character of the whole amp: tone-stack component values, how hard stage 1 is
 // pushed, the bias (even harmonics) of each stage, interstage brightness, the Chime frequency and
@@ -92,6 +92,8 @@ enum ParamIndex
     kSwell,        // hold button: everything up, let go to drop back
     kSwellTime,    // how long the way up takes
     kGlow,         // display: how hard the power stage is working
+    // ---- 1.3 ----
+    kSpread,       // ms the second side is behind the first. 0 = Auto: set by Width with Two Amps, nothing with one
     kNumParams
 };
 
@@ -175,6 +177,9 @@ public:
             addParam(m);
         }
 
+        // ---- 1.3 ----
+        addParam(mpc::floatParam ("spread",    "Spread",     0.0f, 25.0f, 0.0f, "", 1));       // text from formatValue
+
         // Written in bank.txt; tools/bank.py turns it into Bank.inc.
 #include "Bank.inc"
     }
@@ -215,6 +220,7 @@ public:
         swell_ = 0.0f;
         pedalMix_ = getBool(kBoost) ? 1.0f : 0.0f;
         two_ = getBool(kTwoAmps) ? 1.0f : 0.0f;
+        late_ = get(kSpread) > 0.0f ? 1.0f : 0.0f;
 
         // Snap every smoothed control to its target, so a load starts settled.
         snapControls_ = true;
@@ -248,6 +254,8 @@ public:
         if (pedalOn && !pedalOn_) { pedalUp_.reset(); boost_.reset(); ampA_.bright2.reset(); ampB_.bright2.reset(); }
         pedalOn_ = pedalOn;
         const bool twoOn = twoT > 0.0f || two_ > 0.0f;
+        const float spread = get(kSpread), lateT = spread > 0.0f ? 1.0f : 0.0f;
+        const bool sides = twoOn || lateT > 0.0f || late_ > 0.0f;
         const bool gateOn = gateT_ > 0.0f || gate_.g < 0.999f;
         const bool vibOn = vib_.active();
         const bool harmonic = tremMode_ == kHarmonic;
@@ -296,18 +304,25 @@ public:
             if (twoOn) ampB_.process(x_, pedal, pmix_, trem, harmonic, hb_, b_, m);
 
             // Where the amps stand: one alone sits in the middle; with two, Width moves them apart.
-            if (!twoOn) for (int j = 0; j < m; ++j) { l_[j] = r_[j] = mono_[j] = a_[j]; }
+            // With Spread on, one amp's own late copy stands where the second amp would.
+            if (!sides) for (int j = 0; j < m; ++j) { l_[j] = r_[j] = mono_[j] = a_[j]; }
             else
                 for (int j = 0; j < m; ++j)
                 {
                     // a second amp that was just switched on warms up for a moment before it is heard
                     if (warm_ > 0) --warm_;
                     else two_ = two_ < twoT ? std::min(twoT, two_ + fade_) : std::max(twoT, two_ - fade_);
-                    const float w = width_.step(widthT_, glide_), ga = balA_.step(balAT_, glide_), gb = two_ * balB_.step(balBT_, glide_);
-                    const float a = a_[j], b = gb * apart_.process(b_[j], w);
-                    l_[j] = a * (1.0f - two_ * (1.0f - ga * (0.5f + 0.5f * w))) + b * (0.5f - 0.5f * w);
-                    r_[j] = a * (1.0f - two_ * (1.0f - ga * (0.5f - 0.5f * w))) + b * (0.5f + 0.5f * w);
-                    mono_[j] = 0.5f * (l_[j] + r_[j]) * (1.0f + two_ * 0.5f);
+                    if (warmLate_ > 0) --warmLate_;
+                    else late_ = late_ < lateT ? std::min(lateT, late_ + fade_) : std::max(lateT, late_ - fade_);
+                    const float s = std::max(two_, late_);
+                    const float w = width_.step(widthT_, glide_), ga = balA_.step(balAT_, glide_), gb = s * balB_.step(balBT_, glide_);
+                    const float a = a_[j], other = two_ >= 1.0f ? b_[j] : two_ > 0.0f ? a + two_ * (b_[j] - a) : a;
+                    const float b = gb * apart_.process(other, w, spread);
+                    l_[j] = a * (1.0f - s * (1.0f - ga * (0.5f + 0.5f * w))) + b * (0.5f - 0.5f * w);
+                    r_[j] = a * (1.0f - s * (1.0f - ga * (0.5f - 0.5f * w))) + b * (0.5f + 0.5f * w);
+                    // What the room and the spring hear. One amp goes to them without its copy, which would hollow it out.
+                    const float both = 0.5f * (l_[j] + r_[j]) * (1.0f + two_ * 0.5f);
+                    mono_[j] = two_ >= 1.0f ? both : a + two_ * (both - a);
                 }
 
             // ---- room, spring and output ----
@@ -348,6 +363,10 @@ public:
             case kGate:
                 if (v < 0.5f) out = "Off"; else { std::snprintf(b, sizeof(b), "%.0f%%", (double)v); out = b; }
                 return true;
+            case kSpread:
+                if (v < 0.05f) out = getBool(kTwoAmps) ? "Auto" : "Off";
+                else { std::snprintf(b, sizeof(b), "%.1f ms", (double)v); out = b; }
+                return true;
             case kBalance:
                 if (std::fabs(v) < 0.5f) out = "Equal";
                 else { std::snprintf(b, sizeof(b), "%c +%.0f%%", v < 0.0f ? 'A' : 'B', (double)std::fabs(v)); out = b; }
@@ -376,7 +395,7 @@ private:
         info.name           = "Breakwater";
         info.vendor         = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId       = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version        = 1200;            // 1.2.0.0
+        info.version        = 1300;            // 1.3.0.0
         info.isInstrument   = false;
         info.numInputs      = 2;
         info.numOutputs     = 2;
@@ -500,11 +519,15 @@ private:
         if (twoOn || snapControls_)
         {
             const bool fresh = snapControls_ || !twoOn_;
-            if (fresh) { ampB_.reset(); apart_.reset(); apart_.d = apart_.target(get(kWidth) * 0.01f); warm_ = snapControls_ ? 0 : (int)(0.05f * sr_); }
+            if (fresh) { ampB_.reset(); warm_ = snapControls_ ? 0 : (int)(0.05f * sr_); }
             knobs_.voice = getInt(kVoiceB); knobs_.cab = getInt(kCabB); knobs_.gain = gainB_;
             ampB_.update(knobs_, fresh);
         }
         twoOn_ = twoOn;
+        const bool lateOn = get(kSpread) > 0.0f || late_ > 0.0f;
+        if ((lateOn || twoOn) && (snapControls_ || !sidesOn_)) apart_.snap(get(kWidth) * 0.01f, get(kSpread));
+        if (lateOn && !lateOn_) warmLate_ = snapControls_ ? 0 : (int)(0.05f * sr_);     // the delay fills before it is heard
+        lateOn_ = lateOn; sidesOn_ = lateOn || twoOn;
 
         // Gate and Boost.
         gateT_ = get(kGate) * 0.01f;
@@ -594,9 +617,10 @@ private:
     float revMixT_ = 0, revDryT_ = 1, revWetT_ = 0, tremDepthT_ = 0;
     Glide inGain_, outGain_, revDry_, revWet_, tremDepth_, roomWet_, width_, balA_, balB_;
     float glide_ = 0.01f, fade_ = 0.002f;
-    float pedalMix_ = 0.0f, two_ = 0.0f, swell_ = 0.0f;     // 0..1: the pedal's and second amp's switches, and Swell
+    float pedalMix_ = 0.0f, two_ = 0.0f, late_ = 0.0f, swell_ = 0.0f;     // 0..1: the pedal's, second amp's and Spread's switches, and Swell
     double beatsPerSample_ = 2.0 / 44100.0, barBeats_ = 4.0;
-    int shownGlow_ = 0, warm_ = 0;
+    int shownGlow_ = 0, warm_ = 0, warmLate_ = 0;
+    bool lateOn_ = false, sidesOn_ = false;
 
     // compressor
     float compAmt_ = 0, compThr_ = -14, compRatio_ = 1, compMakeup_ = 0;

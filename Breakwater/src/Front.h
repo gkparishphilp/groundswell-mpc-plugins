@@ -193,33 +193,51 @@ private:
 };
 
 // ---------------------------------------------------------------------------------------------
-// Apart: two amps playing the same guitar still sound like one wide amp. Past half Width, amp B's mids and
-// highs arrive a little later (up to 9 ms), which is what makes two amps stand apart. Its lows stay in
-// time, so the bottom end is still whole when the track is played in mono.
+// Apart: two amps playing the same guitar still sound like one wide amp, and one amp is not wide at all. So
+// the second side's mids and highs arrive a little later, which is what makes two sources stand apart. Its
+// lows stay in time, so the bottom end is still whole when the track is played in mono.
+//   Spread at Auto   past half Width, up to 9 ms
+//   Spread in ms     that long, wandering by a few percent like a second player, and never quite repeating
 // ---------------------------------------------------------------------------------------------
 struct Apart
 {
     std::vector<float> buf;
     int mask = 0, w = 0;
-    float sr = 44100.0f, d = 0.0f, glide = 0.001f;
+    float sr = 44100.0f, d = 0.0f, glide = 0.001f, manual = 0.0f;
+    double ph1 = 0.0, ph2 = 0.3, inc1 = 0.0, inc2 = 0.0;
     OnePoleLP lowA, lowB;
 
     void prepare(float rate)
     {
         sr = rate;
-        int size = 1; while (size < (int)(0.01f * sr) + 8) size <<= 1;
+        int size = 1; while (size < (int)(0.03f * sr) + 8) size <<= 1;
         buf.assign((size_t)size, 0.0f); mask = size - 1;
         lowA.set(420.0f, sr); lowB.set(420.0f, sr);
         glide = mpc::dsp::onePoleCoeff(60.0f, sr);
+        inc1 = 0.13 / sr; inc2 = 0.31 / sr;
     }
     void reset() { std::fill(buf.begin(), buf.end(), 0.0f); w = 0; lowA.reset(); lowB.reset(); }
-    float target(float width) const { return std::max(0.0f, width - 0.5f) * 2.0f * 0.009f * sr; }
-    float process(float x, float width)
+    // spreadMs 0: Auto.
+    float target(float width, float spreadMs) const
     {
-        d += glide * (target(width) - d);
+        return spreadMs > 0.0f ? spreadMs * 0.001f * sr : std::max(0.0f, width - 0.5f) * 2.0f * 0.009f * sr;
+    }
+    void snap(float width, float spreadMs) { reset(); d = target(width, spreadMs); manual = spreadMs > 0.0f ? 1.0f : 0.0f; }
+    float process(float x, float width, float spreadMs)
+    {
+        // The length slides at most 3% of real time, so turning the knob bends the pitch by half a semitone at the most.
+        d += mpc::dsp::clamp(glide * (target(width, spreadMs) - d), -0.03f, 0.03f);
+        manual += glide * ((spreadMs > 0.0f ? 1.0f : 0.0f) - manual);
+        float len = d;
+        if (manual > 1.0e-4f)
+        {
+            ph1 += inc1; if (ph1 >= 1.0) ph1 -= 1.0;
+            ph2 += inc2; if (ph2 >= 1.0) ph2 -= 1.0;
+            len += manual * d * (0.035f * mpc::dsp::fastSin01((float)ph1) + 0.02f * mpc::dsp::fastSin01((float)ph2));
+        }
         const float low = lowB.process(lowA.process(x));
         buf[(size_t)w] = x - low;
-        const float rp = (float)w - d;
+        const float rp = (float)w - len;
         const int i = (int)std::floor(rp);
         const float t = rp - (float)i, a = buf[(size_t)(i & mask)], b = buf[(size_t)((i + 1) & mask)];
         w = (w + 1) & mask;

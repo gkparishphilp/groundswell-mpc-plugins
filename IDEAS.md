@@ -52,7 +52,7 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   Boutique, Tweed and Lead voices; the classic passive tone stack (the knobs interact); Bright, Chime, Sag and
   Master; six filter cabs with Mic, Distance and Cone breakup; a drippy two-spring reverb; a tremolo locked to
   the song. 1.2: Gate, a Boost pedal (Clean, Screamer, Treble), Two Amps side by side, Room, pitch Vibrato,
-  Swell to hold, the standard layout, 54 programs. Meant for pedlr as much as for the MPC.
+  Swell to hold, the standard layout. 1.3: Spread (one amp doubled across the sides), 60 programs. Meant for pedlr as much as for the MPC.
 - **Pressure**: a compressor and saturator with a lot of character. One Depth macro squeezes
   threshold, ratio, saturation and density together, loudness-matched; four Hulls (Glass optical,
   Bite transistor, Valve variable-mu, Bus console glue); Implode for crushed, exploding drum rooms;

@@ -140,7 +140,8 @@
               "param": "Balance",
               "polarity": "bipolar"
             },
-            "Room"
+            "Room",
+            "Spread"
           ]
         }
       ]

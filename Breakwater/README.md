@@ -7,8 +7,14 @@ you dig in, the way a good valve amp does. In front of the amp there is a noise 
 six cabinets, a room, a drippy spring, a tremolo and a real pitch vibrato. A second amp can stand on the other side. It is
 also voiced to sit after [Fathom](../Fathom/), the auto-wah: put Fathom first in the track's inserts and Breakwater second.
 
-Insert effect, stereo in / stereo out. One guitar goes in (left and right are summed); Two Amps, Room and the spring make
+Insert effect, stereo in / stereo out. One guitar goes in (left and right are summed); Two Amps, Spread, Room and the spring make
 it stereo. MIT licence.
+
+## New in 1.3
+
+- **Spread**: a delay of up to 25 ms between the two sides, so that one amp sounds like two takes panned apart. Off on one amp
+  and Auto with Two Amps until you turn it, so every sound made in 1.2 stays as it was.
+- Six **WIDE** programs, at the end of the list: no other program number has moved.
 
 ## New in 1.2
 
@@ -30,7 +36,7 @@ Automation of **Voice** or **Cab** recorded before 1.2 may land on a neighbourin
 
 ```
 in L+R ─► Gate ─► Input ─► Comp ─► Vibrato ─► Boost pedal (2x) ─┬─► amp A ─┐
-                                                                └─► amp B ─┴─► Width, Balance ─► + Room ─► + Spring ─► Output
+                                                                └─► amp B ─┴─► Width, Balance, Spread ─► + Room ─► + Spring ─► Output
 
 an amp:  Bright ─► [ 2x oversampled: stage 1 ─► (Lead: one more) ─► Gain ─► stage 2 ─► tone stack ─► Chime ─► Master
                      ─► power stage (Sag) ] ─► Tremolo ─► Cone ─► Cabinet (Mic, Distance)
@@ -103,6 +109,11 @@ an amp:  Bright ─► [ 2x oversampled: stage 1 ─► (Lead: one more) ─► 
 - **Two Amps.** Amp B has its own Voice, Gain and Cab; every other knob is shared. **Width** moves the two apart. Two amps playing
   the same guitar still sound like one, so past Width 50 amp B's mids and highs also arrive a little later (9 ms at 100), while
   its lows stay in time. Summed to mono, a wide pair loses about 3 dB. **Balance** leans towards A or B.
+- **Spread.** With one amp, a late copy of it goes to the other side, as far apart as **Width** says: stereo without the cost of a
+  second amp. With Two Amps it sets amp B's delay, in place of the one Width gives it at **Auto**. 5 to 12 ms is tight; 15 to 25 ms
+  is more like a second take. The delay wanders by about 5%, a few cents of pitch, so the copy is never quite the same. Lows
+  stay in time. In mono the level drops by about 2.5 to 3 dB and some hollowness remains, as with any doubling by delay:
+  check it if the track will be heard in mono. The room and the spring hear a single amp without its copy.
 - **Room.** Six early reflections a side and a short, dark tail (about half a second) round the cabinets.
 - **Vibrato.** Moves the pitch, by up to half a semitone either way at 100, at the same depth whatever the rate. Free (0.5 to 12 Hz)
   or locked to the song. Switched off it adds no delay; switched on it adds up to a few milliseconds at slow rates.
@@ -163,6 +174,7 @@ an amp:  Bright ─► [ 2x oversampled: stage 1 ─► (Lead: one more) ─► 
 | 39 | Swell | hold | – | Everything up while held |
 | 40 | Swell Time | Instant..4 Bars | 1 Bar | How long the way up takes |
 | 41 | Glow | display | – | Lights the valves in the picture |
+| 42 | Spread | Off / Auto, 0.1..25 ms | Off / Auto | How late the second side is |
 
 ## The panel
 
@@ -171,7 +183,7 @@ power stage works harder.
 
 - **AMP**: Voice, Gain, Master, Sag | Bass, Middle, Treble, Chime | Boost, Swell, Swell Time, Output
 - **FRONT**: Input, Comp, Gate, Bright | Boost Type, Boost Drive, Boost Tone, Boost Level
-- **SPEAKERS**: Cab, Mic, Distance, Cone | Two Amps, Voice B, Gain B, Cab B | Width, Balance, Room
+- **SPEAKERS**: Cab, Mic, Distance, Cone | Two Amps, Voice B, Gain B, Cab B | Width, Balance, Room, Spread
 - **FX**: Dwell, Rev Tone, Rev Mix | Trem Depth, Trem Rate, Trem Mode, Trem Sync | Vibrato, Vib Rate, Vib Sync
 
 The pictures are cut from `art/plate-src.webp` by `art/make_art.py` (run it with a Python that has Pillow, then build).
@@ -238,6 +250,12 @@ that changing program does not jump much. They were measured, not chosen by ear:
 | KEYS Suitcase Tremolo | For electric piano: soft drive, wide and pulsing |
 | KEYS Dirty Organ | Overdriven, with a fast shimmer |
 | KEYS Synth Reamp | Puts a flat synth into a real room, in stereo |
+| WIDE Glass Double | A clean part played twice, one on each side |
+| WIDE Chime Sides | Ringing chords that open out, tight enough for rhythm |
+| WIDE Edge Twice | Edge of breakup, doubled: play softly and it stays clean |
+| WIDE Double Track | Crunch rhythm, like two takes panned hard |
+| WIDE Loose Solo | A singing lead with a second player just behind |
+| WIDE Four Walls | Two different amps and two takes: the widest one here |
 <!-- /bank -->
 
 ## With Fathom
@@ -253,7 +271,7 @@ Fathom goes first, then Breakwater. Start from **Funk Glass**, or any program, a
 - **Set Input first.** On Edge of Breakup, raise Input until your hardest strums just crunch and your
   light ones stay clean. Then shape the sound with Gain.
 - **Playing live**, put Gate at 35 to 45, set Boost up as your solo sound, and keep a finger near its switch.
-- **For width from one take**, pick two voices that differ (Lead and British, say), Width 100, and a different cab each.
+- **For width from one take**, turn Spread to about 15 ms with Width at 100; or use Two Amps and pick two voices that differ (Lead and British, say), Width 100, and a different cab each.
 - **Boost into a clean amp** is a pedal sound; into a loud one it mostly adds sustain.
 - **Bright** is mostly for low Gain settings: with Gain above 7 it does almost nothing.
 - **Middle** is the most interactive knob. Turning it down scoops the mids and also changes what Bass and
@@ -326,6 +344,7 @@ plugin, and checks:
 - 48 and 96 kHz;
 - the Gate (the note rings on, the hum behind it drops 30 dB), each Boost type's tone, Tweed's and Lead's breakup, and nothing
   off-key above -47 dB at Gain 10 in any voice;
+- Spread's width, drift and mono fold, with one amp and two;
 - the two amps' width and how they fold to mono, Room, Cone, the Vibrato's depth in cents, Swell's rise and return;
 - that no switch clicks when it is flipped while a note plays;
 - the whole bank's levels on one riff;
