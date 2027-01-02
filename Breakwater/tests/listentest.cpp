@@ -136,7 +136,27 @@ static void loadProgram(Breakwater& p, int prog)
     for (int i = 0; i < p.numParams(); ++i) p.set(i, v[(size_t)i]);
     p.reset();
 }
-static void fresh(Breakwater& p, int prog) { p.prepare(SR, 512); loadProgram(p, prog); }
+static void freshAt(Breakwater& p, int prog) { p.prepare(SR, 512); loadProgram(p, prog); }
+
+// The eight programs of 1.0 and 1.1, in their old order, and the values they had. Most checks start from one of them.
+static const char* const kOld[8] = {"Edge of Breakup", "CLEAN Clean Tremolo", "FUNK Funk Glass", "SURF Surf Spring",
+                                    "CLEAN Jazz Warm", "CLEAN Sparkle Arps", "EDGE Harmonic Swirl", "CRUNCH Boutique Push"};
+static const float kOldValues[8][22] = {{-2.0f,0.0f,15.0f,1.0f,6.0f,1.0f,4.5f,6.0f,6.0f,6.0f,5.0f,6.0f,1.0f,30.0f,15.0f,3.0f,5.0f,12.0f,0.0f,0.0f,1.0f,0.6363636363636364f},
+{0.5f,0.0f,20.0f,0.0f,3.0f,1.0f,5.0f,4.5f,6.0f,3.0f,2.0f,4.0f,1.0f,25.0f,20.0f,4.0f,5.0f,20.0f,0.0f,55.0f,1.0f,0.6363636363636364f},
+{-2.0f,0.0f,45.0f,0.0f,2.5f,1.0f,4.0f,3.5f,6.5f,4.0f,1.0f,4.0f,0.0f,15.0f,10.0f,2.0f,6.0f,6.0f,0.0f,0.0f,1.0f,0.6363636363636364f},
+{-3.5f,0.0f,10.0f,0.0f,3.5f,1.0f,4.0f,5.0f,7.0f,4.0f,3.0f,5.0f,1.0f,20.0f,20.0f,8.0f,6.0f,45.0f,0.0f,0.0f,1.0f,0.6363636363636364f},
+{8.0f,0.0f,25.0f,0.0f,2.5f,0.0f,6.0f,5.5f,3.5f,1.0f,3.0f,4.0f,0.0f,65.0f,35.0f,2.0f,3.0f,10.0f,0.0f,0.0f,1.0f,0.6363636363636364f},
+{-3.5f,0.0f,30.0f,1.0f,3.0f,1.0f,4.0f,5.0f,7.5f,8.0f,2.0f,4.0f,1.0f,15.0f,20.0f,4.0f,7.0f,25.0f,0.0f,0.0f,1.0f,0.6363636363636364f},
+{2.0f,0.0f,15.0f,2.0f,4.5f,0.0f,5.0f,6.0f,5.5f,4.0f,4.0f,5.0f,0.0f,35.0f,25.0f,3.0f,5.0f,18.0f,2.0f,60.0f,1.0f,0.36363636363636365f},
+{-1.0f,0.0f,10.0f,2.0f,6.5f,0.0f,5.0f,7.0f,5.5f,5.0f,7.0f,7.0f,2.0f,40.0f,15.0f,2.0f,4.0f,8.0f,0.0f,0.0f,1.0f,0.6363636363636364f}};
+
+static int at(const Breakwater& p, const char* name)
+{
+    for (size_t i = 0; i < p.programs_.size(); ++i) if (p.programs_[i].name == name) return (int)i;
+    std::printf("FAIL  no program called %s\n", name); ++failures;
+    return 0;
+}
+static void fresh(Breakwater& p, int old) { freshAt(p, at(p, kOld[old])); }
 
 static double rms(const std::vector<float>& x, size_t a = 0, size_t b = 0)
 {
@@ -337,8 +357,8 @@ int main(int argc, char** argv)
 {
     const char* demoPath = argc > 1 ? argv[1] : "build/breakwater-demo.wav";
     Breakwater p;
-    const int nProg = (int)p.programs_.size();
-    std::printf("Breakwater listen test: %d params, %d programs\n\n", p.numParams(), nProg);
+    const int nBank = (int)p.programs_.size(), nProg = 8;      // nProg: the original eight
+    std::printf("Breakwater listen test: %d params, %d programs\n\n", p.numParams(), nBank);
 
     // Programs must match the parameter count, and program 0 must equal the defaults.
     {
@@ -349,6 +369,14 @@ int main(int argc, char** argv)
         for (int i = 0; i < p.numParams(); ++i)
             same = same && std::fabs(p.programs_[0].plainValues[(size_t)i] - p.param(i).def) < 1e-4f;
         check(same, "program 0 (Edge of Breakup) is the default sound");
+        bool kept = true;
+        for (int k = 0; k < 8; ++k)
+            for (int i = 0; i < p.numParams() - 1; ++i)
+            {
+                const float v = p.programs_[(size_t)at(p, kOld[k])].plainValues[(size_t)i];
+                if (std::fabs(v - (i < 22 ? kOldValues[k][i] : p.param(i).def)) > 1e-3f) kept = false;
+            }
+        check(kept, "the eight programs of 1.1 have the values they always had, and everything new is off in them");
     }
 
     // ---- 1. soft stays clean, hard breaks up -------------------------------------------------
@@ -364,11 +392,11 @@ int main(int argc, char** argv)
             t[k] = thd(r.l, 220.0);
         }
         std::printf("  %-16s THD  soft(-32) %6.2f%%   medium(-20) %6.2f%%   hard(-8) %6.2f%%\n",
-                    p.programs_[(size_t)prog].name.c_str(), t[0] * 100, t[1] * 100, t[2] * 100);
+                    kOld[prog], t[0] * 100, t[1] * 100, t[2] * 100);
         if (prog == 0) { thdSoftEdge = t[0]; thdHardEdge = t[2]; }
         softWorst = std::max(softWorst, t[0]);
     }
-    std::snprintf(msg, sizeof(msg), "every program is clean played softly (worst soft THD %.2f%% < 1.5%%)", softWorst * 100);
+    std::snprintf(msg, sizeof(msg), "each of the eight is clean played softly (worst soft THD %.2f%% < 1.5%%)", softWorst * 100);
     check(softWorst < 0.015, msg);
     std::snprintf(msg, sizeof(msg), "Edge of Breakup: soft THD %.2f%% < 1%%, hard THD %.1f%% > 5%%", thdSoftEdge * 100, thdHardEdge * 100);
     check(thdSoftEdge < 0.01 && thdHardEdge > 0.05, msg);
@@ -417,7 +445,7 @@ int main(int argc, char** argv)
         const double fs2 = 2.0 * SR;
         auto resp = [&](int voice, float b, float m, float t, double hz) {
             p.prepare(SR, 512); p.set(kVoice, (float)voice); p.set(kBass, b); p.set(kMiddle, m); p.set(kTreble, t); p.reset();
-            return dB(p.stack_.magnitude(hz, fs2) * p.makeup_);
+            return dB(p.ampA_.stack.magnitude(hz, fs2) * p.ampA_.makeup);
         };
         for (int v = 0; v < 3; ++v)
         {
@@ -711,13 +739,29 @@ int main(int argc, char** argv)
             Render r = render(p, in, nullptr, kBpm);
             const double pk = std::max(peak(r.l), peak(r.r));
             std::printf("  %-16s same riff: rms %6.1f dBFS (%+.1f)   own riff: in peak %6.1f, out peak %6.1f, out rms %6.1f dBFS\n",
-                        p.programs_[(size_t)prog].name.c_str(), loud[(size_t)prog], loud[(size_t)prog] - med, dB(peak(in)), dB(pk), dB(rms(r.l)));
+                        kOld[prog], loud[(size_t)prog], loud[(size_t)prog] - med, dB(peak(in)), dB(pk), dB(rms(r.l)));
             if (pk > 0.89) peaksOk = false;
             worst = std::max(worst, std::fabs(loud[(size_t)prog] - med));
         }
-        check(peaksOk, "every program's own riff peaks under -1 dBFS");
-        std::snprintf(msg, sizeof(msg), "on the same riff, every program is within %.1f dB of the median loudness (< 3 dB)", worst);
+        check(peaksOk, "each of the eight peaks under -1 dBFS on its own riff");
+        std::snprintf(msg, sizeof(msg), "on the same riff, the eight are within %.1f dB of the median loudness (< 3 dB)", worst);
         check(worst < 3.0, msg);
+
+        // The whole bank on that riff. Effects with long fades, and the bass and keys programs, may sit lower.
+        int off = 0; double top = 0;
+        for (int k = 0; k < nBank; ++k)
+        {
+            freshAt(p, k);
+            Render r = render(p, common, nullptr, kBpm);
+            const std::string& nm = p.programs_[(size_t)k].name;
+            const double d = dB(rms(r.l)) - med, pk = std::max(peak(r.l), peak(r.r));
+            const bool quietOk = nm.compare(0, 3, "AMB") == 0 || nm.compare(0, 4, "BASS") == 0 || nm.compare(0, 4, "KEYS") == 0 || nm == "FUNK Sixteenth Gate";
+            bool old = false; for (const char* o : kOld) old = old || nm == o;     // those are checked on their own riffs
+            if (!old) top = std::max(top, pk);
+            if (!old && (d > 3.5 || d < (quietOk ? -9.0 : -4.0) || pk > 0.98)) { ++off; std::printf("  %-26s %+.1f dB, peak %.1f dBFS\n", nm.c_str(), d, dB(pk)); }
+        }
+        std::snprintf(msg, sizeof(msg), "the whole bank of %d sits together on that riff (loudest peak %.1f dBFS)", nBank, dB(top));
+        check(off == 0, msg);
     }
 
     // ---- 8. robustness ------------------------------------------------------------------------------
@@ -733,13 +777,13 @@ int main(int argc, char** argv)
         check(finite, "everything maxed on a full-scale input: finite and bounded");
         // Parameter 0 (Output) nudged 0 -> 1 -> 0 normalised: nothing but the level may change.
         fresh(p, 0);
-        const int v0 = p.voice_; const float g0 = p.gainT_;
+        const int v0 = p.ampA_.voice; const float g0 = p.ampA_.gainT;
         p.setNormalised(0, 1.0f); p.setNormalised(0, p.param(0).toNormalised(0.0f));
-        check(p.voice_ == v0 && p.gainT_ == g0 && std::fabs(p.get(0)) < 1e-4f, "parameter 0 (Output) nudge is harmless");
+        check(p.ampA_.voice == v0 && p.ampA_.gainT == g0 && std::fabs(p.get(0)) < 1e-4f, "parameter 0 (Output) nudge is harmless");
         for (double rate : {48000.0, 96000.0})
         {
             Breakwater q; q.prepare(rate, 512);
-            const auto& v = q.programs_[3].plainValues; for (int i = 0; i < q.numParams(); ++i) q.set(i, v[(size_t)i]); q.reset();
+            const auto& v = q.programs_[(size_t)at(q, kOld[3])].plainValues; for (int i = 0; i < q.numParams(); ++i) q.set(i, v[(size_t)i]); q.reset();
             std::vector<float> l(256), rr(256); bool ok = true;
             for (int b = 0; b < (int)(rate * 2 / 256); ++b)
             {
@@ -754,8 +798,145 @@ int main(int argc, char** argv)
         }
     }
 
-    // ---- 9. CPU -------------------------------------------------------------------------------------
-    std::printf("\n== 9. CPU ==\n");
+    // ---- 9. new in 1.2 ------------------------------------------------------------------------------
+    std::printf("\n== 9. Gate, Boost, new voices, two amps, speakers, vibrato, Swell ==\n");
+    {
+        auto plain = [&]() { fresh(p, 0); dryAmp(p); };
+        // Gate: hum and hiss behind a ringing note on a loud amp.
+        {
+            std::vector<float> in((size_t)(4.0 * SR), 0.0f);
+            g_seed = 5; pluck(in, 2000, 196.0f, 0.8f, 2.2f);
+            for (size_t i = 0; i < in.size(); ++i)
+                in[i] = in[i] * 0.25f + 0.0012f * rnd() + (float)(0.0006 * std::sin(2 * M_PI * 60 * i / SR) + 0.0006 * std::sin(2 * M_PI * 180 * i / SR));
+            auto run = [&](float g) { plain(); p.set(kVoice, kBoutique); p.set(kGain, 9); p.set(kGate, g); p.reset(); return render(p, in).l; };
+            const auto a = run(0), b = run(60);
+            const double note = dB(rms(b, (size_t)(0.1 * SR), (size_t)(1.2 * SR)) / rms(a, (size_t)(0.1 * SR), (size_t)(1.2 * SR)));
+            const double hum = dB(rms(b, (size_t)(3.0 * SR), (size_t)(3.9 * SR)) / rms(a, (size_t)(3.0 * SR), (size_t)(3.9 * SR)));
+            std::snprintf(msg, sizeof(msg), "Gate 60: the note rings on (%+.1f dB over its first 1.2 s), the hum after it drops %.0f dB", note, -hum);
+            check(std::fabs(note) < 0.5 && hum < -20.0, msg);
+        }
+        // Boost: each type pushes the amp, and each has its own tone.
+        {
+            std::vector<float> noise((size_t)(2.0 * SR));
+            g_seed = 41; for (float& v : noise) v = 0.01f * rnd();
+            auto tiltOf = [&](int type) { plain(); p.set(kCab, kDirect); p.set(kGain, 1); if (type >= 0) { p.set(kBoost, 1); p.set(kBoostType, (float)type); } p.reset();
+                                          Render r = render(p, noise); return std::make_pair(bandDb(r.l, 800) - bandDb(r.l, 150), dB(rms(r.l))); };
+            const auto none = tiltOf(-1), cl = tiltOf(0), sc = tiltOf(1), tr = tiltOf(2);
+            std::snprintf(msg, sizeof(msg), "Boost: 800 Hz against 150 Hz moves %+.1f dB (Clean), %+.1f (Screamer), %+.1f (Treble)", cl.first - none.first, sc.first - none.first, tr.first - none.first);
+            check(std::fabs(cl.first - none.first) < 1.0 && sc.first - none.first > 3.0 && tr.first - none.first > 5.0, msg);
+            check(cl.second > none.second + 2 && sc.second > none.second + 2 && tr.second > none.second + 2, "each Boost type is louder into the amp than no Boost");
+        }
+        // Voices: Tweed and Lead break up sooner than the three from 1.0, and the distortion does not alias.
+        {
+            auto thdAt = [&](int v, float g) { plain(); p.set(kCab, kDirect); p.set(kVoice, (float)v); p.set(kGain, g); p.reset(); return thd(render(p, sine(220.0, -20.0, 1.6)).l, 220.0); };
+            const double bo = thdAt(kBoutique, 5), tw = thdAt(kTweed, 5), le = thdAt(kLead, 7.5f);
+            std::snprintf(msg, sizeof(msg), "at a medium level: Boutique %.0f%%, Tweed %.0f%%, Lead at 7.5 %.0f%% distortion", bo * 100, tw * 100, le * 100);
+            check(tw > 2 * bo && le > 0.3, msg);
+            double worst = -200;
+            for (int v = 0; v < kNumVoices; ++v)
+            {
+                plain(); p.set(kVoice, (float)v); p.set(kGain, 10); p.reset();
+                const double f0 = 3001.0; Render r = render(p, sine(f0, -9.0, 1.6));
+                const size_t a = (size_t)(0.5 * SR), b = (size_t)(1.5 * SR);
+                const double f = tone(r.l, f0, a, b);
+                for (int k = 2; k <= 50; ++k)
+                {
+                    double al = std::fmod(k * f0, SR); if (al > SR / 2) al = SR - al;
+                    if (k * f0 < SR / 2 || al < 60) continue;
+                    worst = std::max(worst, dB(tone(r.l, al, a, b) / f));
+                }
+            }
+            std::snprintf(msg, sizeof(msg), "Gain 10 on a high note, every voice: nothing off-key above %.0f dB (1.1 reached -46 on Boutique)", worst);
+            check(worst < -47.0, msg);
+        }
+        g_seed = 31;
+        const std::vector<float> chords = riff(0, 2);
+        auto correl = [](const Render& r) { double a = 0, b = 0, c = 0; for (size_t i = 0; i < r.l.size(); ++i) { a += r.l[i] * r.r[i]; b += r.l[i] * r.l[i]; c += r.r[i] * r.r[i]; } return a / std::sqrt(b * c + 1e-30); };
+        // Two amps.
+        {
+            plain(); const double one = dB(rms(render(p, chords).l));
+            p.set(kTwoAmps, 1); p.set(kWidth, 100); p.reset(); Render w = render(p, chords);
+            p.set(kWidth, 0); p.reset(); Render c = render(p, chords);
+            std::vector<float> mono(w.l.size()); for (size_t i = 0; i < mono.size(); ++i) mono[i] = 0.5f * (w.l[i] + w.r[i]);
+            std::snprintf(msg, sizeof(msg), "Two Amps: correlation %.2f at Width 100, %.2f at 0; sides %+.1f / %+.1f dB and mono %+.1f dB against one amp",
+                          correl(w), correl(c), dB(rms(w.l)) - one, dB(rms(w.r)) - one, dB(rms(mono)) - one);
+            check(correl(w) < 0.4 && correl(c) > 0.999 && std::fabs(dB(rms(w.l)) - one) < 2 && std::fabs(dB(rms(w.r)) - one) < 3 && dB(rms(mono)) - one > -5, msg);
+        }
+        // Room and Cone.
+        {
+            plain(); const double one = dB(rms(render(p, chords).l));
+            p.set(kRoom, 60); p.reset(); Render r = render(p, chords);
+            std::snprintf(msg, sizeof(msg), "Room 60: wider (correlation %.2f) at about the same level (%+.1f dB)", correl(r), dB(rms(r.l)) - one);
+            check(correl(r) < 0.85 && std::fabs(dB(rms(r.l)) - one) < 2, msg);
+            auto cone = [&](double lvl, float c) { plain(); p.set(kVoice, kAmerican); p.set(kGain, 3); p.set(kCone, c); p.reset(); return thd(render(p, sine(147.0, lvl, 1.6)).l, 147.0); };
+            const double sft = cone(-32, 100) - cone(-32, 0), hrd = cone(-10, 100) - cone(-10, 0);
+            std::snprintf(msg, sizeof(msg), "Cone 100 adds %.1f%% distortion to a soft note and %.1f%% to a hard one", sft * 100, hrd * 100);
+            check(hrd > 0.02 && sft < hrd, msg);
+        }
+        // Vibrato: real pitch, and nothing at all when it is off.
+        {
+            plain(); p.set(kVibrato, 100); p.set(kGain, 1); p.set(kCab, kDirect); p.reset();
+            const auto y = render(p, sine(440.0, -26.0, 3.0)).l;
+            std::vector<double> z;
+            for (size_t i = (size_t)SR; i < y.size(); ++i) if (y[i - 1] < 0 && y[i] >= 0) z.push_back((double)i - 1 + y[i - 1] / (double)(y[i - 1] - y[i]));
+            double lo = 1e9, hi = 0;
+            for (size_t i = 4; i < z.size(); ++i) { const double f = 4 * SR / (z[i] - z[i - 4]); lo = std::min(lo, f); hi = std::max(hi, f); }
+            const double a = 1200 * std::log2(lo / 440.0), b = 1200 * std::log2(hi / 440.0);
+            std::snprintf(msg, sizeof(msg), "Vibrato 100 moves the pitch %.0f to %+.0f cents", a, b);
+            check(a < -40 && a > -65 && b > 40 && b < 65, msg);
+        }
+        // Swell: up over a bar, back when let go, and never saved.
+        {
+            plain(); p.set(kGain, 3); p.reset();
+            g_seed = 31; const auto in = riff(7, 4);            // a bar is 2.5 s
+            Render r; const size_t on = (size_t)(2.5 * SR), offAt = (size_t)(7.5 * SR);
+            auto part = [&](size_t a, size_t b) { std::vector<float> x(in.begin() + (long)a, in.begin() + (long)b); Render q = render(p, x, nullptr, 96.0, true, a / SR * 1.6); r.l.insert(r.l.end(), q.l.begin(), q.l.end()); };
+            part(0, on); p.set(kSwell, 1); part(on, offAt); p.set(kSwell, 0); part(offAt, in.size() - in.size() % 4);
+            const double before = dB(rms(r.l, (size_t)(0.5 * SR), on)), held = dB(rms(r.l, (size_t)(5.2 * SR), offAt)), after = dB(rms(r.l, (size_t)(8.0 * SR), (size_t)(10.0 * SR)));
+            std::snprintf(msg, sizeof(msg), "Swell: %+.1f dB at the top, %+.1f dB after letting go, peak %.1f dBFS", held - before, after - before, dB(peak(r.l)));
+            check(held - before > 1.5 && std::fabs(after - before) < 1.5 && peak(r.l) < 0.95 && !p.param(kSwell).saved, msg);
+        }
+        // No switch clicks: the sharpest corner at the switch against the sharpest in the steady sound.
+        {
+            struct Sw { const char* name; int id; float from, to; int also; };
+            const Sw sw[] = {{"Voice", kVoice, 1, 4, -1}, {"Cab", kCab, 1, 4, -1}, {"Boost", kBoost, 0, 1, -1}, {"Boost Type", kBoostType, 1, 2, kBoost}, {"Two Amps on", kTwoAmps, 0, 1, -1},
+                             {"Two Amps off", kTwoAmps, 1, 0, -1}, {"Voice B", kVoiceB, 0, 3, kTwoAmps}, {"Room", kRoom, 0, 60, -1}, {"Trem Mode", kTremMode, 0, 2, -1}, {"Bright", kBright, 0, 1, -1},
+                             {"Gate", kGate, 0, 60, -1}, {"Vibrato", kVibrato, 0, 80, -1}, {"Cone", kCone, 0, 100, -1}, {"Swell", kSwell, 1, 0, -1}};
+            const auto in = sine(196.0, -18.0, 2.0);
+            double worst = 0; const char* which = "";
+            for (const Sw& w : sw)
+                for (int shift : {0, 64, 128, 192})
+                {
+                    plain(); p.set(kGain, 3); if (w.id == kTremMode) p.set(kTremDepth, 70); if (w.also >= 0) p.set(w.also, 1); p.set(w.id, w.from); p.reset();
+                    const size_t cut = (size_t)(44032 + shift);
+                    const std::vector<float> x(in.begin(), in.begin() + (long)cut), y(in.begin() + (long)cut, in.end());
+                    Render a = render(p, x, nullptr, 96.0, true, 0.0, 64); p.set(w.id, w.to); Render b = render(p, y, nullptr, 96.0, true, cut / SR * 1.6, 64);
+                    a.l.insert(a.l.end(), b.l.begin(), b.l.end()); a.r.insert(a.r.end(), b.r.begin(), b.r.end());
+                    for (const auto* c : {&a.l, &a.r})
+                    {
+                        auto d2 = [&](size_t i) { return (double)std::fabs((*c)[i] - 2 * (*c)[i - 1] + (*c)[i - 2]); };
+                        double here = 0, near = 1e-9;
+                        for (size_t i = cut - 50; i < cut + 2600; ++i) here = std::max(here, d2(i));
+                        for (size_t i = cut - 11000; i < cut - 400; ++i) near = std::max(near, d2(i));
+                        for (size_t i = cut + 4400; i < cut + 15000; ++i) near = std::max(near, d2(i));
+                        if (here / near > worst) { worst = here / near; which = w.name; }
+                    }
+                }
+            std::snprintf(msg, sizeof(msg), "flipping any switch while a note plays makes no click (worst corner %.1f x the sound's own: %s)", worst, which);
+            check(worst < 5.0, msg);
+        }
+        // Everything new at its top, on full-scale noise.
+        {
+            plain(); for (int i = 1; i < kGlow; ++i) p.set(i, p.param(i).max); p.set(kCab, k2x12); p.reset();
+            std::vector<float> n((size_t)(2.0 * SR)); for (float& v : n) v = rnd();
+            Render r = render(p, n, nullptr, 120, true, 0, 0);
+            bool ok = true; for (float v : r.l) ok = ok && std::isfinite(v) && std::fabs(v) < 8.0f;
+            check(ok, "every control at its top on full-scale noise: finite and bounded");
+        }
+    }
+
+    // ---- 10. CPU -------------------------------------------------------------------------------------
+    std::printf("\n== 10. CPU ==\n");
     {
         g_seed = 21;
         std::vector<float> in = riff(2, 8);
@@ -781,8 +962,20 @@ int main(int argc, char** argv)
         const double withRev = timeIt("amp + cab + spring", 0, true, false, true);
         const double all = timeIt("everything (harmonic trem, spring, cab)", 6, true, true, true);
         (void)core; (void)withCab; (void)withRev;
-        std::snprintf(msg, sizeof(msg), "everything on: %.3f%% of a desktop core (< 0.6%%; MPC roughly 10-20x that)", all);
-        check(all < 0.6, msg);
+        std::snprintf(msg, sizeof(msg), "everything on: %.3f%% of a desktop core (< 0.8%%; MPC roughly 10-20x that)", all);
+        check(all < 0.8, msg);
+        auto bank = [&](const char* name) {
+            freshAt(p, at(p, name));
+            const auto t0 = std::chrono::high_resolution_clock::now();
+            render(p, in, nullptr, kBpm, true, 0, 128);
+            const double pct = 100.0 * std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - t0).count() / (in.size() / SR);
+            std::printf("  %-38s %.3f%% of one desktop core\n", name, pct);
+            return pct;
+        };
+        bank("LEAD Singing Sustain"); bank("CLEAN Studio Stereo");
+        const double most = bank("LEAD Arena Twins");
+        std::snprintf(msg, sizeof(msg), "the heaviest program: %.2f%% of a desktop core (< 2%%)", most);
+        check(most < 2.0, msg);
     }
 
     // ---- demo ---------------------------------------------------------------------------------------
@@ -795,13 +988,19 @@ int main(int argc, char** argv)
             for (size_t i = 0; i < f && i < r.l.size(); ++i) { const float g = (float)i / (float)f; r.l[r.l.size() - 1 - i] *= g; r.r[r.r.size() - 1 - i] *= g; }
             L.insert(L.end(), r.l.begin(), r.l.end()); R.insert(R.end(), r.r.begin(), r.r.end());
         };
-        for (int prog = 0; prog < nProg; ++prog)
+        // A tour: the program, and the riff that suits it.
+        const struct { const char* name; int style; } tour[] = {
+            {"Edge of Breakup", 0}, {"CLEAN Morning Glass", 5}, {"CLEAN Studio Stereo", 5}, {"CLEAN Vibrato King", 1}, {"CLEAN Jazz Warm", 4},
+            {"EDGE Tweed Whisper", 0}, {"EDGE Two Small Amps", 0}, {"EDGE Harmonic Swirl", 6}, {"CRUNCH Top Boost", 0}, {"CRUNCH Tweed Cranked", 7},
+            {"CRUNCH Power Chords", 7}, {"CRUNCH Wall Of Two", 7}, {"CRUNCH Garage Radio", 7}, {"LEAD Singing Sustain", 3}, {"LEAD Arena Twins", 3},
+            {"FUNK Stereo Chank", 2}, {"SURF Big Wave", 3}, {"AMB Slow Tide", 1}, {"AMB Empty Hall", 5}};
+        for (const auto& t : tour)
         {
-            g_seed = 11 + (unsigned)prog;
-            std::vector<float> in = riff(prog, 4);
-            fresh(p, prog);
+            g_seed = 11 + (unsigned)t.style;
+            std::vector<float> in = riff(t.style, 4);
+            freshAt(p, at(p, t.name));
             append(render(p, in, nullptr, kBpm));
-            std::printf("  %5.1f s  %s\n", (L.size() - in.size()) / SR, p.programs_[(size_t)prog].name.c_str());
+            std::printf("  %5.1f s  %s\n", (L.size() - in.size()) / SR, t.name);
         }
         // Fathom (Classic Quack) -> Breakwater (Funk Glass), if Fathom's native build is there.
         Fathom f;

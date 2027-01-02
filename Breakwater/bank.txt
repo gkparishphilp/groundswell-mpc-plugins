@@ -1,0 +1,75 @@
+# Breakwater's presets. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
+tags CLEAN EDGE CRUNCH LEAD FUNK SURF AMB = pluck
+tags BASS = bass
+tags KEYS = pad
+names trem_rate = 2bars 1bar 1/2 1/4d 1/4 1/8d 1/4t 1/8 1/8t 1/16 1/16t 1/32
+def tone = bass middle treble chime
+def mic3 = cab mic distance
+def spring = dwell rev_tone rev_mix
+def pedal = boosttype boostdrive boosttone boostlevel
+def second = voiceb gainb cabb width
+
+# The first one is what a new Breakwater loads with, and what the MPC Sample plays.
+Edge of Breakup | output=-2! -- British voice, 2x12: glassy when you pick lightly, crunchy when you dig in
+
+CLEAN Clean Tremolo | output=0.5!, comp=20, voice=American, gain=3, tone=5 4.5 6 3, sag=2, master=4, mic3=2x12 25 20, spring=4 5 20, trem_depth=55 -- A deep, smooth tremolo on eighth notes, locked to the song
+CLEAN Jazz Warm | output=8!, comp=25, voice=American, gain=2.5, bright=Off, tone=6 5.5 3.5 1, sag=3, master=4, mic3=1x12 65 35, spring=2 3 10 -- Round and dark, the mic towards the edge of the cone
+CLEAN Sparkle Arps | output=-3.5!, comp=30, gain=3, tone=4 5 7.5 8, sag=2, master=4, mic3=2x12 15 20, spring=4 7 25 -- Chime and a bright spring for ringing arpeggios
+CLEAN Morning Glass | output=-7.7, voice=American, gain=2, comp=25, tone=4.5 4 7 6, sag=1, master=3, mic3=2x12_alnico 20 18, spring=3 6 14, room=15 -- Clear and bell-like, a little air round it
+CLEAN Studio Stereo | voice=American, gain=2.5, comp=35, tone=4.5 4.5 6.5 5, sag=2, master=4, mic3=2x12 30 15, twoamps=On, second=British 2 1x12 85, spring=2 5 8, room=12 -- Two clean amps side by side: wide from one guitar
+CLEAN Ballad Wash | voice=American, gain=3, comp=30, tone=5 5 5.5 4, sag=3, master=4, mic3=2x12 40 30, spring=6 4 32, room=20 -- Soft edges and a long spring
+CLEAN Small Hours | output=3.4, voice=Tweed, gain=1, bright=Off, comp=20, tone=5.5 5 4.5 2, sag=4, master=3, mic3=1x12 55 25, spring=3 4 14 -- A little amp, late at night, turned down
+CLEAN Vibrato King | output=-5.8, voice=American, gain=3, comp=20, tone=5 5 6 4, sag=3, master=4, mic3=2x12_alnico 30 20, vibrato=45, vibrate=0.72, spring=4 5 18 -- Real pitch vibrato, slow and sweet
+CLEAN Country Snap | voice=American, gain=3, comp=55, tone=4 4.5 7.5 6, sag=1, master=5, mic3=1x12 10 10, spring=3 7 10 -- Squeezed and bright: every pick stroke jumps out
+
+EDGE Harmonic Swirl | output=2!, voice=Boutique, gain=4.5, bright=Off, tone=5 6 5.5 4, sag=4, master=5, mic3=1x12 35 25, spring=3 5 18, trem_mode=Harmonic, trem_depth=60, trem_rate=1/4 -- The tremolo that swaps lows and highs, on quarter notes
+EDGE Chime Jangle | output=-4.2, gain=5, comp=30, tone=3.5 5 7 8, sag=3, master=5, mic3=2x12_alnico 20 15, spring=3 6 12, gate=25 -- The jangle: bright strings that bite when strummed
+EDGE Tweed Whisper | output=0.3, voice=Tweed, gain=2.5, comp=10, tone=4.5 5.5 5.5 4, sag=7, master=5, mic3=1x12 30 15, spring=2 5 10, gate=25 -- Cleans up when you play softly, growls when you don't
+EDGE Touch Sensitive | output=3.0, voice=Boutique, gain=4, bright=Off, comp=0, tone=6 7.5 4.5 2, sag=9, master=7.5, mic3=1x12 50 8, spring=3 4 10 -- Lots of sag and no compressor: all in the fingers
+EDGE Pushed Glass | output=-5.4, voice=American, gain=5.5, tone=4 5.5 6.5 6, sag=3, master=7, mic3=2x12 25 15, boost=On, pedal=Clean 5 5 5, spring=3 5 14, gate=30 -- A clean amp pushed just past its limit by a clean boost
+EDGE Two Small Amps | output=-0.1, voice=Tweed, gain=3, comp=15, tone=4.5 5.5 6 5, sag=5, master=5, mic3=1x10 30 12, twoamps=On, second=British 5 1x12 90, room=18, spring=2 5 8, gate=28 -- Two little amps across the room from each other
+EDGE Porch Blues | output=1.1, voice=Tweed, gain=4, bright=Off, comp=10, tone=5 6 5 3, sag=7, master=6, mic3=1x12 40 30, cone=30, spring=4 4 16, gate=30 -- Warm, woody and a little worn
+EDGE Opto Throb | output=0.9, gain=5, tone=4.5 6 6 5, master=6, mic3=2x12 30 15, trem_mode=Opto, trem_depth=65, trem_rate=1/8, spring=4 5 18, gate=28 -- A breaking-up amp pulsing on eighth notes
+
+CRUNCH Boutique Push | output=-1!, comp=10, voice=Boutique, gain=6.5, bright=Off, tone=5 7 5.5 5, sag=7, master=7, mic3=4x12 40 15, spring=2 4 8 -- Fat breakup that still cleans up when you play softly
+CRUNCH Top Boost | gain=7.5, comp=10, tone=4 6 7 7, sag=4, master=7, mic3=2x12_alnico 25 12, spring=2 6 6, gate=38 -- Bright British crunch for chords
+CRUNCH Tweed Cranked | output=2.8, voice=Tweed, gain=7, bright=Off, comp=0, tone=3.5 6.5 6 4, sag=8, master=8, mic3=1x12 25 12, cone=35, room=10, rev_mix=4, gate=38 -- A small amp with everything up: it sags, spits and blooms
+CRUNCH Green Stack | output=-4.0, gain=6, comp=0, tone=4.5 6.5 6 5, sag=4, master=7, mic3=4x12 30 12, boost=On, pedal=Screamer 4 5 3, rev_mix=4, gate=42 -- A Screamer into a British amp and a 4x12
+CRUNCH Power Chords | output=0.2, voice=Lead, gain=3, comp=0, tone=5 5.5 6 5, sag=3, master=6, mic3=4x12 30 10, rev_mix=3, gate=42 -- Tight and punchy
+CRUNCH Wall Of Two | output=0.3, voice=Lead, gain=3.5, comp=0, tone=5 5.5 6 5, sag=3, master=6, mic3=4x12 30 10, twoamps=On, second=British 7.5 2x12 100, rev_mix=3, room=10, gate=42 -- A different amp on each side: double-tracked width from one take
+CRUNCH Garage Radio | output=-0.3, voice=Tweed, gain=8, bright=On, comp=0, tone=2.5 8 7 6, sag=6, master=8, mic3=1x10 10 5, cone=70, room=25, rev_mix=0, gate=40 -- A tiny speaker giving everything it has
+CRUNCH Treble Rasp | output=-0.7, voice=Boutique, gain=6, bright=Off, comp=0, tone=5 6.5 5 4, sag=6, master=7, mic3=4x12 35 12, boost=On, pedal=Treble 4 4.5 2, rev_mix=5, gate=42 -- A treble booster into a fat amp: vintage British rock
+CRUNCH Sagging Riff | output=2.8, voice=Boutique, gain=8, bright=Off, comp=0, tone=6 6 5 3, sag=10, master=9, mic3=4x12 45 20, cone=25, rev_mix=4, gate=40 -- The supply gives way under every hit
+
+LEAD Singing Sustain | output=-0.7, voice=Lead, gain=6, comp=20, tone=4.5 7 5 4, sag=4, master=6, mic3=4x12 40 15, spring=3 5 14, gate=42 -- Smooth and long: hold a note and it stays
+LEAD Glass Cutter | output=-4.0, voice=Lead, gain=5, comp=10, tone=3.5 6 7 7, sag=3, master=6, mic3=2x12 15 10, boost=On, pedal=Screamer 3 6 2, spring=3 6 12, gate=45 -- Bright and vocal, cuts through a full mix
+LEAD Creamy Neck | output=1.6, voice=Lead, gain=6.5, bright=Off, comp=20, tone=5 7.5 3 1, sag=5, master=6, mic3=4x12 65 20, spring=4 4 18, gate=42 -- The top rolled off: thick and flute-like
+LEAD Blues Solo | output=-1.8, voice=Tweed, gain=6, comp=15, tone=4.5 7 5.5 4, sag=6, master=6, mic3=1x12 30 15, boost=On, pedal=Screamer 2 5 4, spring=4 5 18, gate=40 -- A hot little amp, a pedal and some spring
+LEAD Arena Twins | output=-0.5, voice=Lead, gain=6, comp=15, tone=4.5 6.5 5.5 5, sag=3, master=6, mic3=4x12 35 15, twoamps=On, second=Boutique 8 2x12 90, room=35, spring=5 5 22, gate=42 -- Two amps, a big room, one solo
+LEAD Swell To Scream | output=-1.0, gain=4, comp=10, tone=4.5 6.5 6 5, sag=5, master=5, mic3=2x12 30 15, spring=4 5 16, gate=30, swelltime=1_bar -- Hold Swell: from edge to full howl over a bar, and straight back
+LEAD Violin Tone | output=4.0, voice=Lead, gain=8, bright=Off, comp=35, tone=5 8 2 0, sag=4, master=5, mic3=4x12 80 30, vibrato=18, vibrate=0.75, spring=5 4 24, gate=42 -- Bowed more than picked, with a slow shake
+
+FUNK Funk Glass | output=-2!, comp=45, voice=American, gain=2.5, tone=4 3.5 6.5 4, sag=1, master=4, mic3=1x12 15 10, spring=2 6 6 -- Made to follow Fathom's wah: even strokes, no breakup
+FUNK Tight Chops | output=-2.8, voice=American, gain=3, comp=65, tone=3 4 7 6, sag=0, master=4, mic3=1x10 20 8, rev_mix=3, gate=45 -- Short, dry and snappy
+FUNK Stereo Chank | voice=American, gain=3, comp=60, tone=3 4 7 7, sag=1, master=4, mic3=1x12 15 10, twoamps=On, second=British 3 1x10 100, rev_mix=4, gate=42 -- Muted sixteenths bouncing between two amps
+FUNK Dirty Strut | output=-0.4, voice=Tweed, gain=4, comp=45, tone=3.5 5.5 6.5 5, sag=3, master=5, mic3=1x12 20 10, rev_mix=5, gate=42 -- The same part with dirt under the nails
+FUNK Sixteenth Gate | voice=American, gain=3, comp=55, tone=3.5 4 6.5 5, sag=1, master=4, mic3=1x12 20 10, trem_mode=Opto, trem_depth=90, trem_rate=1/16, rev_mix=5, gate=35 -- Hold a chord and the tremolo plays the rhythm
+
+SURF Surf Spring | output=-3.5!, comp=10, voice=American, gain=3.5, tone=4 5 7 4, sag=3, master=5, mic3=2x12 20 20, spring=8 6 45 -- Drip on every pick
+SURF Big Wave | output=-4.5, voice=American, gain=4, comp=20, tone=4.5 5 7 5, sag=3, master=6, mic3=2x12_alnico 20 20, spring=9 7 50, room=20 -- The whole tank, soaking wet
+SURF Spy Theme | voice=American, gain=4.5, comp=25, tone=5.5 5.5 6.5 5, sag=3, master=6, mic3=1x12 20 15, spring=6 6 32, trem_depth=35, trem_rate=1/8, gate=25 -- Low strings, tremolo and trouble
+SURF Bent Shore | gain=4, comp=20, tone=4.5 5 6.5 6, sag=3, master=5, mic3=2x12 25 20, vibrato=70, vibrate=0.78, spring=7 6 38 -- Seasick vibrato and a splashing spring
+
+AMB Slow Tide | output=-3.0, voice=American, gain=2.5, comp=45, tone=5 5 5.5 5, sag=3, master=4, mic3=2x12 45 60, twoamps=On, second=Boutique 2.5 2x12 100, room=70, spring=9 4 55, trem_mode=Harmonic, trem_depth=45, trem_rate=1bar -- Wide, far away and always moving
+AMB Empty Hall | output=-6.8, voice=American, gain=2, comp=40, tone=4.5 4.5 5.5 6, sag=2, master=3, mic3=2x12_alnico 50 100, room=100, spring=8 5 45 -- The mic at the far end of the room
+AMB Breathing Chords | output=1.0, gain=4, comp=50, tone=5 5 5 5, sag=5, master=5, mic3=2x12 50 40, twoamps=On, second=American 3 1x12 100, trem_depth=80, trem_rate=1/2, room=45, spring=7 4 40 -- Chords that swell and fade in half notes
+AMB Warped Tape | voice=Tweed, gain=2, bright=Off, comp=45, tone=4.5 6 4 2, sag=6, master=4, mic3=1x10 65 30, vibrato=60, vibrate=0.28, room=40, cone=25, spring=6 3 32 -- An old recording drifting in and out of tune
+
+BASS Round Bottom | voice=American, gain=3, bright=Off, comp=45, tone=6.5 5.5 4 1, sag=2, master=5, mic3=4x12 50 12, rev_mix=0 -- Deep and even, a clean bass amp
+BASS Old Tube Bass | output=-3.0, voice=Tweed, gain=3, bright=Off, comp=35, tone=5.5 6.5 4 1, sag=6, master=6, mic3=4x12 45 12, rev_mix=0, gate=25 -- Warm valve hair round every note
+BASS Pick Grind | output=-2.9, gain=6.5, comp=30, tone=5.5 7 6 5, sag=3, master=7, mic3=4x12 25 10, boost=On, pedal=Screamer 2 5 1, rev_mix=0, gate=38 -- Rock bass with a growl on top
+BASS Torn Cone | output=2.3, voice=Boutique, gain=7, bright=Off, comp=20, tone=5.5 7 4.5 2, sag=7, master=8, mic3=2x12 40 10, cone=100, rev_mix=0, gate=35 -- The speaker itself is breaking up
+
+KEYS Suitcase Tremolo | output=0.5, voice=American, gain=3.5, bright=Off, comp=40, tone=5 5 5.5 3, sag=3, master=5, mic3=2x12 35 20, trem_depth=45, trem_rate=1/4, twoamps=On, second=American 3 2x12_alnico 100, spring=2 4 8 -- For electric piano: soft drive, wide and pulsing
+KEYS Dirty Organ | output=1.0, voice=Tweed, gain=5, comp=10, tone=4 6.5 5.5 4, sag=5, master=6, mic3=1x12 30 15, vibrato=30, vibrate=0.8, cone=30, room=20, spring=3 5 12 -- Overdriven, with a fast shimmer
+KEYS Synth Reamp | gain=4, comp=15, tone=5 5.5 5.5 5, sag=3, master=5, mic3=2x12 30 30, twoamps=On, second=Boutique 4 4x12 95, room=40, rev_mix=8 -- Puts a flat synth into a real room, in stereo

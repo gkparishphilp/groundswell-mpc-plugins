@@ -48,11 +48,11 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   slips, crinkle, channel cuts), an old-sampler resample crunch that follows the record pitch,
   print-through, azimuth drift, breathing hiss, wow and flutter. Custom cassette panel. 1.2: Sink
   (hold to wreck it and drag the pitch down), the standard layout, 19 programs.
-- **Breakwater**: a guitar amp for clean, chimey tones and the edge of breakup, voiced to follow
-  Fathom. American, British and Boutique voices; an oversampled preamp that stays clean when you play
-  softly; the classic passive tone stack (the knobs interact); Bright, Chime, Sag and Master; filter
-  cabs (1x12, 2x12, 4x12, Direct) with Mic and Distance; a drippy two-spring reverb; a smooth, opto
-  or harmonic tremolo locked to the song. Mono amp, stereo spring. Custom amp-head panel.
+- **Breakwater**: a guitar amp, from glassy cleans to singing leads, voiced to follow Fathom. American, British,
+  Boutique, Tweed and Lead voices; the classic passive tone stack (the knobs interact); Bright, Chime, Sag and
+  Master; six filter cabs with Mic, Distance and Cone breakup; a drippy two-spring reverb; a tremolo locked to
+  the song. 1.2: Gate, a Boost pedal (Clean, Screamer, Treble), Two Amps side by side, Room, pitch Vibrato,
+  Swell to hold, the standard layout, 54 programs. Meant for pedlr as much as for the MPC.
 - **Pressure**: a compressor and saturator with a lot of character. One Depth macro squeezes
   threshold, ratio, saturation and density together, loudness-matched; four Hulls (Glass optical,
   Bite transistor, Valve variable-mu, Bus console glue); Implode for crushed, exploding drum rooms;

@@ -1,42 +1,190 @@
 {
-  "kit": "amber",
+  "layout": "banks",
+  "kit": {
+    "theme": "amber",
+    "accent": "ffffac40"
+  },
+  "style": {
+    "text": "fffaf4ea",
+    "muted": "ffd8c4a4"
+  },
+  "header": {
+    "image": "wordmark.png"
+  },
+  "background": "bg.png",
+  "side": "side.png",
+  "internal": [
+    "Glow"
+  ],
   "pages": [
     {
       "name": "AMP",
-      "controls": [
-        { "param": "Gain",       "widget": "knob" },
-        { "param": "Bass",       "widget": "knob" },
-        { "param": "Middle",     "widget": "knob" },
-        { "param": "Treble",     "widget": "knob" },
-
-        { "param": "Chime",      "widget": "knob" },
-        { "param": "Sag",        "widget": "knob" },
-        { "param": "Master",     "widget": "knob" },
-        { "param": "Output",     "widget": "fader" },
-
-        { "param": "Input",      "widget": "knob", "polarity": "bipolar" },
-        { "param": "Comp",       "widget": "knob" },
-        { "param": "Voice",      "widget": "switch" },
-        { "param": "Bright",     "widget": "switch" },
-
-        { "param": "Cab",        "widget": "switch" },
-        { "param": "Mic",        "widget": "knob" },
-        { "param": "Distance",   "widget": "knob" },
-        "empty"
+      "art": [
+        {
+          "image": "glow.png",
+          "x": 1024,
+          "y": 226,
+          "w": 240,
+          "h": 100,
+          "param": "Glow",
+          "frames": 11
+        }
+      ],
+      "banks": [
+        {
+          "name": "Amp",
+          "controls": [
+            "Voice",
+            "Gain",
+            "Master",
+            "Sag"
+          ]
+        },
+        {
+          "name": "Tone",
+          "controls": [
+            "Bass",
+            "Middle",
+            "Treble",
+            "Chime"
+          ]
+        },
+        {
+          "name": "Play",
+          "controls": [
+            "Boost",
+            {
+              "param": "Swell",
+              "widget": "hold"
+            },
+            "Swell Time",
+            "Output"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "FRONT",
+      "art": [
+        {
+          "image": "glow.png",
+          "x": 1024,
+          "y": 226,
+          "w": 240,
+          "h": 100,
+          "param": "Glow",
+          "frames": 11
+        }
+      ],
+      "banks": [
+        {
+          "name": "Input",
+          "controls": [
+            "Input",
+            "Comp",
+            "Gate",
+            "Bright"
+          ]
+        },
+        {
+          "name": "Boost pedal",
+          "controls": [
+            "Boost Type",
+            "Boost Drive",
+            {
+              "param": "Boost Tone",
+              "polarity": "bipolar"
+            },
+            "Boost Level"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SPEAKERS",
+      "art": [
+        {
+          "image": "glow.png",
+          "x": 1024,
+          "y": 226,
+          "w": 240,
+          "h": 100,
+          "param": "Glow",
+          "frames": 11
+        }
+      ],
+      "banks": [
+        {
+          "name": "Speaker",
+          "controls": [
+            "Cab",
+            "Mic",
+            "Distance",
+            "Cone"
+          ]
+        },
+        {
+          "name": "Second amp",
+          "controls": [
+            "Two Amps",
+            "Voice B",
+            "Gain B",
+            "Cab B"
+          ]
+        },
+        {
+          "name": "Stage",
+          "controls": [
+            "Width",
+            {
+              "param": "Balance",
+              "polarity": "bipolar"
+            },
+            "Room"
+          ]
+        }
       ]
     },
     {
       "name": "FX",
-      "controls": [
-        { "param": "Dwell",      "widget": "knob" },
-        { "param": "Rev Tone",   "widget": "knob" },
-        { "param": "Rev Mix",    "widget": "fader" },
-        { "widget": "text", "text": "Spring" },
-
-        { "param": "Trem Depth", "widget": "knob" },
-        { "param": "Trem Rate",  "widget": "knob" },
-        { "param": "Trem Mode",  "widget": "switch" },
-        { "param": "Trem Sync",  "widget": "switch" }
+      "art": [
+        {
+          "image": "glow.png",
+          "x": 1024,
+          "y": 226,
+          "w": 240,
+          "h": 100,
+          "param": "Glow",
+          "frames": 11
+        }
+      ],
+      "banks": [
+        {
+          "name": "Spring reverb",
+          "controls": [
+            "Dwell",
+            "Rev Tone",
+            "Rev Mix"
+          ]
+        },
+        {
+          "name": "Tremolo",
+          "controls": [
+            "Trem Depth",
+            "Trem Rate",
+            "Trem Mode",
+            "Trem Sync"
+          ]
+        },
+        {
+          "name": "Vibrato",
+          "controls": [
+            "Vibrato",
+            "Vib Rate",
+            "empty",
+            "Vib Sync"
+          ]
+        }
       ]
     }
   ]

@@ -1,26 +1,30 @@
-// Breakwater - a guitar amp for clean, chimey tones and the edge of breakup. Groundswell, MIT.
+// Breakwater - a guitar amp, from glassy cleans to singing leads, with the pedal, the room and a second amp
+// beside it. Groundswell, MIT.
 //
-// Signal flow (the amp is mono: left and right are summed, (L + R) / 2; only the reverb is stereo):
+// Signal flow (one guitar in: left and right are summed, (L + R) / 2):
 //
-//   in L+R -> Input gain -> Comp (gentle peak compressor) -> coupling high-pass
-//          -> Bright (a treble shelf that fades out as Gain goes up, like a bright cap on a volume pot)
-//          -> [ 2x oversampled:
-//                 stage 1 (biased tanh, fixed drive per Voice) -> interstage low-pass + DC block
-//                 -> Gain -> stage 2 (biased tanh) -> DC block
+//   in L+R -> Gate -> Input gain -> Comp (gentle peak compressor) -> coupling high-pass -> Vibrato (pitch)
+//          -> Boost pedal (Clean, Screamer or Treble; 2x oversampled)
+//          -> amp A, and amp B beside it when Two Amps is on. Each amp (AmpChannel.h):
+//               Bright -> [ 2x oversampled: stage 1 -> (Lead: an extra stage) -> Gain -> stage 2
 //                 -> tone stack (the passive bass/middle/treble circuit, Yeh & Smith)
 //                 -> Chime (presence peak + a little even-harmonic "shimmer" on the upper mids)
-//                 -> Master -> power stage (soft push-pull clip on a sagging supply rail) -> DC block ]
-//          -> Tremolo (Smooth, Opto, or Harmonic: lows and highs in opposite phase)
-//          -> Cabinet (1x12 open, 2x12 open, 4x12 closed or Direct: a handful of filters, Mic, Distance)
-//          -> + Spring reverb (stereo: two springs) -> Output -> L, R
+//                 -> Master -> power stage (soft push-pull clip on a sagging supply rail) ]
+//               -> Tremolo -> Cone (speaker breakup) -> Cabinet (Mic, Distance)
+//          -> Width and Balance place the two amps -> + Room (stereo) -> + Spring reverb (stereo) -> Output -> L, R
 //
 // Voice picks the character of the whole amp: tone-stack component values, how hard stage 1 is
 // pushed, the bias (even harmonics) of each stage, interstage brightness, the Chime frequency and
 // how much the power stage sags. "American" is the clean, scooped, big-headroom amp; "British" the
-// chimey, mid-forward one that breaks up earlier; "Boutique" the fat, touch-sensitive edge.
+// chimey, mid-forward one that breaks up earlier; "Boutique" the fat, touch-sensitive edge; "Tweed" the
+// raw little one that is never quite clean; "Lead" has a third gain stage for sustain.
+//
+// Swell (hold) turns Gain, Master and the level into the amp up to the top over Swell Time; letting go drops back.
+//
+// Everything after Trem Rate came with 1.2 and is off by default: a song saved before then sounds the same.
 //
 // No per-sample transcendental functions: the shapers are rational (fastTanh); every exp/pow/log
-// runs per block (coefficients) or every 16 samples (the compressor).
+// runs per block (coefficients) or every 16 samples (the compressor and the gate).
 
 #include "mpc_plugin.h"
 #include "dsp/biquad.h"
@@ -28,6 +32,8 @@
 #include "dsp/tempo.h"
 
 #include "AmpParts.h"
+#include "AmpChannel.h"
+#include "Front.h"
 #include "Spring.h"
 
 #include <algorithm>
@@ -38,6 +44,7 @@
 namespace {
 
 using namespace mpc::dsp;
+using namespace bw;
 
 // Parameter order is permanent: append new ones at the end.
 enum ParamIndex
@@ -45,7 +52,7 @@ enum ParamIndex
     kOutput = 0,   // dB after everything. Parameter 0: the host nudges it on load, so it does nothing else
     kInput,        // dB into the amp: sets where your playing sits against the breakup point
     kComp,         // % gentle compression before the preamp (evens pick strokes)
-    kVoice,        // American / British / Boutique
+    kVoice,        // American / British / Boutique / Tweed / Lead
     kGain,         // 0..10 preamp gain (how hard stage 2 is driven)
     kBright,       // bright switch: treble boost, strongest at low Gain
     kBass,         // 0..10 tone stack (audio-taper pot)
@@ -54,7 +61,7 @@ enum ParamIndex
     kChime,        // 0..10 upper-mid presence and class-A shimmer
     kSag,          // 0..10 supply sag: compression and bloom when you hit hard
     kMaster,       // 0..10 drive into the power stage (output is roughly compensated)
-    kCab,          // 1x12 / 2x12 / 4x12 / Direct
+    kCab,          // 1x12 / 2x12 / 4x12 / Direct / 1x10 / 2x12 Alnico
     kMic,          // % 0 = centre of the cone (bright), 100 = edge (darker, rounder)
     kDistance,     // cm from the grille: proximity bass up close, floor bounce and less top further back
     kDwell,        // 0..10 how hard the spring is driven, and how long it rings
@@ -64,59 +71,29 @@ enum ParamIndex
     kTremDepth,    // % 0 = off
     kTremSync,     // Free / Sync
     kTremRate,     // 0..1: 0.5..12 Hz free, or 2 bars..1/32 synced
+    // ---- 1.2 ----
+    kGate,         // % 0 = off. Quiets hum and hiss between notes; higher closes sooner
+    kBoost,        // the pedal's switch
+    kBoostType,    // Clean / Screamer / Treble
+    kBoostDrive,   // 0..10
+    kBoostTone,    // 0..10, 5 = as it is
+    kBoostLevel,   // dB into the amp
+    kTwoAmps,      // a second amp on the other side
+    kVoiceB,       // its voice
+    kGainB,        // its gain (the other knobs are shared)
+    kCabB,         // its cabinet
+    kWidth,        // % 0 = both in the middle, 100 = one on each side
+    kBalance,      // -100 = only amp A, 100 = only amp B
+    kRoom,         // % the room round the cabinets
+    kCone,         // % how easily the speaker itself breaks up
+    kVibrato,      // % pitch vibrato, 0 = off, 100 = half a semitone either way
+    kVibSync,      // Free / Sync
+    kVibRate,      // 0..1, as Trem Rate
+    kSwell,        // hold button: everything up, let go to drop back
+    kSwellTime,    // how long the way up takes
+    kGlow,         // display: how hard the power stage is working
     kNumParams
 };
-
-enum Voice { kAmerican = 0, kBritish, kBoutique };
-enum Cab { k1x12 = 0, k2x12, k4x12, kDirect };
-enum TremMode { kSmooth = 0, kOpto, kHarmonic };
-
-// ---- Voices -----------------------------------------------------------------------------------
-struct VoiceDef
-{
-    bw::ToneStackParts stack;
-    float makeupDb;        // the tone stack's insertion loss at noon given back (American: +3 dB more, its clean range sits low)
-    float pre1;            // stage 1 drive
-    float asym1, asym2;    // how much later each stage clips on the negative swing: more = more even harmonics as you dig in
-    float stageLpHz;       // interstage low-pass
-    float gainLoDb, gainHiDb;
-    float presenceHz;      // where Chime's peak sits
-    float powerAsym;       // power stage asymmetry (class-A flavour)
-    float sagScale;
-};
-
-// Component values: C1, C2, C3 (F), R1 treble, R2 bass, R3 middle, R4 slope (ohm).
-const VoiceDef kVoices[3] = {
-    // American clean: scooped stack, lots of headroom, stiff supply.
-    { {250e-12, 100e-9, 47e-9, 250e3, 250e3, 10e3, 100e3}, 15.65f, 0.9f, 0.15f, 0.25f, 9000.0f,
-      -6.0f, 26.0f, 3300.0f, 0.08f, 0.8f },
-    // British chime: mid-forward stack, brighter interstage, earlier breakup, class-A asymmetry.
-    { {470e-12, 22e-9, 22e-9, 220e3, 1e6, 25e3, 33e3}, 5.31f, 1.3f, 0.35f, 0.50f, 11000.0f,
-      -3.0f, 29.0f, 2700.0f, 0.40f, 1.0f },
-    // Boutique edge: fat mids, warmer interstage, the most touch-sensitive breakup and sag.
-    { {250e-12, 20e-9, 20e-9, 250e3, 1e6, 25e3, 56e3}, 7.65f, 1.6f, 0.40f, 0.45f, 7500.0f,
-      0.0f, 30.0f, 2400.0f, 0.20f, 1.25f },
-};
-
-// ---- Cabinets ---------------------------------------------------------------------------------
-struct CabDef
-{
-    float hpHz, hpQ;              // low-end roll-off and its resonant bump
-    float lowHz, lowDb;           // low-mid body
-    float midHz, midDb, midQ;     // the cone's mid dip (or, for the small open back, its honk)
-    float presHz, presDb, presQ;  // the speaker's presence peak
-    float lpHz;                   // where the cone stops: three low-pass sections from here up
-    float backLevel;              // open back: a reflection from the wall behind
-};
-const CabDef kCabs[3] = {
-    // 1x12 open back: lighter low end, a boxy upper-mid honk, the brightest top.
-    { 105.0f, 0.70f, 220.0f, 1.0f, 1100.0f,  2.0f, 1.2f, 3200.0f, 3.0f, 1.4f, 4700.0f, 0.30f },
-    // 2x12 open back: fuller lows, a scooped lower mid, a broad presence hump.
-    {  82.0f, 1.00f, 150.0f, 3.0f,  650.0f, -4.0f, 0.9f, 2200.0f, 5.0f, 1.3f, 4800.0f, 0.22f },
-    // 4x12 closed back: the tight resonant thump, the deepest mid scoop, a sharp upper presence.
-    {  75.0f, 1.60f, 110.0f, 4.0f,  480.0f, -6.0f, 0.8f, 3000.0f, 6.0f, 2.2f, 4200.0f, 0.0f  },
-};
-constexpr int kCabDelaySize = 2048;      // floor bounce + back wall, up to ~9 ms at 192 kHz
 
 // ---- Tremolo rates ----------------------------------------------------------------------------
 struct SyncDiv { const char* name; float beats; };
@@ -132,12 +109,10 @@ inline float freePos(float hz) { return std::log(hz / 0.5f) / std::log(24.0f); }
 
 constexpr int kCompTick = 16;
 
-// Per-sample one-pole glide for gains, so knob moves never zipper.
-struct Glide
-{
-    float v = 0.0f;
-    float step(float target, float c) { v += c * (target - v); return v; }
-};
+// ---- Swell ----
+constexpr float kSwellBeats[3] = {0.0f, 1.0f, 2.0f};          // Instant, 1/4, 1/2; then bars
+constexpr float kSwellMs = 40.0f, kSwellBackMs = 120.0f;      // Instant, and the way back
+constexpr float kSwellInDb = 6.0f;                            // extra level into the amp at the top
 
 } // namespace
 
@@ -149,7 +124,7 @@ public:
         addParam(mpc::floatParam ("output",    "Output",     -24.0f, 12.0f, -2.0f, "", 1));    // "dB" from formatValue
         addParam(mpc::floatParam ("input",     "Input",      -12.0f, 18.0f, 0.0f, "", 1));     // "dB" from formatValue
         addParam(mpc::floatParam ("comp",      "Comp",       0.0f, 100.0f, 15.0f, "%", 0));
-        addParam(mpc::choiceParam("voice",     "Voice",      {"American", "British", "Boutique"}, kBritish));
+        addParam(mpc::choiceParam("voice",     "Voice",      {"American", "British", "Boutique", "Tweed", "Lead"}, kBritish));
         addParam(mpc::floatParam ("gain",      "Gain",       0.0f, 10.0f, 6.0f, "", 1));
         addParam(mpc::boolParam  ("bright",    "Bright",     true));
         addParam(mpc::floatParam ("bass",      "Bass",       0.0f, 10.0f, 4.5f, "", 1));
@@ -158,7 +133,7 @@ public:
         addParam(mpc::floatParam ("chime",     "Chime",      0.0f, 10.0f, 6.0f, "", 1));
         addParam(mpc::floatParam ("sag",       "Sag",        0.0f, 10.0f, 5.0f, "", 1));
         addParam(mpc::floatParam ("master",    "Master",     0.0f, 10.0f, 6.0f, "", 1));
-        addParam(mpc::choiceParam("cab",       "Cab",        {"1x12", "2x12", "4x12", "Direct"}, k2x12));
+        addParam(mpc::choiceParam("cab",       "Cab",        cabNames(), k2x12));
         addParam(mpc::floatParam ("mic",       "Mic",        0.0f, 100.0f, 30.0f, "", 0));     // text from formatValue
         addParam(mpc::logParam   ("distance",  "Distance",   2.0f, 100.0f, 15.0f, "", 0));     // text from formatValue
         addParam(mpc::floatParam ("dwell",     "Dwell",      0.0f, 10.0f, 3.0f, "", 1));
@@ -169,97 +144,127 @@ public:
         addParam(mpc::choiceParam("trem_sync", "Trem Sync",  {"Free", "Sync"}, 1));
         addParam(mpc::floatParam ("trem_rate", "Trem Rate",  0.0f, 1.0f, syncPos(7), "", 3));   // text from formatValue
 
-        const float s18 = syncPos(7), s14 = syncPos(4);
-        //                                Out   In  Comp Voice      Gain Brt  Bass Mid  Treb Chime Sag  Mast Cab    Mic Dist Dwell RTone RMix TMode      TDep TSync TRate
-        addProgram("Edge of Breakup",   { -2.0f, 0, 15, kBritish,   6.0f, 1,  4.5f, 6.0f, 6.0f, 6.0f, 5.0f, 6.0f, k2x12, 30, 15, 3.0f, 5.0f, 12, kSmooth,    0,  1, s18 });
-        addProgram("Clean Tremolo",     { 0.5f, 0, 20, kAmerican,  3.0f, 1,  5.0f, 4.5f, 6.0f, 3.0f, 2.0f, 4.0f, k2x12, 25, 20, 4.0f, 5.0f, 20, kSmooth,   55,  1, s18 });
-        addProgram("Funk Glass",        { -2.0f, 0, 45, kAmerican,  2.5f, 1,  4.0f, 3.5f, 6.5f, 4.0f, 1.0f, 4.0f, k1x12, 15, 10, 2.0f, 6.0f,  6, kSmooth,    0,  1, s18 });
-        addProgram("Surf Spring",       { -3.5f, 0, 10, kAmerican,  3.5f, 1,  4.0f, 5.0f, 7.0f, 4.0f, 3.0f, 5.0f, k2x12, 20, 20, 8.0f, 6.0f, 45, kSmooth,    0,  1, s18 });
-        addProgram("Jazz Warm",         { 8.0f, 0, 25, kAmerican,  2.5f, 0,  6.0f, 5.5f, 3.5f, 1.0f, 3.0f, 4.0f, k1x12, 65, 35, 2.0f, 3.0f, 10, kSmooth,    0,  1, s18 });
-        addProgram("Sparkle Arps",      { -3.5f, 0, 30, kBritish,   3.0f, 1,  4.0f, 5.0f, 7.5f, 8.0f, 2.0f, 4.0f, k2x12, 15, 20, 4.0f, 7.0f, 25, kSmooth,    0,  1, s18 });
-        addProgram("Harmonic Swirl",    { 2.0f, 0, 15, kBoutique,  4.5f, 0,  5.0f, 6.0f, 5.5f, 4.0f, 4.0f, 5.0f, k1x12, 35, 25, 3.0f, 5.0f, 18, kHarmonic, 60,  1, s14 });
-        addProgram("Boutique Push",     { -1.0f, 0, 10, kBoutique,  6.5f, 0,  5.0f, 7.0f, 5.5f, 5.0f, 7.0f, 7.0f, k4x12, 40, 15, 2.0f, 4.0f,  8, kSmooth,    0,  1, s18 });
-        (void)freePos;
+
+        // ---- 1.2: everything here starts switched off ----
+        addParam(mpc::floatParam ("gate",      "Gate",       0.0f, 100.0f, 0.0f, "", 0));     // text from formatValue
+        addParam(mpc::boolParam  ("boost",     "Boost",      false));
+        addParam(mpc::choiceParam("boosttype", "Boost Type", {"Clean", "Screamer", "Treble"}, Boost::kScreamer));
+        addParam(mpc::floatParam ("boostdrive","Boost Drive",0.0f, 10.0f, 4.0f, "", 1));
+        addParam(mpc::floatParam ("boosttone", "Boost Tone", 0.0f, 10.0f, 5.0f, "", 1));
+        addParam(mpc::floatParam ("boostlevel","Boost Level",-12.0f, 18.0f, 3.0f, "", 1));     // "dB" from formatValue
+        addParam(mpc::boolParam  ("twoamps",   "Two Amps",   false));
+        addParam(mpc::choiceParam("voiceb",    "Voice B",    {"American", "British", "Boutique", "Tweed", "Lead"}, kAmerican));
+        addParam(mpc::floatParam ("gainb",     "Gain B",     0.0f, 10.0f, 4.0f, "", 1));
+        addParam(mpc::choiceParam("cabb",      "Cab B",      cabNames(), k1x12));
+        addParam(mpc::floatParam ("width",     "Width",      0.0f, 100.0f, 80.0f, "%", 0));
+        addParam(mpc::floatParam ("balance",   "Balance",    -100.0f, 100.0f, 0.0f, "", 0));   // text from formatValue
+        addParam(mpc::floatParam ("room",      "Room",       0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::floatParam ("cone",      "Cone",       0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::floatParam ("vibrato",   "Vibrato",    0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::choiceParam("vibsync",   "Vib Sync",   {"Free", "Sync"}, 0));
+        addParam(mpc::floatParam ("vibrate",   "Vib Rate",   0.0f, 1.0f, freePos(5.0f), "", 3));   // text from formatValue
+        {
+            mpc::Param b = mpc::boolParam("swell", "Swell", false);
+            b.saved = false;                                   // a song never loads with a finger on the button
+            addParam(b);
+        }
+        addParam(mpc::choiceParam("swelltime", "Swell Time", {"Instant", "1/4", "1/2", "1 Bar", "2 Bars", "4 Bars"}, 3));
+        {
+            mpc::Param m = mpc::floatParam("glow", "Glow", 0.0f, 1.0f, 0.0f, "", 2);
+            m.automatable = false; m.saved = false;
+            addParam(m);
+        }
+
+        // Written in bank.txt; tools/bank.py turns it into Bank.inc.
+#include "Bank.inc"
     }
 
     void prepare(double sampleRate, int maxBlockSize) override
     {
         (void)maxBlockSize;
         sr_ = (float)sampleRate;
-        sr2_ = 2.0f * sr_;
         hb_.design();
         spring_.prepare(sr_);
+        room_.prepare(sr_);
+        gate_.prepare(sr_);
+        boost_.prepare(2.0f * sr_);
+        vib_.prepare(sr_);
+        apart_.prepare(sr_);
+        ampA_.prepare(sr_);
+        ampB_.prepare(sr_);
 
         inHp_.set(40.0f, sr_);
-        dc1_.set(15.0f, sr2_);
-        dc2_.set(15.0f, sr2_);
-        dcP_.set(10.0f, sr2_);
-        shimHp_.set(1200.0f, sr2_);
-        harmLp_.setCoeffs(BiquadCoeffs::lowpass(sr_, 650.0f, 0.6f));
-
         compAtt_ = onePoleCoeff(1.5f, sr_);
         compRel_ = onePoleCoeff(120.0f, sr_);
-        sagAtt_ = onePoleCoeff(8.0f, sr2_);
-        sagRel_ = onePoleCoeff(220.0f, sr2_);
         glide_ = onePoleCoeff(12.0f, sr_);
         optoAtt_ = onePoleCoeff(3.0f, sr_);
         optoRel_ = onePoleCoeff(30.0f, sr_);
+        fade_ = 1.0f / (0.012f * sr_);
         reset();
     }
 
     void reset() override
     {
-        up_.reset(); down_.reset();
-        inHp_.reset(); lp1_.reset(); dc1_.reset(); dc2_.reset(); dcP_.reset(); shimHp_.reset();
-        bright_.reset(); presence_.reset(); stack_.reset();
-        for (auto& f : cabF_) f.reset();
-        for (float& v : cabBuf_) v = 0.0f;
-        cabW_ = 0;
-        harmLp_.reset();
-        spring_.reset();
-        springOn_ = false;
+        inHp_.reset();
+        gate_.reset(); vib_.reset(); pedalUp_.reset(); room_.reset(); spring_.reset();
+        ampA_.reset(); ampB_.reset();
+        springOn_ = roomOn_ = pedalOn_ = false;
         compEnv_ = 0.0f; compG_ = 1.0f; compStep_ = 0.0f; compCount_ = 0;
-        sagEnv_ = 0.0f; optoEnv_ = 0.0f;
+        optoEnv_ = 0.0f;
         tremPhase_ = 0.0;
+        swell_ = 0.0f;
+        pedalMix_ = getBool(kBoost) ? 1.0f : 0.0f;
+        two_ = getBool(kTwoAmps) ? 1.0f : 0.0f;
 
         // Snap every smoothed control to its target, so a load starts settled.
         snapControls_ = true;
         updateControls(0);
         snapControls_ = false;
+        boost_.reset();
     }
 
     void process(mpc::ProcessContext& ctx) override
     {
         const int n = ctx.numFrames;
         if (n <= 0 || ctx.numOutputs < 1) return;
+        clock(ctx);
+        moveSwell(n);
         updateControls(n);
-        clockTremolo(ctx);
 
         const float* inL = (ctx.inputs && ctx.numInputs > 0) ? ctx.inputs[0] : nullptr;
         const float* inR = (ctx.inputs && ctx.numInputs > 1) ? ctx.inputs[1] : nullptr;
         float* outL = ctx.outputs[0];
         float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
 
-        const VoiceDef& vd = kVoices[voice_];
-        const bool cabOn = cab_ != kDirect;
         const bool tremOn = tremDepthT_ > 0.0f || tremDepth_.v > 1.0e-4f;
         const bool revOn = revMixT_ > 0.0f || revWet_.v > 1.0e-5f;
-        if (!revOn && springOn_) { spring_.reset(); springOn_ = false; }
-        if (revOn) springOn_ = true;
+        if (!revOn && springOn_) spring_.reset();
+        springOn_ = revOn;
+        const bool roomOn = roomT_ > 0.0f || roomWet_.v > 1.0e-5f;
+        if (!roomOn && roomOn_) room_.reset();
+        roomOn_ = roomOn;
+        const float pedalT = getBool(kBoost) ? 1.0f : 0.0f, twoT = getBool(kTwoAmps) ? 1.0f : 0.0f;
+        const bool pedalOn = pedalT > 0.0f || pedalMix_ > 0.0f;
+        if (pedalOn && !pedalOn_) { pedalUp_.reset(); boost_.reset(); ampA_.bright2.reset(); ampB_.bright2.reset(); }
+        pedalOn_ = pedalOn;
+        const bool twoOn = twoT > 0.0f || two_ > 0.0f;
+        const bool gateOn = gateT_ > 0.0f || gate_.g < 0.999f;
+        const bool vibOn = vib_.active();
+        const bool harmonic = tremMode_ == kHarmonic;
 
-        // In chunks the spring can take at once: the amp runs per sample into mono_, then the
-        // spring runs over the chunk, then the output is mixed.
-        for (int start = 0; start < n; start += bw::SpringReverb::kBlock)
+        // In chunks the spring can take at once: the front end into x_, then the amps, then the mix.
+        for (int start = 0; start < n; start += SpringReverb::kBlock)
         {
-            const int m = std::min(bw::SpringReverb::kBlock, n - start);
+            const int m = std::min(SpringReverb::kBlock, n - start);
+
+            // ---- gate, input, compressor, vibrato (base rate) ----
             for (int j = 0; j < m; ++j)
             {
                 const int i = start + j;
                 const float l = inL ? inL[i] : 0.0f;
                 const float r = inR ? inR[i] : l;
                 float x = 0.5f * (l + r);
-
-                // ---- input and compressor (base rate) ----
+                if (gateOn) x = gate_.process(x);
                 x *= inGain_.step(inGainT_, glide_);
                 const float ax = std::fabs(x);
                 compEnv_ += (ax > compEnv_ ? compAtt_ : compRel_) * (ax - compEnv_);
@@ -267,26 +272,54 @@ public:
                 compG_ += compStep_;
                 x *= compG_;
                 x = inHp_.process(x);
-                x = bright_.process(x);
-
-                // ---- 2x oversampled preamp, tone stack and power stage ----
-                const float gain = gain_.step(gainT_, glide_);
-                const float post = post_.step(postT_, glide_);
-                const float pdrive = pDrive_.step(pDriveT_, glide_);
-                const float pcomp = pComp_.step(pCompT_, glide_);
-                float u0, u1;
-                up_.process(x, hb_, u0, u1);
-                const float p0 = ampSample(u0, vd, gain, post, pdrive, pcomp);
-                const float p1 = ampSample(u1, vd, gain, post, pdrive, pcomp);
-                float a = down_.process(p0, p1, hb_);
-
-                // ---- tremolo, cabinet ----
-                if (tremOn) a = tremolo(a);
-                if (cabOn) a = cabinet(a);
-                mono_[j] = a;
+                if (vibOn) x = vib_.process(x);
+                x_[j] = x;
             }
 
-            // ---- spring and output ----
+            // ---- the Boost pedal, at the 2x rate ----
+            if (pedalOn)
+                for (int j = 0; j < m; ++j)
+                {
+                    float u0, u1;
+                    pedalUp_.process(x_[j], hb_, u0, u1);
+                    pedal_[2 * j] = boost_.process(u0);
+                    pedal_[2 * j + 1] = boost_.process(u1);
+                    pedalMix_ = pedalMix_ < pedalT ? std::min(pedalT, pedalMix_ + fade_) : std::max(pedalT, pedalMix_ - fade_);
+                    pmix_[j] = pedalMix_;
+                }
+
+            // ---- the amps ----
+            if (tremOn) for (int j = 0; j < m; ++j) trem_[j] = tremolo();
+            const TremStep* trem = tremOn ? trem_ : nullptr;
+            const float* pedal = pedalOn ? pedal_ : nullptr;
+            ampA_.process(x_, pedal, pmix_, trem, harmonic, hb_, a_, m);
+            if (twoOn) ampB_.process(x_, pedal, pmix_, trem, harmonic, hb_, b_, m);
+
+            // Where the amps stand: one alone sits in the middle; with two, Width moves them apart.
+            if (!twoOn) for (int j = 0; j < m; ++j) { l_[j] = r_[j] = mono_[j] = a_[j]; }
+            else
+                for (int j = 0; j < m; ++j)
+                {
+                    // a second amp that was just switched on warms up for a moment before it is heard
+                    if (warm_ > 0) --warm_;
+                    else two_ = two_ < twoT ? std::min(twoT, two_ + fade_) : std::max(twoT, two_ - fade_);
+                    const float w = width_.step(widthT_, glide_), ga = balA_.step(balAT_, glide_), gb = two_ * balB_.step(balBT_, glide_);
+                    const float a = a_[j], b = gb * apart_.process(b_[j], w);
+                    l_[j] = a * (1.0f - two_ * (1.0f - ga * (0.5f + 0.5f * w))) + b * (0.5f - 0.5f * w);
+                    r_[j] = a * (1.0f - two_ * (1.0f - ga * (0.5f - 0.5f * w))) + b * (0.5f + 0.5f * w);
+                    mono_[j] = 0.5f * (l_[j] + r_[j]) * (1.0f + two_ * 0.5f);
+                }
+
+            // ---- room, spring and output ----
+            if (roomOn_)
+                for (int j = 0; j < m; ++j)
+                {
+                    float wl, wr;
+                    room_.process(mono_[j], wl, wr);
+                    const float wet = roomWet_.step(roomT_, glide_), dry = 1.0f - 0.25f * wet;
+                    l_[j] = l_[j] * dry + wet * wl;
+                    r_[j] = r_[j] * dry + wet * wr;
+                }
             if (springOn_) spring_.processBlock(mono_, wetL_, wetR_, m);
             for (int j = 0; j < m; ++j)
             {
@@ -294,12 +327,13 @@ public:
                 const float og = outGain_.step(outGainT_, glide_);
                 const float dry = revDry_.step(revDryT_, glide_);
                 const float wet = revWet_.step(revWetT_, glide_);
-                float yl = mono_[j] * dry, yr = yl;
+                float yl = l_[j] * dry, yr = r_[j] * dry;
                 if (springOn_) { yl += wet * wetL_[j]; yr += wet * wetR_[j]; }
                 outL[i] = yl * og;
                 if (outR) outR[i] = yr * og;
             }
         }
+        showGlow(twoOn);
     }
 
     bool formatValue(int index, float v, std::string& out) override
@@ -307,10 +341,17 @@ public:
         char b[32];
         switch (index)
         {
-            case kOutput: case kInput:
+            case kOutput: case kInput: case kBoostLevel:
                 std::snprintf(b, sizeof(b), "%+.1f dB", (double)v);
                 if (std::fabs(v) < 0.05f) std::snprintf(b, sizeof(b), "0.0 dB");
                 out = b; return true;
+            case kGate:
+                if (v < 0.5f) out = "Off"; else { std::snprintf(b, sizeof(b), "%.0f%%", (double)v); out = b; }
+                return true;
+            case kBalance:
+                if (std::fabs(v) < 0.5f) out = "Equal";
+                else { std::snprintf(b, sizeof(b), "%c +%.0f%%", v < 0.0f ? 'A' : 'B', (double)std::fabs(v)); out = b; }
+                return true;
             case kMic:
                 if (v < 2.5f) out = "Centre";
                 else if (v > 97.5f) out = "Edge";
@@ -318,8 +359,8 @@ public:
                 return true;
             case kDistance:
                 std::snprintf(b, sizeof(b), "%.0f cm", (double)v); out = b; return true;
-            case kTremRate:
-                if (getInt(kTremSync) == 1) out = kSyncDivs[syncIndex(v)].name;
+            case kTremRate: case kVibRate:
+                if (getInt(index == kTremRate ? kTremSync : kVibSync) == 1) out = kSyncDivs[syncIndex(v)].name;
                 else { std::snprintf(b, sizeof(b), "%.1f Hz", (double)freeHz(v)); out = b; }
                 return true;
             default: return false;
@@ -327,45 +368,23 @@ public:
     }
 
 private:
+    static std::vector<std::string> cabNames() { return {"1x12", "2x12", "4x12", "Direct", "1x10", "2x12 Alnico"}; }
+
     static mpc::PluginInfo makeInfo()
     {
         mpc::PluginInfo info;
         info.name           = "Breakwater";
         info.vendor         = "Groundswell";   // must match plugin.json "manufacturer"
         info.uniqueId       = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version        = 1100;            // 1.1.0.0
+        info.version        = 1200;            // 1.2.0.0
         info.isInstrument   = false;
         info.numInputs      = 2;
         info.numOutputs     = 2;
-        info.latencySamples = bw::kOversampleLatency;
+        info.latencySamples = kOversampleLatency;
         info.tailSamples    = 5 * 44100;       // the spring at full Dwell
         return info;
     }
     static constexpr char kUid[5] = "GAxC";
-
-    // ---- one oversampled sample through the amp ----
-    float ampSample(float u, const VoiceDef& vd, float gain, float post, float pdrive, float pcomp)
-    {
-        float s = tube1_(vd.pre1 * u);
-        s = dc1_.process(lp1_.process(s));
-        s = tube2_(s * gain) * post;
-        s = dc2_.process(s);
-        s = stack_.process(s) * makeup_;
-
-        // Chime: the presence peak, then the shimmer - the squared upper mids add a second harmonic
-        // that grows with level (DC removed after the power stage).
-        s = presence_.process(s);
-        const float h = shimHp_.process(s);
-        s += shimAmt_ * h * h;
-
-        // Power stage on a sagging rail: the rail drops as the output gets loud, so the stage
-        // compresses and clips earlier, then recovers over a couple of hundred ms (the bloom).
-        const float invRail = 1.0f + sagK_ * sagEnv_;
-        float y = tubeP_(pdrive * s * invRail) / invRail;
-        const float ay = std::fabs(y);
-        sagEnv_ += (ay > sagEnv_ ? sagAtt_ : sagRel_) * (ay - sagEnv_);
-        return dcP_.process(y * pcomp);
-    }
 
     float compTarget() const
     {
@@ -383,70 +402,71 @@ private:
         return slope * over;
     }
 
-    float tremolo(float x)
+    // The tremolo's next step, for both amps.
+    TremStep tremolo()
     {
         const float depth = tremDepth_.step(tremDepthT_, glide_);
         tremPhase_ += tremInc_;
         if (tremPhase_ >= 1.0) tremPhase_ -= std::floor(tremPhase_);
         const float c = fastSin01((float)tremPhase_ + 0.25f);   // +1 on the beat: full volume there
-        switch (tremMode_)
+        TremStep t;
+        if (tremMode_ == kOpto)
         {
-            case kOpto:
-            {
-                // A lamp and light cell: a squarer pulse that switches on quickly and lets go slowly.
-                float o = 0.5f * (1.0f - c);
-                o = o * o * (3.0f - 2.0f * o);
-                o = o * o * (3.0f - 2.0f * o);
-                optoEnv_ += (o > optoEnv_ ? optoAtt_ : optoRel_) * (o - optoEnv_);
-                return x * (1.0f - depth * optoEnv_);
-            }
-            case kHarmonic:
-            {
-                // Lows and highs swell in opposite phase: the level barely moves, the tone swirls.
-                const float lo = harmLp_.process(x), hi = x - lo;
-                return lo * (1.0f - depth * 0.5f * (1.0f - c)) + hi * (1.0f - depth * 0.5f * (1.0f + c));
-            }
-            default:
-                return x * (1.0f - depth * 0.5f * (1.0f - c));
+            // A lamp and light cell: a squarer pulse that switches on quickly and lets go slowly.
+            float o = 0.5f * (1.0f - c);
+            o = o * o * (3.0f - 2.0f * o);
+            o = o * o * (3.0f - 2.0f * o);
+            optoEnv_ += (o > optoEnv_ ? optoAtt_ : optoRel_) * (o - optoEnv_);
+            t.a = 1.0f - depth * optoEnv_;
         }
+        else
+        {
+            t.a = 1.0f - depth * 0.5f * (1.0f - c);
+            t.b = 1.0f - depth * 0.5f * (1.0f + c);
+        }
+        return t;
     }
 
-    float cabinet(float x)
+    // The song's clock: the tremolo and vibrato are locked to it while it plays and they are synced, and run free
+    // otherwise. Swell Time counts in its beats.
+    void clock(const mpc::ProcessContext& ctx)
     {
-        // Floor bounce and (open backs) the wall behind: two short reflections that comb the sound
-        // more as the mic moves back.
-        cabBuf_[cabW_] = x;
-        const float y = x + floorLevel_ * readCab(floorDelay_) + backLevel_ * readCab(backDelay_);
-        cabW_ = (cabW_ + 1) & (kCabDelaySize - 1);
-        float s = y;
-        for (auto& f : cabF_) s = f.process(s);
-        return s * cabGain_;
-    }
-    float readCab(float d) const
-    {
-        const float rp = (float)cabW_ - d;
-        const int i0 = (int)std::floor(rp);
-        const float fr = rp - (float)i0;
-        const float a = cabBuf_[i0 & (kCabDelaySize - 1)], b = cabBuf_[(i0 + 1) & (kCabDelaySize - 1)];
-        return a + fr * (b - a);
-    }
-
-    // Tremolo phase: locked to the song while a synced tremolo plays, free-running otherwise.
-    void clockTremolo(const mpc::ProcessContext& ctx)
-    {
+        const mpc::Transport& tr = ctx.transport;
+        const double bpm = tr.bpm > 1.0 ? tr.bpm : 120.0;
+        beatsPerSample_ = bpm / 60.0 / (double)sr_;
+        barBeats_ = tr.valid && tr.timeSigNumerator > 0 && tr.timeSigDenominator > 0 ? 4.0 * tr.timeSigNumerator / tr.timeSigDenominator : 4.0;
+        const bool locked = tr.playing && tr.ppqValid;
         const float rate = get(kTremRate);
         if (getInt(kTremSync) == 1)
         {
             const float beats = kSyncDivs[syncIndex(rate)].beats;
-            tremInc_ = (double)beatsToHz(beats, ctx.transport.bpm) / sr_;
-            if (ctx.transport.playing && ctx.transport.ppqValid)
-            {
-                double c = ctx.transport.ppqPos / (double)beats;
-                tremPhase_ = c - std::floor(c);
-            }
+            tremInc_ = (double)beatsToHz(beats, tr.bpm) / sr_;
+            if (locked) { const double c = tr.ppqPos / (double)beats; tremPhase_ = c - std::floor(c); }
         }
         else
             tremInc_ = (double)freeHz(rate) / sr_;
+
+        const float vr = get(kVibRate);
+        double hz = freeHz(vr);
+        if (getInt(kVibSync) == 1)
+        {
+            const float beats = kSyncDivs[syncIndex(vr)].beats;
+            hz = beatsToHz(beats, bpm);
+            if (locked) { const double c = tr.ppqPos / (double)beats; vib_.phase = c - std::floor(c); }
+        }
+        vib_.set(0.42f * get(kVibrato), hz);                  // the sine is a cheap one, steepest at its middle: 50 cents at 100
+    }
+
+    // Swell: where between the knobs (0) and everything up (1) we are.
+    void moveSwell(int n)
+    {
+        const float want = getBool(kSwell) ? 1.0f : 0.0f;
+        if (swell_ == want) return;
+        const int t = mpc::clamp(getInt(kSwellTime), 0, 5);
+        const double beats = t >= 3 ? barBeats_ * (double)(1 << (t - 3)) : (double)kSwellBeats[t];
+        const float up = beats > 0.0 ? (float)(beatsPerSample_ / beats) : 1.0f / (kSwellMs * 0.001f * sr_);
+        const float down = 1.0f / (kSwellBackMs * 0.001f * sr_);
+        swell_ = want > 0.5f ? std::min(1.0f, swell_ + up * (float)n) : std::max(0.0f, swell_ - down * (float)n);
     }
 
     // ---- per-block control updates: coefficients only when something moved ----
@@ -455,77 +475,48 @@ private:
         // Knob glide for the controls that set filter coefficients (about 30 ms).
         const float k = snapControls_ ? 1.0f : 1.0f - std::exp(-(float)n / (0.03f * sr_));
         auto glideKnob = [&](float& s, float target) { s += k * (target - s); if (std::fabs(target - s) < 1.0e-4f) s = target; };
+        const float up = swell_;
+        auto lift = [&](float knob, float top) { return knob + up * std::max(0.0f, top - knob); };
 
-        const int voice = getInt(kVoice);
-        const int cab = getInt(kCab);
-        const bool brightOn = getBool(kBright);
-        glideKnob(kGain_, get(kGain) * 0.1f);
-        glideKnob(kBass_, get(kBass) * 0.1f);
-        glideKnob(kMid_, get(kMiddle) * 0.1f);
-        glideKnob(kTreb_, get(kTreble) * 0.1f);
-        glideKnob(kChime_, get(kChime) * 0.1f);
-        glideKnob(kMic_, get(kMic) * 0.01f);
-        glideKnob(kDist_, get(kDistance));
+        glideKnob(gainA_, lift(get(kGain) * 0.1f, 1.0f));
+        glideKnob(gainB_, lift(get(kGainB) * 0.1f, 1.0f));
+        glideKnob(knobs_.bass, get(kBass) * 0.1f);
+        glideKnob(knobs_.mid, get(kMiddle) * 0.1f);
+        glideKnob(knobs_.treb, get(kTreble) * 0.1f);
+        glideKnob(knobs_.chime, get(kChime) * 0.1f);
+        glideKnob(knobs_.mic, get(kMic) * 0.01f);
+        glideKnob(knobs_.distCm, get(kDistance));
         glideKnob(kDwell_, get(kDwell) * 0.1f);
         glideKnob(kRevTone_, get(kRevTone) * 0.1f);
+        glideKnob(knobs_.bright, getBool(kBright) ? 1.0f : 0.0f);
+        knobs_.master = lift(get(kMaster) * 0.1f, 0.8f);
+        knobs_.sag = get(kSag) * 0.1f;
+        knobs_.cone = get(kCone) * 0.01f;
 
-        const bool voiceChanged = voice != voice_ || snapControls_;
-        voice_ = voice;
-        const VoiceDef& vd = kVoices[voice_];
-        if (voiceChanged)
+        knobs_.voice = getInt(kVoice); knobs_.cab = getInt(kCab); knobs_.gain = gainA_;
+        ampA_.update(knobs_, snapControls_);
+        // Amp B waits, clean and up to date, until it is switched on.
+        const bool twoOn = getBool(kTwoAmps) || two_ > 0.0f;
+        if (twoOn || snapControls_)
         {
-            tube1_.set(vd.asym1);
-            tube2_.set(vd.asym2);
-            tubeP_.set(vd.powerAsym);
-            lp1_.set(vd.stageLpHz, sr2_);
-            makeup_ = dbToGain(vd.makeupDb);
+            const bool fresh = snapControls_ || !twoOn_;
+            if (fresh) { ampB_.reset(); apart_.reset(); apart_.d = apart_.target(get(kWidth) * 0.01f); warm_ = snapControls_ ? 0 : (int)(0.05f * sr_); }
+            knobs_.voice = getInt(kVoiceB); knobs_.cab = getInt(kCabB); knobs_.gain = gainB_;
+            ampB_.update(knobs_, fresh);
         }
+        twoOn_ = twoOn;
 
-        // Tone stack.
-        if (voiceChanged || kBass_ != tsB_ || kMid_ != tsM_ || kTreb_ != tsT_)
-        {
-            tsB_ = kBass_; tsM_ = kMid_; tsT_ = kTreb_;
-            stack_.set(vd.stack, (double)tsT_, (double)tsM_, bw::audioTaper((double)tsB_), (double)sr2_);
-        }
-
-        // Gain and Bright: the bright cap passes treble around the volume pot, so its boost is
-        // biggest with the volume low and gone at full.
-        const float gainDb = vd.gainLoDb + (vd.gainHiDb - vd.gainLoDb) * kGain_;
-        gainT_ = dbToGain(gainDb);
-        postT_ = 1.0f / std::pow(gainT_, 0.6f);
-        if (voiceChanged || kGain_ != brG_ || brightOn != brOn_)
-        {
-            brG_ = kGain_; brOn_ = brightOn;
-            const float boost = brightOn ? 9.0f * std::pow(1.0f - kGain_, 1.3f) : 0.0f;
-            bright_.setCoeffs(BiquadCoeffs::highShelf(sr_, 2200.0f, 0.7f, boost));
-        }
-
-        // Chime.
-        if (voiceChanged || kChime_ != chimeSet_)
-        {
-            chimeSet_ = kChime_;
-            presence_.setCoeffs(BiquadCoeffs::peak(sr2_, vd.presenceHz, 0.8f, 7.0f * kChime_));
-            shimAmt_ = 0.9f * kChime_ * kChime_;
-        }
-
-        // Power stage.
-        const float master = get(kMaster) * 0.1f;
-        pDriveT_ = dbToGain(-12.0f + 24.0f * master);
-        pCompT_ = 1.0f / std::pow(pDriveT_, 0.7f);
-        sagK_ = get(kSag) * 0.1f * vd.sagScale * 3.0f;
+        // Gate and Boost.
+        gateT_ = get(kGate) * 0.01f;
+        gate_.set(gateT_);
+        if (gateT_ <= 0.0f) gate_.thr = -400.0f;             // off: it opens, then is skipped
+        boost_.set(getInt(kBoostType), get(kBoostDrive) * 0.1f, get(kBoostTone) * 0.1f, get(kBoostLevel));
 
         // Compressor.
         compAmt_ = get(kComp) * 0.01f;
         compThr_ = -14.0f - 16.0f * compAmt_;
         compRatio_ = 1.0f + 3.0f * compAmt_;
         compMakeup_ = -0.8f * compGr(-14.0f);
-
-        // Cabinet.
-        if (cab != cab_ || kMic_ != cabMic_ || kDist_ != cabDist_ || snapControls_)
-        {
-            cab_ = cab; cabMic_ = kMic_; cabDist_ = kDist_;
-            if (cab_ != kDirect) setCab();
-        }
 
         // Spring.
         if (kDwell_ != spDwell_ || kRevTone_ != spTone_ || snapControls_)
@@ -539,96 +530,81 @@ private:
         revWetT_ = kSpringWet * mix;
 
         // Tremolo.
-        tremMode_ = getInt(kTremMode);
+        // Another mode: the depth goes to nothing first, where all three are the same.
         tremDepthT_ = get(kTremDepth) * 0.01f;
+        if (getInt(kTremMode) != tremMode_)
+        {
+            if (!snapControls_ && tremDepth_.v > 0.004f) tremDepthT_ = 0.0f;
+            else { tremMode_ = getInt(kTremMode); optoEnv_ = 0.0f; ampA_.harmLp.reset(); ampB_.harmLp.reset(); }
+        }
 
-        // Gains.
-        inGainT_ = dbToGain(get(kInput));
+        // Placing, room and gains.
+        const float bal = get(kBalance) * 0.01f;
+        widthT_ = get(kWidth) * 0.01f;
+        balAT_ = std::min(1.0f, 1.0f - bal);
+        balBT_ = std::min(1.0f, 1.0f + bal);
+        roomT_ = get(kRoom) * 0.01f;
+        inGainT_ = dbToGain(get(kInput) + up * kSwellInDb);
         outGainT_ = dbToGain(get(kOutput));
 
         if (snapControls_)
         {
-            inGain_.v = inGainT_; gain_.v = gainT_; post_.v = postT_; pDrive_.v = pDriveT_; pComp_.v = pCompT_;
-            outGain_.v = outGainT_; revDry_.v = revDryT_; revWet_.v = revWetT_; tremDepth_.v = tremDepthT_;
+            inGain_.v = inGainT_; outGain_.v = outGainT_; revDry_.v = revDryT_; revWet_.v = revWetT_; tremDepth_.v = tremDepthT_;
+            width_.v = widthT_; balA_.v = balAT_; balB_.v = balBT_; roomWet_.v = roomT_;
         }
     }
 
-    void setCab()
+    // The valves on the panel follow the power stage.
+    void showGlow(bool twoOn)
     {
-        const CabDef& c = kCabs[cab_];
-        const float m = kMic_;                     // 0 centre .. 1 edge
-        const float dm = kDist_ * 0.01f;           // metres
-        const float close = 1.0f - mpc::clamp((kDist_ - 2.0f) / 48.0f, 0.0f, 1.0f);   // 1 at 2 cm, 0 past 50 cm
-
-        // Mic: on the dust cap (centre) the presence peak is strong and the top extends; towards the
-        // edge of the cone it fades, the top closes in and the low mids fill out.
-        const float presDb = c.presDb * (1.4f - 1.1f * m);
-        const float presHz = c.presHz * (1.2f - 0.4f * m);
-        const float lpHz = c.lpHz * (1.25f - 0.6f * m) * (1.0f - 0.15f * (1.0f - close));
-        const float lowDb = c.lowDb + 2.0f * m;
-        const float proxDb = 7.0f * close * close;    // proximity effect: a directional mic up close
-
-        cabF_[0].setCoeffs(BiquadCoeffs::highpass(sr_, c.hpHz, c.hpQ));
-        cabF_[1].setCoeffs(BiquadCoeffs::lowShelf(sr_, 220.0f, 0.7f, proxDb));
-        cabF_[2].setCoeffs(BiquadCoeffs::peak(sr_, c.lowHz, 0.8f, lowDb));
-        cabF_[3].setCoeffs(BiquadCoeffs::peak(sr_, c.midHz, c.midQ, c.midDb));
-        cabF_[4].setCoeffs(BiquadCoeffs::peak(sr_, presHz, c.presQ, presDb));
-        cabF_[5].setCoeffs(BiquadCoeffs::lowpass(sr_, lpHz, 0.7f));
-        cabF_[6].setCoeffs(BiquadCoeffs::lowpass(sr_, lpHz * 1.15f, 1.1f));
-        cabF_[7].setCoeffs(BiquadCoeffs::lowpass(sr_, std::fmin(lpHz * 1.4f, 0.45f * sr_), 0.6f));
-
-        // Floor bounce: mic 0.6 m above the floor. Path difference and level from the geometry.
-        const float h2 = 1.2f;
-        const float path = std::sqrt(dm * dm + h2 * h2);
-        floorDelay_ = mpc::clamp((path - dm) / 343.0f * sr_, 1.0f, (float)kCabDelaySize - 4.0f);
-        floorLevel_ = 0.6f * dm / path;
-        // Open back: the wall behind the amp, about 4 ms further, louder in the room mix.
-        backDelay_ = mpc::clamp((0.0042f + 0.002f * dm) * sr_, 1.0f, (float)kCabDelaySize - 4.0f);
-        backLevel_ = c.backLevel * (0.35f + 0.65f * mpc::clamp(dm * 2.0f, 0.0f, 1.0f));
-        cabGain_ = 1.0f / (1.0f + 0.5f * (floorLevel_ + backLevel_)) / dbToGain(0.5f * proxDb);
+        const float hit = twoOn ? std::max(ampA_.sagEnv, ampB_.sagEnv) : ampA_.sagEnv;
+        const float db = hit > 1.0e-4f ? 20.0f * std::log10(hit) : -99.0f;
+        const int step = mpc::clamp((int)std::lround((db + 30.0f) * (20.0f / 28.0f)), 0, 20);
+        if (step == shownGlow_) return;
+        shownGlow_ = step;
+        set(kGlow, (float)step * 0.05f);
+        notifyHostParameterChanged(kGlow);
     }
 
     static constexpr float kSpringWet = 1.0f;   // wet normalisation: at Dwell 5, Mix 50% sits the tail ~6 dB under the dry
 
     // ---- state ----
-    float sr_ = 44100.0f, sr2_ = 88200.0f;
-    bw::HalfbandTaps hb_;
-    bw::Upsampler2x up_;
-    bw::Downsampler2x down_;
-    bw::Tube tube1_, tube2_, tubeP_;
-    bw::OnePoleLP lp1_;
-    bw::OnePoleHP inHp_, dc1_, dc2_, dcP_, shimHp_;
-    bw::ToneStack stack_;
-    Biquad bright_, presence_, harmLp_;
-    Biquad cabF_[8];
-    float cabBuf_[kCabDelaySize] = {};
-    int cabW_ = 0;
-    float floorDelay_ = 10.0f, floorLevel_ = 0.0f, backDelay_ = 180.0f, backLevel_ = 0.0f, cabGain_ = 1.0f;
-    bw::SpringReverb spring_;
-    float mono_[bw::SpringReverb::kBlock] = {}, wetL_[bw::SpringReverb::kBlock] = {}, wetR_[bw::SpringReverb::kBlock] = {};
-    bool springOn_ = false;
+    float sr_ = 44100.0f;
+    HalfbandTaps hb_;
+    OnePoleHP inHp_;
+    Gate gate_;
+    Vibrato vib_;
+    Upsampler2x pedalUp_;
+    Boost boost_;
+    AmpChannel ampA_, ampB_;
+    Apart apart_;
+    Room room_;
+    SpringReverb spring_;
+    float x_[SpringReverb::kBlock] = {}, a_[SpringReverb::kBlock] = {}, b_[SpringReverb::kBlock] = {}, pmix_[SpringReverb::kBlock] = {};
+    float l_[SpringReverb::kBlock] = {}, r_[SpringReverb::kBlock] = {}, mono_[SpringReverb::kBlock] = {};
+    float wetL_[SpringReverb::kBlock] = {}, wetR_[SpringReverb::kBlock] = {}, pedal_[2 * SpringReverb::kBlock] = {};
+    TremStep trem_[SpringReverb::kBlock];
+    bool springOn_ = false, roomOn_ = false, pedalOn_ = false, twoOn_ = false;
 
     // controls
     bool snapControls_ = false;
-    int voice_ = -1, cab_ = -1, tremMode_ = 0;
-    float kGain_ = 0, kBass_ = 0, kMid_ = 0, kTreb_ = 0, kChime_ = 0, kMic_ = 0, kDist_ = 15, kDwell_ = 0, kRevTone_ = 0;
-    float tsB_ = -1, tsM_ = -1, tsT_ = -1, brG_ = -1, chimeSet_ = -1, cabMic_ = -1, cabDist_ = -1, spDwell_ = -1, spTone_ = -1;
-    bool brOn_ = false;
-    float makeup_ = 1.0f, shimAmt_ = 0.0f, sagK_ = 0.0f;
-    float gainT_ = 1, postT_ = 1, pDriveT_ = 1, pCompT_ = 1, inGainT_ = 1, outGainT_ = 1;
+    AmpKnobs knobs_;
+    float gainA_ = 0, gainB_ = 0, kDwell_ = 0, kRevTone_ = 0, spDwell_ = -1, spTone_ = -1;
+    float inGainT_ = 1, outGainT_ = 1, gateT_ = 0, roomT_ = 0, widthT_ = 1, balAT_ = 1, balBT_ = 1;
     float revMixT_ = 0, revDryT_ = 1, revWetT_ = 0, tremDepthT_ = 0;
-    Glide gain_, post_, pDrive_, pComp_, inGain_, outGain_, revDry_, revWet_, tremDepth_;
-    float glide_ = 0.01f;
+    Glide inGain_, outGain_, revDry_, revWet_, tremDepth_, roomWet_, width_, balA_, balB_;
+    float glide_ = 0.01f, fade_ = 0.002f;
+    float pedalMix_ = 0.0f, two_ = 0.0f, swell_ = 0.0f;     // 0..1: the pedal's and second amp's switches, and Swell
+    double beatsPerSample_ = 2.0 / 44100.0, barBeats_ = 4.0;
+    int shownGlow_ = 0, warm_ = 0;
 
     // compressor
     float compAmt_ = 0, compThr_ = -14, compRatio_ = 1, compMakeup_ = 0;
     float compEnv_ = 0, compG_ = 1, compStep_ = 0, compAtt_ = 0.1f, compRel_ = 0.001f;
     int compCount_ = 0;
 
-    // power stage
-    float sagEnv_ = 0, sagAtt_ = 0.01f, sagRel_ = 0.0001f;
-
     // tremolo
+    int tremMode_ = 0;
     double tremPhase_ = 0.0, tremInc_ = 0.0;
     float optoEnv_ = 0, optoAtt_ = 0.1f, optoRel_ = 0.01f;
 };
