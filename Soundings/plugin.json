@@ -1,0 +1,47 @@
+{
+  "name": "Soundings",
+  "manufacturer": "Groundswell",
+  "version": "1.0.0",
+  "sdk-version": "1.2",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "GL2n",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "Soundings",
+  "knobs": [
+    {
+      "parameter": 3,
+      "label": "Amount"
+    },
+    {
+      "parameter": 5,
+      "label": "Tame"
+    },
+    {
+      "parameter": 6,
+      "label": "Air"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 1,
+      "label": "Learn"
+    },
+    {
+      "parameter": 2,
+      "label": "Target"
+    },
+    {
+      "parameter": 8,
+      "label": "Low Cut"
+    }
+  ],
+  "file32": "VST/soundings-arm32.so",
+  "file64": "VST/soundings-arm64.so",
+  "description": "Soundings: an EQ that listens. Learn hears your track for a few bars and works out a correction towards a target you choose (a full mix, drums, kick, snare, bass, vocal, guitar, keys, synth, or just a smoother version of itself), and Amount sets how much of it you want. Tame turns down harsh or boomy ringing only while it rings. Low and high shelves, three mids that can also move with the sound, steep cuts and an Air lift, each band on the whole sound, the middle or the sides; Width, Mono Bass, Auto Level so that louder never fools you, a button to hear the sound before, one to hear a single band, and a live spectrum with the curve over it. No delay.",
+  "author": "Groundswell",
+  "url": "",
+  "license": "MIT"
+}

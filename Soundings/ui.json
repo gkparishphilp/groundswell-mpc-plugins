@@ -1,0 +1,2519 @@
+{
+ "layout": "banks",
+ "kit": {
+  "theme": "cyan",
+  "accent": "ff6fe3d0"
+ },
+ "style": {
+  "text": "fff1f8f6",
+  "muted": "ffb4cfcd"
+ },
+ "header": {
+  "image": "wordmark.png"
+ },
+ "background": "bg.png",
+ "side": "side.png",
+ "internal": [
+  "Heard 1",
+  "Heard 2",
+  "Heard 3",
+  "Heard 4",
+  "Heard 5",
+  "Heard 6",
+  "Heard 7",
+  "Heard 8",
+  "Heard 9",
+  "Heard 10",
+  "Heard 11",
+  "Heard 12",
+  "Heard 13",
+  "Heard 14",
+  "Heard 15",
+  "Heard 16",
+  "Spec 1",
+  "Spec 2",
+  "Spec 3",
+  "Spec 4",
+  "Spec 5",
+  "Spec 6",
+  "Spec 7",
+  "Spec 8",
+  "Spec 9",
+  "Spec 10",
+  "Spec 11",
+  "Spec 12",
+  "Spec 13",
+  "Spec 14",
+  "Spec 15",
+  "Spec 16",
+  "Spec 17",
+  "Spec 18",
+  "Spec 19",
+  "Spec 20",
+  "Spec 21",
+  "Spec 22",
+  "Spec 23",
+  "Spec 24",
+  "Spec 25",
+  "Spec 26",
+  "Spec 27",
+  "Spec 28",
+  "Spec 29",
+  "Spec 30",
+  "Spec 31",
+  "Curve 1",
+  "Curve 2",
+  "Curve 3",
+  "Curve 4",
+  "Curve 5",
+  "Curve 6",
+  "Curve 7",
+  "Curve 8",
+  "Curve 9",
+  "Curve 10",
+  "Curve 11",
+  "Curve 12",
+  "Curve 13",
+  "Curve 14",
+  "Curve 15",
+  "Curve 16",
+  "Curve 17",
+  "Curve 18",
+  "Curve 19",
+  "Curve 20",
+  "Curve 21",
+  "Curve 22",
+  "Curve 23",
+  "Curve 24",
+  "Curve 25",
+  "Curve 26",
+  "Curve 27",
+  "Curve 28",
+  "Curve 29",
+  "Curve 30",
+  "Curve 31"
+ ],
+ "pages": [
+  {
+   "name": "MAIN",
+   "art": [
+    {
+     "image": "screen.png",
+     "x": 16,
+     "y": 444,
+     "w": 992,
+     "h": 176
+    },
+    {
+     "image": "spec.png",
+     "x": 16,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 1",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 48,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 2",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 80,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 3",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 112,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 4",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 144,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 5",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 176,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 6",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 208,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 7",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 240,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 8",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 272,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 9",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 304,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 10",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 336,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 11",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 368,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 12",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 400,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 13",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 432,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 14",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 464,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 15",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 496,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 16",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 528,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 17",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 560,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 18",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 592,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 19",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 624,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 20",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 656,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 21",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 688,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 22",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 720,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 23",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 752,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 24",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 784,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 25",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 816,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 26",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 848,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 27",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 880,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 28",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 912,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 29",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 944,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 30",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 976,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 31",
+     "frames": 30
+    },
+    {
+     "image": "curve.png",
+     "x": 16,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 1",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 48,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 2",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 80,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 3",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 112,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 4",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 144,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 5",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 176,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 6",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 208,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 7",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 240,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 8",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 272,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 9",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 304,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 10",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 336,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 11",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 368,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 12",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 400,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 13",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 432,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 14",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 464,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 15",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 496,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 16",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 528,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 17",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 560,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 18",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 592,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 19",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 624,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 20",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 656,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 21",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 688,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 22",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 720,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 23",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 752,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 24",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 784,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 25",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 816,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 26",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 848,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 27",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 880,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 28",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 912,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 29",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 944,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 30",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 976,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 31",
+     "frames": 41
+    }
+   ],
+   "banks": [
+    {
+     "name": "Listen and fix",
+     "controls": [
+      "Learn",
+      "Target",
+      "Amount",
+      {
+       "param": "Before",
+       "widget": "hold"
+      }
+     ]
+    },
+    {
+     "name": "Finish",
+     "controls": [
+      "Tame",
+      "Air",
+      "Auto Level",
+      "Output"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ENDS",
+   "art": [
+    {
+     "image": "screen.png",
+     "x": 16,
+     "y": 444,
+     "w": 992,
+     "h": 176
+    },
+    {
+     "image": "spec.png",
+     "x": 16,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 1",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 48,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 2",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 80,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 3",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 112,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 4",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 144,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 5",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 176,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 6",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 208,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 7",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 240,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 8",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 272,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 9",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 304,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 10",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 336,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 11",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 368,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 12",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 400,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 13",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 432,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 14",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 464,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 15",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 496,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 16",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 528,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 17",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 560,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 18",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 592,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 19",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 624,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 20",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 656,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 21",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 688,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 22",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 720,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 23",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 752,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 24",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 784,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 25",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 816,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 26",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 848,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 27",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 880,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 28",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 912,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 29",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 944,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 30",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 976,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 31",
+     "frames": 30
+    },
+    {
+     "image": "curve.png",
+     "x": 16,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 1",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 48,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 2",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 80,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 3",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 112,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 4",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 144,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 5",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 176,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 6",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 208,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 7",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 240,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 8",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 272,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 9",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 304,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 10",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 336,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 11",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 368,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 12",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 400,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 13",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 432,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 14",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 464,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 15",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 496,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 16",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 528,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 17",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 560,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 18",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 592,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 19",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 624,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 20",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 656,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 21",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 688,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 22",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 720,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 23",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 752,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 24",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 784,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 25",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 816,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 26",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 848,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 27",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 880,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 28",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 912,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 29",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 944,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 30",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 976,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 31",
+     "frames": 41
+    }
+   ],
+   "banks": [
+    {
+     "name": "Low",
+     "controls": [
+      "Low Cut",
+      "Low Freq",
+      {
+       "param": "Low Gain",
+       "polarity": "bipolar"
+      },
+      "Cut Slope"
+     ]
+    },
+    {
+     "name": "High",
+     "controls": [
+      "High Cut",
+      "High Freq",
+      {
+       "param": "High Gain",
+       "polarity": "bipolar"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "MIDS",
+   "art": [
+    {
+     "image": "screen.png",
+     "x": 16,
+     "y": 444,
+     "w": 992,
+     "h": 176
+    },
+    {
+     "image": "spec.png",
+     "x": 16,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 1",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 48,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 2",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 80,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 3",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 112,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 4",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 144,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 5",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 176,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 6",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 208,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 7",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 240,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 8",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 272,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 9",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 304,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 10",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 336,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 11",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 368,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 12",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 400,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 13",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 432,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 14",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 464,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 15",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 496,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 16",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 528,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 17",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 560,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 18",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 592,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 19",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 624,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 20",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 656,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 21",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 688,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 22",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 720,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 23",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 752,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 24",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 784,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 25",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 816,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 26",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 848,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 27",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 880,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 28",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 912,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 29",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 944,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 30",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 976,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 31",
+     "frames": 30
+    },
+    {
+     "image": "curve.png",
+     "x": 16,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 1",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 48,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 2",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 80,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 3",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 112,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 4",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 144,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 5",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 176,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 6",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 208,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 7",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 240,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 8",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 272,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 9",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 304,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 10",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 336,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 11",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 368,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 12",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 400,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 13",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 432,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 14",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 464,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 15",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 496,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 16",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 528,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 17",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 560,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 18",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 592,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 19",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 624,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 20",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 656,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 21",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 688,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 22",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 720,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 23",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 752,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 24",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 784,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 25",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 816,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 26",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 848,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 27",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 880,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 28",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 912,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 29",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 944,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 30",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 976,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 31",
+     "frames": 41
+    }
+   ],
+   "banks": [
+    {
+     "name": "Mid 1",
+     "controls": [
+      "Freq 1",
+      {
+       "param": "Gain 1",
+       "polarity": "bipolar"
+      },
+      "Q 1",
+      {
+       "param": "Dyn 1",
+       "polarity": "bipolar"
+      }
+     ]
+    },
+    {
+     "name": "Mid 2",
+     "controls": [
+      "Freq 2",
+      {
+       "param": "Gain 2",
+       "polarity": "bipolar"
+      },
+      "Q 2",
+      {
+       "param": "Dyn 2",
+       "polarity": "bipolar"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "MID 3",
+   "art": [
+    {
+     "image": "screen.png",
+     "x": 16,
+     "y": 444,
+     "w": 992,
+     "h": 176
+    },
+    {
+     "image": "spec.png",
+     "x": 16,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 1",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 48,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 2",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 80,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 3",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 112,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 4",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 144,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 5",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 176,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 6",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 208,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 7",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 240,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 8",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 272,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 9",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 304,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 10",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 336,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 11",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 368,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 12",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 400,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 13",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 432,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 14",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 464,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 15",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 496,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 16",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 528,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 17",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 560,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 18",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 592,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 19",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 624,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 20",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 656,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 21",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 688,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 22",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 720,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 23",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 752,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 24",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 784,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 25",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 816,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 26",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 848,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 27",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 880,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 28",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 912,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 29",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 944,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 30",
+     "frames": 30
+    },
+    {
+     "image": "spec.png",
+     "x": 976,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Spec 31",
+     "frames": 30
+    },
+    {
+     "image": "curve.png",
+     "x": 16,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 1",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 48,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 2",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 80,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 3",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 112,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 4",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 144,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 5",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 176,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 6",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 208,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 7",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 240,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 8",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 272,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 9",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 304,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 10",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 336,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 11",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 368,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 12",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 400,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 13",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 432,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 14",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 464,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 15",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 496,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 16",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 528,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 17",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 560,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 18",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 592,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 19",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 624,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 20",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 656,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 21",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 688,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 22",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 720,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 23",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 752,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 24",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 784,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 25",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 816,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 26",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 848,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 27",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 880,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 28",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 912,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 29",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 944,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 30",
+     "frames": 41
+    },
+    {
+     "image": "curve.png",
+     "x": 976,
+     "y": 444,
+     "w": 32,
+     "h": 176,
+     "param": "Curve 31",
+     "frames": 41
+    }
+   ],
+   "banks": [
+    {
+     "name": "Mid 3",
+     "controls": [
+      "Freq 3",
+      {
+       "param": "Gain 3",
+       "polarity": "bipolar"
+      },
+      "Q 3",
+      {
+       "param": "Dyn 3",
+       "polarity": "bipolar"
+      }
+     ]
+    },
+    {
+     "name": "Hear one band",
+     "controls": [
+      {
+       "param": "Listen",
+       "widget": "hold"
+      },
+      "Listen To"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "MORE",
+   "banks": [
+    {
+     "name": "Where each band works",
+     "controls": [
+      "Low Place",
+      "Place 1",
+      "Place 2",
+      "Place 3"
+     ]
+    },
+    {
+     "name": "Stereo",
+     "controls": [
+      "High Place",
+      {
+       "param": "Width",
+       "polarity": "bipolar"
+      },
+      "Mono Bass"
+     ]
+    },
+    {
+     "name": "Tame and screen",
+     "controls": [
+      "Tame Focus",
+      "Tame Speed",
+      "empty",
+      "Display"
+     ]
+    }
+   ]
+  }
+ ]
+}

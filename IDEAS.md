@@ -48,6 +48,10 @@ A backlog of plugins to build. Move an idea to "Started" when a project folder e
   slips, crinkle, channel cuts), an old-sampler resample crunch that follows the record pitch,
   print-through, azimuth drift, breathing hiss, wow and flutter. Custom cassette panel. 1.2: Sink
   (hold to wreck it and drag the pitch down), the standard layout, 19 programs.
+- **Soundings**: an EQ that listens. Learn and Amount towards a target, Tame for ringing, moving mids, Middle and
+  Sides, Auto Level and a live spectrum. Covers grovr's wish for an air band and for a width control that keeps the
+  bass centred. Still to come: Make Room, two copies that talk, so one track dips where another needs the space
+  (test on an MPC first that copies can see each other).
 - **Breakwater**: a guitar amp, from glassy cleans to singing leads, voiced to follow Fathom. American, British,
   Boutique, Tweed and Lead voices; the classic passive tone stack (the knobs interact); Bright, Chime, Sag and
   Master; six filter cabs with Mic, Distance and Cone breakup; a drippy two-spring reverb; a tremolo locked to

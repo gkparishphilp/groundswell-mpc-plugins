@@ -1,0 +1,75 @@
+# Soundings' presets. tools/bank.py turns this into src/Bank.inc; docs/bank.md explains the format.
+# A program never touches what Learn has heard. It does choose the Target, so after Learn each one also corrects.
+tags VOX GTR = pluck
+tags DRUM KICK SNARE = drums
+tags BASS = bass
+tags KEYS SYNTH = pad
+tags MIX FIX FX = mix
+# An EQ is a gentle thing: programs may be close to each other, and to the dry sound.
+subtle 0.3
+def low = lowfreq lowgain
+def high = highfreq highgain
+def one = freq1 gain1 q1 dyn1
+def two = freq2 gain2 q2 dyn2
+def three = freq3 gain3 q3 dyn3
+
+# The first one is what a new Soundings loads with, and what the MPC Sample plays.
+Flat | output=0! -- Does nothing until you press Learn or turn something
+
+MIX Gentle Polish | target=Full_Mix, tame=20, low=70 1, one=280 -1.2 0.8 0, air=18 -- A little less mud, a little more air
+MIX Learn And Match | target=Full_Mix, amount=75, tame=25, air=8 -- Made for Learn: play the loudest part, then set Amount
+MIX Warm And Wide | target=Full_Mix, low=110 1.8, high=7000 -1, width=118, monobass=120 -- Rounder, wider, with the bass in the middle
+MIX Loud Smile | target=Full_Mix, low=75 3, two=700 -2 0.6 0, high=8000 2.5, air=15 -- More bottom, more top, less middle
+MIX Clear The Mud | target=Full_Mix, one=260 -3 0.9 -3, lowcut=28, tame=25, tamefocus=Mud -- Takes the fog out, more when it gets thick
+MIX Side Sparkle | target=Full_Mix, high=7000 3.5, highplace=Sides, width=108, monobass=150 -- Brightens the edges and leaves the middle alone
+MIX Dark Room | target=Full_Mix, low=90 1.5, high=4500 -3.5, highcut=14000 -- Soft and late at night
+
+VOX Clear Voice | target=Vocal, lowcut=90, slope=24_dB, one=300 -2.5 1 -2, three=3500 2 0.8 0, air=30, tame=25, tamefocus=Harsh -- Rumble out, words forward, no bite
+VOX Smooth Ess | target=Vocal, lowcut=80, tame=60, tamefocus=Ess, tamespeed=75 -- Catches each S and lets the rest through
+VOX Close And Warm | target=Vocal, lowcut=60, low=180 2, three=4200 -1.5 1 -3, air=15 -- Near the mic, never sharp
+VOX Airy Double | target=Vocal, lowcut=180, one=400 -3 0.8 0, air=70, tame=35, tamefocus=Ess -- Thin and silky, to sit behind a lead voice
+VOX Rap Up Front | target=Vocal, lowcut=100, slope=24_dB, one=350 -3 1.2 0, two=1800 2.5 0.8 0, three=4500 1.5 1 -4, tame=20, tamefocus=Harsh -- Every word over a busy beat
+
+DRUM Punchy Kit | output=-1.1, target=Drums, low=70 2.5, one=380 -4 0.9 0, three=4000 2 0.8 3, air=15 -- Weight, snap, and no cardboard
+DRUM Live Hits | target=Drums, three=3500 0 0.7 6, one=90 0 0.8 4 -- Only the hits get brighter and bigger
+DRUM Tight Loop | target=Drums, lowcut=45, slope=24_dB, one=250 -3 1 0, tame=35 -- A sampled loop, cleaned up
+DRUM Dusty Kit | output=1.4, target=Drums, lowcut=60, highcut=9000, two=900 2.5 0.7 0, high=5000 -2 -- An old record's drums
+DRUM Cymbal Relief | target=Drums, tame=45, tamefocus=Harsh, high=8000 -1.5, three=6000 0 0.7 -5 -- For hats and crashes that hurt
+
+KICK Deep Thump | target=Kick, low=60 4, one=320 -6 1 0, three=3500 2.5 1.2 0 -- Low weight, a hole in the middle, and a click
+KICK Beater Click | output=-1.8, target=Kick, one=280 -5 1 0, three=4200 6 1 3 -- Heard on small speakers
+KICK Leave Room | target=Kick, lowcut=32, one=55 3 1.4 0, two=130 -3 1.2 0 -- Weight at 55 Hz, a gap above it for the bass
+
+SNARE Crack | target=Snare, lowcut=90, one=200 2 1.2 0, two=800 -3 1 0, three=4500 3.5 0.8 3 -- Body and snap without the box
+SNARE Fat Back | target=Snare, lowcut=70, one=180 4.5 1 0, two=600 -2.5 1 0, high=7000 1 -- Big and round
+SNARE Ring Out | target=Snare, lowcut=90, tame=75, tamespeed=30 -- Takes the ring off the drum and leaves the hit
+
+BASS Solid Ground | target=Bass, lowcut=30, low=90 2, one=250 -2.5 1 0, two=800 1.5 0.8 0, tame=25, tamefocus=Mud -- Even and firm on every note
+BASS Small Speakers | target=Bass, lowcut=45, one=200 1.5 0.8 0, two=900 4.5 0.8 0, three=2500 2.5 0.8 0 -- Brings up what a phone can play
+BASS Duck The Kick | target=Bass, one=60 0 1 -6, two=120 1.5 1 0 -- Dips at 60 Hz when that range gets loud
+BASS Round Sub | target=Bass, low=70 3.5, highcut=2000, slope=24_dB -- Only the bottom
+BASS Mono Floor | target=Bass, monobass=180, lowcut=28, two=700 1.5 0.8 0 -- Keeps a wide synth bass centred down low
+
+GTR Sit In The Mix | target=Guitar, lowcut=110, one=320 -2.5 1 0, three=2800 1.5 0.8 0 -- Out of the bass's way, still there
+GTR Strummed Shimmer | target=Guitar, lowcut=140, one=250 -3 0.9 0, air=45, tame=20 -- Acoustic strings and no boom
+GTR Tame The Fizz | target=Guitar, lowcut=90, tame=55, tamefocus=Harsh, highcut=8500 -- For a distorted amp that is all teeth
+GTR Solo Lift | target=Guitar, lowcut=120, two=900 3 0.8 0, three=2600 2.5 0.9 0 -- Steps forward
+
+KEYS Open Piano | target=Keys, lowcut=40, one=300 -2.5 0.8 -2, three=5000 1.5 0.7 0, air=25 -- Clears when you play big chords
+KEYS Electric Warmth | target=Keys, low=150 2, three=2200 -2 1 -3, high=6000 -1 -- Bell tones that never poke
+KEYS Behind The Singer | output=-1.1, target=Keys, lowcut=120, two=2000 -3.5 0.7 0, width=125 -- Leaves the middle for a voice
+
+SYNTH Silk Pad | target=Synth, lowcut=100, tame=40, air=35, width=120 -- Smooth, wide and out of the way
+SYNTH Lead Cut | target=Synth, lowcut=130, two=1500 3 0.8 0, three=5000 1.5 1 -4 -- Present but not piercing
+SYNTH Big Room | target=Synth, low=100 2.5, one=350 -3 0.8 0, high=7000 2.5, monobass=140, width=125 -- Wide and bright over a solid floor
+
+FIX Hum And Rumble | lowcut=65, slope=24_dB, one=120 -9 8 0 -- Mains hum at 60 and 120 Hz. In a 50 Hz country, set Freq 1 to 100
+FIX Ringing Room | tame=70, tamespeed=35 -- Turns down whatever rings, wherever it is
+FIX Boxy Recording | target=Smooth, one=420 -5 1 0, tame=30, tamefocus=Mud, air=20 -- Out of the cupboard
+FIX Harsh Sample | target=Smooth, tame=60, tamefocus=Harsh, high=9000 -1.5 -- Takes the edge off
+FIX Thin Sample | target=Smooth, low=160 5, one=300 2 0.7 0, high=6000 -1.5 -- Puts a body back
+
+FX Telephone | output=-1.4, lowcut=400, slope=24_dB, highcut=3200, two=1500 6 1 0 -- A voice down the line
+FX Radio Next Door | lowcut=160, highcut=2000, slope=24_dB, one=450 5 1 0, width=0 -- Through the wall, in mono
+FX Underwater | highcut=2000, slope=24_dB, low=140 4, two=700 3 2 0 -- Ears below the surface
+FX Hollow Middle | one=300 9 2 0, two=1000 -12 0.5 0, three=4000 7 1.5 0, width=140 -- Scooped and strange
